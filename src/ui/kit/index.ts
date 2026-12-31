@@ -2,6 +2,7 @@
 import type { KitName } from '../../shared/kit';
 import { currentLocale } from '../../shared/i18n';
 import EmptyState from '../components/EmptyState.vue';
+import Fold from '../components/Fold.vue';
 import FormDialog from '../components/FormDialog.vue';
 import Spinner from '../components/Spinner.vue';
 import UiField from '../components/UiField.vue';
@@ -34,6 +35,7 @@ export const kit: Record<KitName, unknown> = {
   Slides: KitSlides,
   Board: KitBoard,
   ClientLink,
+  Fold,
   Dialog: FormDialog,
   Field: UiField,
   Select: UiSelect,
@@ -50,7 +52,9 @@ export const kit: Record<KitName, unknown> = {
   useClient: functions.useClient,
   usePlace: functions.usePlace,
   useSettings: functions.useSettings,
+  t: functions.t,
   money: functions.money,
+  cents: functions.cents,
   number: functions.number,
   percent: functions.percent,
   date: functions.date,

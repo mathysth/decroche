@@ -1,0 +1,11 @@
+{
+  "name": "Appels passés",
+  "description": "Combien d’appels par jour et par personne, et ce qu’ils ont donné.",
+  "icon": "phone",
+  "category": "manage",
+  "pages": [
+    { "path": "", "label": "Appels passés", "file": "pages/Calls.vue" },
+    { "path": "person", "label": "Appels passés", "file": "pages/Person.vue", "menu": false }
+  ],
+  "permissions": ["calls:read"]
+}

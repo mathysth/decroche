@@ -445,8 +445,12 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       return { outcome: tr('Vente notée'), to: `/clients/${leadId}/sales` };
     }
     case 'add_expense':
-      await api.post('/modules/expenses', { ...action, included: true });
-      return { outcome: tr('Dépense notée'), to: '/sales/expenses' };
+      // Le module Dépenses est écrit comme tous les autres : c'est son server.js qui la note
+      await api.post('/modules/builder/live/expenses/call', {
+        method: 'server.run',
+        input: { name: 'add', input: action },
+      });
+      return { outcome: tr('Dépense notée'), to: '/m/expenses' };
     case 'add_product': {
       const result = await api.post<{ products: typeof products.value }>('/products', {
         ...action,

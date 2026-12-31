@@ -17,12 +17,13 @@ AI needs your Claude key. Writing the code yourself needs nothing.
 
 ## What’s in a module
 
-| File           | What it’s for                                                       |
-| -------------- | ------------------------------------------------------------------- |
-| `module.json`  | Its name, its pages, and what it may use                            |
-| `*.vue`        | Its pages, and the parts they share, in Vue 3                       |
-| `*.js`, `*.ts` | Code shared between pages. `.json`, `.css` and `.svg` work too      |
-| `server.js`    | Work done with nobody on the page: events, scheduled jobs, services |
+| File             | What it’s for                                                                   |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `module.json`    | Its name, its pages, and what it may use                                        |
+| `*.vue`          | Its pages, and the parts they share, in Vue 3                                   |
+| `*.js`, `*.ts`   | Code shared between pages. `.json`, `.css` and `.svg` work too                  |
+| `server.js`      | Work done with nobody on the page: events, scheduled jobs, services             |
+| `locales/*.json` | Its texts in another language: `{ "Building sites": "Chantiers" }` in `fr.json` |
 
 An import comes from `vue`, from `decroche`, or from another file of the module. There is no npm package to install.
 
@@ -45,7 +46,8 @@ An import comes from `vue`, from `decroche`, or from another file of the module.
 }
 ```
 
-Only `name` is required. `client` adds a block on each client’s page.
+Only `name` is required. `client` adds a block on each client’s page. `"adminOnly": true` hides the module, its data and its
+services from everyone but admins.
 
 ## A page
 
@@ -96,7 +98,7 @@ These have the look of the app and work with a keyboard and on a phone.
 | `Board`                                                        | Cards dragged between columns                                             |
 | `ClientLink`                                                   | A client’s name, which opens their page                                   |
 | `Dialog`, `Field`, `Select`, `Segmented`, `Switch`, `Checkbox` | Forms                                                                     |
-| `Menu`, `Icon`, `Spinner`                                      | The rest                                                                  |
+| `Fold`, `Menu`, `Icon`, `Spinner`                              | A part that opens on demand, and the rest                                 |
 
 | Function                                                                     | What it does                                              |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -106,6 +108,8 @@ These have the look of the app and work with a keyboard and on a phone.
 | `useClient`                                                                  | The client on screen, in the `client` block               |
 | `usePlace`                                                                   | The page and what follows it in the address               |
 | `useSettings`                                                                | The settings declared in `module.json`                    |
+| `t`                                                                          | A text, in the person’s language when `locales/` has it   |
+| `cents`                                                                      | An amount typed in a field, in whole cents                |
 | `money`, `number`, `percent`, `date`, `dateTime`, `month`, `today`, `locale` | Show values in the person’s language                      |
 
 Anything else is plain HTML, SVG and CSS. Use the colours of the app through its variables: `--text`, `--primary`, `--chart-1` to
@@ -173,6 +177,17 @@ That’s why you can try a module someone sends you. Read what it asks for first
 - **Go back to before** takes back one answer from AI.
 - **Export the module** saves it as a file, without its data. **Import a module someone sent you** adds it as a draft.
 - Turned off, a module leaves the menu and keeps its data. Deleted, its data goes too.
+
+## The modules that come with Décroche
+
+Ours are written the same way, in the `modules/` folder, on the same core. Nothing is reserved for them: **Expenses** and **Calls
+made** are good ones to read, or to ask AI to change.
+
+- They install themselves and follow the updates of Décroche.
+- Change one and it’s yours: updates leave it alone. **Back to the original** undoes that, and keeps its data.
+- They can be turned off, not deleted.
+
+To offer one to everyone, add a folder to `modules/` with the exported files.
 
 ## Limits
 

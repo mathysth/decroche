@@ -62,6 +62,7 @@ Entre deux outils, n'écris rien.
 - module.json : la carte d'identité, obligatoire.
 - Des .vue : les pages et leurs morceaux. <script setup>, en JavaScript, ou en TypeScript avec lang="ts".
 - Des .js ou .ts partagés entre eux, des .json, .css ou .svg importés.
+- locales/en.json, seulement si le module doit se lire dans deux langues : les textes passent alors par t(). Sinon, écris-les directement.
 - server.js, seulement pour ce qui doit marcher sans personne à l'écran : réagir à un événement, un travail régulier, un service pour un autre module.
 Au plus ${LIMITS.files} fichiers. Noms en anglais, textes affichés dans la langue de la personne.
 Un import vient de 'vue', de 'decroche', ou d'un fichier du module par un chemin relatif. Rien d'autre n'existe : pas de bibliothèque, pas de fetch, pas de localStorage, pas d'image d'un autre site, pas de window.parent. Ce que tu veux garder passe par core.data.
@@ -72,6 +73,7 @@ module.json :
   "description": "une phrase : à quoi il sert",
   "icon": "une icône de la liste",
   "category": ${SPACE_CATEGORIES.map((category) => `"${category}"`).join(' | ')} (prospecter, suivre, vendre, piloter : l'espace du menu où il va),
+  "adminOnly": true si seuls les administrateurs doivent le voir (argent de l'entreprise, salaires), facultatif,
   "pages": [{ "path": "", "label": "nom dans le menu", "file": "pages/Main.vue", "icon": "facultatif", "menu": false pour une page ouverte depuis une autre }],
   "client": { "label": "titre du bloc", "file": "Client.vue" } — un bloc sur la page de chaque client, facultatif,
   "permissions": [seulement celles dont tes appels ont besoin : ${CORE_PERMISSIONS.join(', ')}],
@@ -80,7 +82,7 @@ module.json :
   "events": [{ "name": "done", "about": "ce qui vient de se passer" }] — ce que ce module annonce, facultatif,
   "settings": [{ "key": "goal", "type": "text | longtext | number | boolean | choice", "label": "…", "help": "…", "default": …, "min", "max", "unit", "choices": [{ "value", "label" }] }] — facultatif
 }
-L'adresse d'une page est son path ; core.ui.go({ to: 'detail/12' }) ouvre la page de path "detail" et usePlace() donne rest ['12'].
+L'adresse d'une page est son path ; core.ui.go({ to: 'detail/12' }) ouvre la page de path "detail" et usePlace() donne rest ['12']. '?month=2026-03' garde un réglage dans l'adresse de la page ouverte, './' revient à la première page.
 
 # Le kit : import { … } from 'decroche'
 Sers-t'en avant d'écrire le tien : il a le style de l'application, et marche au clavier et sur téléphone.
@@ -156,7 +158,7 @@ export function requestText(
       .map(({ key, label }) => `${key} (${label})`)
       .join(', ')}.`,
     others.length
-      ? `Autres modules faits ici, en ligne :\n${others
+      ? `Autres modules en ligne :\n${others
           .map((app) => {
             const built = runningApp(app.id)?.built;
             const events = built?.manifest.events.map(

@@ -1,6 +1,6 @@
 import { defineComponent, h, type Component } from 'vue';
 
-import { defineUiModule, tr } from '../../../sdk/ui';
+import { defineUiModule, tr, trServer } from '../../../sdk/ui';
 
 import AppPage from './AppPage.vue';
 import { iconOf, liveApps, NEW_PAGE, pageOf } from './apps';
@@ -9,6 +9,7 @@ import CreateButton from './CreateButton.vue';
 import EditorPage from './editor/EditorPage.vue';
 import NewAppPage from './NewAppPage.vue';
 import OwnApps from './OwnApps.vue';
+import ShippedActions from './ShippedActions.vue';
 
 /** Le même composant d'une fois sur l'autre : un autre ferait redessiner la page du client */
 const cards = new Map<string, Component>();
@@ -27,19 +28,25 @@ export default defineUiModule({
         .filter(({ menu }) => menu !== false)
         .map((page) => ({
           to: pageOf(id, page.path),
-          label: page.label,
+          label: trServer(page.label),
           icon: iconOf(page.icon ?? icon),
           category: category ?? undefined,
-          words: name,
+          words: trServer(name),
         })),
     );
   },
   get leadCards() {
     return liveApps.value.flatMap(({ id, client }) =>
-      client ? [{ key: id, label: client.label, component: cardOf(id), after: 'follow-up' }] : [],
+      client
+        ? [{ key: id, label: trServer(client.label), component: cardOf(id), after: 'follow-up' }]
+        : [],
     );
   },
-  slots: { 'modules-actions': CreateButton, 'modules-top': OwnApps },
+  slots: {
+    'modules-actions': CreateButton,
+    'modules-top': OwnApps,
+    'module-actions': ShippedActions,
+  },
   routes: [
     {
       path: NEW_PAGE,

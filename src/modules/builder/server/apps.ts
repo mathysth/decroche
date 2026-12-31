@@ -17,12 +17,14 @@ import {
   type AppFiles,
   type AppSummary,
   type CodeError,
+  type ShippedState,
 } from '../shared/app.js';
 import { compile, filesProblem, type Compiled } from './compile.js';
 import { refreshApps, type Runnable } from './engine.js';
 import { readManifest } from './manifest-schema.js';
 import { countAll } from './records.js';
 import { readWiring, type Wiring } from './runtime.js';
+import { isShipped, shippedFiles } from './shipped.js';
 import {
   findApp,
   getApp,
@@ -76,6 +78,13 @@ const same = (a: AppFiles, b: AppFiles) =>
 const isChanged = ({ id, files, liveVersion }: AppRow) =>
   liveVersion !== null && !same(files, versionFiles(id, liveVersion));
 
+/** Ce qui tourne est-il encore le nôtre ? */
+function shippedState({ id, liveVersion }: AppRow): ShippedState | null {
+  const files = shippedFiles(id);
+  if (!files || liveVersion === null) return null;
+  return same(files, versionFiles(id, liveVersion)) ? 'original' : 'changed';
+}
+
 export async function readDraft(id: string): Promise<AppDraft> {
   const app = getApp(id);
   const { manifest, code, server, errors } = await compiledDraft(app);
@@ -96,6 +105,7 @@ export async function readDraft(id: string): Promise<AppDraft> {
     version: app.liveVersion,
     enabled: isModuleActive(id),
     changed: isChanged(app),
+    shipped: shippedState(app),
   };
 }
 
@@ -186,6 +196,8 @@ export function acceptGrant(id: string): void {
 }
 
 export function deleteApp(id: string): void {
+  if (isShipped(id))
+    throw new ConflictError('Ce module est livré avec Décroche : éteins-le plutôt.');
   removeApp(id);
   forgetModule(id);
   compiled.delete(id);
@@ -204,5 +216,6 @@ export const summaries = (): AppSummary[] =>
       enabled: isModuleActive(app.id),
       changed: isChanged(app),
       records: countAll(app.id),
+      shipped: shippedState(app),
     };
   });

@@ -137,6 +137,7 @@ export function useEditor(id: string) {
     send((revision) => api.post<AppDraft>(`${path}/turns/${turn}/undo`, { revision }));
   const restore = (version: number) =>
     send((revision) => api.post<AppDraft>(`${path}/versions/${version}/restore`, { revision }));
+  const original = () => send((revision) => api.post<AppDraft>(`${path}/original`, { revision }));
   const grant = () => send(() => api.post<AppDraft>(`${path}/grant`));
   const saveSecret = (name: string, value: string) =>
     send(() => api.put<AppDraft>(`${path}/secrets/${name}`, { value }));
@@ -169,6 +170,7 @@ export function useEditor(id: string) {
     stop,
     undoTurn,
     restore,
+    original,
     grant,
     saveSecret,
     publish,

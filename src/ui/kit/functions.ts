@@ -1,8 +1,9 @@
 /** Les fonctions du kit : lire, écouter, savoir où l'on est, écrire un montant ou une date (liste dans shared/kit.ts) */
 import { computed, onScopeDispose, ref, shallowReadonly, type Ref } from 'vue';
 
-import { formatter } from '../../shared/base';
-import { currentLocale } from '../../shared/i18n';
+import { DATE_STYLES, formatter, type DateStyle } from '../../shared/base';
+import { currentLocale, tr } from '../../shared/i18n';
+import { parseEuros } from '../../shared/sales';
 import { errorMessage } from '../api';
 import { context, kitHost, type KitEvent } from './host';
 
@@ -59,6 +60,9 @@ export const usePlace = () =>
     query: shallowReadonly(context.value.query),
   }));
 
+/** Le texte dans la langue de la personne, tiré de `locales/<langue>.json`, avec ses valeurs */
+export const t = (text: string, values?: Record<string, unknown>): string => tr(text, values);
+
 /* ---- Écrire ------------------------------------------------------------------------------------------------------- */
 
 const fmt = () => formatter(currentLocale());
@@ -68,6 +72,8 @@ const has = <T>(value: Maybe<T>): value is T =>
 
 export const money = (cents: Maybe<number>): string =>
   has(cents) ? fmt().cents(Number(cents), { trimZeroCents: true }) : '';
+/** « 12,50 » tapé dans un champ → 1250 ; null si ce n'est pas un montant */
+export const cents = (text: string): number | null => parseEuros(String(text ?? ''));
 export const number = (value: Maybe<number>, digits?: number): string =>
   has(value)
     ? fmt().number(Number(value), {
@@ -88,17 +94,27 @@ function dated(value: Maybe<string | number | Date>, write: (day: Date, utc: boo
   const day = new Date(plain ? `${value}T12:00:00Z` : value);
   return Number.isNaN(day.getTime()) ? String(value) : write(day, plain);
 }
-export const date = (value: Maybe<string | number | Date>): string =>
-  dated(value, (day, utc) => fmt().date(day, 'short', utc ? { timeZone: 'UTC' } : undefined));
+export const date = (value: Maybe<string | number | Date>, style?: DateStyle): string =>
+  dated(value, (day, utc) =>
+    fmt().date(
+      day,
+      style && style in DATE_STYLES ? style : 'short',
+      utc ? { timeZone: 'UTC' } : undefined,
+    ),
+  );
 export const dateTime = (value: Maybe<string | number | Date>): string =>
   dated(value, (day, utc) =>
     utc
       ? fmt().date(day, 'short', { timeZone: 'UTC' })
       : `${fmt().date(day, 'short')}, ${fmt().time(day)}`,
   );
-export const month = (value: Maybe<string>): string =>
+export const month = (value: Maybe<string>, style?: 'short'): string =>
   has(value) && /^\d{4}-\d{2}/.test(value)
-    ? fmt().date(`${value.slice(0, 7)}-15T12:00:00Z`, 'monthYear', { timeZone: 'UTC' })
+    ? fmt().date(
+        `${value.slice(0, 7)}-15T12:00:00Z`,
+        style === 'short' ? { month: 'short' } : 'monthYear',
+        { timeZone: 'UTC' },
+      )
     : (value ?? '');
 export function today(): string {
   const now = new Date();

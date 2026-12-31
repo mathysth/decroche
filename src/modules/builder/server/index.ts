@@ -6,9 +6,10 @@
 import { claudeConfigured, currentUser, defineServerModule } from '../../../sdk/server.js';
 import type { BuilderStatus } from '../shared/app.js';
 import { manifest } from '../shared/manifest.js';
-import { broadcast, liveApps, refreshApps, startClock } from './engine.js';
+import { broadcast, cardTexts, liveApps, refreshApps, startClock } from './engine.js';
 import { migrations } from './migrations.js';
 import { routes } from './routes.js';
+import { shippedIds, syncShipped } from './shipped.js';
 import { tables } from './tables.js';
 
 export default defineServerModule({
@@ -16,11 +17,16 @@ export default defineServerModule({
   migrations,
   routes,
   onAny: broadcast,
-  resume: refreshApps,
+  resume: () => {
+    syncShipped();
+    refreshApps();
+  },
   start: startClock,
   ai: { tables },
   status: (): BuilderStatus => ({
     apps: liveApps(),
+    texts: cardTexts(),
+    shipped: [...shippedIds()],
     ai: claudeConfigured() && currentUser()?.role === 'admin',
   }),
 });

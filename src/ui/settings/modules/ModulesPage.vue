@@ -188,8 +188,14 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
                 :aria-label="tr('Autres actions, {name}', { name: trServer(module.name) })"
                 @select="act($event, module)"
               />
+              <ModuleSlot
+                v-if="module.source === 'code'"
+                name="module-actions"
+                :module="module"
+                @changed="load"
+              />
               <UiSwitch
-                v-if="!module.error"
+                v-if="!module.error && !module.always"
                 :model-value="module.enabled"
                 :disabled="!!busy || !!lockedBy(module)"
                 :aria-label="tr('Allumer {name}', { name: trServer(module.name) })"

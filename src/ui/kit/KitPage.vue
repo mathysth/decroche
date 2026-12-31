@@ -81,6 +81,11 @@ const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
   gap: var(--s6);
 }
 
+/* Un choix garde sa largeur, il ne s'étire pas sur toute la page */
+.body > :deep(.segmented) {
+  justify-self: start;
+}
+
 .back {
   display: inline-flex;
   align-items: center;

@@ -3,7 +3,7 @@ import * as Vue from 'vue';
 
 import type { AppCode, FrameContext, ToFrame } from '../../shared/module-frame';
 import { KIT_COMPONENTS } from '../../shared/kit';
-import { tr } from '../../shared/i18n';
+import { addMessages, tr } from '../../shared/i18n';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import { dialog } from '../feedback';
 import { kit } from '../kit';
@@ -79,6 +79,7 @@ function load({ js, css }: AppCode): Built {
 
 export function show(code: AppCode, start: FrameContext): void {
   context.value = start;
+  addMessages(code.texts, true);
   const { views } = load(code);
   const app = Vue.createApp({
     setup: () => () => {

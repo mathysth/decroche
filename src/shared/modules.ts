@@ -55,6 +55,8 @@ export interface ModuleManifest {
   events?: readonly ModuleEventInfo[];
   /** Avant tout choix d'un administrateur ; faux par défaut */
   enabledByDefault?: boolean;
+  /** Il fait partie de l'application : il ne s'éteint pas */
+  always?: boolean;
   env?: readonly ModuleEnvVar[];
   /** Réglages à remplir dans Réglages → Modules, sans écrire d'interface. Pas de secret : voir `env`. */
   settings?: readonly ModuleSetting[];
@@ -195,6 +197,7 @@ export interface ModuleInfo {
   /** `built` : écrit dans l'application */
   source: 'code' | 'built' | 'remote';
   enabled: boolean;
+  always: boolean;
   requires: string[];
   /** Modules allumés qui s'arrêteraient sans lui */
   requiredBy: string[];

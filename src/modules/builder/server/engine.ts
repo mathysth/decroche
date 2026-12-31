@@ -13,6 +13,7 @@ import {
   assertLeadAccess,
   setBuiltModules,
   type CurrentUser,
+  type LocaleTexts,
   type ModuleEvent,
   type ServerModule,
 } from '../../../sdk/server.js';
@@ -20,6 +21,7 @@ import {
 import type { AppManifest, AppGrant, LiveApp } from '../shared/app.js';
 import { builtServices, callApp, type AppCaller, type BuiltService } from './methods.js';
 import { runJob, type Host, type Job } from './runtime.js';
+import { shippedIds } from './shipped.js';
 import { builtVersion, listApps, writeLog, type Built } from './store.js';
 
 export interface Running {
@@ -29,8 +31,13 @@ export interface Running {
   granted: AppGrant;
 }
 let running = new Map<string, Running>();
-export const runningApp = (id: string): Running | null =>
-  isModuleActive(id) ? (running.get(id) ?? null) : null;
+/** `adminOnly` : comme s'il n'existait pas pour un commercial. Un travail sans personne connectée passe. */
+const isOpen = ({ adminOnly }: AppManifest): boolean => !adminOnly || salesScope() === null;
+/** Éteint, ou pas pour cette personne : null */
+export function runningApp(id: string): Running | null {
+  const app = isModuleActive(id) ? running.get(id) : undefined;
+  return app && isOpen(app.built.manifest) ? app : null;
+}
 
 /** Un module qui se répond à lui-même en boucle s'arrête : au plus tant de travaux emboîtés */
 const MAX_DEPTH = 8;
@@ -103,7 +110,8 @@ function toModule(app: Running): ServerModule {
   const code = codeOf(app);
   const services = Object.fromEntries(
     (wiring?.service ?? []).map((name) => {
-      const call: BuiltService = (input) => run(code, { kind: 'service', name, input });
+      const call: BuiltService = async (input) =>
+        isOpen(manifest) ? run(code, { kind: 'service', name, input }) : null;
       builtServices.add(call);
       return [`${id}.${name}`, call];
     }),
@@ -115,6 +123,8 @@ function toModule(app: Running): ServerModule {
       description: manifest.description,
       version: String(version),
       category: manifest.category,
+      // Mis en ligne ou livré avec nous : allumé tant que personne ne l'éteint
+      enabledByDefault: true,
       requires: ['builder'],
       events: manifest.events.map(({ name, about }) => ({ name: `${id}.${name}`, about })),
       settings: manifest.settings,
@@ -144,12 +154,12 @@ export function refreshApps(): void {
     if (built) next.set(id, { id, version: liveVersion!, built, granted });
   }
   running = next;
-  setBuiltModules([...next.values()].map(toModule));
+  setBuiltModules([...next.values()].map(toModule), shippedIds());
 }
 
 export const liveApps = (): LiveApp[] =>
   [...running.values()]
-    .filter(({ id }) => isModuleActive(id))
+    .filter(({ id, built }) => isModuleActive(id) && isOpen(built.manifest))
     .map(({ id, version, built: { manifest } }) => ({
       id,
       version,
@@ -159,6 +169,31 @@ export const liveApps = (): LiveApp[] =>
       pages: manifest.pages,
       client: manifest.client ? { label: manifest.client.label } : null,
     }));
+
+/** Ce que l'application affiche d'un module sans ouvrir sa page : le reste de ses traductions part avec son code */
+export function cardTexts(): LocaleTexts {
+  const texts: Record<'fr' | 'en', Record<string, string>> = { fr: {}, en: {} };
+  for (const { built } of running.values()) {
+    const { name, description, pages, client, settings } = built.manifest;
+    const shown = [
+      name,
+      description,
+      client?.label,
+      ...pages.map(({ label }) => label),
+      ...settings.flatMap((field) => [
+        field.label,
+        field.help,
+        ...('choices' in field ? (field.choices ?? []).map(({ label }) => label) : []),
+      ]),
+    ];
+    for (const locale of ['fr', 'en'] as const)
+      for (const text of shown) {
+        const translated = text && built.code.texts?.[locale]?.[text];
+        if (translated) texts[locale][text] ??= translated;
+      }
+  }
+  return texts;
+}
 
 /* ---- Travaux réguliers ------------------------------------------------------------------------------------------------ */
 
@@ -200,9 +235,12 @@ export function listen(send: Listener['send']): () => void {
 /** Un commercial n'apprend rien d'un client qu'il ne suit pas */
 export function broadcast(event: ModuleEvent): void {
   const message = toMessage(event);
+  /** « expenses.added » : ce qu'annonce un module réservé aux administrateurs ne sort pas de chez eux */
+  const from = running.get(event.name.split('.')[0]!)?.built.manifest;
   for (const { user, send } of listeners)
     runAsUser(user, () => {
       try {
+        if (from && !isOpen(from)) return;
         if (event.leadId !== null && salesScope() !== null) assertLeadAccess(event.leadId);
       } catch {
         return;

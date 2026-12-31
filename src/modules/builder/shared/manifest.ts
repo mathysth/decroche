@@ -8,7 +8,8 @@ export const manifest: ModuleManifest = {
   version: '1.0.0',
   author: 'Décroche',
   category: 'manage',
-  enabledByDefault: true,
+  // Les modules livrés avec Décroche tournent sur lui
+  always: true,
   uses: ['custom'],
   settings: [
     {

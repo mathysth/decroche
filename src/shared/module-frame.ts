@@ -3,6 +3,7 @@
  * qui n'a pas d'origine, ne peut parler à personne d'autre.
  */
 import type { CorePermission } from './core.js';
+import type { LocaleTexts } from './i18n.js';
 
 /** Ce que la page isolée exécute, déjà compilé */
 export interface AppCode {
@@ -10,6 +11,8 @@ export interface AppCode {
   css: string;
   /** Il n'entend que les événements qu'il a le droit de lire */
   permissions: CorePermission[];
+  /** Ses traductions, `locales/en.json` */
+  texts?: LocaleTexts;
 }
 
 export interface FrameContext {
@@ -59,8 +62,8 @@ export const UI_METHODS = [
   {
     name: 'ui.go',
     about:
-      'Change de page. « stats » ou « detail/12 » : une page du module. « /clients/12 », « /sales » : une page de Décroche.',
-    input: '{ to: string }',
+      'Change de page. « stats » ou « detail/12 » : une page du module ; « ./ » : la première. « ?month=2026-03 » : la même, avec ce choix dans l’adresse (à lire dans usePlace().query). « /clients/12 », « /sales » : une page de Décroche. `replace` : sans étape de plus pour « Précédent ».',
+    input: '{ to: string; replace?: boolean }',
     returns: 'void',
   },
   {

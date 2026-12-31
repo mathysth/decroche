@@ -78,4 +78,26 @@ export const migrations: ModuleMigration[] = [
   );
   CREATE INDEX idx_builder_logs_app ON builder_logs(app_id, id);
   `,
+  /*
+   * Dépenses et Appels passés deviennent des modules comme les autres (modules/). Les dépenses rejoignent `builder_records` ;
+   * leur ancienne table reste telle quelle, pour revenir en arrière. Le menu garde leurs pages là où on les a rangées.
+   */
+  `
+  ALTER TABLE builder_apps ADD COLUMN shipped_hash TEXT;
+
+  INSERT INTO builder_apps (id, files, created_at, updated_at)
+    SELECT 'expenses', '{}', strftime('%Y-%m-%dT%H:%M:%fZ'), strftime('%Y-%m-%dT%H:%M:%fZ')
+    WHERE EXISTS (SELECT 1 FROM business_expenses)
+      AND NOT EXISTS (SELECT 1 FROM builder_apps WHERE id = 'expenses');
+  INSERT INTO builder_records (app_id, collection, data, created_at, updated_at)
+    SELECT 'expenses', 'expenses',
+      json_object('name', name, 'amountCents', amount_cents, 'frequency', frequency, 'startsOn', starts_on,
+        'endsOn', ends_on, 'included', json(CASE included WHEN 1 THEN 'true' ELSE 'false' END)),
+      strftime('%Y-%m-%dT%H:%M:%fZ'), strftime('%Y-%m-%dT%H:%M:%fZ')
+    FROM business_expenses ORDER BY id;
+
+  UPDATE settings SET value =
+      replace(replace(value, '"sales.expenses"', '"m.expenses"'), '"sales.calls"', '"m.call-stats"')
+    WHERE key = 'layout' OR key LIKE 'layout.user.%';
+  `,
 ];

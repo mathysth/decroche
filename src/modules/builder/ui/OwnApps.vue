@@ -23,10 +23,12 @@ import {
 } from '../../../sdk/ui';
 
 import type { AppSummary } from '../shared/app';
-import { API, editPageOf, liveApps, pageOf } from './apps';
+import { API, editPageOf, exportApp, liveApps, pageOf } from './apps';
 
 const router = useRouter();
-const { data: apps, error, load } = useLoad(() => api.get<AppSummary[]>(`${API}/apps`));
+const { data: all, error, load } = useLoad(() => api.get<AppSummary[]>(`${API}/apps`));
+/** Ceux livrés avec Décroche sont dans la liste du dessous */
+const apps = computed(() => all.value?.filter(({ shipped }) => !shipped) ?? null);
 /** Leurs réglages se lisent comme ceux des autres modules */
 const { data: infos } = useLoad(() => api.get<ModuleInfo[]>('/modules/admin'));
 const infoOf = (id: string) => infos.value?.find((info) => info.id === id && info.settings.length);
@@ -43,7 +45,7 @@ async function toggle({ id, name }: AppSummary, enabled: boolean): Promise<void>
     api.put<AppSummary[]>(`${API}/apps/${id}/enabled`, { enabled }),
   );
   if (!next) return;
-  apps.value = next;
+  all.value = next;
   await loadEnabledModules();
   infos.value = await api.get<ModuleInfo[]>('/modules/admin');
   toast(
@@ -71,11 +73,7 @@ const ACTIONS: MenuItem[] = [
 ];
 async function act(key: string, { id, name, records }: AppSummary): Promise<void> {
   if (key === 'edit') return void router.push(editPageOf(id));
-  if (key === 'export')
-    return Object.assign(document.createElement('a'), {
-      href: `/api${API}/apps/${id}/export`,
-      download: '',
-    }).click();
+  if (key === 'export') return exportApp(id);
   const sure = await confirmAction({
     title: tr('Supprimer {name} ?', { name }),
     message: records
@@ -89,7 +87,7 @@ async function act(key: string, { id, name, records }: AppSummary): Promise<void
   if (!sure) return;
   const next = await run('delete', () => api.delete<AppSummary[]>(`${API}/apps/${id}`));
   if (!next) return;
-  apps.value = next;
+  all.value = next;
   await loadEnabledModules();
   toast(tr('{name} est supprimé', { name }));
 }

@@ -14,6 +14,7 @@ export function listModules(): ModuleInfo[] {
   const modules = registeredModules();
   const base = {
     author: null,
+    always: false,
     error: null,
     url: null,
     permissions: [],
@@ -32,6 +33,7 @@ export function listModules(): ModuleInfo[] {
       author: manifest.author ?? null,
       source: isBuiltModule(manifest.id) ? ('built' as const) : ('code' as const),
       enabled: isModuleActive(manifest.id),
+      always: manifest.always === true,
       requires: neededBy(manifest.id, modules),
       requiredBy: dependentsOf(manifest.id, modules).filter(isModuleActive),
       uses: (manifest.uses ?? []).filter((id) => modules.some((other) => other.manifest.id === id)),
@@ -84,6 +86,8 @@ export function setModuleEnabled(id: string, enabled: boolean, log: (text: strin
   if (!modules.some(({ manifest }) => manifest.id === id))
     throw new NotFoundError('Module introuvable');
   if (!enabled) {
+    if (modules.find(({ manifest }) => manifest.id === id)!.manifest.always)
+      throw new ConflictError('Ce module fait partie de l’application : il ne s’éteint pas.');
     const [dependent] = dependentsOf(id, modules).filter(isModuleActive);
     if (dependent) {
       const { name } = modules.find(({ manifest }) => manifest.id === dependent)!.manifest;

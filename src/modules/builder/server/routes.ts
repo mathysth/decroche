@@ -32,6 +32,7 @@ import {
 import { write } from './author.js';
 import { callerOf, codeOf, listen, runningApp } from './engine.js';
 import { callApp } from './methods.js';
+import { shippedFiles } from './shipped.js';
 import { getApp, listVersions, readLogs, saveSecret, versionFiles } from './store.js';
 import { filesBefore, listTurns } from './turns.js';
 
@@ -198,6 +199,13 @@ drafts.post('/:id/versions/:version/restore', async (req, res) => {
     { ...(req.body as object), version: req.params.version },
   );
   res.json(await replaceFiles(req.params.id, versionFiles(req.params.id, version), revision));
+});
+/** La version de Décroche revient dans le brouillon, elle aussi à regarder avant de la mettre en ligne */
+drafts.post('/:id/original', async (req, res) => {
+  const { revision } = parseBody(z.object({ revision: Revision }), req.body);
+  const files = shippedFiles(req.params.id);
+  if (!files) throw new NotFoundError('Ce module n’est pas livré avec Décroche.');
+  res.json(await replaceFiles(req.params.id, files, revision));
 });
 drafts.get('/:id/logs', (req, res) => {
   res.json(readLogs(getApp(req.params.id).id));

@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { EmptyState } from '../../../sdk/components';
-import { isAdmin, setPageTitle, tr } from '../../../sdk/ui';
+import { isAdmin, setPageTitle, tr, trServer } from '../../../sdk/ui';
 
 import { callLive, contextOf, editPageOf, findPage, liveApps } from './apps';
 import { useLiveCode } from './code';
@@ -29,7 +29,7 @@ const context = computed(() =>
 );
 watch(
   () => place.value?.page.label,
-  (label) => label && setPageTitle(label),
+  (label) => label && setPageTitle(trServer(label)),
   { immediate: true, flush: 'post' },
 );
 
@@ -57,7 +57,7 @@ watch([id, code], () => (problem.value = ''));
     <ModuleFrame
       v-else-if="code"
       :id="id"
-      :title="app.name"
+      :title="trServer(app.name)"
       :code="code"
       :context="context"
       :call="callLive(id)"

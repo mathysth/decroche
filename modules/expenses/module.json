@@ -1,0 +1,8 @@
+{
+  "name": "Dépenses",
+  "description": "Ce que l’entreprise paie, mois par mois : abonnements, frais annuels et achats.",
+  "icon": "wallet",
+  "category": "manage",
+  "adminOnly": true,
+  "pages": [{ "path": "", "label": "Dépenses", "file": "pages/Expenses.vue" }]
+}

@@ -55,6 +55,17 @@ export function dayKey(date: Date, timeZone: string): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+/** Le moment, en ISO UTC, où ce jour commence dans le fuseau */
+export function dayStart(day: string, timeZone: string): string {
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  // Les fuseaux vont de UTC+14 à UTC-12, au quart d'heure près
+  for (let quarter = -14 * 4; quarter <= 12 * 4; quarter += 1) {
+    const moment = new Date(midnight + quarter * 900_000);
+    if (dayKey(moment, timeZone) === day) return moment.toISOString();
+  }
+  return new Date(midnight).toISOString();
+}
+
 /** Heure dans le fuseau, « HH:MM » */
 export function clockTime(date: Date, timeZone: string): string {
   const { hour, minute } = zonedParts(date, timeZone);

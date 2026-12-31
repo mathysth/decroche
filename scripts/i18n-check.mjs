@@ -113,6 +113,26 @@ for (const id of readdirSync(join(root, 'modules'))) {
   });
 }
 
+/** Ceux de `modules/`, dans le format de tout le monde : t() et locales/en.json */
+const packed = readdirSync(join(root, '../modules')).map((id) => {
+  const folder = join(root, '../modules', id);
+  const used = new Map();
+  for (const name of readdirSync(folder, { recursive: true }).map(String)) {
+    if (!/\.(vue|js|ts)$/.test(name) || /\.spec\./.test(name)) continue;
+    const source = readFileSync(join(folder, name), 'utf8');
+    for (const match of source.matchAll(new RegExp(`(?<![\\w.$])t\\(\\s*(${STRING})`, 'g')))
+      used.set(unquote(match[1]), `../modules/${id}/${name}`);
+  }
+  const read = (file) => JSON.parse(readFileSync(join(folder, file), 'utf8'));
+  const card = read('module.json');
+  const shown = [
+    ...manifestTexts(card),
+    card.client?.label,
+    ...(card.pages ?? []).map(({ label }) => label),
+  ].filter(Boolean);
+  return { id, used, shown, en: read('locales/en.json'), enServer: {} };
+});
+
 const need = (used, ...dictionaries) => {
   for (const [key, file] of used)
     if (!dictionaries.some((dictionary) => dictionary[key] !== undefined))
@@ -138,6 +158,13 @@ for (const { id, used, en, enServer, manifest, steps } of modules) {
       if (enServer[key] === undefined) missing.push([key, `modules/${id}, manifeste`]);
 }
 
+for (const { id, used, shown, en } of packed) {
+  need(used, en, core.en);
+  for (const key of shown)
+    if (en[key] === undefined) missing.push([key, `../modules/${id}/module.json`]);
+  noExtra(new Map([...used, ...shown.map((key) => [key, id])]), en, `../modules/${id}`);
+}
+
 if (process.argv.includes('--list')) {
   console.log(JSON.stringify(missing.map(([key]) => key)));
   process.exit(0);
@@ -145,7 +172,7 @@ if (process.argv.includes('--list')) {
 problems.unshift(...missing.map(([key, file]) => `Manquant (${file}) : ${JSON.stringify(key)}`));
 
 const names = (text) => new Set([...text.matchAll(/\{(\w+)/g)].map((match) => match[1]));
-for (const [key, text] of [core, ...modules].flatMap(({ en, enServer }) => [
+for (const [key, text] of [core, ...modules, ...packed].flatMap(({ en, enServer }) => [
   ...Object.entries(en),
   ...Object.entries(enServer),
 ])) {
@@ -163,5 +190,5 @@ if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-const count = [core, ...modules].reduce((total, { used }) => total + used.size, 0);
-console.log(`${count} textes traduits, ${modules.length} modules compris.`);
+const count = [core, ...modules, ...packed].reduce((total, { used }) => total + used.size, 0);
+console.log(`${count} textes traduits, ${modules.length + packed.length} modules compris.`);

@@ -29,6 +29,13 @@ export function setMessages(next: Locale, dictionary: Readonly<Record<string, st
   unbreakable = next === 'fr';
 }
 
+/** Textes d'un module écrit dans l'application, par langue : `first`, dans sa page isolée, les siens passent avant les nôtres */
+export type LocaleTexts = Partial<Record<Locale, Readonly<Record<string, string>>>>;
+export function addMessages(texts: LocaleTexts | undefined, first = false): void {
+  const own = texts?.[locale];
+  if (own) messages = first ? { ...messages, ...own } : { ...own, ...messages };
+}
+
 export const currentLocale = (): Locale => locale;
 
 /** Singulier ou pluriel : « 0 client » en français, « 0 clients » en anglais */
@@ -89,7 +96,8 @@ export function trServer(text: string): string;
 export function trServer(text: string | null | undefined): string | null;
 export function trServer(text: string | null | undefined): string | null {
   if (!text) return text ?? null;
-  if (locale === 'fr') return text;
+  // Rien n'est à traduire en français, sauf ce qu'un module a écrit dans une autre langue
+  if (locale === 'fr') return messages[text] ?? text;
   if (messages[text] !== undefined) return messages[text];
   for (const { regex, names, message } of patterns) {
     const match = regex.exec(text);

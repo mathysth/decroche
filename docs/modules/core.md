@@ -47,12 +47,12 @@ Give an entry a `clientId` and it follows that client: hidden from people who do
 
 In a page only:
 
-| Method                   | What it does                       |
-| ------------------------ | ---------------------------------- |
-| `ui.toast`, `ui.confirm` | Say it’s done, ask before deleting |
-| `ui.go`                  | Open one of its pages, or a client |
-| `ui.pickClient`          | Let the person choose a client     |
-| `ui.download`, `ui.copy` | Save a file, copy a text           |
+| Method                   | What it does                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `ui.toast`, `ui.confirm` | Say it’s done, ask before deleting                                                                         |
+| `ui.go`                  | Open one of its pages, or a client. `?month=2026-03` keeps a choice in the address, `./` is the first page |
+| `ui.pickClient`          | Let the person choose a client                                                                             |
+| `ui.download`, `ui.copy` | Save a file, copy a text                                                                                   |
 
 ## Events
 

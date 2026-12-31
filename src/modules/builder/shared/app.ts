@@ -2,7 +2,13 @@
  * Un module écrit dans l'application : des fichiers (`module.json`, des pages, un fichier serveur), un brouillon où l'on
  * travaille, et des versions mises en ligne. Il ne voit que le core.
  */
-import type { AppCode, CorePermission, ModuleSetting, SpaceCategory } from '../../../sdk/shared.js';
+import type {
+  AppCode,
+  CorePermission,
+  LocaleTexts,
+  ModuleSetting,
+  SpaceCategory,
+} from '../../../sdk/shared.js';
 
 /** Chemin → contenu */
 export type AppFiles = Record<string, string>;
@@ -50,6 +56,8 @@ export interface AppManifest {
   description: string;
   icon: string;
   category?: SpaceCategory;
+  /** Ses pages, son bloc et ses données : pour les administrateurs seulement */
+  adminOnly?: boolean;
   pages: AppPage[];
   /** Un bloc sur la page de chaque client */
   client?: { label: string; file: string };
@@ -93,9 +101,16 @@ export interface LiveApp {
 }
 export interface BuilderStatus {
   apps: LiveApp[];
+  /** Traductions de leurs noms, de leurs pages et de leurs réglages, éteints compris */
+  texts: LocaleTexts;
+  /** Ceux qui sont livrés avec Décroche */
+  shipped: string[];
   /** L'IA peut écrire : la clé de Claude est en place, et la personne est administrateur */
   ai: boolean;
 }
+
+/** Livré avec Décroche : tel quel, ou changé ici */
+export type ShippedState = 'original' | 'changed';
 
 /** Une ligne de Réglages → Modules */
 export interface AppSummary {
@@ -109,6 +124,8 @@ export interface AppSummary {
   /** Le brouillon n'est plus ce qui est en ligne */
   changed: boolean;
   records: number;
+  /** Null : fait ici */
+  shipped: ShippedState | null;
 }
 
 export interface AppVersion {
@@ -134,6 +151,7 @@ export interface AppDraft {
   version: number | null;
   enabled: boolean;
   changed: boolean;
+  shipped: ShippedState | null;
 }
 
 export interface LogLine {

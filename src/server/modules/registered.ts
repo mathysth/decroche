@@ -5,6 +5,7 @@ import type { ServerModule } from './types.js';
 let shipped: readonly ServerModule[] = [];
 /** Ceux écrits dans l'application : ils changent pendant qu'elle tourne */
 let built: readonly ServerModule[] = [];
+let delivered: ReadonlySet<string> = new Set();
 let modules: readonly ServerModule[] = [];
 /** Dossiers trouvés mais impossibles à charger : l'application démarre sans eux et le dit dans Réglages → Modules */
 const failures = new Map<string, string>();
@@ -15,8 +16,9 @@ const join = () => {
 };
 
 export const registeredModules = (): readonly ServerModule[] => modules;
+/** Fait par l'équipe ; ceux qu'on livre dans le même format (`modules/`) n'en sont pas */
 export const isBuiltModule = (id: string): boolean =>
-  built.some(({ manifest }) => manifest.id === id);
+  !delivered.has(id) && built.some(({ manifest }) => manifest.id === id);
 export const moduleFailures = (): ReadonlyMap<string, string> => failures;
 
 export function setRegisteredModules(next: readonly ServerModule[]): void {
@@ -24,8 +26,12 @@ export function setRegisteredModules(next: readonly ServerModule[]): void {
   join();
 }
 /** Remplace tous les modules écrits dans l'application */
-export function setBuiltModules(next: readonly ServerModule[]): void {
+export function setBuiltModules(
+  next: readonly ServerModule[],
+  ours: ReadonlySet<string> = new Set(),
+): void {
   built = next;
+  delivered = ours;
   join();
 }
 export function setModuleFailure(id: string, message: string): void {

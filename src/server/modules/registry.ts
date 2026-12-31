@@ -18,6 +18,7 @@ import { moduleRows } from './state.js';
 import type { AiStep, EmailImage, EmailToken, PromptId, Refusal, ServerModule } from './types.js';
 
 function chosen(module: ServerModule): boolean {
+  if (module.manifest.always) return true;
   const row = moduleRows().get(module.manifest.id);
   return row ? row.enabled === 1 : module.manifest.enabledByDefault === true;
 }

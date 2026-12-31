@@ -181,10 +181,19 @@ export const en: Record<string, string> = {
   'Page vide': 'Empty page',
   'Rien d’écrit : tu pars du code ou d’une demande.':
     'Nothing written: start from code or from a request.',
+  'Livré avec Décroche, mis à jour avec lui': 'Comes with Décroche, updated with it',
+  'Changé ici : ta version reste, même quand Décroche se met à jour':
+    'Changed here: your version stays, even when Décroche updates',
+  'Revenir à l’original': 'Go back to the original',
+  'L’original est dans le brouillon. Mets-le en ligne pour finir.':
+    'The original is in the draft. Put it live to finish.',
 };
 
 /** Texts the server sends: the module itself, and what it refuses */
 export const enServer: Record<string, string> = {
+  'Ce module est livré avec Décroche : éteins-le plutôt.':
+    'This module comes with Décroche: turn it off instead.',
+  'Ce module n’est pas livré avec Décroche.': 'This module doesn’t come with Décroche.',
   'Créateur de modules': 'Module builder',
   'Dis à l’IA ce qu’il te faut : elle écrit un vrai module, avec ses pages, ses graphiques et ses données. Tu vois le résultat à côté, et tu peux tout changer.':
     'Tell the AI what you need: it writes a real module, with its pages, charts and data. You see the result beside it, and you can change everything.',

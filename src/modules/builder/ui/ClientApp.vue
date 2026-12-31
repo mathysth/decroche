@@ -2,7 +2,7 @@
 /** Le bloc d'un module sur la page d'un client */
 import { computed, ref } from 'vue';
 
-import { leadName, tr, useLead } from '../../../sdk/ui';
+import { leadName, tr, trServer, useLead } from '../../../sdk/ui';
 
 import { callLive, contextOf, liveApps } from './apps';
 import { useLiveCode } from './code';
@@ -23,7 +23,7 @@ const context = computed(() =>
 </script>
 
 <template>
-  <h2 v-if="app">{{ app.client?.label ?? app.name }}</h2>
+  <h2 v-if="app">{{ trServer(app.client?.label ?? app.name) }}</h2>
   <p v-if="error || problem" class="danger-text small" role="alert">
     {{ tr('Ce module a rencontré une erreur : {reason}', { reason: error || problem }) }}
   </p>
@@ -31,7 +31,7 @@ const context = computed(() =>
     v-if="app && code && lead"
     :id="id"
     fit
-    :title="app.client?.label ?? app.name"
+    :title="trServer(app.client?.label ?? app.name)"
     :code="code"
     :context="context"
     :call="callLive(id)"

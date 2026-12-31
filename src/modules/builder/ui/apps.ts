@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import { isIcon, type IconName } from '../../../sdk/components';
 import {
+  addMessages,
   api,
   currentLocale,
   isAdmin,
@@ -19,12 +20,26 @@ import type { AppManifest, AppPage, BuilderStatus, LiveApp } from '../shared/app
 export const API = '/modules/builder';
 export const LIST_PAGE = '/settings/modules';
 export const NEW_PAGE = '/modules/new';
-export const pageOf = (id: string, path = ''): string => `/m/${id}${path && `/${path}`}`;
+/** « detail/12 », ou « ?month=2026-03 » pour la première page */
+export const pageOf = (id: string, path = ''): string =>
+  `/m/${id}${path && !path.startsWith('?') ? '/' : ''}${path}`;
 export const editPageOf = (id: string): string => `/modules/${id}/edit`;
 
-const status = computed(() => moduleStatus<BuilderStatus>('builder'));
+const status = computed(() => {
+  const found = moduleStatus<BuilderStatus>('builder');
+  // Leurs noms et leurs réglages se traduisent ensuite partout, comme ceux des autres modules
+  addMessages(found?.texts);
+  return found;
+});
 export const liveApps = computed<LiveApp[]>(() => status.value?.apps ?? []);
 export const aiReady = computed(() => status.value?.ai ?? false);
+
+export const isShippedApp = (id: string): boolean => !!status.value?.shipped.includes(id);
+export const exportApp = (id: string): void =>
+  Object.assign(document.createElement('a'), {
+    href: `/api${API}/apps/${id}/export`,
+    download: '',
+  }).click();
 
 /** Un module reçu peut nommer une icône que cette version n'a pas */
 export const iconOf = (name: string | undefined): IconName => (isIcon(name) ? name : 'grid');

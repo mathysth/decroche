@@ -11,11 +11,12 @@ import {
   loadEnabledModules,
   toast,
   tr,
+  trServer,
   useMediaQuery,
 } from '../../../../sdk/ui';
 
 import { isEmptyGrant } from '../../shared/app';
-import { aiReady, API, iconOf, LIST_PAGE, pageOf, pendingRequest } from '../apps';
+import { aiReady, API, exportApp, iconOf, LIST_PAGE, pageOf, pendingRequest } from '../apps';
 import ChatSide from './ChatSide.vue';
 import CodeSide from './CodeSide.vue';
 import { useEditor } from './editor';
@@ -27,7 +28,7 @@ import SecretsDialog from './SecretsDialog.vue';
 const props = defineProps<{ module: string }>();
 const router = useRouter();
 const editor = useEditor(props.module);
-const { draft, error, load, live, ask, publish, stop } = editor;
+const { draft, error, load, live, ask, original, publish, stop } = editor;
 
 type Mode = 'ai' | 'code' | 'preview';
 const phone = useMediaQuery('(max-width: 860px)');
@@ -51,7 +52,11 @@ const state = computed(() => {
   const { version, changed, enabled } = draft.value ?? {};
   if (!version) return tr('Brouillon, toi seul le vois');
   if (!enabled) return tr('Éteint');
-  return changed ? tr('En ligne, avec des changements à publier') : tr('Mis en ligne');
+  if (changed) return tr('En ligne, avec des changements à publier');
+  if (!draft.value!.shipped) return tr('Mis en ligne');
+  return draft.value!.shipped === 'original'
+    ? tr('Livré avec Décroche, mis à jour avec lui')
+    : tr('Changé ici : ta version reste, même quand Décroche se met à jour');
 });
 const ready = computed(
   () =>
@@ -75,10 +80,15 @@ async function goLive(): Promise<void> {
 }
 function published(): void {
   accepting.value = false;
-  toast(tr('{name} est en ligne', { name: draft.value!.manifest!.name }), 'ok', undefined, {
-    label: tr('Ouvrir'),
-    to: pageOf(props.module),
-  });
+  toast(
+    tr('{name} est en ligne', { name: trServer(draft.value!.manifest!.name) }),
+    'ok',
+    undefined,
+    {
+      label: tr('Ouvrir'),
+      to: pageOf(props.module),
+    },
+  );
 }
 
 /* ---- Le reste ---- */
@@ -94,21 +104,32 @@ const menu = computed<MenuItem[]>(() => [
     : []),
   { key: 'logs', label: tr('Journal'), icon: 'list' },
   { key: 'export', label: tr('Exporter le module'), icon: 'download' },
-  { key: 'delete', label: tr('Supprimer'), icon: 'trash', danger: true, separated: true },
+  ...(!draft.value?.shipped
+    ? [
+        {
+          key: 'delete',
+          label: tr('Supprimer'),
+          icon: 'trash' as const,
+          danger: true,
+          separated: true,
+        },
+      ]
+    : draft.value.shipped === 'changed' || draft.value.changed
+      ? [{ key: 'original', label: tr('Revenir à l’original'), icon: 'undo' as const }]
+      : []),
 ]);
 async function act(key: string): Promise<void> {
   if (key === 'open') await router.push(pageOf(props.module));
   else if (key === 'versions' || key === 'logs') history.value = key;
   else if (key === 'secrets') secrets.value = true;
-  else if (key === 'export')
-    Object.assign(document.createElement('a'), {
-      href: `/api${API}/apps/${props.module}/export`,
-      download: '',
-    }).click();
-  else await remove();
+  else if (key === 'export') exportApp(props.module);
+  else if (key === 'original') {
+    if (await original())
+      toast(tr('L’original est dans le brouillon. Mets-le en ligne pour finir.'));
+  } else await remove();
 }
 async function remove(): Promise<void> {
-  const name = draft.value?.manifest?.name ?? props.module;
+  const name = trServer(draft.value?.manifest?.name ?? props.module);
   const sure = await confirmAction({
     title: tr('Supprimer {name} ?', { name }),
     message: tr('Son code, ses versions et toutes ses données s’effacent. Rien ne les ramène.'),
@@ -137,7 +158,7 @@ async function remove(): Promise<void> {
       <div class="name">
         <h1 class="ellipsis">
           <Icon :name="iconOf(draft?.manifest?.icon)" :size="19" />{{
-            draft?.manifest?.name ?? tr('Module')
+            draft?.manifest ? trServer(draft.manifest.name) : tr('Module')
           }}
         </h1>
         <p class="muted small ellipsis">{{ draft ? state : '' }}</p>

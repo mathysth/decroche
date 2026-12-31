@@ -67,6 +67,11 @@ export const KIT_COMPONENTS = [
     about: 'Le nom d’un client, qui ouvre sa page.',
   },
   {
+    name: 'Fold',
+    use: '<Fold title="Jour par jour" hint="…"> contenu </Fold>',
+    about: 'Un titre qui s’ouvre sur place : le détail qui peut attendre un clic de plus.',
+  },
+  {
     name: 'Dialog',
     use: '<Dialog v-if="open" title="…" submit-label="Enregistrer" :submit="save" @close="open = false"> champs </Dialog>',
     about:
@@ -143,12 +148,32 @@ export const KIT_FUNCTIONS = [
     use: 'const settings = useSettings()',
     about: 'ref des réglages déclarés dans module.json.',
   },
+  {
+    name: 't',
+    use: "t('{count:appel|appels} notés', { count })",
+    about:
+      'Le texte dans la langue de la personne. La traduction est dans locales/en.json (ou fr.json) : { "texte écrit ici": "sa traduction" } ; sans elle, le texte reste tel quel. {nom} pose une valeur, {count:un|plusieurs} le bon mot selon le nombre. Les noms de module.json s’y traduisent aussi.',
+  },
   { name: 'money', use: 'money(12990) → « 129,90 € »', about: 'Des centimes en euros.' },
+  {
+    name: 'cents',
+    use: "cents('12,50') → 1250",
+    about: 'Un montant tapé dans un champ, en centimes ; null si ce n’en est pas un.',
+  },
   { name: 'number', use: 'number(1234.5, 1)', about: 'Un nombre lisible, avec tant de décimales.' },
   { name: 'percent', use: 'percent(12.5) → « 12,5 % »', about: 'Un pourcentage.' },
-  { name: 'date', use: "date('2026-03-01')", about: 'Une date lisible.' },
+  {
+    name: 'date',
+    use: "date('2026-03-01', 'weekday')",
+    about:
+      'Une date lisible. Style : short (2 déc. 2026, sans rien dire), long (2 décembre 2026), weekday (mercredi 2 décembre), weekdayShort (mer. 2 déc.), dayMonth (2 déc.), monthYear.',
+  },
   { name: 'dateTime', use: 'dateTime(iso)', about: 'Une date et son heure.' },
-  { name: 'month', use: "month('2026-03') → « mars 2026 »", about: 'Un mois lisible.' },
+  {
+    name: 'month',
+    use: "month('2026-03') → « mars 2026 »",
+    about: 'Un mois lisible ; « déc. » avec month(value, "short").',
+  },
   { name: 'today', use: 'today() → « 2026-03-01 »', about: 'Le jour d’aujourd’hui, AAAA-MM-JJ.' },
   { name: 'locale', use: "locale === 'fr'", about: 'La langue de la personne : « fr » ou « en ».' },
 ] as const satisfies readonly KitEntry[];

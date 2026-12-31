@@ -5,6 +5,7 @@
 import { Router } from 'express';
 
 import { config } from '../server/config.js';
+export { PACKAGE_ROOT } from '../server/config.js';
 import { apiKey } from '../server/services/secrets/index.js';
 
 export { z } from 'zod';

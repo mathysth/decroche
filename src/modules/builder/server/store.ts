@@ -27,6 +27,8 @@ export interface AppRow {
   revision: number;
   liveVersion: number | null;
   granted: AppGrant;
+  /** Empreinte de la version livrée avec Décroche qu'on a installée ; null : fait ici */
+  shippedHash: string | null;
 }
 interface RawRow {
   id: string;
@@ -34,6 +36,7 @@ interface RawRow {
   revision: number;
   live_version: number | null;
   granted: string;
+  shipped_hash: string | null;
 }
 const toApp = (row: RawRow): AppRow => ({
   id: row.id,
@@ -41,6 +44,7 @@ const toApp = (row: RawRow): AppRow => ({
   revision: row.revision,
   liveVersion: row.live_version,
   granted: JSON.parse(row.granted) as AppGrant,
+  shippedHash: row.shipped_hash,
 });
 
 export const listApps = (): AppRow[] =>
@@ -86,6 +90,10 @@ export function saveGrant(id: string, granted: AppGrant): void {
   db().prepare('UPDATE builder_apps SET granted = ? WHERE id = ?').run(JSON.stringify(granted), id);
 }
 
+export function saveShippedHash(id: string, hash: string): void {
+  db().prepare('UPDATE builder_apps SET shipped_hash = ? WHERE id = ?').run(hash, id);
+}
+
 export function removeApp(id: string): void {
   getApp(id);
   db().prepare('DELETE FROM builder_apps WHERE id = ?').run(id);
@@ -115,6 +123,13 @@ export function publish(id: string, files: AppFiles, built: Built, note: string)
     db().prepare('UPDATE builder_apps SET live_version = ? WHERE id = ?').run(version, id);
     return version;
   });
+}
+
+/** Les mêmes fichiers, préparés à nouveau */
+export function replaceBuilt(id: string, version: number, built: Built): void {
+  db()
+    .prepare('UPDATE builder_versions SET built = ? WHERE app_id = ? AND version = ?')
+    .run(JSON.stringify(built), id, version);
 }
 
 const versionRow = (id: string, version: number) =>

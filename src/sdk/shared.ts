@@ -7,7 +7,15 @@ export { CORE_EVENTS, ownerOf } from '../shared/module-links.js';
 export * from '../shared/trade.js';
 export * from '../shared/base/index.js';
 export { AppError } from '../shared/errors.js';
-export { currentLocale, quoted, tr, trServer, withColon } from '../shared/i18n.js';
+export {
+  addMessages,
+  currentLocale,
+  quoted,
+  tr,
+  trServer,
+  withColon,
+  type LocaleTexts,
+} from '../shared/i18n.js';
 export { safeInstagram, safeUrl, instagramHref } from '../shared/safe-url.js';
 export * from '../shared/phones.js';
 export * from '../shared/money.js';

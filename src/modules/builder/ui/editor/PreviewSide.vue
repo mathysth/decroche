@@ -17,10 +17,7 @@ const manifest = computed(() => draft.value?.manifest ?? null);
 /** Pendant une erreur de frappe, on garde le dernier qui marchait */
 const code = ref(draft.value?.code ?? null);
 watch(draft, (next) => {
-  if (
-    next?.code &&
-    next.code.js + next.code.css !== (code.value?.js ?? '') + (code.value?.css ?? '')
-  )
+  if (next?.code && JSON.stringify(next.code) !== JSON.stringify(code.value))
     code.value = next.code;
 });
 

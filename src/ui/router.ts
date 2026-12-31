@@ -85,7 +85,12 @@ const oldRoutes: RouteRecordRaw[] = [
       ? { path: '/settings/models', hash: '#keys' }
       : { path: '/settings/sources', hash: '' },
   ),
-  moved('/calls', '/sales/calls'),
+  moved('/calls', '/m/call-stats'),
+  moved('/sales/calls', '/m/call-stats'),
+  moved('/sales/calls/:person(\\d+|none)', ({ params }) => ({
+    path: `/m/call-stats/person/${String(params.person)}`,
+  })),
+  moved('/sales/expenses', '/m/expenses'),
   moved('/pricing', '/sales/pricing'),
   moved('/statuses', '/settings/statuses'),
   moved('/products', '/settings/products'),

@@ -83,14 +83,21 @@ function picked(client: { id: number; name: string } | null): void {
   picking.value = null;
 }
 
-function go(to: string): void {
+function go(asked: string, replace: boolean): void {
+  const { view, rest } = props.context;
+  // Un choix gardé dans l'adresse : la même page
+  const to = asked.startsWith('?')
+    ? [view.replace(/^page:/, ''), ...rest].filter(Boolean).join('/') + asked
+    : // La première page du module
+      asked.replace(/^\.\//, '');
+  const open = (path: string) => void (replace ? router.replace(path) : router.push(path));
   if (!to.startsWith('/')) {
     if (props.preview) emit('go', to);
-    else void router.push(pageOf(props.id, to));
+    else open(pageOf(props.id, to));
   } else if (props.preview)
     toast(tr('Une fois en ligne, ça ouvre une autre page de Décroche.'), 'info');
   // Jamais un autre site : « //exemple.com » n'est pas une page d'ici
-  else if (!to.startsWith('//')) void router.push(to);
+  else if (!to.startsWith('//')) open(to);
 }
 function download(name: string, content: string, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type: type || 'text/plain' }));
@@ -109,7 +116,7 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
         danger: input.danger === true,
       });
     case 'ui.go':
-      return go(text(input.to, 500));
+      return go(text(input.to, 500), input.replace === true);
     case 'ui.edit':
       return void router.push(editPageOf(props.id));
     case 'ui.pickClient':

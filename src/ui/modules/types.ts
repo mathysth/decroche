@@ -267,6 +267,7 @@ export type UiSlot =
   | 'sale-card'
   | 'modules-actions'
   | 'modules-top'
+  | 'module-actions'
   /** Posé par un module dans une de ses pages : « <module>.<nom> », décrit dans son dossier `shared/` */
   | `${string}.${string}`;
 

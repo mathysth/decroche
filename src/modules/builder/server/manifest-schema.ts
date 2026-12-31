@@ -45,6 +45,7 @@ export const ManifestSchema = z.strictObject({
   description: z.string().trim().max(300).default(''),
   icon: z.string().max(30).default('grid'),
   category: z.enum(SPACE_CATEGORIES).optional(),
+  adminOnly: z.boolean().optional(),
   pages: z
     .array(
       z.strictObject({

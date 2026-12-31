@@ -17,6 +17,7 @@ import {
   type CallOutcome,
   type LeadSummary,
 } from '../../shared/types.js';
+import { clockTime, dayKey, dayStart, STATS_TIME_ZONE } from '../../shared/zoned.js';
 import { db } from '../db/index.js';
 import { addEvent, getLeadRow, leadRecord, listLeads } from '../db/leads.js';
 import { listProducts } from '../db/products.js';
@@ -36,6 +37,15 @@ import { modelFor } from '../services/ai/settings.js';
 import { defineMethod, type CoreMethod } from './method.js';
 
 const Id = z.number().int().positive();
+/** Un moment entier passe aussi : seul son jour compte */
+const Day = z
+  .string()
+  .max(40)
+  .regex(/^\d{4}-\d{2}-\d{2}/, 'un jour, AAAA-MM-JJ')
+  .transform((text) => text.slice(0, 10))
+  .refine((day) => !Number.isNaN(Date.parse(`${day}T00:00:00Z`)), 'ce jour n’existe pas');
+const nextDay = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const Moment = z.string().datetime({ offset: true });
 const page = (most: number, usual: number) => ({
   limit: z.number().int().min(1).max(most).default(usual),
@@ -226,40 +236,50 @@ const clients: CoreMethod[] = [
 const calls: CoreMethod[] = [
   defineMethod({
     name: 'calls.list',
-    about: 'Les appels notés, du plus récent au plus ancien.',
+    about:
+      'Les appels notés, du plus récent au plus ancien. Un commercial a ceux de ses clients et ceux qu’il a passés. `day` et `time` : le jour et l’heure à Paris, comme `from` et `to`. `open` : faux quand le client est maintenant suivi par quelqu’un d’autre, sa page ne s’ouvre plus pour cette personne.',
     permission: 'calls:read',
     input: z.object({
-      from: z.string().max(40).optional().describe('AAAA-MM-JJ compris'),
-      to: z.string().max(40).optional().describe('AAAA-MM-JJ compris'),
+      from: Day.optional().describe('AAAA-MM-JJ compris'),
+      to: Day.optional().describe('AAAA-MM-JJ compris'),
       clientId: Id.optional(),
       ...page(5000, 1000),
     }),
     returns:
-      '{ id: number; at: string; outcome: string; outcomeLabel: string; note: string | null; clientId: number; clientName: string; by: string | null }[]',
+      '{ id: number; at: string; day: string; time: string; outcome: string; outcomeLabel: string; note: string | null; clientId: number; clientName: string; city: string | null; open: boolean; userId: number | null; by: string | null }[]',
     run: ({ from, to, clientId, limit, offset }) => {
+      const scope = salesScope();
       const where = ['leads.deleted_at IS NULL'];
       const params: (string | number)[] = [];
-      const add = (sql: string, value: string | number | null | undefined) => {
-        if (value === null || value === undefined) return;
+      const add = (sql: string, ...values: (string | number)[]) => {
         where.push(sql);
-        params.push(value);
+        params.push(...values);
       };
-      add('leads.assigned_user_id = ?', salesScope());
-      add('call_logs.lead_id = ?', clientId);
-      add('call_logs.at >= ?', from);
-      add('substr(call_logs.at, 1, 10) <= ?', to?.slice(0, 10));
+      if (scope !== null)
+        add('(leads.assigned_user_id = ? OR call_logs.user_id = ?)', scope, scope);
+      if (clientId !== undefined) add('call_logs.lead_id = ?', clientId);
+      if (from) add('call_logs.at >= ?', dayStart(from, STATS_TIME_ZONE));
+      if (to) add('call_logs.at < ?', dayStart(nextDay(to), STATS_TIME_ZONE));
       const rows = db()
         .prepare(
           `SELECT call_logs.id, call_logs.at, call_logs.outcome, call_logs.note, leads.id AS clientId,
-             COALESCE(leads.name, leads.website, 'Client ' || leads.id) AS clientName, users.name AS by
+             COALESCE(leads.name, leads.website, 'Client ' || leads.id) AS clientName, leads.city,
+             leads.assigned_user_id AS owner, call_logs.user_id AS userId, users.name AS by
            FROM call_logs JOIN leads ON leads.id = call_logs.lead_id
            LEFT JOIN users ON users.id = call_logs.user_id
-           WHERE ${where.join(' AND ')} ORDER BY call_logs.at DESC LIMIT ? OFFSET ?`,
+           WHERE ${where.join(' AND ')} ORDER BY call_logs.at DESC, call_logs.id DESC LIMIT ? OFFSET ?`,
         )
-        .all(...params, limit, offset) as unknown as { outcome: CallOutcome }[];
-      return rows.map((row) => ({
+        .all(...params, limit, offset) as unknown as {
+        at: string;
+        outcome: CallOutcome;
+        owner: number | null;
+      }[];
+      return rows.map(({ owner, ...row }) => ({
         ...row,
+        day: dayKey(new Date(row.at), STATS_TIME_ZONE),
+        time: clockTime(new Date(row.at), STATS_TIME_ZONE),
         outcomeLabel: CALL_OUTCOME_LABELS[row.outcome] ?? row.outcome,
+        open: scope === null || owner === scope,
       }));
     },
   }),
