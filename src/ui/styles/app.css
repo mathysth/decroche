@@ -695,6 +695,16 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   font-size: var(--fs-14);
 }
 
+/* Avec un bouton, le texte se centre dessus */
+.notice:has(> .btn) {
+  align-items: center;
+}
+
+/* Posé dans une page, il ne colle pas à ce qui suit ; la page peut choisir un autre écart */
+:where(.page > .notice:not(:last-child)) {
+  margin-bottom: var(--s6);
+}
+
 .notice.danger {
   background: var(--danger-soft);
   color: var(--danger-strong);
