@@ -4,7 +4,7 @@
  *
  * Les identifiants sont gardés dans les fiches : ils ne changent pas.
  */
-import { trServer } from '../../../sdk/shared.js';
+import { trServer } from './i18n.js';
 
 const GROUPS = [
   {
@@ -67,14 +67,15 @@ export interface RecordAmenityGroup {
   label: string;
   items: { id: RecordAmenity; label: string }[];
 }
-export const RECORD_AMENITY_GROUPS: RecordAmenityGroup[] = GROUPS.map(({ id, label, items }) => ({
-  id,
-  label: trServer(label),
-  items: Object.entries(items).map(([item, text]) => ({
-    id: item as RecordAmenity,
-    label: trServer(text),
-  })),
-}));
+export const amenityGroups = (): RecordAmenityGroup[] =>
+  GROUPS.map(({ id, label, items }) => ({
+    id,
+    label: trServer(label),
+    items: Object.entries(items).map(([item, text]) => ({
+      id: item as RecordAmenity,
+      label: trServer(text),
+    })),
+  }));
 
 export function isRecordAmenity(value: unknown): value is RecordAmenity {
   return RECORD_AMENITY_IDS.includes(value as RecordAmenity);

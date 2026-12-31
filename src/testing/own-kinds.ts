@@ -7,7 +7,6 @@ export function giveOwnKinds(...own: { kind: LeadKind; target: PlaceKindInfo }[]
   provideTrade(() => ({ ...NO_TRADE, kinds: own.map(({ kind }) => kind) }));
   provideSearchTargets(() => ({
     targets: own.map(({ target }) => target),
-    reject: () => null,
-    legacyTags: {},
+    exclude: [],
   }));
 }

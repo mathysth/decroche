@@ -182,7 +182,8 @@ export async function publishApp(
       `Il reste une erreur${first ? ` dans ${first.file} : ${first.message}` : ''}`,
       409,
     );
-  if (!manifest.pages.length && !manifest.client && !server)
+  const { pages, client, found, sale, trade } = manifest;
+  if (!pages.length && !client && !found && !sale && !trade && !server)
     throw new AppError('Ce module n’a encore ni page, ni bloc, ni travail à faire.', 409);
   if (!isEmptyGrant(missingGrant(manifest, app.granted))) {
     if (!accept) throw new AppError('Accepte d’abord ce que ce module demande.', 409);

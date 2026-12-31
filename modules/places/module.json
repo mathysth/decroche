@@ -1,0 +1,217 @@
+{
+  "name": "Studios et lieux",
+  "description": "Ajoute à une fiche les salles, leurs tarifs, les horaires et les équipements, et cherche des studios de musique et des lieux à louer.",
+  "icon": "home",
+  "category": "prospect",
+  "enabledByDefault": false,
+  "trade": {
+    "kinds": [
+      {
+        "id": "studio",
+        "label": "Studio",
+        "plural": "Studios",
+        "about": "studio de musique (répétition, enregistrement, mixage)",
+        "opening": "Bonjour, je suis bien chez {name} ? Comment suivez-vous vos réservations aujourd’hui ?",
+        "words": {
+          "fr": "studios",
+          "en": "studios"
+        },
+        "sections": ["rooms", "hours"]
+      },
+      {
+        "id": "venue",
+        "label": "Lieu",
+        "plural": "Lieux",
+        "about": "lieu événementiel à louer",
+        "usual": true,
+        "sized": "lieu de {seats} places",
+        "opening": "Bonjour, vous louez bien {name} pour des événements ? Comment suivez-vous vos demandes aujourd’hui ?",
+        "words": {
+          "fr": "lieux?",
+          "en": "venues?"
+        },
+        "sections": ["rooms", "hours", "on-site"]
+      }
+    ],
+    "fit": {
+      "label": "Propose la location de salles ou des réservations au public",
+      "description": "Répétition ou enregistrement à l’heure ou à la séance, location de salle ou concerts accueillis.",
+      "short": "Loue des salles ou prend des réservations",
+      "no": "Ne loue pas de salle au public",
+      "unclear": "Pas sûr qu’il loue des salles au public",
+      "check": "Vérifie qu’il loue ses salles ou prend des réservations.",
+      "outOfScope": "Hors cible : ni un studio, ni un lieu qui loue ses salles"
+    },
+    "columns": [
+      {
+        "key": "salles",
+        "label": "Nombre de salles estimé",
+        "description": "Nombre de salles ou d’espaces réservables, d’après le site (estimation si besoin, dite comme telle).",
+        "always": true
+      },
+      {
+        "key": "outil_reservation",
+        "label": "Outil de réservation actuel",
+        "description": "Comment on réserve aujourd’hui : logiciel dédié (nom), outil générique (Google Agenda, Calendly…), formulaire, téléphone ou e-mail seulement.",
+        "always": true
+      },
+      {
+        "key": "capacite",
+        "label": "Capacité",
+        "description": "Combien de personnes le lieu accueille, assises et debout.",
+        "kinds": ["venue"],
+        "matches": "capaci|jauge|places|personnes|guests"
+      },
+      {
+        "key": "prix",
+        "label": "Prix de location",
+        "description": "Prix affiché pour louer le lieu, et pour quelle durée.",
+        "kinds": ["venue"],
+        "matches": "prix|tarif|price|rates?\\b"
+      }
+    ],
+    "examples": [
+      "Des châteaux de 100 à 300 places autour de Lyon, avec un parc",
+      "Des péniches à louer pour des soirées à Paris",
+      "Des halles et des domaines qui accueillent des mariages en Provence"
+    ],
+    "targets": [
+      {
+        "id": "rehearsal_studio",
+        "label": "Studios de répétition",
+        "hint": "Des groupes y louent une salle à l’heure",
+        "entityType": "studio",
+        "osm": ["studio~^(rehearsal|musical_instrument_practice)$"],
+        "overture": ["recording_and_rehearsal_studio"],
+        "foursquare": ["Rehearsal"],
+        "naf": [
+          {
+            "code": "59.20Z",
+            "label": "Enregistrement sonore et édition musicale",
+            "keywords": ["studio", "répétition"]
+          }
+        ]
+      },
+      {
+        "id": "recording_studio",
+        "label": "Studios d’enregistrement",
+        "hint": "Enregistrement, mixage, production",
+        "entityType": "studio",
+        "osm": ["studio~^(audio|music|recording)$"],
+        "overture": ["recording_and_rehearsal_studio"],
+        "foursquare": ["Recording Studio"],
+        "naf": [
+          {
+            "code": "59.20Z",
+            "label": "Enregistrement sonore et édition musicale",
+            "keywords": ["studio", "enregistrement", "recording"]
+          }
+        ]
+      },
+      {
+        "id": "concert_venue",
+        "label": "Salles de concert et de spectacle",
+        "hint": "Théâtres, auditoriums et centres culturels compris",
+        "entityType": "venue",
+        "osm": ["amenity=music_venue", "amenity=arts_centre"],
+        "overture": [
+          "music_venue",
+          "jazz_and_blues_venue",
+          "performing_arts_venue",
+          "theatre_venue",
+          "auditorium",
+          "festival_venue"
+        ],
+        "foursquare": [
+          "Music Venue",
+          "Concert Hall",
+          "Jazz and Blues Venue",
+          "Rock Club",
+          "Performing Arts Venue"
+        ],
+        "naf": [
+          {
+            "code": "90.04Z",
+            "label": "Gestion de salles de spectacles"
+          }
+        ]
+      },
+      {
+        "id": "club",
+        "label": "Clubs et discothèques",
+        "hint": "Karaokés compris",
+        "entityType": "venue",
+        "osm": ["amenity=nightclub"],
+        "overture": ["nightlife_venue", "karaoke_venue"],
+        "foursquare": ["Night Club"],
+        "naf": [
+          {
+            "code": "93.29Z",
+            "label": "Autres activités récréatives et de loisirs (discothèques comprises)",
+            "keywords": ["discothèque", "club", "salle", "concert"]
+          }
+        ]
+      },
+      {
+        "id": "bar_live",
+        "label": "Bars et cafés-concerts",
+        "hint": "Beaucoup n’ont pas de scène : à choisir si tu vises les bars",
+        "entityType": "venue",
+        "osm": ["live_music=yes"],
+        "naf": [
+          {
+            "code": "56.30Z",
+            "label": "Débits de boissons",
+            "keywords": ["concert", "live", "scène", "club"]
+          }
+        ],
+        "enabledByDefault": false
+      },
+      {
+        "id": "event_venue",
+        "label": "Salles de réception",
+        "hint": "Mariages, séminaires, salons",
+        "entityType": "venue",
+        "osm": ["amenity=events_venue", "amenity=conference_centre"],
+        "overture": ["event_venue", "exhibition_and_trade_fair_venue"],
+        "foursquare": ["Event Space", "Convention Center"],
+        "naf": [
+          {
+            "code": "82.30Z",
+            "label": "Organisation de foires, salons professionnels et congrès",
+            "keywords": ["salle", "espace", "lieu", "réception"]
+          },
+          {
+            "code": "68.20B",
+            "label": "Location de biens immobiliers (salles de réception)",
+            "keywords": ["salle", "réception", "séminaire"]
+          }
+        ]
+      },
+      {
+        "id": "music_school",
+        "label": "Écoles de musique",
+        "hint": "Elles ont souvent des salles à louer",
+        "entityType": "venue",
+        "osm": ["amenity=music_school"],
+        "overture": ["music_school"],
+        "foursquare": ["Music School"],
+        "naf": [
+          {
+            "code": "85.52Z",
+            "label": "Enseignement culturel",
+            "keywords": ["musique"]
+          }
+        ],
+        "enabledByDefault": false
+      }
+    ],
+    "exclude": [
+      {
+        "kind": "studio",
+        "words": ["radio", "fm", "tv", "tele", "television", "france televisions", "podcast"],
+        "reason": "Studio de radio ou de télévision"
+      }
+    ]
+  }
+}

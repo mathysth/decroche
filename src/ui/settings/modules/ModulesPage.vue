@@ -79,12 +79,12 @@ const lockedBy = (module: ModuleInfo) =>
     ? tr('Éteins d’abord {names}.', { names: module.requiredBy.map(nameOf).join(', ') })
     : '';
 
-const needs = computed(
-  () => (module: ModuleInfo) =>
-    module.requires.length && !module.enabled
-      ? tr('Allume aussi {names}.', { names: module.requires.map(nameOf).join(', ') })
-      : '',
-);
+/** Ce que l'allumer allumerait avec lui : ce qui tourne déjà ne s'annonce pas */
+const needs = computed(() => (module: ModuleInfo) => {
+  if (module.enabled) return '';
+  const off = module.requires.filter((id) => !modules.value?.find((m) => m.id === id)?.enabled);
+  return off.length ? tr('Allume aussi {names}.', { names: off.map(nameOf).join(', ') }) : '';
+});
 
 const REMOTE_ACTIONS: MenuItem[] = [
   { key: 'refresh', label: tr('Relire sa carte d’identité'), icon: 'refresh' },

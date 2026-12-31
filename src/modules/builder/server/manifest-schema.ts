@@ -1,5 +1,13 @@
 /** `module.json`, vérifié à chaque compilation. Les messages se lisent par la personne et par l'IA qui corrige. */
-import { CORE_PERMISSIONS, SPACE_CATEGORIES, z, type ModuleSetting } from '../../../sdk/server.js';
+import {
+  CORE_PERMISSIONS,
+  RECORD_FIELD_TYPES,
+  RECORD_SECTIONS,
+  SPACE_CATEGORIES,
+  tradeProblem,
+  z,
+  type ModuleSetting,
+} from '../../../sdk/server.js';
 
 import {
   APP_CONDITIONS,
@@ -48,6 +56,130 @@ const Setting = z.discriminatedUnion('type', [
 ]);
 const unique = <T>(items: readonly T[], key: (item: T) => string) =>
   new Set(items.map(key)).size === items.length;
+
+const Text = (max: number) => z.string().trim().min(1).max(max);
+/** Les motifs du métier se lisent sur tous les clients : un motif cassé arrêterait la liste */
+const Pattern = Text(300).refine((pattern) => {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
+  }
+}, 'ce motif ne se lit pas');
+const KindId = z.string().regex(/^(?!my-)[a-z][a-z0-9_-]{0,39}$/, 'en minuscules, « restaurant »');
+/** Écrit tel quel dans la demande à OpenStreetMap ou à une autre base */
+const Tag = z
+  .string()
+  .regex(/^[\w:-]{1,60}[=~][^"\\\n;[\]]{1,200}$/, 'un tag, « amenity=restaurant »');
+const Category = z.string().regex(/^[^"'\\\n;]{1,80}$/, 'une catégorie, sans guillemet');
+const TradeSchema = z
+  .strictObject({
+    kinds: z
+      .array(
+        z.strictObject({
+          id: KindId,
+          label: Label,
+          plural: Label,
+          about: Text(300),
+          usual: z.boolean().optional(),
+          sized: Text(80).includes('{seats}').optional(),
+          opening: Text(300).optional(),
+          words: z.strictObject({ fr: Pattern, en: Pattern }).optional(),
+          sections: z.array(z.enum(RECORD_SECTIONS)).max(RECORD_SECTIONS.length).optional(),
+        }),
+      )
+      .max(20)
+      .refine((kinds) => unique(kinds, ({ id }) => id), 'deux types ont le même nom')
+      .optional(),
+    fields: z
+      .array(
+        z.strictObject({
+          key: z.string(),
+          label: Label,
+          type: z.enum(RECORD_FIELD_TYPES),
+          unit: Text(20).optional(),
+          choices: z.array(Text(80)).max(30).optional(),
+          ask: Text(300).optional(),
+        }),
+      )
+      .max(30)
+      .refine((fields) => unique(fields, ({ key }) => key), 'deux champs ont le même nom')
+      .optional(),
+    fit: z
+      .strictObject({
+        label: Text(200),
+        description: Text(400),
+        short: Text(120),
+        no: Text(120),
+        unclear: Text(120),
+        check: Text(200),
+        outOfScope: Text(120),
+      })
+      .optional(),
+    columns: z
+      .array(
+        z.strictObject({
+          key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules, « capacite »'),
+          label: Label,
+          description: Text(400),
+          always: z.boolean().optional(),
+          kinds: z.array(KindId).max(20).optional(),
+          matches: Pattern.optional(),
+        }),
+      )
+      .max(12)
+      .optional(),
+    examples: z.array(Text(300)).max(8).optional(),
+    targets: z
+      .array(
+        z.strictObject({
+          id: KindId,
+          label: Label,
+          hint: z.string().trim().max(160).optional(),
+          entityType: KindId,
+          words: z.array(Text(80)).max(20).optional(),
+          naf: z
+            .array(
+              z.strictObject({
+                code: z.string().regex(/^\d{2}\.\d{2}[A-Z]$/, 'un code NAF, « 56.10A »'),
+                label: z.string().trim().max(160).optional(),
+                keywords: z.array(Text(80)).max(20).optional(),
+              }),
+            )
+            .max(20)
+            .optional(),
+          osm: z.array(Tag).max(20).optional(),
+          overture: z
+            .array(z.string().regex(/^[a-z0-9_]{1,80}$/))
+            .max(20)
+            .optional(),
+          foursquare: z.array(Category).max(20).optional(),
+          google: Category.optional(),
+          enabledByDefault: z.boolean().optional(),
+        }),
+      )
+      .max(40)
+      .refine((targets) => unique(targets, ({ id }) => id), 'deux lieux ont le même nom')
+      .optional(),
+    exclude: z
+      .array(
+        z.strictObject({
+          kind: KindId.optional(),
+          words: z.array(Text(80)).min(1).max(40),
+          reason: Text(120),
+        }),
+      )
+      .max(20)
+      .optional(),
+  })
+  .superRefine(({ kinds = [], fields = [] }, context) => {
+    const problem = tradeProblem({
+      kinds,
+      recordFields: [{ moduleId: 'trade', name: 'trade', fields }],
+    });
+    if (problem) context.addIssue({ code: 'custom', message: problem });
+  });
 
 export const ManifestSchema = z.strictObject({
   name: Name,
@@ -158,6 +290,8 @@ export const ManifestSchema = z.strictObject({
     .max(20)
     .default([])
     .refine((actions) => unique(actions, ({ action }) => action), 'deux actions ont le même nom'),
+  trade: TradeSchema.optional(),
+  enabledByDefault: z.boolean().optional(),
   permissions: z
     .array(z.enum(CORE_PERMISSIONS))
     .default([])

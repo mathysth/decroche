@@ -2,16 +2,20 @@
 /** Ce qu'il y a chez un lieu : replié, ce qui est coché se lit d'un coup d'œil */
 import { computed } from 'vue';
 
-import { currentLocale, formatter, moduleHint, tr, type RecordDraft } from '../../../../sdk/ui';
-import { Fold } from '../../../../sdk/components';
-import { isSmoking, RECORD_AMENITY_GROUPS, smokingLabel } from '../../shared/amenities';
+import { formatter } from '../../../../shared/base';
+import { currentLocale, tr } from '../../../../shared/i18n';
+import { moduleHint } from '../../../modules/registry';
+import { type RecordDraft } from '../draft';
+import Fold from '../../../components/Fold.vue';
+import { isSmoking, amenityGroups, smokingLabel } from '../../../../shared/amenities';
 import AmenitiesPicker from './AmenitiesPicker.vue';
 
 const draft = defineModel<RecordDraft>({ required: true });
 
 const checked = computed(() => {
   const { amenities, smoking } = draft.value;
-  const labels = RECORD_AMENITY_GROUPS.flatMap(({ items }) => items)
+  const labels = amenityGroups()
+    .flatMap(({ items }) => items)
     .filter(({ id }) => amenities.includes(id))
     .map(({ label }) => label);
   return formatter(currentLocale()).list([

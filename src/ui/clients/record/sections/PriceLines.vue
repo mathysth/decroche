@@ -2,24 +2,23 @@
 /** Les tarifs d'une salle : une ligne chacun, et Entrée passe à la suivante sans lâcher le clavier */
 import { computed, nextTick, ref } from 'vue';
 
+import { formatter } from '../../../../shared/base';
+import { currentLocale, tr } from '../../../../shared/i18n';
+import { eurosInput } from '../../../sales';
 import {
   currencyOf,
-  currentLocale,
   durationText,
-  eurosInput,
-  focusAt,
-  formatter,
   isBlank,
   MAX_PRICES,
   newPrice,
   priceName,
   readAmount,
   readDuration,
-  removeWithUndo,
-  tr,
   type PriceDraft,
-} from '../../../../sdk/ui';
-import { Icon, UnitInput } from '../../../../sdk/components';
+} from '../draft';
+import { focusAt, removeWithUndo } from '../lines';
+import Icon from '../../../components/Icon.vue';
+import UnitInput from '../UnitInput.vue';
 
 const props = defineProps<{ room: string; field: string; country: string }>();
 const prices = defineModel<PriceDraft[]>({ required: true });

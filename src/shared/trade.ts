@@ -7,6 +7,10 @@
  */
 import { quoted, tr, trServer } from './i18n.js';
 
+/** Ce qu'une fiche peut porter en plus : ses salles et leurs tarifs, ses horaires, ce qu'il y a sur place */
+export const RECORD_SECTIONS = ['rooms', 'hours', 'on-site'] as const;
+export type RecordSection = (typeof RECORD_SECTIONS)[number];
+
 /** Un type d'établissement. L'identifiant est gardé dans la base : il ne change plus une fois publié. */
 export interface LeadKind {
   id: string;
@@ -24,6 +28,8 @@ export interface LeadKind {
   opening?: string;
   /** Mots qui le désignent dans la recherche de clients, en minuscules et sans accent : expression régulière */
   words?: { fr: string; en: string };
+  /** Parties de la fiche qui ont un sens pour lui : affichées, et lues par l'IA sur son site */
+  sections?: readonly RecordSection[];
   /** Écrit dans les réglages, pas par un module : on peut encore chercher autre chose */
   own?: boolean;
 }
@@ -81,6 +87,15 @@ export interface SearchFit {
   outOfScope: string;
 }
 
+/** Un établissement d'une base ouverte écarté d'office : un de ces mots est dans son nom */
+export interface SearchExclusion {
+  /** Seulement pour ce type ; tous s'il est absent */
+  kind?: string;
+  words: readonly string[];
+  /** « Studio de radio ou de télévision » */
+  reason: string;
+}
+
 export interface Trade {
   kinds: readonly LeadKind[];
   columns: readonly SearchColumn[];
@@ -132,6 +147,10 @@ export const OWN_KIND_PREFIX = 'my-';
 /** Undefined si son module est éteint */
 export const leadKind = (id: string | null | undefined): LeadKind | undefined =>
   leadKinds().find((kind) => kind.id === id);
+
+/** Les parties de la fiche d'un client de ce type ; sans type noté, celles du plus courant */
+export const sectionsOf = (id: string | null | undefined): readonly RecordSection[] =>
+  (id ? leadKind(id) : usualKind())?.sections ?? [];
 
 /** Un type supprimé : son nom se lit encore dans son identifiant */
 const removedKind = (id: string): string =>

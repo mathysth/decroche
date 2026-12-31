@@ -2,19 +2,12 @@
 /** Ses horaires, comme il les dit : des heures, et les jours où elles valent */
 import { computed, nextTick, ref } from 'vue';
 
-import {
-  closedDays,
-  currentLocale,
-  focusAt,
-  formatter,
-  isNextDay,
-  newHours,
-  removeWithUndo,
-  tr,
-  WEEK,
-  type HoursDraft,
-} from '../../../../sdk/ui';
-import { Icon } from '../../../../sdk/components';
+import { formatter } from '../../../../shared/base';
+import { currentLocale, tr } from '../../../../shared/i18n';
+import { closedDays, isNextDay, newHours, WEEK, type HoursDraft } from '../draft';
+import { focusAt, removeWithUndo } from '../lines';
+import { moduleHint } from '../../../modules/registry';
+import Icon from '../../../components/Icon.vue';
 
 const hours = defineModel<HoursDraft[]>({ required: true });
 const fmt = formatter(currentLocale());
@@ -105,9 +98,9 @@ function remove(index: number): void {
       </li>
     </ul>
     <p class="muted">
-      <template v-if="!known.length">{{
-        tr('Pas d’horaires pour l’instant : ses salles seront ouvertes aux heures par défaut.')
-      }}</template>
+      <template v-if="!known.length"
+        >{{ tr('Pas d’horaires pour l’instant.') }} {{ moduleHint('hours') }}</template
+      >
       <template v-else-if="closed">{{ tr('Fermé {days}.', { days: closed }) }}</template>
       <template v-else>{{ tr('Ouvert tous les jours.') }}</template>
     </p>

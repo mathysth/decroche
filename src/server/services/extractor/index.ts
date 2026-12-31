@@ -6,6 +6,7 @@ import { modelFor, structuredCall } from '../ai/index.js';
 import { systemPrompt } from '../ai-instructions/index.js';
 import { postprocessExtraction } from './postprocess.js';
 import { extractionSchema } from './schema.js';
+import { sectionRules } from './sections.js';
 
 export interface ExtractionInput {
   leadId: number;
@@ -57,7 +58,7 @@ export async function extractRecord(
   const { data, costUsd } = await structuredCall({
     provider,
     model,
-    system: systemPrompt('extraction'),
+    system: [systemPrompt('extraction'), sectionRules()].filter(Boolean).join('\n'),
     user: buildUserMessage(input),
     schema: extractionSchema(),
     leadId: input.leadId,

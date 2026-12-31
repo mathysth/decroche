@@ -161,6 +161,8 @@ slots: { 'visits.day': DayWeather },
 | Can import  | The other module's files            | Nothing: events, services, hooks and slots |
 | In Settings | "Also turns on Studios and venues." | "Also works with Visits."                  |
 
+A code module can require one from `modules/`, or one made in the app: it waits until that one is there.
+
 Prefer `uses`. `pnpm typecheck` refuses a module that talks to another without naming it in either list.
 
 [Two modules that talk](./tutorials/two-modules.md) puts all of this together.

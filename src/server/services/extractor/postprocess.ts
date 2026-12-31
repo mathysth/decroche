@@ -7,7 +7,7 @@ import { cleanFieldValue } from '../../../shared/trade.js';
 import type { LeadRecord } from '../../../shared/types.js';
 import { isLuhnValid, normalizeEmail, normalizeSiret } from '../../../shared/normalize.js';
 import { clip, uniqueStrings } from '../../lib/text.js';
-import { recordExtractors } from '../../modules/registry.js';
+import { cleanSections } from './sections.js';
 import { askedFields, type ExtractionOutput } from './schema.js';
 
 export function postprocessExtraction(
@@ -50,7 +50,7 @@ export function postprocessExtraction(
     website: clip(output.website, 300),
     rooms: [],
     openingHours: [],
-    ...Object.assign({}, ...recordExtractors().map(({ clean }) => clean(output, { keepPhotos }))),
+    ...cleanSections(output.activity, output, { keepPhotos }),
     studioPhotoUrls: keepPhotos(output.studioPhotoUrls, 10),
     custom: Object.fromEntries(
       askedFields().map(({ id, field }) => [id, cleanFieldValue(field, output.custom?.[id])]),

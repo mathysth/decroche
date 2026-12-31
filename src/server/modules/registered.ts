@@ -1,4 +1,5 @@
-/** Modules chargés, dans l'ordre où ils dépendent les uns des autres. Sans import : lu par la base et par le registre. */
+/** Modules chargés, dans l'ordre où ils dépendent les uns des autres. Lu par la base et par le registre. */
+import { orderModules } from './order.js';
 import type { ServerModule } from './types.js';
 
 /** Ceux de src/modules, trouvés au démarrage */
@@ -12,7 +13,11 @@ const failures = new Map<string, string>();
 
 const join = () => {
   const taken = new Set(shipped.map(({ manifest }) => manifest.id));
-  modules = [...shipped, ...built.filter(({ manifest }) => !taken.has(manifest.id))];
+  // Un module de src/modules peut s'appuyer sur un module écrit dans l'application, qui n'arrive qu'ensuite
+  modules = orderModules([
+    ...shipped,
+    ...built.filter(({ manifest }) => !taken.has(manifest.id)),
+  ]).ordered;
 };
 
 export const registeredModules = (): readonly ServerModule[] => modules;

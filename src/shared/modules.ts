@@ -7,7 +7,15 @@
 
 import type { ModuleSetting, ModuleSettingValues } from './module-settings.js';
 import type { SpaceCategory } from './spaces.js';
-import type { LeadKind, RecordField, SearchColumn, SearchFit, Trade } from './trade.js';
+import type {
+  LeadKind,
+  RecordField,
+  SearchColumn,
+  SearchExclusion,
+  SearchFit,
+  Trade,
+} from './trade.js';
+import type { PlaceKindInfo } from './types.js';
 
 /** Minuscules, chiffres et tirets : sert d'adresse, de dossier et de clé dans la base */
 const MODULE_ID = /^[a-z][a-z0-9-]{1,39}$/;
@@ -70,6 +78,10 @@ export interface ModuleManifest {
     columns?: readonly SearchColumn[];
     /** Demandes proposées dans Trouver */
     examples?: readonly string[];
+    /** Types de lieux proposés dans Réglages → Sources, et comment chaque base ouverte les appelle */
+    targets?: readonly PlaceKindInfo[];
+    /** Ce qu'on écarte d'une base ouverte avant de le vérifier */
+    exclude?: readonly SearchExclusion[];
   };
 }
 

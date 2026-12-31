@@ -15,6 +15,7 @@ import ModuleFields from './ModuleFields.vue';
 import PhotosBlock from './PhotosBlock.vue';
 import RareFields from './RareFields.vue';
 import SaveBar from './SaveBar.vue';
+import RecordSections from './sections/RecordSections.vue';
 import { useRecord } from './use-record';
 
 const router = useRouter();
@@ -72,12 +73,7 @@ async function leave(to: string): Promise<void> {
         @leave="leave"
       />
       <CheckNotes v-model="draft.notes" :confidence="draft.confidence" />
-      <ModuleSlot
-        name="record-body"
-        :model-value="draft"
-        @update:model-value="draft = $event"
-        @show="show"
-      />
+      <RecordSections v-model="draft" @show="show" />
       <ModuleFields v-model="draft" />
       <PhotosBlock v-model="draft" />
       <RareFields v-model="draft" />

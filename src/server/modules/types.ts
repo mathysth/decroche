@@ -4,7 +4,6 @@
  */
 import type { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import type { z } from 'zod';
 
 import type { AiMoment, AiPromptId } from '../../shared/ai-instructions.js';
 import type { ModuleEvent, ModuleHooks, ModuleListeners } from '../../shared/module-links.js';
@@ -68,17 +67,6 @@ export interface EmailImage {
   height: number;
   linkUrl: string | null;
   alt: Record<TextLanguage, string>;
-}
-
-/** Ce qu'un module lit en plus sur le site d'un client, quand un champ simple (`recordFields`) ne suffit pas */
-export interface RecordExtractor {
-  /** Propriétés demandées à l'IA, à côté de celles du noyau ; chacune se décrit avec `.describe()` */
-  schema: z.ZodRawShape;
-  /** Sa réponse remise au propre : ce qui part dans la fiche. `keepPhotos` écarte les photos inventées. */
-  clean: (
-    output: Readonly<Record<string, unknown>>,
-    tools: { keepPhotos: (urls: readonly string[], max: number) => string[] },
-  ) => Partial<LeadRecord>;
 }
 
 export interface ServerModule {
@@ -149,16 +137,9 @@ export interface ServerModule {
       run: (input: Record<string, unknown>) => Promise<unknown>;
     })[];
   };
-  record?: RecordExtractor;
   search?: {
     /** Il cherche de nouveaux clients : `core.search` passe par lui */
     engine?: SearchEngine;
-    /** Types de lieux proposés dans Réglages → Sources, et comment chaque base ouverte les appelle */
-    targets?: readonly PlaceKindInfo[];
-    /** Raison d'écarter une fiche d'une base ouverte avant de la vérifier */
-    reject?: (candidate: { name: string; kind: string | null }) => string | null;
-    /** Anciens mots enregistrés, et les types de lieux qui les remplacent */
-    legacyTags?: Readonly<Record<string, readonly string[]>>;
   };
   /**
    * Types d'établissements écrits dans les réglages du module et gardés dans ses tables : le type, et où le trouver dans

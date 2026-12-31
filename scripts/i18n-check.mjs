@@ -128,7 +128,14 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
   const read = (file) => JSON.parse(readFileSync(join(folder, file), 'utf8'));
   const card = read('module.json');
   const shown = [
-    ...manifestTexts(card),
+    ...manifestTexts({
+      ...card,
+      leadKinds: card.trade?.kinds,
+      recordFields: card.trade?.fields,
+      search: card.trade,
+    }),
+    ...(card.trade?.targets ?? []).flatMap(({ label, hint }) => [label, hint]),
+    ...(card.trade?.exclude ?? []).map(({ reason }) => reason),
     card.client?.label,
     card.found?.label,
     card.sale?.label,

@@ -254,12 +254,10 @@ export interface PhotoMark {
  * - `sale-card` : sur une vente, dans la fiche du client : `SaleSlotProps` et `SaleSlotEmits`
  * - `modules-actions` : boutons en haut de Réglages → Modules
  * - `modules-top` : au-dessus de la liste des modules, même page
- * - `record-body` : au milieu de sa fiche, pour la corriger : `v-model` du brouillon (`RecordDraft`) et `show`
  */
 export type UiSlot =
   | 'lead-nav'
   | 'record-top'
-  | 'record-body'
   | 'budget-cells'
   | 'budget-more'
   | 'sale-card'
@@ -270,7 +268,7 @@ export type UiSlot =
   | `${string}.${string}`;
 
 /** Phrases d'aide que le noyau affiche à côté d'un champ, si un module a quelque chose à en dire */
-export type HintKey = 'phones' | 'emails' | 'room-prices' | 'amenities';
+export type HintKey = 'phones' | 'emails' | 'room-prices' | 'hours' | 'amenities';
 
 export interface UiModule {
   /** Le même que celui du manifeste et du dossier */

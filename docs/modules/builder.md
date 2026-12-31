@@ -64,6 +64,9 @@ services from everyone but admins; on a page, it hides only that page. A block w
   an `admin`, to its `author` and admins, or to `server.js` alone with `"server"`; `"read": "admin"` and `"create": "admin"` do the same for reading and adding.
   `server.js` checks by itself.
 - `assistant` lists what people can ask the app’s assistant to do here: [see below](#from-the-assistant).
+- `trade` describes the clients you look for: their kinds, fields on their record, where to search. A module can be just that, with
+  no page: see [Another trade](./tutorials/another-trade.md). `"enabledByDefault": false` keeps a module off until an administrator
+  switches it on.
 - `files` says what [the files it keeps](./core.md#files) are, and who changes them from a page: `update` and `remove` as above, and
   `"team": "admin"` for the ones that belong to no client.
 - `"tab": true` in `client` makes it a whole tab on each client’s page, next to their notes, instead of a block. Its view starts with

@@ -12,7 +12,7 @@ import {
   normalizePhone,
   normalizeSiret,
   normalizeUrl,
-  searchTargets,
+  excludedReason,
   simplifyText,
   siteKey,
 } from '../../../../sdk/server.js';
@@ -403,7 +403,7 @@ export function prefilterReason(
   if (!inArea(input.area, candidate.latitude, candidate.longitude)) return 'Hors de la zone';
   if (candidate.entityType && !input.kinds.includes(candidate.entityType))
     return `${kindLabel(candidate.entityType)} (la recherche vise des ${input.kinds.map((kind) => kindPlural(kind).toLowerCase()).join(' et des ')})`;
-  const rejected = searchTargets().reject({ name: candidate.name, kind: candidate.entityType });
+  const rejected = excludedReason({ name: candidate.name, kind: candidate.entityType });
   if (rejected) return rejected;
   const onlyOverture = candidate.origins.every((origin) => origin.source === 'overture');
   if (onlyOverture && candidate.confidence !== null && candidate.confidence < input.minConfidence)

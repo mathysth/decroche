@@ -2,18 +2,11 @@
 /** Ses salles et leurs tarifs : ce qu'on relit le plus au téléphone */
 import { computed, ref } from 'vue';
 
-import {
-  copyRoom,
-  focusAt,
-  moduleHint,
-  newRoom,
-  OPEN_ROOMS,
-  removeWithUndo,
-  tr,
-  type RecordDraft,
-  type RoomDraft,
-} from '../../../../sdk/ui';
-import { Icon } from '../../../../sdk/components';
+import { tr } from '../../../../shared/i18n';
+import { moduleHint } from '../../../modules/registry';
+import { copyRoom, newRoom, OPEN_ROOMS, type RecordDraft, type RoomDraft } from '../draft';
+import { focusAt, removeWithUndo } from '../lines';
+import Icon from '../../../components/Icon.vue';
 import RoomCard from './RoomCard.vue';
 
 /** Limite du serveur (LeadRecordSchema) */

@@ -19,7 +19,6 @@ export type {
   EmailToken,
   ModuleMigration,
   PromptId,
-  RecordExtractor,
   ServerModule,
 } from '../server/modules/types.js';
 
@@ -235,7 +234,7 @@ export {
 } from '../server/services/accounts/access.js';
 export { modelSettingsResponse, providerAvailability } from '../server/services/ai/settings.js';
 export { isLiveLead, knownLeadPlaces, knownLeads, leadsByEmail } from '../server/db/leads.js';
-export { searchTargets } from '../server/services/search-targets.js';
+export { excludedReason, searchTargets } from '../server/services/search-targets.js';
 export { type TokenUsage, webSearchUsd } from '../server/services/budget/pricing.js';
 export { normalizeSourceUrl } from '../server/services/ai/seen-urls.js';
 export { SearchCapSchema } from '../server/services/settings/schema.js';

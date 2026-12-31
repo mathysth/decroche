@@ -3,14 +3,16 @@
  * Import it for its side effect: `import '../testing/trade.js';`
  * Specs that also turn modules on pass `TRADE` to `setEnabledModules`.
  */
-import { manifest } from '../modules/places/shared/manifest.js';
+import card from '../../modules/places/module.json' with { type: 'json' };
+import { tradeManifest, type AppTrade } from '../modules/builder/shared/app.js';
 import { provideTrade, type Trade } from '../shared/trade.js';
 
+export const PLACES = tradeManifest(card.trade as AppTrade);
 export const TRADE: Trade = {
-  kinds: manifest.leadKinds ?? [],
-  columns: manifest.search?.columns ?? [],
-  examples: manifest.search?.examples ?? [],
-  fit: manifest.search?.fit ?? null,
+  kinds: PLACES.leadKinds ?? [],
+  columns: PLACES.search?.columns ?? [],
+  examples: PLACES.search?.examples ?? [],
+  fit: PLACES.search?.fit ?? null,
   recordFields: [],
 };
 provideTrade(() => TRADE);

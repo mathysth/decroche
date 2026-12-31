@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import type { LeadRecord } from '../../../shared/types.js';
 import { leadKinds, recordFieldKey, trade, type RecordField } from '../../../shared/trade.js';
-import { recordExtractors } from '../../modules/registry.js';
+import { sectionShapes } from './sections.js';
 
 export const PriceSchema = z.object({
   label: z.string().min(1).max(80),
@@ -91,7 +91,7 @@ export const CoreExtractionSchema = z.object({
 });
 
 export type CoreExtraction = z.infer<typeof CoreExtractionSchema>;
-/** Ce que l'IA renvoie : le noyau, puis ce que les modules demandent (lu par chacun dans son `clean`) */
+/** Ce que l'IA renvoie : le noyau, puis ce que les types demandent (sections.ts) */
 export type ExtractionOutput = CoreExtraction & {
   activity: string;
   custom?: Record<string, unknown>;
@@ -125,7 +125,7 @@ export function extractionSchema(): z.ZodType<ExtractionOutput> {
     activity: z
       .enum(kinds.map(({ id }) => id) as [string, ...string[]])
       .describe(kinds.map(({ id, about }) => `${id} : ${about}`).join(' ; ')),
-    ...Object.assign({}, ...recordExtractors().map(({ schema }) => schema)),
+    ...sectionShapes(),
     ...(fields.length
       ? {
           custom: z

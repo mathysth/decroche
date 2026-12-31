@@ -5,7 +5,7 @@
 import type { AppFiles } from './app.js';
 
 type Say = (text: string) => string;
-export const TEMPLATE_IDS = ['dashboard', 'sheet', 'slides', 'list', 'blank'] as const;
+export const TEMPLATE_IDS = ['dashboard', 'sheet', 'slides', 'list', 'trade', 'blank'] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 export interface Template {
   id: TemplateId;
@@ -18,6 +18,56 @@ export interface Template {
 /** Un texte posé dans du code : ses apostrophes ne ferment pas la chaîne */
 const quoted = (text: string) => JSON.stringify(text);
 const manifestFile = (manifest: object) => `${JSON.stringify(manifest, null, 2)}\n`;
+
+/** Aucun écran : tout tient dans module.json */
+const trade = (tr: Say): AppFiles => ({
+  'module.json': manifestFile({
+    name: tr('Restaurants'),
+    description: tr('Cherche des restaurants et note leurs couverts.'),
+    icon: 'binoculars',
+    category: 'prospect',
+    trade: {
+      kinds: [
+        {
+          id: 'restaurant',
+          label: tr('Restaurant'),
+          plural: tr('Restaurants'),
+          about: tr('sert des repas sur place'),
+          usual: true,
+          opening: tr('Bonjour, je suis bien au restaurant {name} ?'),
+          words: { fr: 'restaurants?|brasseries?', en: 'restaurants?|diners?' },
+          sections: ['hours'],
+        },
+      ],
+      fields: [
+        {
+          key: 'seats',
+          label: tr('Couverts'),
+          type: 'number',
+          ask: tr('Nombre de couverts en salle'),
+        },
+        {
+          key: 'service',
+          label: tr('Service'),
+          type: 'choice',
+          choices: [tr('Midi'), tr('Soir'), tr('Les deux')],
+        },
+      ],
+      examples: [tr('Des brasseries à Lille avec une terrasse')],
+      targets: [
+        {
+          id: 'restaurant',
+          label: tr('Restaurants'),
+          entityType: 'restaurant',
+          naf: [{ code: '56.10A' }],
+          osm: ['amenity=restaurant'],
+          overture: ['restaurant'],
+          foursquare: ['Restaurant'],
+        },
+      ],
+    },
+  }),
+});
 
 function dashboard(tr: Say): AppFiles {
   return {
@@ -489,6 +539,15 @@ export const templates = (tr: Say): Template[] => [
     name: tr('Suivi par client'),
     about: tr('Une liste en colonnes, un formulaire, et un bloc sur la page de chaque client.'),
     files: list(tr),
+  },
+  {
+    id: 'trade',
+    icon: 'binoculars',
+    name: tr('Un métier'),
+    about: tr(
+      'Un type de clients à chercher, ce que tu notes sur eux et où les trouver. À adapter au tien.',
+    ),
+    files: trade(tr),
   },
   {
     id: 'blank',

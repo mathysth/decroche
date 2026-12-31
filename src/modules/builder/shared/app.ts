@@ -6,9 +6,16 @@ import type {
   AppCode,
   CorePermission,
   FileRules,
+  LeadKind,
   LocaleTexts,
   ModuleActionField,
+  ModuleManifest,
   ModuleSetting,
+  PlaceKindInfo,
+  RecordField,
+  SearchColumn,
+  SearchExclusion,
+  SearchFit,
   SpaceCategory,
 } from '../../../sdk/shared.js';
 
@@ -125,6 +132,46 @@ export interface AppAssistantAction {
   adminOnly?: boolean;
 }
 
+/** Un type de lieu dans les bases ouvertes (Réglages → Sources). Ce qui n'est pas écrit est vide, et il est coché. */
+export type AppTarget = Pick<PlaceKindInfo, 'id' | 'label' | 'entityType'> &
+  Partial<Omit<PlaceKindInfo, 'id' | 'label' | 'entityType' | 'naf'>> & {
+    naf?: { code: string; label?: string; keywords?: string[] }[];
+  };
+/** Le métier des clients qu'on cherche : leurs types, ce qu'on note sur eux, ce qu'on demande et où on cherche */
+export interface AppTrade {
+  kinds?: Omit<LeadKind, 'own'>[];
+  /** Champs ajoutés à la fiche de chaque client ; avec `ask`, l'IA les remplit */
+  fields?: RecordField[];
+  fit?: SearchFit;
+  columns?: SearchColumn[];
+  examples?: string[];
+  targets?: AppTarget[];
+  exclude?: SearchExclusion[];
+}
+/** Tel que le registre des modules le lit */
+export const tradeManifest = (
+  trade: AppTrade | undefined,
+): Pick<ModuleManifest, 'leadKinds' | 'recordFields' | 'search'> => {
+  if (!trade) return {};
+  const { kinds, fields, targets = [], ...search } = trade;
+  return {
+    leadKinds: kinds,
+    recordFields: fields,
+    search: {
+      ...search,
+      targets: targets.map(({ naf = [], ...target }) => ({
+        hint: '',
+        osm: [],
+        overture: [],
+        foursquare: [],
+        enabledByDefault: true,
+        ...target,
+        naf: naf.map(({ code, label = '', keywords = [] }) => ({ code, label, keywords })),
+      })),
+    },
+  };
+};
+
 /** `module.json` */
 export interface AppManifest {
   name: string;
@@ -143,6 +190,9 @@ export interface AppManifest {
   files?: AppFileRules;
   sale?: AppSale;
   assistant: AppAssistantAction[];
+  trade?: AppTrade;
+  /** Faux : il attend qu'un administrateur l'allume */
+  enabledByDefault?: boolean;
   permissions: CorePermission[];
   /** Sites à qui core.http.json peut parler : « api.exemple.com » */
   hosts: string[];

@@ -2,19 +2,22 @@
 /** Une salle. Quand il y en a beaucoup, elle tient sur une ligne et s'ouvre d'un clic. */
 import { computed, nextTick, ref } from 'vue';
 
+import { formatter } from '../../../../shared/base';
+import { currentLocale, tr } from '../../../../shared/i18n';
 import {
   currencyOf,
-  currentLocale,
-  formatter,
   isBlank,
   MAX_EQUIPMENT,
   readAmount,
   readCount,
   roomName,
-  tr,
   type RoomDraft,
-} from '../../../../sdk/ui';
-import { ChipsInput, Icon, UiField, UiMenu, UnitInput } from '../../../../sdk/components';
+} from '../draft';
+import ChipsInput from '../../../components/ChipsInput.vue';
+import Icon from '../../../components/Icon.vue';
+import UiField from '../../../components/UiField.vue';
+import UiMenu from '../../../components/ui/UiMenu.vue';
+import UnitInput from '../UnitInput.vue';
 import PriceLines from './PriceLines.vue';
 
 const props = defineProps<{

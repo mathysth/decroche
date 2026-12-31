@@ -99,7 +99,7 @@ export { recordPhotos, viewerPhotos } from '../ui/photos';
 export type { ViewerPhoto } from '../ui/photos';
 export { refreshSummary } from '../ui/summary';
 
-/* ---- La fiche pendant qu'on la corrige (slot `record-body`) ------------------------------------------------------------- */
+/* ---- La fiche pendant qu'on la corrige ------------------------------------------------------------------------------------ */
 /** Le brouillon, ce qu'on y lit, et ses lignes : salles, tarifs, horaires */
 export * from '../ui/clients/record/draft';
 export { focusAt, removeWithUndo } from '../ui/clients/record/lines';

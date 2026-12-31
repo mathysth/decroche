@@ -20,7 +20,15 @@ import {
   type ServerModule,
 } from '../../../sdk/server.js';
 
-import type { AppGrant, AppJournal, AppManifest, AppPage, LiveApp } from '../shared/app.js';
+import {
+  tradeManifest,
+  type AppGrant,
+  type AppJournal,
+  type AppManifest,
+  type AppPage,
+  type AppTrade,
+  type LiveApp,
+} from '../shared/app.js';
 import { builtServices, callApp, type AppCaller, type BuiltService } from './methods.js';
 import { runJob, type Host, type Job } from './runtime.js';
 import { isOriginal, shippedIds } from './shipped.js';
@@ -166,7 +174,8 @@ function toModule(app: Running): ServerModule {
       version: String(version),
       category: manifest.category,
       // Mis en ligne ou livré avec nous : allumé tant que personne ne l'éteint
-      enabledByDefault: true,
+      enabledByDefault: manifest.enabledByDefault ?? true,
+      ...tradeManifest(manifest.trade),
       requires: ['builder'],
       events: manifest.events.map(({ name, about }) => ({ name: `${id}.${name}`, about })),
       settings: manifest.settings,
@@ -295,6 +304,24 @@ const saleTexts = (sale: AppManifest['sale']) => [
   ...Object.values(sale?.journal?.fields ?? {}).map(({ label }) => label),
 ];
 
+const tradeTexts = ({
+  kinds = [],
+  fields = [],
+  fit,
+  columns = [],
+  examples = [],
+  targets = [],
+  exclude = [],
+}: AppTrade = {}) => [
+  ...kinds.flatMap(({ label, plural, sized, opening }) => [label, plural, sized, opening]),
+  ...fields.flatMap(({ label, unit, choices = [] }) => [label, unit, ...choices]),
+  ...Object.values(fit ?? {}),
+  ...columns.flatMap(({ label, description }) => [label, description]),
+  ...examples,
+  ...targets.flatMap(({ label, hint }) => [label, hint]),
+  ...exclude.map(({ reason }) => reason),
+];
+
 /** Ce que l'application affiche d'un module sans ouvrir sa page : le reste de ses traductions part avec son code */
 export function cardTexts(): LocaleTexts {
   const texts: Record<'fr' | 'en', Record<string, string>> = { fr: {}, en: {} };
@@ -308,6 +335,7 @@ export function cardTexts(): LocaleTexts {
       client?.label,
       found?.label,
       ...saleTexts(sale),
+      ...tradeTexts(built.manifest.trade),
       ...offered.flatMap(({ label, input }) => [
         label,
         ...Object.values(input).flatMap((field) => [

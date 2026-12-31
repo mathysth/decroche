@@ -5,7 +5,8 @@ interface Dependent {
   manifest: { id: string; requires?: readonly string[] };
 }
 
-/** Un module après tous ceux dont il a besoin. Dépendance absente ou en boucle : écarté, avec la raison. */
+/** Un module après tous ceux dont il a besoin. Une boucle : écarté, avec la raison. Un appui absent : gardé, il
+ * attend son retour (activeModules). */
 export function orderModules<M extends Dependent>(
   modules: readonly M[],
 ): { ordered: M[]; rejected: { id: string; reason: string }[] } {
@@ -29,9 +30,9 @@ export function orderModules<M extends Dependent>(
     state.set(id, 'visiting');
     for (const needed of requires) {
       const dependency = byId.get(needed);
-      if (!dependency || !visit(dependency)) {
+      if (dependency && !visit(dependency)) {
         if (!rejected.has(id))
-          rejected.set(id, `Il a besoin du module « ${needed} », qui n’est pas installé.`);
+          rejected.set(id, `Il a besoin du module « ${needed} », qui ne se charge pas.`);
         return false;
       }
     }

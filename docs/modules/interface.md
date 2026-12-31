@@ -68,7 +68,6 @@ A slot is a place in an existing page where modules put a component.
 | ----------------------------- | -------------------------------------------------------------------- |
 | `lead-nav`                    | After a client's tabs                                                |
 | `record-top`                  | Top of the record (`RecordSlotProps`, `RecordSlotEmits`)             |
-| `record-body`                 | Middle of the record, to edit it (`v-model` of the draft)            |
 | `sale-card`                   | On a sale, in the client's sales (`SaleSlotProps`, `SaleSlotEmits`)  |
 | `budget-cells`, `budget-more` | Settings → Models and budget, for one more limit (`BudgetSlotProps`) |
 

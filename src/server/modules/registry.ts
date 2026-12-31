@@ -205,24 +205,16 @@ export const activeTrade = (): Trade => ({
 });
 /** Le module allumé qui cherche de nouveaux clients */
 export const searchEngine = () => last(({ search }) => search?.engine) ?? null;
-export const recordExtractors = () => activeModules().flatMap(({ record }) => record ?? []);
 
 /** Le noyau lit le métier par ces deux portes, sans connaître le registre */
 export function connectTrade(): void {
   provideTrade(activeTrade);
   provideSearchTargets(() => ({
     targets: [
-      ...activeModules().flatMap(({ search }) => search?.targets ?? []),
+      ...activeModules().flatMap(({ manifest }) => manifest.search?.targets ?? []),
       ...writtenTypes().map(({ target }) => target),
     ],
-    reject: (candidate) => {
-      for (const module of activeModules()) {
-        const reason = safely(module, () => module.search?.reject?.(candidate) ?? null, null);
-        if (reason) return reason;
-      }
-      return null;
-    },
-    legacyTags: Object.assign({}, ...activeModules().map(({ search }) => search?.legacyTags ?? {})),
+    exclude: activeModules().flatMap(({ manifest }) => manifest.search?.exclude ?? []),
   }));
 }
 

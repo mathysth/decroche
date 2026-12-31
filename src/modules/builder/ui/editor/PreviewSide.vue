@@ -94,6 +94,8 @@ watch([problem, live], ([found]) => {
 });
 onUnmounted(() => window.clearTimeout(timer));
 
+/** Un module peut n'être qu'un métier : des types de clients, sans rien à montrer ici */
+const tradeOnly = computed(() => !views.value.length && !!manifest.value?.trade);
 const emptySecrets = computed(() => (draft.value?.secrets ?? []).filter(({ set }) => !set));
 const asking = ref(false);
 </script>
@@ -150,11 +152,15 @@ const asking = ref(false);
       />
       <EmptyState
         v-else-if="!live"
-        :title="tr('Rien à montrer pour l’instant')"
+        :title="tradeOnly ? tr('Il décrit un métier') : tr('Rien à montrer pour l’instant')"
         :text="
           draft?.errors.length
             ? tr('Il reste une erreur dans le code.')
-            : tr('Ce module n’a pas encore de page.')
+            : tradeOnly
+              ? tr(
+                  'Ses types de clients et ses champs apparaissent dans les fiches et dans Trouver, une fois en ligne.',
+                )
+              : tr('Ce module n’a pas encore de page.')
         "
       />
       <p v-else class="muted wait">

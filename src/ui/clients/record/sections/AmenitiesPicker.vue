@@ -3,14 +3,14 @@
  * Ce qu'il y a chez un lieu : des pastilles rangées par thème, et le tabac, où un seul choix vaut. Ça
  * vaut pour tout le lieu : chaque salle le reçoit à la création de sa page.
  */
-import { tr } from '../../../../sdk/ui';
+import { tr } from '../../../../shared/i18n';
 import {
   cleanAmenities,
-  RECORD_AMENITY_GROUPS,
+  amenityGroups,
   SMOKING_VALUES,
   smokingLabel,
   type RecordAmenity,
-} from '../../shared/amenities';
+} from '../../../../shared/amenities';
 
 const props = defineProps<{ amenities: string[]; smoking: string | null }>();
 const emit = defineEmits<{
@@ -27,7 +27,7 @@ function toggle(id: RecordAmenity): void {
 
 <template>
   <div class="amenities">
-    <fieldset v-for="group in RECORD_AMENITY_GROUPS" :key="group.id">
+    <fieldset v-for="group in amenityGroups()" :key="group.id">
       <legend>{{ group.label }}</legend>
       <div class="chips">
         <button

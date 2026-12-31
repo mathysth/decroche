@@ -5,6 +5,7 @@ export * from '../shared/core.js';
 export * from '../shared/files.js';
 export type { EventData, ModuleEvent, ModuleEventName } from '../shared/module-links.js';
 export { CORE_EVENTS, ownerOf } from '../shared/module-links.js';
+export * from '../shared/amenities.js';
 export * from '../shared/trade.js';
 export * from '../shared/base/index.js';
 export { AppError } from '../shared/errors.js';

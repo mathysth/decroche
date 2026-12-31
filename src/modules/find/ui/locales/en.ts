@@ -647,7 +647,6 @@ export const en: Record<string, string> = {
   'Par lieu qui convient': 'Per place that fits',
   'Le prix ne compte pas le plan : la deuxième recherche reprend celui de la première.':
     'The price leaves out the plan: the second search reuses the first one’s.',
-  Durée: 'Time taken',
   '{count} s': '{count} s',
   '{count} min': '{count} min',
   '{hours} h {minutes}': '{hours} h {minutes}',
@@ -1019,4 +1018,8 @@ export const enServer: Record<string, string> = {
   'Ce type existe déjà.': 'This type already exists.',
   '{max} types au plus : supprimes-en un.': '{max} types at most: delete one.',
   'Source inconnue': 'Unknown source',
+  // Gardés tels quels avec d'anciens résultats
+  'Hors cible (ni studio ni lieu qui loue)': 'Off target (neither a studio nor a venue for hire)',
+  'Studio (la recherche vise des lieux)': 'Studio (the search is for venues)',
+  'Lieu (la recherche vise des studios)': 'Venue (the search is for studios)',
 };

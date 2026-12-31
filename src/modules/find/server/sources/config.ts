@@ -113,6 +113,14 @@ export type LegacySourcesConfig = Omit<SourcesConfig, 'placeKinds'> & {
   placeKinds?: Partial<Record<PlaceKindId, boolean | undefined>>;
 };
 
+/** Anciens mots enregistrés, sans équivalent exact dans un type de lieu */
+const LEGACY_TAGS: Record<string, PlaceKindId[]> = {
+  'studio~^(audio|music|recording|musical_instrument_practice|rehearsal)$': [
+    'recording_studio',
+    'rehearsal_studio',
+  ],
+};
+
 /**
  * Convertit une configuration d'avant Un type de lieu est coché si l'un de ses codes NAF actifs, tags ou
  * catégories figurait dans la configuration ; ce qu'aucun type ne recouvre reste en ajout à la main. Les codes NAF
@@ -132,7 +140,7 @@ export function migrateLegacyConfig(legacy: LegacySourcesConfig): SourcesConfig 
   const chosen: Record<PlaceKindId, boolean> = Object.fromEntries(
     placeKinds().map(({ id }) => [id, false]),
   );
-  const osmCovered = new Map<string, PlaceKindId[]>(Object.entries(searchTargets().legacyTags));
+  const osmCovered = new Map<string, PlaceKindId[]>(Object.entries(LEGACY_TAGS));
   const nafCovered = new Map<string, PlaceKindId[]>();
   const overtureCovered = new Map<string, PlaceKindId[]>();
   const fsqCovered = new Map<string, PlaceKindId[]>();

@@ -14,6 +14,7 @@ import {
   type LeadRecord,
   type TextLanguage,
 } from '../../../shared/types.js';
+import { sectionFacts } from '../extractor/sections.js';
 import { finishEmail, moduleEmailBrief, moduleRecordFacts } from '../../modules/registry.js';
 
 /** Règles communes à tout ce que l'IA écrit pour un client */
@@ -173,6 +174,7 @@ export function recordFacts(record: LeadRecord): Record<string, unknown> {
     contact: record.contactName,
     description: record.description,
     site: record.website,
+    ...sectionFacts(record),
     ...moduleRecordFacts(record),
   };
 }

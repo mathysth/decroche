@@ -16,14 +16,14 @@ describe('orderModules', () => {
     expect(rejected).toEqual([]);
   });
 
-  it('écarte un module sans son appui, et ceux qui comptaient sur lui', () => {
+  it('garde un module sans son appui : il peut arriver plus tard', () => {
     const { ordered, rejected } = orderModules([
       module('pages', 'absent'),
       module('offers', 'pages'),
       module('places'),
     ]);
-    expect(ids(ordered)).toEqual(['places']);
-    expect(rejected.map(({ id }) => id).sort()).toEqual(['offers', 'pages']);
+    expect(ids(ordered)).toEqual(['pages', 'offers', 'places']);
+    expect(rejected).toEqual([]);
   });
 
   it('écarte une boucle et un identifiant invalide sans arrêter les autres', () => {

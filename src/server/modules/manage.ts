@@ -1,5 +1,10 @@
 /** Page Réglages → Modules : ce qui est installé, allumer, éteindre */
-import { isModuleId, type LeadBlocksResponse, type ModuleInfo } from '../../shared/modules.js';
+import {
+  isModuleId,
+  type LeadBlocksResponse,
+  type ModuleInfo,
+  type ModuleManifest,
+} from '../../shared/modules.js';
 import { ConflictError, NotFoundError } from '../lib/errors.js';
 import { missingPermissions } from './remote-schema.js';
 import { dependentsOf, neededBy } from './order.js';
@@ -9,6 +14,13 @@ import { activeModules, isModuleActive } from './registry.js';
 import { blockProviders, remoteBlocks, remoteModules, runRemoteAction } from './remote.js';
 import { moduleSettings } from './settings.js';
 import { moduleRows, saveEnabled } from './state.js';
+
+/** Ce qui lui manque pour s'allumer, ou null */
+function absentOf({ requires = [] }: ModuleManifest): string | null {
+  const known = new Set(registeredModules().map(({ manifest }) => manifest.id));
+  const absent = requires.find((id) => !known.has(id));
+  return absent ? `Il a besoin du module « ${absent} », qui n’est pas installé.` : null;
+}
 
 export function listModules(): ModuleInfo[] {
   const modules = registeredModules();
@@ -37,6 +49,7 @@ export function listModules(): ModuleInfo[] {
       requires: neededBy(manifest.id, modules),
       requiredBy: dependentsOf(manifest.id, modules).filter(isModuleActive),
       uses: (manifest.uses ?? []).filter((id) => modules.some((other) => other.manifest.id === id)),
+      error: absentOf(manifest),
       missingEnv: (manifest.env ?? []).filter(({ name, required }) => required && !apiKey(name)),
       settings: [...(manifest.settings ?? [])],
       values: moduleSettings(manifest.id),

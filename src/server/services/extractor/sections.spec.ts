@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { recordExtractor, type PlaceExtraction } from './record.js';
+import '../../../testing/trade.js';
+import { cleanSections, sectionFacts, sectionRules, sectionShapes } from './sections.js';
 
-const base: PlaceExtraction = {
-  amenities: [],
+const base = {
+  amenities: [] as string[],
   smoking: 'unknown',
   rooms: [
     {
@@ -25,15 +26,15 @@ const base: PlaceExtraction = {
     { weekday: 2, startMin: 900, endMin: 800 },
   ],
 };
-const clean = (output: PlaceExtraction) =>
-  recordExtractor.clean(output, {
+const clean = (activity: string, output: unknown = base) =>
+  cleanSections(activity, output, {
     keepPhotos: (urls, max) =>
       urls.filter((url) => url.startsWith('https://bleu.fr/')).slice(0, max),
   });
 
-describe('ce que l’IA a lu d’un lieu', () => {
+describe('les parties de la fiche qu’un type demande', () => {
   it('nettoie les salles, les tarifs et les horaires sans rien inventer', () => {
-    expect(clean(base)).toEqual({
+    expect(clean('venue')).toEqual({
       amenities: [],
       smoking: null,
       rooms: [
@@ -51,12 +52,31 @@ describe('ce que l’IA a lu d’un lieu', () => {
   });
 
   it('garde les équipements connus, sans doublon, et le tabac seulement s’il est écrit', () => {
-    const { amenities, smoking } = clean({
+    const { amenities, smoking } = clean('venue', {
       ...base,
       amenities: ['outside-catering-allowed', 'wifi', 'bar', 'wifi'],
       smoking: 'outdoor_area',
     });
     expect(amenities).toEqual(['wifi', 'bar', 'outside-catering-allowed']);
     expect(smoking).toBe('outdoor_area');
+  });
+
+  it('laisse de côté ce que le type ne demande pas', () => {
+    expect(clean('studio')).not.toHaveProperty('amenities');
+    expect(clean('my-garage')).toEqual({});
+  });
+
+  it('demande à l’IA l’ensemble des parties, et dit à qui elles vont', () => {
+    expect(Object.keys(sectionShapes()).sort()).toEqual([
+      'amenities',
+      'openingHours',
+      'rooms',
+      'smoking',
+    ]);
+    expect(sectionRules()).toContain('ne valent que pour : venue.');
+  });
+
+  it('ne dit rien d’un client dont le type ne demande rien', () => {
+    expect(sectionFacts({ activity: 'my-garage' } as never)).toEqual({});
   });
 });
