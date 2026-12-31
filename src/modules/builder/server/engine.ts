@@ -43,12 +43,13 @@ export interface Runnable {
   draft: boolean;
 }
 /** Droits demandés ET acceptés. Dans l'éditeur, lire suffit d'être demandé : c'est l'administrateur qui regarde. */
-export function callerOf(app: Runnable, depth = 0): AppCaller {
+export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCaller {
   const { id, manifest, granted, draft } = app;
   return {
     moduleId: id,
     manifest,
     draft,
+    fromServer,
     hosts: granted.hosts,
     can: (permission) =>
       manifest.permissions.includes(permission) &&
@@ -60,7 +61,7 @@ export function callerOf(app: Runnable, depth = 0): AppCaller {
 export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> {
   if (!app.server) throw new AppError('Ce module n’a pas de fichier server.js.');
   if (depth > MAX_DEPTH) throw new AppError('server.js s’appelle lui-même en boucle.');
-  const caller = callerOf(app, depth);
+  const caller = callerOf(app, depth, true);
   const host: Host = {
     call: (method, input) => callApp(method, input, caller),
     log: (level, text) => writeLog(app.id, level, text),

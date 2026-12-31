@@ -21,27 +21,27 @@ The editor shows what each method takes and returns.
 
 ## Methods
 
-| Method                                                         | Permission      | What it does                                                       |
-| -------------------------------------------------------------- | --------------- | ------------------------------------------------------------------ |
-| `clients.list`, `clients.get`                                  | `clients:read`  | Clients, by text, step or tag                                      |
-| `clients.history`                                              | `clients:read`  | What happened with a client                                        |
-| `clients.statuses`, `clients.tags`                             | `clients:read`  | The steps and the tags                                             |
-| `clients.create`, `clients.update`                             | `clients:write` | Add or correct a client                                            |
-| `clients.setStatus`, `clients.addNote`                         | `clients:write` | Move a client to a step, add a note                                |
-| `calls.list`, `calls.outcomes`                                 | `calls:read`    | Calls, and the possible outcomes                                   |
-| `calls.log`                                                    | `calls:write`   | Log a call, and when to call back                                  |
-| `sales.list`, `sales.get`, `sales.products`                    | `sales:read`    | Sales with what is paid and due, and the products                  |
-| `sales.create`                                                 | `sales:write`   | Add a sale                                                         |
-| `team.me`                                                      | none            | The person signed in                                               |
-| `team.list`                                                    | `team:read`     | Everyone on the team                                               |
-| `ai.write`, `ai.extract`                                       | `ai`            | A text, or an object in the shape you give. Counts in the budget   |
-| `data.list`, `data.count`, `data.get`                          | none            | What this module keeps                                             |
-| `data.create`, `data.createMany`, `data.update`, `data.remove` | none            | Keep, change, erase                                                |
-| `settings.get`                                                 | none            | The module’s settings                                              |
-| `http.json`                                                    | its `hosts`     | Talk to another service. `{{API_KEY}}` in a header puts the secret |
-| `events.emit`                                                  | none            | Announce one of its own events                                     |
-| `modules.ask`                                                  | none            | Ask another module                                                 |
-| `server.run`                                                   | none            | Run an action of its `server.js`                                   |
+| Method                                                         | Permission      | What it does                                                           |
+| -------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------- |
+| `clients.list`, `clients.get`                                  | `clients:read`  | Clients, by text, step or tag                                          |
+| `clients.history`                                              | `clients:read`  | What happened with a client                                            |
+| `clients.statuses`, `clients.tags`                             | `clients:read`  | The steps and the tags                                                 |
+| `clients.create`, `clients.update`                             | `clients:write` | Add or correct a client                                                |
+| `clients.setStatus`, `clients.addNote`                         | `clients:write` | Move a client to a step, add a note                                    |
+| `calls.list`, `calls.outcomes`                                 | `calls:read`    | Calls, and the possible outcomes                                       |
+| `calls.log`                                                    | `calls:write`   | Log a call, and when to call back                                      |
+| `sales.list`, `sales.get`, `sales.products`                    | `sales:read`    | Sales with what is paid and due, and the products                      |
+| `sales.create`                                                 | `sales:write`   | Add a sale                                                             |
+| `team.me`                                                      | none            | The person signed in                                                   |
+| `team.list`                                                    | `team:read`     | Everyone on the team                                                   |
+| `ai.write`, `ai.extract`                                       | `ai`            | A text, or an object in the shape you give. Counts in the budget       |
+| `data.list`, `data.count`, `data.get`                          | none            | What this module keeps                                                 |
+| `data.create`, `data.createMany`, `data.update`, `data.remove` | none            | Keep, change, erase                                                    |
+| `settings.get`                                                 | none            | The module’s settings                                                  |
+| `http.json`                                                    | its `hosts`     | Talk to another service. In `server.js`, `{{API_KEY}}` puts the secret |
+| `events.emit`                                                  | none            | Announce one of its own events                                         |
+| `modules.ask`                                                  | none            | Ask another module                                                     |
+| `server.run`                                                   | none            | Run an action of its `server.js`                                       |
 
 Give an entry a `clientId` and it follows that client: hidden from people who don’t follow them, erased with them.
 

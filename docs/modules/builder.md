@@ -160,7 +160,8 @@ your keys. It has only `core`, with the rights of the person using it: a salespe
 
 - It lists what it needs in `permissions` and `hosts`. An admin accepts the list before anything changes or leaves the app.
 - An update that asks for more waits for a new yes.
-- You type the values of its `secrets`. Its code never sees them: `core.http.json` puts them in the request.
+- You type the values of its `secrets`. Its code never sees them: `core.http.json` puts them in the request, and only from
+  `server.js`. A page asks for an `action`, so nobody can use your key for anything else.
 
 That’s why you can try a module someone sends you. Read what it asks for first, as you would for a phone app.
 

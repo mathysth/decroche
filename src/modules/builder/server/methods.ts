@@ -1,6 +1,7 @@
 /** Ce que le core ajoute pour un module écrit dans l'application : ses données, ses réglages, le réseau, les autres modules */
 import {
   AppError,
+  assertLeadAccess,
   type CoreCaller,
   type CoreMethod,
   CORE_METHODS,
@@ -9,6 +10,7 @@ import {
   emit,
   fetchPublicJson,
   moduleSettings,
+  salesScope,
   service,
   z,
 } from '../../../sdk/server.js';
@@ -30,9 +32,17 @@ export interface AppCaller extends CoreCaller {
   hosts: readonly string[];
   /** Lance une action de son `server.js` */
   runAction: (name: string, input: unknown) => Promise<unknown>;
+  /**
+   * L'appel vient de son `server.js`, pas d'une page. Une page est ouverte par tout le monde, et son appel se réécrit dans le
+   * navigateur : une clé ne sert qu'à ce que le module a prévu.
+   */
+  fromServer: boolean;
   /** Dans l'éditeur, avant toute mise en ligne */
   draft: boolean;
 }
+
+export const PAGE_SECRET =
+  'Une clé ne s’utilise que dans server.js : fais-en une action, et appelle-la avec core.server.run.';
 
 const Collection = z
   .string()
@@ -132,7 +142,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'http.json',
     about:
-      'Parle à un autre service en JSON. Son site doit être dans `hosts`. Une clé se déclare dans `secrets` et s’écrit {{NOM}} dans un en-tête ou l’adresse : elle ne passe jamais par le code.',
+      'Parle à un autre service en JSON. Son site doit être dans `hosts`. Une clé se déclare dans `secrets` et s’écrit {{NOM}} dans un en-tête ou l’adresse, seulement dans server.js : une page passe par une `action`, qui vérifie ce qu’elle reçoit.',
     permission: null,
     input: z.object({
       url: z.string().max(2000).describe('https://…'),
@@ -144,6 +154,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     run: async ({ url, method, headers = {}, body }, caller: AppCaller) => {
       const filled = (text: string) =>
         text.replace(/\{\{([A-Z][A-Z0-9_]*)\}\}/g, (_, name: string) => {
+          if (!caller.fromServer) throw new AppError(PAGE_SECRET, 403);
           if (!caller.manifest.secrets.some((known) => known.name === name))
             throw new AppError(`Le secret ${name} n’est pas déclaré dans module.json.`);
           const value = readSecret(caller.moduleId, name);
@@ -194,6 +205,8 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
         throw new AppError(`Déclare « ${name} » dans events de module.json.`);
       // Pas encore en ligne : il n'est dans aucun registre, personne ne l'écoute
       if (draft) return;
+      // Personne n'annonce rien sur un client qu'il ne suit pas
+      if (clientId && salesScope() !== null) assertLeadAccess(clientId);
       emit(`${moduleId}.${name}` as never, { leadId: clientId ?? null, data: data as never });
     },
   }),

@@ -11,6 +11,7 @@ import { eventPermission, KIT_NAMES, SERVER_NAMES, type AppCode } from '../../..
 
 import { LIMITS, type AppFiles, type AppManifest, type CodeError } from '../shared/app.js';
 import { readManifest } from './manifest-schema.js';
+import { PAGE_SECRET } from './methods.js';
 
 export interface Compiled {
   manifest: AppManifest | null;
@@ -289,6 +290,20 @@ const deafTo = (files: AppFiles, { permissions }: AppManifest): CodeError[] =>
       }),
     );
 
+/** Une clé écrite dans une page serait refusée à l'usage : autant le dire tout de suite */
+const secretsOnPages = (files: AppFiles, { secrets }: AppManifest): CodeError[] =>
+  Object.entries(files)
+    .filter(([path]) => path.endsWith('.vue'))
+    .flatMap(([file, source]) =>
+      secrets
+        .filter(({ name }) => source.includes(`{{${name}}}`))
+        .map(({ name }) => ({
+          file,
+          line: lineIn(source, `{{${name}}}`),
+          message: PAGE_SECRET,
+        })),
+    );
+
 /** Trop de fichiers, trop lourd : la raison, ou null */
 export function filesProblem(files: AppFiles): string | null {
   const sizes = Object.values(files).map((text) => Buffer.byteLength(text));
@@ -313,12 +328,12 @@ export const views = { ${views.map(({ key }, at) => `${JSON.stringify(key)}: V${
     bundle(files, 'ui', entry),
     serverFile ? bundle(files, 'server', `import ${JSON.stringify(`./${serverFile}`)};`) : null,
   ]);
-  const deaf = deafTo(files, manifest);
-  const all = [...ui.errors, ...(server?.errors ?? []), ...deaf];
+  const misused = [...deafTo(files, manifest), ...secretsOnPages(files, manifest)];
+  const all = [...ui.errors, ...(server?.errors ?? []), ...misused];
   return {
     manifest,
     code:
-      ui.errors.length || deaf.length
+      ui.errors.length || misused.length
         ? null
         : { js: ui.js, css: ui.css, permissions: manifest.permissions },
     server: server && !server.errors.length ? server.js : null,

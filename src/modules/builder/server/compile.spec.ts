@@ -33,6 +33,17 @@ describe('compile', () => {
     }
   });
 
+  it('garde les clés hors des pages', async () => {
+    const { errors, code } = await compile({
+      'module.json': manifest({ secrets: [{ name: 'API_KEY', label: 'Clé' }] }),
+      'Main.vue': page(
+        `import { core } from 'decroche';\ncore.http.json({ url: 'https://a.example.com/?key={{API_KEY}}' });`,
+      ),
+    });
+    expect(code).toBeNull();
+    expect(errors[0]).toMatchObject({ file: 'Main.vue', line: 3 });
+  });
+
   it('dit le droit qui manque pour écouter, avec la ligne', async () => {
     const files = {
       'module.json': manifest(),
