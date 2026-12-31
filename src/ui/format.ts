@@ -22,6 +22,14 @@ export function formatShortCents(cents: number): string {
   return fmt.cents(cents, { trimZeroCents: true });
 }
 
+/** « 12 % » ; sous 10 %, un chiffre après la virgule, sinon 0,4 % se lirait « 0 % » */
+export function formatPercent(percent: number): string {
+  return fmt.number(percent / 100, {
+    style: 'percent',
+    maximumFractionDigits: percent < 10 ? 1 : 0,
+  });
+}
+
 /** Grand montant en euros, arrondi : « 8,7 M € » */
 export function formatBigEuros(euros: number): string {
   return fmt.number(euros, {

@@ -20,7 +20,7 @@ export const LEAD_STATUSES = [
   'rappeler',
   'interesse',
   'lien_envoye',
-  'compte_repris',
+  'converti',
   'pas_interesse',
   'ne_plus_contacter',
 ] as const;
@@ -32,7 +32,7 @@ export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   rappeler: tr('Rappeler le…'),
   interesse: tr('Intéressé'),
   lien_envoye: tr('Contacté par e-mail'),
-  compte_repris: tr('Client gagné'),
+  converti: tr('Client converti'),
   pas_interesse: tr('Pas intéressé'),
   ne_plus_contacter: tr('Ne plus contacter'),
 };

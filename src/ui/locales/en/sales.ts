@@ -12,6 +12,11 @@ export const sales: Record<string, string> = {
     'Nothing to collect, and no quotes waiting for an answer.',
   'un devis attend une réponse': 'one quote is waiting for an answer',
   '{count} devis attendent une réponse': '{count} quotes are waiting for an answer',
+  '{converted} sur {contacted}, soit {percent}.': '{converted} out of {contacted}, or {percent}.',
+  'client converti': 'converted client',
+  'clients convertis': 'converted clients',
+  contacté: 'contacted',
+  contactés: 'contacted',
   'Ce mois-ci : {collected} encaissés, {sold} vendus hors abonnements.':
     'This month: {collected} collected, {sold} sold excluding subscriptions.',
   'Les abonnements font {amount} par mois, chez {clients}.':

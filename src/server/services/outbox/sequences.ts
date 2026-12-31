@@ -66,11 +66,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Comportements de statut où l'on n'écrit plus au prospect (via roleOf) */
-export const CLOSED_FOR_SENDING: LeadStatus[] = [
-  'compte_repris',
-  'pas_interesse',
-  'ne_plus_contacter',
-];
+export const CLOSED_FOR_SENDING: LeadStatus[] = ['converti', 'pas_interesse', 'ne_plus_contacter'];
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 

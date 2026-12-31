@@ -498,7 +498,7 @@ function toRecontactMessage(row: RecontactRow, to: string | null): RecontactMess
   };
 }
 
-const CLOSED_FOR_RECONTACT = new Set(['ne_plus_contacter', 'compte_repris']);
+const CLOSED_FOR_RECONTACT = new Set(['ne_plus_contacter', 'converti']);
 
 /** Prospects d'un thème qui a une solution : pas bloqués, pas repris, pas déjà recontactés pour ce thème */
 function recontactCandidates(theme: RefusalTheme): RecontactCandidate[] {

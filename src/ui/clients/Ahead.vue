@@ -158,9 +158,9 @@ function settle(): void {
       tr('Voir la liste « Ne plus contacter »')
     }}</RouterLink>
   </div>
-  <div v-else-if="lead.role === 'compte_repris'" class="over">
+  <div v-else-if="lead.role === 'converti'" class="over">
     <p>
-      <b>{{ wonText(lead) ?? tr('C’est un client.') }}</b>
+      <b>{{ wonText(lead) ?? tr('C’est un client : il a payé.') }}</b>
     </p>
     <RouterLink :to="`/clients/${lead.id}/sales`" class="link small">{{
       tr('Voir ses ventes')

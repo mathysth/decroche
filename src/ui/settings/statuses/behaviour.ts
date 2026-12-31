@@ -10,7 +10,7 @@ export const BEHAVIOUR: Record<StatusRole, string> = {
   lien_envoye: tr(
     'Se met tout seul quand on lui écrit sans connaître encore son avis. On attend sa réponse.',
   ),
-  compte_repris: tr('C’est gagné : plus d’appel ni d’e-mail.'),
+  converti: tr('Il a payé. Se met tout seul dès que tu notes un paiement.'),
   pas_interesse: tr('Il a dit non : plus d’appel ni d’e-mail, et sa raison est gardée.'),
   ne_plus_contacter: tr('Plus aucun appel ni e-mail.'),
   libre: tr('C’est toi qui le suis : aucun appel ni e-mail prévu.'),

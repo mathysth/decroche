@@ -128,7 +128,7 @@ const MEANINGS: Record<Locale, [RegExp, Meaning][]> = {
     ],
     [/\bliens? envoyes?\b/, 'sent'],
     [/\b(?:avec )?(?:un |des )?(?:rendez vous|rdv|meets?|visios?)(?: prevus?)?\b/, 'meeting'],
-    [/\b(?:deja clients?|signes?|comptes? repris)\b/, 'won'],
+    [/\b(?:deja clients?|clients? convertis?|convertis?|signes?|(?:qui )?(?:a|ont) paye)\b/, 'won'],
     [/\b(?:(?:avec|ont) )?sites?(?: internet| web)?\b/, 'withSite'],
     [/\b(?:en )?retards?\b/, 'late'],
     [/\b(?:a|(?:que )?je dois|qu il faut) rappeler\b|\brappels? prevus?\b/, 'callback'],
@@ -158,7 +158,7 @@ const MEANINGS: Record<Locale, [RegExp, Meaning][]> = {
     [/\blinks? not(?: yet)? sent\b|\bno links? sent\b/, 'notSent'],
     [/\blinks? sent\b/, 'sent'],
     [/\b(?:with )?(?:an? )?(?:meetings?|appointments?)(?: planned)?\b/, 'meeting'],
-    [/\b(?:signed|won|already (?:a )?(?:client|customer)s?)\b/, 'won'],
+    [/\b(?:signed|won|converted|paid|already (?:a )?(?:client|customer)s?)\b/, 'won'],
     [/\b(?:(?:with|have|has) )?(?:web ?)?sites?\b/, 'withSite'],
     [/\b(?:late|overdue)\b/, 'late'],
     [/\bto call back\b|\bcall ?backs?\b/, 'callback'],
@@ -320,7 +320,7 @@ function criterionFor(
         // Un client perdu ou signé n'attend pas de nouvelles
         test: (lead) =>
           !!lead.lastContactAt &&
-          !['pas_interesse', 'ne_plus_contacter', 'compte_repris'].includes(lead.role) &&
+          !['pas_interesse', 'ne_plus_contacter', 'converti'].includes(lead.role) &&
           daysBetween(new Date(lead.lastContactAt), now) >= days,
       };
     }

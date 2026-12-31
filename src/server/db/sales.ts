@@ -184,6 +184,15 @@ export function addPayment(saleId: number, payment: Omit<SalePayment, 'id'>): vo
     );
 }
 
+/** Un paiement sur une de ses ventes */
+export const hasPaid = (leadId: number): boolean =>
+  !!db()
+    .prepare(
+      `SELECT 1 FROM sale_payments JOIN sales ON sales.id = sale_payments.sale_id
+       WHERE sales.lead_id = ? LIMIT 1`,
+    )
+    .get(leadId);
+
 export function deletePayment(saleId: number, paymentId: number): void {
   const result = db()
     .prepare('DELETE FROM sale_payments WHERE id = ? AND sale_id = ?')

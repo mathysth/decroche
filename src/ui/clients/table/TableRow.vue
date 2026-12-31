@@ -61,7 +61,7 @@ const todo = computed(() => {
 });
 function waiting(): string {
   const { role, autoSequence, followUpStage } = props.lead;
-  if (role === 'compte_repris' || step.value.lost) return '';
+  if (role === 'converti' || step.value.lost) return '';
   if (autoSequence === 'active') return tr('Les e-mails partent tout seuls');
   return followUpStage === 'finished' ? tr('Il a répondu ?') : '';
 }

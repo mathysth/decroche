@@ -20,7 +20,7 @@ const STEPS: Step[] = [
   ['new', 'À contacter', ['a_appeler']],
   ['contacted', 'Contacté', ['rappeler', 'pas_de_reponse', 'lien_envoye']],
   ['interested', 'Intéressé', ['interesse']],
-  ['won', 'Client', ['compte_repris']],
+  ['won', 'Client converti', ['converti']],
   ['lost', 'Perdu', ['pas_interesse', 'ne_plus_contacter']],
 ].map(([key, label, statuses]) => ({
   key: key as string,

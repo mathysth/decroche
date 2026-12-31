@@ -35,7 +35,7 @@ export const clients: Record<string, string> = {
   'Réponse réglée': 'Reply dealt with',
   'Il ne veut plus être contacté.': 'They don’t want to be contacted any more.',
   'Voir la liste « Ne plus contacter »': 'See the “Do not contact” list',
-  'C’est un client.': 'They’re a client.',
+  'C’est un client : il a payé.': 'They’re a client: they’ve paid.',
   'Voir ses ventes': 'See their sales',
   'La suite': 'What’s next',
   'Il n’est pas intéressé.': 'They’re not interested.',

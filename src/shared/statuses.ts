@@ -47,7 +47,7 @@ export function keepsStatus(current: StatusRole, next: StatusRole): boolean {
 
 /** Ce qu'il pense de l'offre : un seul avis à la fois */
 const OPINIONS: readonly StatusRole[] = [
-  'compte_repris',
+  'converti',
   'ne_plus_contacter',
   'pas_interesse',
   'interesse',

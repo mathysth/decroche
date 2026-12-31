@@ -20,8 +20,8 @@ const counts = (list: LeadSummary[]) =>
   );
 
 describe('stageOf', () => {
-  it('classe les statuts clos et le compte repris', () => {
-    expect(stageOf(lead({ status: 'compte_repris' }), NOW)).toBe('won');
+  it('classe les statuts clos et le client converti', () => {
+    expect(stageOf(lead({ status: 'converti' }), NOW)).toBe('won');
     expect(stageOf(lead({ status: 'pas_interesse' }), NOW)).toBe('closed');
     expect(stageOf(lead({ status: 'ne_plus_contacter', replyAt: at(19) }), NOW)).toBe('closed');
   });
@@ -79,7 +79,7 @@ describe('isToday et inSegment', () => {
       lead({ id: 1 }),
       lead({ id: 2, status: 'rappeler', nextActionAt: at(25) }),
       lead({ id: 3, replyAt: at(19) }),
-      lead({ id: 4, status: 'compte_repris' }),
+      lead({ id: 4, status: 'converti' }),
     ];
     expect(counts(list)).toMatchObject({
       all: 4,
@@ -109,9 +109,10 @@ describe('todosOf', () => {
     expect(hasCallback(lead(), NOW)).toBe(false);
   });
 
-  it('ne prévoit rien avec un client gagné ou à ne plus contacter', () => {
-    for (const status of ['compte_repris', 'ne_plus_contacter'] as const)
-      expect(todosOf(lead({ status, nextActionAt: at(25), emailDueAt: at(20) }), NOW)).toEqual([]);
+  it('ne prévoit rien avec quelqu’un à ne plus contacter', () => {
+    expect(
+      todosOf(lead({ status: 'ne_plus_contacter', nextActionAt: at(25), emailDueAt: at(20) }), NOW),
+    ).toEqual([]);
   });
 
   it('garde ce qui est daté avec quelqu’un de pas intéressé', () => {
@@ -120,9 +121,19 @@ describe('todosOf', () => {
     expect(todosOf(lead({ status: 'pas_interesse' }), NOW)).toEqual([]);
   });
 
+  it('garde avec un client converti ses réponses et ce qui est daté', () => {
+    expect(todosOf(lead({ status: 'converti' }), NOW)).toEqual([]);
+    expect(
+      todosOf(lead({ status: 'converti', replyAt: at(19), nextActionAt: at(25) }), NOW),
+    ).toEqual([
+      { kind: 'reply', at: null },
+      { kind: 'call', at: at(25) },
+    ]);
+  });
+
   it('compte un rendez-vous, même avec un client gagné', () => {
     const meeting = { id: 1, at: at(22), place: null, contactName: 'Anne', note: null };
-    for (const status of ['interesse', 'compte_repris', 'pas_interesse'] as const)
+    for (const status of ['interesse', 'converti', 'pas_interesse'] as const)
       expect(todosOf(lead({ status, linkSentAt: at(10), meetings: [meeting] }), NOW)).toEqual([
         { kind: 'meeting', at: at(22), meeting },
       ]);

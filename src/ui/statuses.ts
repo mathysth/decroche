@@ -16,7 +16,7 @@ const ORIGINAL_COLORS: Record<LeadStatus, [string, string]> = {
   rappeler: ['#92590a', '#fbf0dc'],
   interesse: ['#1f7a4a', '#e2f3e9'],
   lien_envoye: ['#0d6b74', '#ddf1f2'],
-  compte_repris: ['#ffffff', '#217a4b'],
+  converti: ['#ffffff', '#0f5a32'],
   pas_interesse: ['#6b6f75', '#f0f0f1'],
   ne_plus_contacter: ['#a12626', '#fbe7e7'],
 };

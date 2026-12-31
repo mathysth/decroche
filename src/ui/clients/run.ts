@@ -43,7 +43,7 @@ export const isOnCall = (id: number): boolean => !!callWith(id) || runStep.value
  */
 export function callable(list: readonly LeadSummary[], chosen = false): LeadSummary[] {
   const reachable = list.filter((lead) => lead.phone && lead.role !== 'ne_plus_contacter');
-  const open = reachable.filter(({ role }) => role !== 'pas_interesse' && role !== 'compte_repris');
+  const open = reachable.filter(({ role }) => !['pas_interesse', 'converti'].includes(role));
   return !chosen && open.length ? open : reachable;
 }
 

@@ -61,7 +61,7 @@ export function isAutomatic(lead: Pick<LeadDetail, 'autoSequenceDetail'>): boole
 export function nextMessage(lead: LeadDetail): Written {
   if (lead.replyAt) return 'free';
   if (lead.sequence.next) return lead.sequence.next.kind;
-  const over = lead.role === 'compte_repris' || lead.role === 'pas_interesse';
+  const over = lead.role === 'converti' || lead.role === 'pas_interesse';
   return lead.sequence.stage === 'not_started' && !over ? 'email_after_call' : 'free';
 }
 

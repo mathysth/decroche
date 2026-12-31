@@ -1,5 +1,5 @@
 /**
- * Étapes d'un client : À contacter → Contacté → Intéressé → Client, et Perdu à part. Elles se déduisent du
+ * Étapes d'un client : À contacter → Contacté → Intéressé → Client converti, et Perdu à part. Elles se déduisent du
  * statut, qui reste enregistré tel quel. Le lien envoyé n'en est pas une : on l'envoie à n'importe quelle étape. Ce qu'il reste à faire (rappel, e-mail) n'est pas une étape : voir
  * `todosOf` dans stages.ts. Un statut libre créé par l'admin garde sa propre étape.
  */
@@ -24,7 +24,7 @@ const BASE: { key: string; label: string; roles: LeadStatus[]; lost?: boolean }[
   { key: 'new', label: tr('À contacter'), roles: ['a_appeler'] },
   { key: 'contacted', label: tr('Contacté'), roles: ['rappeler', 'pas_de_reponse', 'lien_envoye'] },
   { key: 'interested', label: tr('Intéressé'), roles: ['interesse'] },
-  { key: 'won', label: tr('Client'), roles: ['compte_repris'] },
+  { key: 'won', label: tr('Client converti'), roles: ['converti'] },
   { key: 'lost', label: tr('Perdu'), roles: ['pas_interesse', 'ne_plus_contacter'], lost: true },
 ];
 

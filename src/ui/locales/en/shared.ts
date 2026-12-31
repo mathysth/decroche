@@ -40,7 +40,7 @@ export const shared: Record<string, string> = {
   '{amount} / résa': '{amount} / booking',
   Recherche: 'Search',
   Autre: 'Other',
-  'Client gagné': 'Won',
+  'Client converti': 'Converted client',
   'Pas intéressé': 'Not interested',
   'À appeler': 'To call',
   'Google Maps': 'Google Maps',

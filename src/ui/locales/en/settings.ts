@@ -117,7 +117,8 @@ export const settings: Record<string, string> = {
     'They want to know more: write to them, or call them back.',
   'Se met tout seul quand on lui écrit sans connaître encore son avis. On attend sa réponse.':
     'Sets itself when you write to them before knowing what they think. You’re waiting for their reply.',
-  'C’est gagné : plus d’appel ni d’e-mail.': 'It’s a win: no more calls or emails.',
+  'Il a payé. Se met tout seul dès que tu notes un paiement.':
+    'They’ve paid. Set by itself as soon as you record a payment.',
   'Il a dit non : plus d’appel ni d’e-mail, et sa raison est gardée.':
     'They said no: no more calls or emails, and their reason is kept.',
   'Plus aucun appel ni e-mail.': 'No more calls or emails at all.',

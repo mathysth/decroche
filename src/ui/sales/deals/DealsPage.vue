@@ -15,10 +15,11 @@ import UiMenu, { type MenuItem } from '../../components/ui/UiMenu.vue';
 import { toast } from '../../feedback';
 import { formatShortCents } from '../../format';
 import SectionPage from '../../layout/SectionPage.vue';
-import { leadName } from '../../leads';
+import { leadName, leads, loadLeads } from '../../leads';
 import { localDay } from '../../sales';
 import { isAdmin } from '../../session';
 import { notifySaleCreated, useSaleActions } from './actions';
+import { conversionLine } from './conversion';
 import DealRow from './DealRow.vue';
 import { byWait, groupOf, headline, monthLine, type DealGroup } from './deals';
 import PickClientDialog from './PickClientDialog.vue';
@@ -42,7 +43,7 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load);
-const { dialog, busy, act, dialogDone } = useSaleActions(load);
+const { dialog, busy, act, dialogDone } = useSaleActions(() => Promise.all([load(), loadLeads()]));
 /** Une vente s'enregistre en entier : sur une liste qu'on n'a pas pu relire, un geste effacerait le précédent */
 const frozen = computed(() => busy.value || !!error.value);
 
@@ -218,6 +219,7 @@ function sellerSaved(): void {
             sold: formatShortCents(summary.soldCents),
           })
         }}
+        {{ conversionLine(leads) }}
       </p>
     </template>
 

@@ -251,7 +251,7 @@ export function useGestures() {
       });
       toastUndo(statusMessage(detail, status), detail);
       if (role === 'pas_interesse') await afterRefusal(detail, statusLabel(status));
-      else if (role === 'compte_repris') await offerSale(detail);
+      else if (role === 'converti') await offerSale(detail);
       return true;
     } catch (error) {
       toast(errorMessage(error), 'danger');

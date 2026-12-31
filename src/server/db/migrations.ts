@@ -1417,4 +1417,50 @@ export const MIGRATIONS: readonly Migration[] = [
     name: 'discovery-search-terms',
     sql: 'ALTER TABLE discovery_searches ADD COLUMN terms_json TEXT;',
   },
+  {
+    // « Client converti » : il a payé. `converted_from` : ses statuts d'avant, si son paiement est retiré. Le même que dans
+    // l'outil d'où vient Décroche, avec son numéro : une base de là-bas l'a déjà et le saute.
+    version: 1001,
+    name: 'converted-clients',
+    sql: `
+      ALTER TABLE leads ADD COLUMN converted_from TEXT;
+      UPDATE lead_statuses SET position = position + 1
+        WHERE position > (SELECT position FROM lead_statuses WHERE key = 'compte_repris');
+      INSERT INTO lead_statuses (key, label, color, background, role, automatic, is_default, position, created_at, updated_at)
+        SELECT 'converti', 'Client converti', '#ffffff', '#0f5a32', 'converti', 1, 0, position + 1, datetime('now'), datetime('now')
+        FROM lead_statuses WHERE key = 'compte_repris';
+      UPDATE leads SET converted_from = (
+          SELECT json_group_array(key) FROM (SELECT leads.status AS key
+            UNION ALL SELECT value FROM json_each(COALESCE(leads.also_statuses, '[]')))), status = 'converti',
+          awaiting_since = NULL
+        WHERE id IN (SELECT sales.lead_id FROM sales JOIN sale_payments ON sale_payments.sale_id = sales.id)
+          AND status NOT IN (SELECT key FROM lead_statuses WHERE role = 'ne_plus_contacter');
+    `,
+  },
+  {
+    // « Client gagné » devient « Client converti ». Sous un autre nom (« Compte repris »), il ne dit pas qu'on a été payé :
+    // il reste, comme un statut libre.
+    version: 60,
+    name: 'won-is-converted',
+    sql: `
+      UPDATE lead_statuses SET role = 'libre', automatic = 0
+        WHERE key = 'compte_repris' AND label <> 'Client gagné';
+      CREATE TEMP TABLE renamed AS SELECT key FROM lead_statuses WHERE key = 'compte_repris' AND role <> 'libre';
+      UPDATE leads SET status = 'converti' WHERE status IN (SELECT key FROM renamed);
+      UPDATE leads SET also_statuses = (
+          SELECT json_group_array(value) FROM json_each(leads.also_statuses) WHERE value <> 'compte_repris')
+        WHERE also_statuses LIKE '%"compte_repris"%' AND EXISTS (SELECT 1 FROM renamed);
+      UPDATE leads SET converted_from = replace(converted_from, '"compte_repris"', '"converti"')
+        WHERE EXISTS (SELECT 1 FROM renamed);
+      UPDATE lead_views SET filters_json = replace(filters_json, '"compte_repris"', '"converti"')
+        WHERE EXISTS (SELECT 1 FROM renamed);
+      UPDATE lead_statuses SET is_default = 1
+        WHERE key = 'converti' AND EXISTS (SELECT 1 FROM lead_statuses WHERE key IN (SELECT key FROM renamed) AND is_default = 1);
+      UPDATE lead_statuses SET position = position - 1
+        WHERE EXISTS (SELECT 1 FROM renamed)
+          AND position > (SELECT position FROM lead_statuses WHERE key = 'compte_repris');
+      DELETE FROM lead_statuses WHERE key IN (SELECT key FROM renamed);
+      DROP TABLE renamed;
+    `,
+  },
 ];

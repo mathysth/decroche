@@ -43,8 +43,6 @@ const lead = computed(() => ctx.lead.value as LeadDetail);
 const over = computed(
   () => lead.value.role === 'ne_plus_contacter' || !!lead.value.blockedBy.length,
 );
-/** Avec un client gagné, il ne reste que des rendez-vous */
-const won = computed(() => lead.value.role === 'compte_repris');
 const auto = computed(() => (isAutomatic(lead.value) ? lead.value.autoSequenceDetail : null));
 
 /**
@@ -82,7 +80,6 @@ const choosing = ref<Planned | null>(null);
 const adding = ref<Planned | null>(null);
 /** Ce qui n'est pas encore prévu */
 const addable = computed<Planned[]>(() => {
-  if (won.value) return [];
   const has = (kind: Planned) => plans.value.some((todo) => todo.kind === kind);
   return [
     ...(has('call') ? [] : (['call'] as const)),
@@ -147,7 +144,8 @@ const autoNext = computed(() => {
 const canAutomate = computed(
   () =>
     !auto.value &&
-    !won.value &&
+    // Il se rappelle encore, mais ne reçoit plus de relance
+    lead.value.role !== 'converti' &&
     lead.value.role !== 'pas_interesse' &&
     lead.value.automaticSending &&
     !lead.value.replyAt &&

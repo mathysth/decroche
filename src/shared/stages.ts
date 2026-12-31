@@ -3,7 +3,7 @@
  * recherche et les listes gardées. Rien n'est enregistré : tout se déduit de son étape, de ses e-mails et de ses
  * réponses.
  *
- * Ordre du parcours : à appeler → e-mail à envoyer → en attente de réponse → réponse reçue → compte repris / clos.
+ * Ordre du parcours : à appeler → e-mail à envoyer → en attente de réponse → réponse reçue → client converti / clos.
  * « Aujourd'hui » n'est pas une étape mais une vue transversale : ce qui demande une action aujourd'hui.
  */
 import { isFollowUpDue } from './follow-up.js';
@@ -21,7 +21,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
   to_email: tr('E-mail à envoyer'),
   waiting: tr('En attente'),
   replied: tr('Réponse reçue'),
-  won: tr('Client'),
+  won: tr('Client converti'),
   closed: tr('Perdu'),
   other: tr('Autres statuts'),
 };
@@ -65,6 +65,12 @@ function silentTodo(lead: LeadSummary, now: Date): Todo | null {
 const meetingsOf = (lead: LeadSummary): Todo[] =>
   lead.meetings.map((meeting) => ({ kind: 'meeting', at: meeting.at, meeting }));
 
+/** Seulement ce qui a une date choisie */
+const dated = ({ nextActionAt, emailDueAt }: LeadSummary): Todo[] => [
+  ...(nextActionAt ? [{ kind: 'call' as const, at: nextActionAt }] : []),
+  ...(emailDueAt ? [{ kind: 'email' as const, at: emailDueAt }] : []),
+];
+
 /**
  * Tout ce qu'il reste à faire, indépendamment de l'étape : un client intéressé peut être à rappeler ET attendre un
  * e-mail. Vide : rien de prévu, ou une séquence qui tourne toute seule.
@@ -72,14 +78,16 @@ const meetingsOf = (lead: LeadSummary): Todo[] =>
 export function todosOf(lead: LeadSummary, now = new Date()): Todo[] {
   if (lead.role === 'ne_plus_contacter') return [];
   const todos = meetingsOf(lead);
-  if (lead.role === 'compte_repris') return todos;
+  // Il a payé : on ne le démarche plus, mais ce qu'on a prévu avec lui et ses réponses restent à faire
+  if (lead.role === 'converti') {
+    if (lead.replyAt) todos.push({ kind: 'reply', at: null });
+    return [...todos, ...dated(lead)];
+  }
   const silent = silentTodo(lead, now);
   if (silent) return [silent];
   // Pas intéressé, mais on a promis de le rappeler ou de lui écrire : seulement ce qui a une date
   if (lead.role === 'pas_interesse') {
-    if (lead.nextActionAt) todos.push({ kind: 'call', at: lead.nextActionAt });
-    if (lead.emailDueAt) todos.push({ kind: 'email', at: lead.emailDueAt });
-    return todos;
+    return [...todos, ...dated(lead)];
   }
   if (lead.replyAt) todos.push({ kind: 'reply', at: null });
 
@@ -130,7 +138,7 @@ export function hasEmailTodo(lead: LeadSummary, now = new Date()): boolean {
 
 /** Étape principale, pour ranger et trier : la première chose à faire, sinon où il en est */
 export function stageOf(lead: LeadSummary, now = new Date()): Stage {
-  if (lead.role === 'compte_repris') return 'won';
+  if (lead.role === 'converti') return 'won';
   if (lead.role === 'pas_interesse' || lead.role === 'ne_plus_contacter') return 'closed';
   if (lead.replyAt) return 'replied';
   // Statut libre : ni session d'appels ni e-mail à envoyer

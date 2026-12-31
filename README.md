@@ -18,7 +18,8 @@ You bring your own AI key and pay your AI provider directly, with a monthly cap 
 - Finds leads and shows where each detail comes from
 - Shows who to call, write to or meet today
 - Sends quotes, tracks payments, and keeps every email in the conversation
-- Built from modules you switch on and off, like plugins
+- Built from modules you switch on and off, and new ones you make without code
+- A menu you arrange into your own workspaces
 - Runs on your own server, from a single SQLite file
 - In English and in French
 
@@ -47,7 +48,7 @@ Lead databases and CRMs are usually two subscriptions, billed per person, and th
   Read and answer without leaving the app, or send a short sequence that stops when they reply. Sequences start in test mode, so nothing leaves by accident.
 
 - **From quote to payment**  
-  Quotes and contracts as PDFs, deposits, subscriptions, and what is still owed.
+  Quotes and contracts as PDFs, deposits, subscriptions, and what is still owed. A client who pays is marked as converted, so you know how many of the people you contact become clients.
 
 - **You control the spending**  
   Choose the model for each task, with a cap per month and per search. Without a key, the CRM still works.
@@ -68,7 +69,9 @@ The core keeps clients, calls, emails, sales, accounts and settings. Everything 
 | Refusals    | Why people say no, and when to try again                            |
 | Past calls  | Calls per day and per person                                        |
 
-Need something else? Connect a web service written in any language as a [remote module](./docs/modules/remote.md), or [write your own](./docs/modules/quick-start.md):
+Need something else? [Make your own module](./docs/modules/no-code.md) in Settings, without code: pick a template or start empty, add your fields, and it gets its own page, a board and a block on each client. Support requests, building sites, lent equipment, job applications: whatever your business tracks.
+
+Developers can connect a web service written in any language as a [remote module](./docs/modules/remote.md), or [write your own](./docs/modules/quick-start.md):
 
 ```bash
 pnpm module:new weather "Weather" "The weather where your clients are."

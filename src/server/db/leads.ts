@@ -60,6 +60,8 @@ export interface LeadRow {
   status: StatusKey;
   /** Ses autres statuts, tableau JSON de clés */
   also_statuses: string | null;
+  /** Converti par un paiement : ses statuts d'avant (JSON), le principal d'abord */
+  converted_from: string | null;
   /** On lui a écrit, on attend sa réponse depuis */
   awaiting_since: string | null;
   next_action_at: string | null;
@@ -199,7 +201,7 @@ export function leadFollowUp(
 }
 
 /** Comportements clos : plus de relance à la main */
-const CLOSED_ROLES: LeadStatus[] = ['compte_repris', 'pas_interesse', 'ne_plus_contacter'];
+const CLOSED_ROLES: LeadStatus[] = ['converti', 'pas_interesse', 'ne_plus_contacter'];
 
 /** Séquence automatique qui compte (une séquence annulée avant validation ne compte pas) */
 function autoSequenceStatus(row: LeadRow): SequenceStatus | null {
@@ -454,6 +456,7 @@ type Updatable = Partial<{
   notes: string | null;
   status: StatusKey;
   also_statuses: string;
+  converted_from: string | null;
   awaiting_since: string | null;
   next_action_at: string | null;
   email_due_at: string | null;
@@ -555,6 +558,9 @@ export function updateLead(id: number, fields: Updatable): void {
       ...fields,
       also_statuses: JSON.stringify(keptBeside(allStatuses(anyLeadRow(id)), fields.status, roleOf)),
     };
+  // Un autre statut choisi ensuite : il n'y a plus rien à retrouver
+  if (fields.status !== undefined && fields.converted_from === undefined)
+    fields = { ...fields, converted_from: null };
   if (fields.awaiting_since === undefined)
     fields = { ...fields, awaiting_since: awaitingAfter(anyLeadRow(id), fields) };
   const entries = Object.entries(fields).filter(([, value]) => value !== undefined);

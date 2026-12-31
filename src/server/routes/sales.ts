@@ -45,6 +45,7 @@ import { salesScope } from '../services/accounts/context.js';
 import { brandFontCss } from '../services/browser/index.js';
 import { addDays } from '../services/outbox/schedule.js';
 import { auditedSale, saleOfQuote } from '../services/sales/audited.js';
+import { convertPayer, revertUnpaid } from '../services/sales/conversion.js';
 import { buildQuoteHtml } from '../services/sales/quote-html.js';
 import { draftDocumentText } from '../services/sales/document-writing.js';
 import { quotePdf } from '../services/sales/quote-pdf.js';
@@ -377,14 +378,17 @@ salesRouter.post('/:id/accept-quote', (req, res) => {
 
 salesRouter.delete('/:id', requireAdmin, (req, res) => {
   const id = parseId(req.params.id);
-  getSale(id, null);
-  auditedSale('sale.deleted', id, () => deleteSale(id));
+  const { leadId } = getSale(id, null);
+  auditedSale('sale.deleted', id, () => {
+    deleteSale(id);
+    revertUnpaid(leadId);
+  });
   res.json({ ok: true });
 });
 
 salesRouter.post('/:id/payments', requireAdmin, (req, res) => {
   const id = parseId(req.params.id);
-  getSale(id, null);
+  const { leadId } = getSale(id, null);
   const body = parseBody(
     z.object({
       amountCents: Cents.min(1, 'Indique un montant.'),
@@ -394,14 +398,21 @@ salesRouter.post('/:id/payments', requireAdmin, (req, res) => {
     }),
     req.body,
   );
-  auditedSale('payment.added', id, () => addPayment(id, body));
+  auditedSale('payment.added', id, () => {
+    addPayment(id, body);
+    convertPayer(leadId);
+  });
   res.json(getSale(id, null));
 });
 
 salesRouter.delete('/:id/payments/:paymentId', requireAdmin, (req, res) => {
   const id = parseId(req.params.id);
   const paymentId = parseId(req.params.paymentId);
-  auditedSale('payment.deleted', id, () => deletePayment(id, paymentId));
+  const { leadId } = getSale(id, null);
+  auditedSale('payment.deleted', id, () => {
+    deletePayment(id, paymentId);
+    revertUnpaid(leadId);
+  });
   res.json(getSale(id, null));
 });
 
