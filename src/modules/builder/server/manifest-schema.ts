@@ -6,6 +6,9 @@ import { isFilePath, type AppFiles, type AppManifest, type CodeError } from '../
 const Name = z.string().trim().min(1).max(60);
 const File = z.string().refine(isFilePath, 'ce chemin n’est pas valable');
 const Label = z.string().trim().min(1).max(60);
+export const CollectionName = z
+  .string()
+  .regex(/^[a-z][A-Za-z0-9_-]{0,39}$/, 'un nom en lettres, « visites »');
 const SettingBase = {
   key: z.string().regex(/^[a-z][A-Za-z0-9]{0,39}$/, 'une clé en lettres et chiffres, « maCle »'),
   label: z.string().trim().min(1).max(80),
@@ -64,6 +67,34 @@ export const ManifestSchema = z.strictObject({
     .default([])
     .refine((pages) => unique(pages, ({ path }) => path), 'deux pages ont la même adresse'),
   client: z.strictObject({ label: Label, file: File }).optional(),
+  found: z.strictObject({ label: Label, file: File }).optional(),
+  clientFields: z
+    .array(
+      z.strictObject({
+        key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules, « contrat »'),
+        label: Label,
+        collection: CollectionName,
+        link: z
+          .strictObject({ field: z.string().trim().min(1).max(80), collection: CollectionName })
+          .optional(),
+        value: z.string().trim().min(1).max(80),
+        filter: z.boolean().optional(),
+        say: z.string().max(80).includes('{name}').optional(),
+      }),
+    )
+    .max(5)
+    .default([])
+    .refine((fields) => unique(fields, ({ key }) => key), 'deux champs ont le même nom'),
+  collections: z
+    .record(
+      CollectionName,
+      z.strictObject({
+        about: z.string().trim().max(600).optional(),
+        update: z.enum(['admin', 'author']).optional(),
+        remove: z.enum(['admin', 'author']).optional(),
+      }),
+    )
+    .default({}),
   permissions: z
     .array(z.enum(CORE_PERMISSIONS))
     .default([])
@@ -148,7 +179,8 @@ export function readManifest(files: AppFiles): {
     ...parsed.data,
     settings: parsed.data.settings as ModuleSetting[],
   } as AppManifest;
-  const views = [...manifest.pages, ...(manifest.client ? [manifest.client] : [])];
+  const { pages, client, found } = manifest;
+  const views = [...pages, ...[client, found].filter((view) => view !== undefined)];
   const absent = views.filter(({ file }) => files[file] === undefined);
   return {
     manifest,

@@ -353,6 +353,7 @@ export async function compile(files: AppFiles): Promise<Compiled> {
   const views = [
     ...manifest.pages.map(({ path, file }) => ({ key: `page:${path}`, file })),
     ...(manifest.client ? [{ key: 'client', file: manifest.client.file }] : []),
+    ...(manifest.found ? [{ key: 'found', file: manifest.found.file }] : []),
   ];
   const entry = `${views.map(({ file }, at) => `import V${at} from ${JSON.stringify(`./${file}`)};`).join('\n')}
 export const views = { ${views.map(({ key }, at) => `${JSON.stringify(key)}: V${at}`).join(', ')} };`;

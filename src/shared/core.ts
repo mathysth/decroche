@@ -14,6 +14,7 @@ export const CORE_PERMISSIONS = [
   'calls:read',
   'calls:write',
   'team:read',
+  'web',
   'ai',
 ] as const;
 export type CorePermission = (typeof CORE_PERMISSIONS)[number];

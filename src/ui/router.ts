@@ -95,8 +95,10 @@ const oldRoutes: RouteRecordRaw[] = [
   moved('/statuses', '/settings/statuses'),
   moved('/products', '/settings/products'),
   moved('/tags', '/settings/tags'),
-  moved('/competitors', '/sales/competitors'),
-  moved('/competitors/:id(\\d+)', ({ params }) => `/sales/competitors/${String(params.id)}`),
+  // Leurs fiches ont changé de numéro
+  ...['/competitors', '/competitors/:id', '/sales/competitors', '/sales/competitors/:id'].map(
+    (path) => moved(path, '/m/competitors'),
+  ),
   moved('/donnees', ({ hash }) => ({ path: DATA_PAGES[hash] ?? '/settings/data', hash: '' })),
   moved('/accounts', () => (isAdmin.value ? '/settings/accounts' : '/settings/profile')),
 ];

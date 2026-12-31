@@ -1,9 +1,12 @@
 /** Le kit : ce que « decroche » donne aux modules écrits dans l'application. La liste et son mode d'emploi : shared/kit.ts. */
 import type { KitName } from '../../shared/kit';
 import { currentLocale } from '../../shared/i18n';
+import { defineAsyncComponent } from 'vue';
+
 import EmptyState from '../components/EmptyState.vue';
 import Fold from '../components/Fold.vue';
 import FormDialog from '../components/FormDialog.vue';
+import RemovableChip from '../components/RemovableChip.vue';
 import Spinner from '../components/Spinner.vue';
 import UiField from '../components/UiField.vue';
 import UiCheckbox from '../components/ui/UiCheckbox.vue';
@@ -17,10 +20,13 @@ import DataTable from './DataTable.vue';
 import * as functions from './functions';
 import KitBoard from './KitBoard.vue';
 import KitCard from './KitCard.vue';
+import KitCompany from './KitCompany.vue';
 import KitGrid from './KitGrid.vue';
 import KitIcon from './KitIcon.vue';
+import KitLink from './KitLink.vue';
 import KitPage from './KitPage.vue';
 import KitStat from './KitStat.vue';
+import KitStatus from './KitStatus.vue';
 import KitSheet from './sheet/KitSheet.vue';
 import KitSlides from './slides/KitSlides.vue';
 
@@ -35,6 +41,12 @@ export const kit: Record<KitName, unknown> = {
   Slides: KitSlides,
   Board: KitBoard,
   ClientLink,
+  Link: KitLink,
+  Status: KitStatus,
+  // Son éditeur est lourd : il n'arrive qu'avec le premier texte
+  EditableText: defineAsyncComponent(() => import('../sales/EditableText.vue')),
+  Company: KitCompany,
+  Chip: RemovableChip,
   Fold,
   Dialog: FormDialog,
   Field: UiField,
@@ -50,6 +62,7 @@ export const kit: Record<KitName, unknown> = {
   on: functions.on,
   useAsync: functions.useAsync,
   useClient: functions.useClient,
+  useFound: functions.useFound,
   usePlace: functions.usePlace,
   useSettings: functions.useSettings,
   t: functions.t,
@@ -59,6 +72,7 @@ export const kit: Record<KitName, unknown> = {
   percent: functions.percent,
   date: functions.date,
   dateTime: functions.dateTime,
+  ago: functions.ago,
   month: functions.month,
   today: functions.today,
   locale: currentLocale(),

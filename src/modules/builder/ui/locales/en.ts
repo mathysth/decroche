@@ -1,5 +1,10 @@
 /** Interface texts of this module */
 export const en: Record<string, string> = {
+  'Ajoute « web » à permissions pour ouvrir un site.':
+    'Add “web” to permissions to open a website.',
+  'Lire des pages publiques sur le web, et en ouvrir': 'Read public web pages, and open them',
+  'Chercher sur le web': 'Searching the web',
+  'Tout ce qui se cherche sur le web': 'Everything searched on the web',
   'Ce module a rencontré une erreur : {reason}': 'This module ran into an error: {reason}',
   'Le corriger': 'Fix it',
   'Ce module n’est pas allumé.': 'This module is not turned on.',

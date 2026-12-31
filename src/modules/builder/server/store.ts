@@ -159,6 +159,8 @@ export function builtVersion(id: string, version: number): Built | null {
   const built = JSON.parse(row.built) as Built;
   // Mis en ligne avant qu'un module puisse lire les données d'un autre
   built.manifest.reads ??= [];
+  built.manifest.clientFields ??= [];
+  built.manifest.collections ??= {};
   return built;
 }
 export function versionFiles(id: string, version: number): AppFiles {

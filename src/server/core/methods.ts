@@ -17,12 +17,14 @@ import {
   type CallOutcome,
   type LeadSummary,
 } from '../../shared/types.js';
+import { kindsLabel, leadKinds } from '../../shared/trade.js';
 import { clockTime, dayKey, dayStart, STATS_TIME_ZONE } from '../../shared/zoned.js';
 import { db } from '../db/index.js';
 import { addEvent, getLeadRow, leadRecord, listLeads } from '../db/leads.js';
 import { listProducts } from '../db/products.js';
 import { getSale, listSales } from '../db/sales.js';
 import { listStatuses, statusLabel } from '../db/statuses.js';
+import { dotOf } from '../../shared/statuses.js';
 import { listTags } from '../db/tags.js';
 import { AppError } from '../lib/errors.js';
 import { changeLead, leadDetail, logCall } from '../routes/leads.js';
@@ -32,9 +34,9 @@ import { currentUser, salesScope } from '../services/accounts/context.js';
 import { accountOptions } from '../services/accounts/store.js';
 import { importRows } from '../services/leads/import.js';
 import { leadHistory } from '../services/leads/history.js';
-import { structuredCall } from '../services/ai/index.js';
-import { modelFor } from '../services/ai/settings.js';
+import { ai } from './ai.js';
 import { defineMethod, type CoreMethod } from './method.js';
+import { web } from './web.js';
 
 const Id = z.number().int().positive();
 /** Un moment entier passe aussi : seul son jour compte */
@@ -57,7 +59,13 @@ const slice = <T>(items: readonly T[], { limit, offset }: { limit: number; offse
 /* ---- Clients ----------------------------------------------------------------------------------------------------- */
 
 const CLIENT =
-  '{ id: number; name: string; city: string | null; website: string | null; email: string | null; phone: string | null; contactName: string | null; activity: string | null; status: string; statusLabel: string; tags: string[]; assignedTo: { id: number; name: string } | null; nextActionAt: string | null; lastContactAt: string | null; updatedAt: string; source: string | null }';
+  '{ id: number; name: string; city: string | null; website: string | null; email: string | null; phone: string | null; contactName: string | null; activity: string | null; status: string; statusLabel: string; statusColor: string; tags: string[]; assignedTo: { id: number; name: string } | null; nextActionAt: string | null; lastContactAt: string | null; updatedAt: string; source: string | null }';
+
+/** La couleur de son point, comme dans la liste des clients */
+function statusColor(key: string): string {
+  const status = listStatuses().find((other) => other.key === key);
+  return status ? dotOf(status) : 'var(--muted)';
+}
 
 function clientOf(lead: LeadSummary, tags: ReadonlyMap<number, string>) {
   return {
@@ -71,6 +79,7 @@ function clientOf(lead: LeadSummary, tags: ReadonlyMap<number, string>) {
     activity: lead.activity,
     status: lead.status,
     statusLabel: statusLabel(lead.status),
+    statusColor: statusColor(lead.status),
     tags: lead.tagIds.flatMap((id) => tags.get(id) ?? []),
     assignedTo:
       lead.assignedUserId && lead.assignedUserName
@@ -122,14 +131,18 @@ const clients: CoreMethod[] = [
       search: z.string().max(200).optional().describe('nom, ville, e-mail, téléphone…'),
       status: z.string().max(40).optional().describe('clé donnée par clients.statuses'),
       tag: z.string().max(80).optional().describe('nom d’une étiquette'),
+      ids: z.array(Id).max(2000).optional().describe('seulement ceux-là, s’il les voit encore'),
       ...page(2000, 500),
     }),
     returns: `(${CLIENT})[]`,
-    run: ({ search, status, tag, ...range }) => {
+    run: ({ search, status, tag, ids, ...range }) => {
       const tags = tagNames();
       const scope = salesScope();
       const found = listLeads({ q: search, status, ...(scope !== null && { assignedTo: scope }) });
-      const all = found.map((lead) => clientOf(lead, tags));
+      const wanted = ids && new Set(ids);
+      const all = found
+        .filter(({ id }) => !wanted || wanted.has(id))
+        .map((lead) => clientOf(lead, tags));
       return slice(tag ? all.filter((client) => client.tags.includes(tag)) : all, range);
     },
   }),
@@ -169,12 +182,28 @@ const clients: CoreMethod[] = [
     run: () => listTags(salesScope()).map(({ id, label }) => ({ id, label })),
   }),
   defineMethod({
+    name: 'clients.kinds',
+    about:
+      'Les types de clients de l’équipe : « Salles », « Restaurants »… Un seul : inutile de le demander.',
+    permission: 'clients:read',
+    input: z.object({}),
+    returns: '{ key: string; label: string }[]',
+    run: () => leadKinds().map(({ id }) => ({ key: id, label: kindsLabel(id) })),
+  }),
+  defineMethod({
     name: 'clients.create',
     about: 'Ajoute un client. Refusé s’il existe déjà ou s’il ne veut plus être contacté.',
     permission: 'clients:write',
-    input: z.object({ ...Contact, name: z.string().trim().min(1).max(120) }),
+    input: z.object({
+      ...Contact,
+      name: z.string().trim().min(1).max(120),
+      ifKnown: z
+        .enum(['refuse', 'return'])
+        .default('refuse')
+        .describe('return : s’il existe déjà et que la personne le voit, rend celui-là, inchangé'),
+    }),
     returns: FULL_CLIENT,
-    run: ({ name, website, email, phone, city, notes }, { moduleId }) => {
+    run: ({ name, website, email, phone, city, notes, ifKnown }, { moduleId }) => {
       const report = importRows(
         [
           {
@@ -189,6 +218,8 @@ const clients: CoreMethod[] = [
         `module:${moduleId}`,
         false,
       );
+      const known = report.duplicates[0]?.id;
+      if (ifKnown === 'return' && known) return fullClient(known);
       const refused = report.blocked[0] ?? report.duplicates[0] ?? report.invalid[0];
       if (refused) throw new AppError(`« ${refused.label} » : ${refused.reason}`, 409);
       return fullClient(report.created[0]!.id);
@@ -424,7 +455,7 @@ const sales: CoreMethod[] = [
   }),
 ];
 
-/* ---- L'équipe, l'IA ----------------------------------------------------------------------------------------------- */
+/* ---- L'équipe ----------------------------------------------------------------------------------------------- */
 
 const others: CoreMethod[] = [
   defineMethod({
@@ -449,65 +480,13 @@ const others: CoreMethod[] = [
         .filter(({ active }) => active)
         .map(({ id, name, role }) => ({ id, name, role })),
   }),
-  defineMethod({
-    name: 'ai.write',
-    about:
-      'Demande un texte à l’IA. Chaque appel est pris sur le budget IA du mois : jamais sans un clic.',
-    permission: 'ai',
-    input: z.object({
-      prompt: z.string().trim().min(1).max(60_000),
-      system: z.string().max(10_000).optional().describe('son rôle, ses règles'),
-      clientId: Id.optional().describe('le client dont il s’agit, pour le suivi des coûts'),
-    }),
-    returns: '{ text: string }',
-    run: async ({ prompt, system, clientId }, { moduleId }) => {
-      if (clientId) assertLeadAccess(clientId);
-      const { data } = await structuredCall({
-        ...modelFor('writing'),
-        schema: z.object({ text: z.string() }),
-        system: system ?? 'Réponds dans la langue de la demande, sans préambule.',
-        user: prompt,
-        leadId: clientId ?? null,
-        purpose: `module:${moduleId}`,
-      });
-      return data;
-    },
-  }),
-  defineMethod({
-    name: 'ai.extract',
-    about:
-      'Demande à l’IA une réponse à la forme imposée par un schéma JSON (type object). Même budget que ai.write.',
-    permission: 'ai',
-    input: z.object({
-      prompt: z.string().trim().min(1).max(60_000),
-      system: z.string().max(10_000).optional(),
-      schema: z
-        .record(z.string(), z.unknown())
-        .describe('{ type: "object", properties: { … }, required: [ … ] }'),
-      clientId: Id.optional(),
-    }),
-    returns: 'any /* un objet conforme au schéma */',
-    run: async ({ prompt, system, schema, clientId }, { moduleId }) => {
-      if (clientId) assertLeadAccess(clientId);
-      let shape: z.ZodType;
-      try {
-        shape = z.fromJSONSchema(schema);
-      } catch {
-        throw new AppError('core.ai.extract : ce schéma JSON n’est pas utilisable.');
-      }
-      if (!(shape instanceof z.ZodObject))
-        throw new AppError('core.ai.extract : le schéma doit décrire un objet (type: "object").');
-      const { data } = await structuredCall({
-        ...modelFor('writing'),
-        schema: shape,
-        system: system ?? 'Remplis la réponse demandée, dans la langue de la demande.',
-        user: prompt,
-        leadId: clientId ?? null,
-        purpose: `module:${moduleId}`,
-      });
-      return data;
-    },
-  }),
 ];
 
-export const CORE_METHODS: readonly CoreMethod[] = [...clients, ...calls, ...sales, ...others];
+export const CORE_METHODS: readonly CoreMethod[] = [
+  ...clients,
+  ...calls,
+  ...sales,
+  ...others,
+  ...ai,
+  ...web,
+];

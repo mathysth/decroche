@@ -50,6 +50,32 @@ export interface AppSecret {
   label: string;
 }
 
+/**
+ * Ce que le module sait d'un client, montré dans la liste des clients : une colonne, l'export, et un filtre si on veut.
+ * Lu dans ses données, celles de `collection` qui ont un `clientId`.
+ */
+export interface AppClientField {
+  key: string;
+  label: string;
+  collection: string;
+  /** `value` se lit dans une autre donnée : celle de `link.collection` dont le numéro est dans `link.field` */
+  link?: { field: string; collection: string };
+  /** Le champ à montrer ; plusieurs données pour un client : une virgule entre elles */
+  value: string;
+  filter?: boolean;
+  /** Dans une recherche écrite : « Chez {name} » */
+  say?: string;
+}
+/** Qui, depuis une page : tout le monde sans rien dire, un administrateur, ou celui qui l'a ajoutée (et un administrateur) */
+export type AppWho = 'admin' | 'author';
+/** Ce qu'on dit d'une sorte de donnée. `server.js` n'est pas tenu par `update` et `remove` : c'est lui qui vérifie. */
+export interface AppCollection {
+  /** Pour l'assistant et l'IA qui écrit d'autres modules */
+  about?: string;
+  update?: AppWho;
+  remove?: AppWho;
+}
+
 /** `module.json` */
 export interface AppManifest {
   name: string;
@@ -61,6 +87,10 @@ export interface AppManifest {
   pages: AppPage[];
   /** Un bloc sur la page de chaque client */
   client?: { label: string; file: string };
+  /** Un bloc sur chaque entreprise trouvée par une recherche, avant qu'elle devienne un client */
+  found?: { label: string; file: string };
+  clientFields: AppClientField[];
+  collections: Record<string, AppCollection>;
   permissions: CorePermission[];
   /** Sites à qui core.http.json peut parler : « api.exemple.com » */
   hosts: string[];
@@ -105,6 +135,8 @@ export interface LiveApp {
   category: SpaceCategory | null;
   pages: AppPage[];
   client: { label: string } | null;
+  found: { label: string } | null;
+  clientFields: AppClientField[];
 }
 export interface BuilderStatus {
   apps: LiveApp[];

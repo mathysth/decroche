@@ -4,5 +4,10 @@
   "icon": "wallet",
   "category": "manage",
   "adminOnly": true,
-  "pages": [{ "path": "", "label": "Dépenses", "file": "pages/Expenses.vue" }]
+  "pages": [{ "path": "", "label": "Dépenses", "file": "pages/Expenses.vue" }],
+  "collections": {
+    "expenses": {
+      "about": "les dépenses de l’entreprise, data = { name, amountCents, frequency: monthly | yearly | once, startsOn, endsOn, included: false si laissée hors du total }"
+    }
+  }
 }

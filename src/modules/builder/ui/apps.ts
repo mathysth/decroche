@@ -1,5 +1,5 @@
 /** Les modules écrits ici, vus de l'interface : ceux qui tournent, leurs adresses, et ce que veulent dire leurs droits */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import { isIcon, type IconName } from '../../../sdk/components';
 import {
@@ -10,8 +10,12 @@ import {
   moduleSettings,
   moduleStatus,
   tr,
+  trServer,
   type CorePermission,
   type FrameContext,
+  type LeadColumn,
+  type LeadFilter,
+  type LeadSummary,
   type ModuleSettingValues,
 } from '../../../sdk/ui';
 
@@ -33,6 +37,43 @@ const status = computed(() => {
 });
 export const liveApps = computed<LiveApp[]>(() => status.value?.apps ?? []);
 export const aiReady = computed(() => status.value?.ai ?? false);
+
+/* ---- Dans la liste des clients (`clientFields`) ------------------------------------------------------------------------- */
+/** Valeurs de leurs filtres, chez les clients que la personne voit : « <module>.<champ> » */
+const fieldChoices = ref<Record<string, string[]>>({});
+export async function loadFieldChoices(): Promise<void> {
+  fieldChoices.value = await api.get<Record<string, string[]>>(`${API}/fields`);
+}
+const valuesOf = (lead: LeadSummary, id: string, key: string): readonly string[] =>
+  (lead.facts[id]?.[key] as readonly string[] | undefined) ?? [];
+const fields = computed(() =>
+  liveApps.value.flatMap(({ id, clientFields }) =>
+    clientFields.map((field, at) => ({ id, first: at === 0, ...field })),
+  ),
+);
+export const fieldColumns = computed<LeadColumn[]>(() =>
+  fields.value.map(({ id, key, label, first }) => ({
+    key: first ? id : `${id}-${key}`,
+    label: trServer(label),
+    width: 150,
+    text: (lead) => valuesOf(lead, id, key).join(', '),
+  })),
+);
+export const fieldFilters = computed<LeadFilter[]>(() =>
+  fields.value
+    .filter(({ filter }) => filter)
+    .map(({ id, key, label, say }) => ({
+      key,
+      owner: id,
+      label: trServer(label),
+      options: () =>
+        (fieldChoices.value[`${id}.${key}`] ?? []).map((value) => ({ value, label: value })),
+      values: (lead) => valuesOf(lead, id, key),
+      ...(say && { say: (name: string) => trServer(say).replace('{name}', name) }),
+      param: key,
+      load: loadFieldChoices,
+    })),
+);
 
 export const isShippedApp = (id: string): boolean => !!status.value?.shipped.includes(id);
 export const exportApp = (id: string): void =>
@@ -64,6 +105,7 @@ export function contextOf(id: string, part: Partial<FrameContext>): FrameContext
     rest: [],
     query: {},
     client: null,
+    found: null,
     settings: moduleSettings<ModuleSettingValues>(id) ?? {},
     editable: isAdmin.value,
     ...part,
@@ -88,6 +130,7 @@ const PERMISSIONS: Record<CorePermission, string> = {
   'calls:read': tr('Lire tes appels'),
   'calls:write': tr('Noter des appels'),
   'team:read': tr('Voir qui est dans l’équipe'),
+  web: tr('Lire des pages publiques sur le web, et en ouvrir'),
   ai: tr('Se servir de l’IA, dans ton budget du mois'),
 };
 export const permissionText = (permission: CorePermission): string => PERMISSIONS[permission];

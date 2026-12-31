@@ -1,0 +1,58 @@
+{
+  "name": "Concurrents",
+  "description": "Chez qui tes clients sont déjà, ce qu’ils y paient, et quoi leur dire. L’IA lit le site de chaque concurrent.",
+  "icon": "binoculars",
+  "category": "sell",
+  "pages": [
+    { "path": "", "label": "Concurrents", "file": "pages/Competitors.vue" },
+    { "path": "sheet", "label": "Concurrent", "file": "pages/Competitor.vue", "menu": false }
+  ],
+  "client": { "label": "Déjà chez", "file": "Client.vue" },
+  "found": { "label": "Déjà chez", "file": "Found.vue" },
+  "clientFields": [
+    {
+      "key": "competitor",
+      "label": "Déjà chez",
+      "collection": "clients",
+      "link": { "field": "competitorId", "collection": "competitors" },
+      "value": "name",
+      "filter": true,
+      "say": "Chez {name}"
+    }
+  ],
+  "permissions": ["clients:read", "clients:write", "web", "ai"],
+  "events": [
+    { "name": "read", "about": "L’IA a fini de lire le site d’un concurrent. data : { id }" }
+  ],
+  "settings": [
+    {
+      "key": "instructions",
+      "type": "longtext",
+      "label": "Ce que l’IA doit regarder",
+      "help": "Ajouté à ce qu’elle sait de ton activité quand elle lit le site d’un concurrent.",
+      "default": ""
+    }
+  ],
+  "collections": {
+    "competitors": {
+      "about": "les concurrents, data = { name, website, pricing, features, strengths, weaknesses, reasons : pourquoi on les choisit, pitch : quoi dire face à eux, notes }",
+      "remove": "admin"
+    },
+    "clients": {
+      "about": "chez quel concurrent est un client, client_id et data = { competitorId : le numéro du concurrent }"
+    },
+    "prices": {
+      "about": "prix relevés, data = { competitorId, amount en euros ou en %, unit: per_month | per_year | percent | per_booking, plan, observedAt, sourceUrl : lu sur son site }",
+      "update": "author",
+      "remove": "author"
+    },
+    "paid": {
+      "about": "le client qui a dit un de ces prix, client_id et data = { competitorId, priceId, note }",
+      "update": "author",
+      "remove": "author"
+    },
+    "found": {
+      "about": "noté pendant une recherche, avant que l’entreprise devienne un client, data = { foundId, competitorId }"
+    }
+  }
+}

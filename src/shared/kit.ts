@@ -14,7 +14,7 @@ export const KIT_COMPONENTS = [
     name: 'Page',
     use: '<Page title="…" text="…" back="page"> <template #actions>boutons</template> contenu </Page>',
     about:
-      'Le cadre d’une page : titre, une phrase (text), boutons à droite, puis le contenu. Une par vue. `v-model:title` : le titre se corrige sur place. `back` : page du module où revenir.',
+      'Le cadre d’une page : titre, une phrase (text, ou un slot #text), boutons à droite, puis le contenu. Une par vue. `v-model:title` : le titre se corrige sur place. `back` : page du module où revenir.',
   },
   {
     name: 'Grid',
@@ -65,6 +65,34 @@ export const KIT_COMPONENTS = [
     name: 'ClientLink',
     use: '<ClientLink :id="row.clientId" :name="row.clientName" />',
     about: 'Le nom d’un client, qui ouvre sa page.',
+  },
+  {
+    name: 'Link',
+    use: '<Link to="detail/12">Voir</Link>, <Link to="https://exemple.com">son site</Link>',
+    about:
+      'Un lien vers une page du module, une page de Décroche (« /clients/12 »), ou un site dans un nouvel onglet (permission « web »).',
+  },
+  {
+    name: 'Status',
+    use: '<Status :client="client" />',
+    about: 'L’étape d’un client rendu par core.clients : son point de couleur et son nom.',
+  },
+  {
+    name: 'EditableText',
+    use: '<EditableText title="Notes" placeholder="…" :value="text" @save="(text) => …" />',
+    about:
+      'Un long texte sous son titre, mis en forme (**gras**, listes) : il se lit comme une page, se corrige en cliquant dedans et s’enregistre en sortant. `level` : 2 ou 3.',
+  },
+  {
+    name: 'Company',
+    use: '<Company v-model="company" :name="row.name" :website="row.website" />',
+    about:
+      'L’entreprise derrière un nom : forme, effectif, chiffre d’affaires, lus au registre français. La valeur est l’objet rendu par core.companies.get, à enregistrer. Permission « web ».',
+  },
+  {
+    name: 'Chip',
+    use: '<Chip :name="tag" @remove="…">{{ tag }}</Chip>',
+    about: 'Une pastille qu’on peut retirer.',
   },
   {
     name: 'Fold',
@@ -138,6 +166,12 @@ export const KIT_FUNCTIONS = [
     about: 'Dans la vue `client` : ref de { id, name }, le client à l’écran. Null ailleurs.',
   },
   {
+    name: 'useFound',
+    use: 'const found = useFound()',
+    about:
+      'Dans la vue `found` : ref de { id, clientId }, l’entreprise trouvée à l’écran ; clientId reste null tant qu’elle n’est pas gardée.',
+  },
+  {
     name: 'usePlace',
     use: 'const place = usePlace()',
     about:
@@ -167,6 +201,11 @@ export const KIT_FUNCTIONS = [
     use: "date('2026-03-01', 'weekday')",
     about:
       'Une date lisible. Style : short (2 déc. 2026, sans rien dire), long (2 décembre 2026), weekday (mercredi 2 décembre), weekdayShort (mer. 2 déc.), dayMonth (2 déc.), monthYear.',
+  },
+  {
+    name: 'ago',
+    use: 'ago(iso) → « il y a 3 jours »',
+    about: 'Depuis combien de temps, ou dans combien.',
   },
   { name: 'dateTime', use: 'dateTime(iso)', about: 'Une date et son heure.' },
   {
@@ -245,6 +284,7 @@ export const ICONS = [
   'filter',
   'calendar',
   'pin',
+  'binoculars',
   'edit',
   'link',
   'more',

@@ -1,3 +1,12 @@
+<script lang="ts">
+/** D'où vient l'entreprise et où elle se garde, pour qui n'a pas d'adresse d'API à soi */
+export interface CompanySource {
+  search: () => Promise<{ found: boolean; candidates: CompanyCandidate[] }>;
+  link: (number: string) => Promise<unknown>;
+  unlink: () => Promise<unknown>;
+}
+</script>
+
 <script setup lang="ts" generic="T extends { company: CompanyInfo | null }">
 /**
  * Entreprise d'un concurrent ou d'un client : informations légales et comptes publiés. Sans
@@ -14,8 +23,9 @@ import { tr, trServer } from '../../shared/i18n';
 
 const props = defineProps<{
   company: CompanyInfo | null;
-  /** Adresse de l'API : `/leads/12/company` */
-  endpoint: string;
+  /** Adresse de l'API : `/leads/12/company` ; ou `source` */
+  endpoint?: string;
+  source?: CompanySource;
   /** Sans titre, dans une partie qui en a déjà un */
   flat?: boolean;
 }>();
@@ -40,28 +50,35 @@ async function run(kind: 'search' | 'link', action: () => Promise<void>): Promis
   }
 }
 
+/** Celle d'un client, sur ce serveur */
+const own: CompanySource = {
+  search: async () => {
+    const result = await api.post<CompanySearch<T>>(`${props.endpoint}/search`, {});
+    emit('updated', result.detail);
+    return { found: !!result.detail.company, candidates: result.candidates };
+  },
+  link: async (value) => emit('updated', await api.put<T>(props.endpoint!, { number: value })),
+  unlink: async () => emit('updated', await api.delete<T>(props.endpoint!)),
+};
+const source = computed(() => props.source ?? own);
+
 const search = () =>
   run('search', async () => {
-    const result = await api.post<CompanySearch<T>>(`${props.endpoint}/search`, {});
+    const result = await source.value.search();
     candidates.value = result.candidates;
-    if (!result.candidates.length && result.detail.company) done(tr('Entreprise trouvée'));
-    emit('updated', result.detail);
+    if (!result.candidates.length && result.found) done(tr('Entreprise trouvée'));
   });
 
 const link = (value: string, message = tr('Entreprise reliée')) =>
   run('link', async () => {
-    const updated = await api.put<T>(props.endpoint, {
-      number: value,
-    });
+    await source.value.link(value);
     done(message);
-    emit('updated', updated);
   });
 
 const unlink = () =>
   run('link', async () => {
-    const updated = await api.delete<T>(props.endpoint);
+    await source.value.unlink();
     done(tr('Entreprise retirée'));
-    emit('updated', updated);
   });
 
 function done(message: string): void {

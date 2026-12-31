@@ -119,3 +119,31 @@ export const STATUS_PALETTE: { color: string; background: string }[] = [
 ];
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** Couleurs posées à la création de la base. Tant que l'admin n'y a pas touché, l'interface prend celles de la charte. */
+export const ORIGINAL_COLORS: Record<LeadStatus, [string, string]> = {
+  a_appeler: ['#2a628f', '#e4eff9'],
+  pas_de_reponse: ['#56636f', '#eceff2'],
+  rappeler: ['#92590a', '#fbf0dc'],
+  interesse: ['#1f7a4a', '#e2f3e9'],
+  lien_envoye: ['#0d6b74', '#ddf1f2'],
+  converti: ['#ffffff', '#0f5a32'],
+  pas_interesse: ['#6b6f75', '#f0f0f1'],
+  ne_plus_contacter: ['#a12626', '#fbe7e7'],
+};
+
+/** Couleur d'origine d'un statut de base, et le point que la charte lui donne à la place */
+export function originalColor(
+  key: string,
+): { color: string; background: string; dot: string } | null {
+  const [color, background] = ORIGINAL_COLORS[key as LeadStatus] ?? [];
+  if (!color || !background) return null;
+  return { color, background, dot: `var(--st-${key})` };
+}
+
+/** Couleur du point (un statut en texte blanc sur fond plein prend la couleur de son fond) */
+export function dotOf({ key, color, background }: StatusDef): string {
+  const original = originalColor(key);
+  if (color === original?.color && background === original.background) return original.dot;
+  return color.toLowerCase() === '#ffffff' ? background : color;
+}

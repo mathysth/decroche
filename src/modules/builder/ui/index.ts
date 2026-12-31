@@ -3,8 +3,9 @@ import { defineComponent, h, type Component } from 'vue';
 import { defineUiModule, tr, trServer } from '../../../sdk/ui';
 
 import AppPage from './AppPage.vue';
-import { iconOf, liveApps, NEW_PAGE, pageOf } from './apps';
+import { fieldColumns, fieldFilters, iconOf, liveApps, NEW_PAGE, pageOf } from './apps';
 import ClientApp from './ClientApp.vue';
+import FoundApps from './FoundApps.vue';
 import CreateButton from './CreateButton.vue';
 import EditorPage from './editor/EditorPage.vue';
 import NewAppPage from './NewAppPage.vue';
@@ -42,7 +43,21 @@ export default defineUiModule({
         : [],
     );
   },
+  get columns() {
+    return fieldColumns.value;
+  },
+  get filters() {
+    return fieldFilters.value;
+  },
+  aiTasks: [
+    {
+      task: 'discoverySearch',
+      label: tr('Chercher sur le web'),
+      hint: tr('Tout ce qui se cherche sur le web'),
+    },
+  ],
   slots: {
+    'find.candidate_prep': FoundApps,
     'modules-actions': CreateButton,
     'modules-top': OwnApps,
     'module-actions': ShippedActions,

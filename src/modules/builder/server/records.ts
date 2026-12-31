@@ -11,7 +11,7 @@ import {
   transaction,
 } from '../../../sdk/server.js';
 
-import { LIMITS } from '../shared/app.js';
+import { LIMITS, type AppClientField } from '../shared/app.js';
 
 export type Scalar = string | number | boolean | null;
 export type Data = Record<string, unknown>;
@@ -134,6 +134,71 @@ export function shapesOf(appId: string): string[] {
       );
     return `${collection} : { ${fields.join(', ')} }`;
   });
+}
+
+/* ---- Dans la liste des clients (`clientFields`) ---------------------------------------------------------------------------- */
+
+/** Ce que le module sait d'un client, champ par champ */
+export function clientValues(
+  appId: string,
+  fields: readonly AppClientField[],
+  leadId: number,
+): Record<string, string[]> {
+  const rows = db()
+    .prepare(
+      'SELECT collection, data FROM builder_records WHERE lead_id = ? AND app_id = ? ORDER BY id LIMIT 50',
+    )
+    .all(leadId, appId) as { collection: string; data: string }[];
+  const records = rows.map(({ collection, data }) => ({
+    collection,
+    data: JSON.parse(data) as Data,
+  }));
+  const shown = (data: Data, { link, value }: AppClientField) =>
+    shownText(link ? linked(appId, link.collection, data[link.field])?.[value] : data[value]);
+  return Object.fromEntries(
+    fields.map((field) => [
+      field.key,
+      [
+        ...new Set(
+          records
+            .filter(({ collection }) => collection === field.collection)
+            .flatMap(({ data }) => shown(data, field)),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    ]),
+  );
+}
+function linked(appId: string, collection: string, id: unknown): Data | null {
+  if (typeof id !== 'number') return null;
+  const row = db()
+    .prepare('SELECT data FROM builder_records WHERE id = ? AND app_id = ? AND collection = ?')
+    .get(id, appId, collection) as { data: string } | undefined;
+  return row ? (JSON.parse(row.data) as Data) : null;
+}
+/** 80 caractères : ce que garde une liste enregistrée */
+const shownText = (value: unknown): string[] =>
+  (typeof value === 'string' && value.trim()) || typeof value === 'number'
+    ? [String(value).slice(0, 80)]
+    : [];
+/** Toutes ses valeurs chez les clients que la personne voit, pour un filtre */
+export function fieldValues(
+  appId: string,
+  { collection, link, value }: Pick<AppClientField, 'collection' | 'link' | 'value'>,
+): string[] {
+  const { sql, params } = filtered(appId, { collection });
+  const join = link
+    ? 'JOIN builder_records l ON l.app_id = r.app_id AND l.collection = ? AND l.id = json_extract(r.data, ?)'
+    : '';
+  const rows = db()
+    .prepare(
+      `SELECT DISTINCT json_extract(${link ? 'l' : 'r'}.data, ?) AS value ${FROM} ${join} ${sql} AND r.lead_id IS NOT NULL LIMIT 500`,
+    )
+    .all(pathOf(value), ...(link ? [link.collection, pathOf(link.field)] : []), ...params) as {
+    value: unknown;
+  }[];
+  return [...new Set(rows.flatMap((row) => shownText(row.value)))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 }
 
 function rowOf(appId: string, collection: string, id: number): Row {

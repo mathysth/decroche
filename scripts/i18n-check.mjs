@@ -128,6 +128,8 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
   const shown = [
     ...manifestTexts(card),
     card.client?.label,
+    card.found?.label,
+    ...(card.clientFields ?? []).flatMap(({ label, say }) => [label, say]),
     ...(card.pages ?? []).map(({ label }) => label),
   ].filter(Boolean);
   return { id, used, shown, en: read('locales/en.json'), enServer: {} };

@@ -5,21 +5,9 @@
 import { computed, ref } from 'vue';
 
 import { trServer } from '../shared/i18n';
-import type { StatusDef, StatusRole } from '../shared/statuses';
+import { dotOf, ORIGINAL_COLORS, type StatusDef, type StatusRole } from '../shared/statuses';
 import { LEAD_STATUS_LABELS, LEAD_STATUSES, type LeadStatus } from '../shared/types';
 import { api } from './api';
-
-/** Couleurs posées à la création de la base. Tant que l'admin n'y a pas touché, l'interface prend celles de la charte. */
-const ORIGINAL_COLORS: Record<LeadStatus, [string, string]> = {
-  a_appeler: ['#2a628f', '#e4eff9'],
-  pas_de_reponse: ['#56636f', '#eceff2'],
-  rappeler: ['#92590a', '#fbf0dc'],
-  interesse: ['#1f7a4a', '#e2f3e9'],
-  lien_envoye: ['#0d6b74', '#ddf1f2'],
-  converti: ['#ffffff', '#0f5a32'],
-  pas_interesse: ['#6b6f75', '#f0f0f1'],
-  ne_plus_contacter: ['#a12626', '#fbe7e7'],
-};
 
 const FALLBACK: StatusDef[] = LEAD_STATUSES.map((key, position) => ({
   key,
@@ -66,23 +54,10 @@ export function roleOfKey(key: string): StatusRole {
   return statusDef(key)?.role ?? 'a_appeler';
 }
 
-/** Couleur d'origine d'un statut de base, et le point que la charte lui donne à la place */
-export function originalColor(
-  key: string,
-): { color: string; background: string; dot: string } | null {
-  const [color, background] = ORIGINAL_COLORS[key as LeadStatus] ?? [];
-  if (!color || !background) return null;
-  return { color, background, dot: `var(--st-${key})` };
-}
-
-/** Couleur du point (un statut en texte blanc sur fond plein prend la couleur de son fond) */
+/** Couleur du point d'un statut */
 export function statusDot(key: string): string {
   const status = statusDef(key);
-  if (!status) return 'var(--muted)';
-  const original = originalColor(key);
-  if (status.color === original?.color && status.background === original.background)
-    return original.dot;
-  return status.color.toLowerCase() === '#ffffff' ? status.background : status.color;
+  return status ? dotOf(status) : 'var(--muted)';
 }
 
 /** Statut automatique d'un comportement : celui que l'application pose d'elle-même */

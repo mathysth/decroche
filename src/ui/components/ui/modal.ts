@@ -41,6 +41,11 @@ export function useModal(
   onMounted(() => {
     mine = root.value!;
     stack.push(mine);
+    // Un module a mis sa fenêtre devant tout (ModuleFrame) : celle-ci passe encore devant
+    if (document.querySelector(':popover-open')) {
+      mine.popover = 'manual';
+      mine.showPopover();
+    }
     muteBehind();
     mine.addEventListener('keydown', onKey);
     // En capture : avant les raccourcis de la page, eux aussi posés sur window

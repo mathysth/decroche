@@ -10,6 +10,7 @@ export type {
   EventLine,
   LeadCard,
   LeadColumn,
+  LeadFilter,
   LeadPage,
   MenuLink,
   ModuleJournal,

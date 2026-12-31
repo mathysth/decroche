@@ -1,6 +1,6 @@
 /* Dans l'application, la page se pose sur le fond autour d'elle */
 html,
-body {
+html body {
   background: transparent;
 }
 
@@ -16,17 +16,19 @@ body {
   overflow-y: auto;
 }
 
-/* Sur un client, la page autour défile : ici, tout se montre */
-html:has(.module-root[data-view='client']),
-body:has(.module-root[data-view='client']),
-#app:has(> .module-root[data-view='client']) {
-  display: block;
-  height: auto;
-  min-height: 0;
+/* Un bloc dans une page : c'est elle qui défile. Son cadre est large comme l'écran, il s'y met à sa place (voir show.ts). */
+html.block,
+html.block body {
   overflow: hidden;
 }
 
-.module-root[data-view='client'] {
+html.block .module-root {
+  position: absolute;
+  top: var(--block-top);
+  left: var(--block-left);
+  display: block;
+  width: var(--block-width);
+  height: auto;
   /* Le halo du clavier et le contour des cartes ne se coupent pas au bord */
   padding: 3px;
 }

@@ -33,7 +33,7 @@ const publishDraft = (id: string, files: Record<string, string>) => {
 
 describe('modules livrés', () => {
   it('sont en ligne dès le premier lancement, sans leurs tests', () => {
-    for (const id of ['expenses', 'call-stats']) {
+    for (const id of ['expenses', 'call-stats', 'competitors']) {
       expect(isShipped(id)).toBe(true);
       expect(runningApp(id)?.version).toBe(1);
     }

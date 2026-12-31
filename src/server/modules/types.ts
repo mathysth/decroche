@@ -31,7 +31,7 @@ export interface AiFilter {
   /** Ce qu'il choisit : « concurrents chez qui est le client » */
   about: string;
   /** `scope` : compte dont on ne voit que les clients ; null pour un administrateur */
-  options: (scope: number | null) => { id: number; name: string }[];
+  options: (scope: number | null) => { id: number | string; name: string }[];
 }
 
 /** Il vient de dire non, au téléphone, par e-mail ou d'après toi */

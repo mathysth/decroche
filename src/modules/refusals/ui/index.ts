@@ -15,7 +15,7 @@ export default defineUiModule({
       adminOnly: true,
       words: tr('objections perdus raisons'),
       component: RefusalsPage,
-      after: ['competitors', 'contracts', 'deals'],
+      after: ['contracts', 'deals'],
       children: [{ path: 'synthesis', component: SynthesisPage, title: tr('Synthèse des refus') }],
     },
   ],

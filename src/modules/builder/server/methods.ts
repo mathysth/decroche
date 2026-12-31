@@ -6,6 +6,7 @@ import {
   type CoreMethod,
   CORE_METHODS,
   callMethod,
+  currentUser,
   defineMethod,
   emit,
   fetchPublicJson,
@@ -15,7 +16,8 @@ import {
   z,
 } from '../../../sdk/server.js';
 
-import type { AppManifest } from '../shared/app.js';
+import type { AppManifest, AppWho } from '../shared/app.js';
+import { CollectionName } from './manifest-schema.js';
 import {
   countRecords,
   createRecords,
@@ -36,6 +38,8 @@ export interface AppCaller extends CoreCaller {
   isOpen: (module: string) => boolean;
   /** Lance une action de son `server.js` */
   runAction: (name: string, input: unknown) => Promise<unknown>;
+  /** La même, sans l'attendre */
+  startAction: (name: string, input: unknown) => void;
   /**
    * L'appel vient de son `server.js`, pas d'une page. Une page est ouverte par tout le monde, et son appel se réécrit dans le
    * navigateur : une clé ne sert qu'à ce que le module a prévu.
@@ -48,10 +52,7 @@ export interface AppCaller extends CoreCaller {
 export const PAGE_SECRET =
   'Une clé ne s’utilise que dans server.js : fais-en une action, et appelle-la avec core.server.run.';
 
-const Collection = z
-  .string()
-  .regex(/^[a-z][A-Za-z0-9_-]{0,39}$/, 'un nom en lettres, « visites »')
-  .describe('nom libre, créé au premier ajout : « visites »');
+const Collection = CollectionName.describe('nom libre, créé au premier ajout : « visites »');
 const Id = z.number().int().positive();
 const From = z
   .string()
@@ -69,6 +70,24 @@ function sourceOf(module: string | undefined, caller: AppCaller): string {
   if (!caller.isOpen(module))
     throw new AppError(`Le module « ${module} » est éteint, ou tu n’y as pas accès.`, 404);
   return module;
+}
+/** `collections` de module.json : ce qu'une page ne fait pas à la donnée d'un autre. `server.js` vérifie lui-même. */
+function assertMay(
+  what: 'update' | 'remove',
+  collection: string,
+  id: number,
+  { manifest, moduleId, fromServer }: AppCaller,
+): void {
+  const who: AppWho | undefined = manifest.collections[collection]?.[what];
+  const user = currentUser();
+  if (!who || fromServer || !user || user.role === 'admin') return;
+  if (who === 'author' && getRecord(moduleId, collection, id).createdBy?.id === user.id) return;
+  throw new AppError(
+    who === 'admin'
+      ? 'Seul un administrateur peut faire ça.'
+      : 'Seule la personne qui l’a ajouté peut faire ça, ou un administrateur.',
+    403,
+  );
 }
 const Data = z.record(z.string().max(80), z.unknown());
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
@@ -146,8 +165,10 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     permission: null,
     input: z.object({ collection: Collection, id: Id, data: Data }),
     returns: RECORD,
-    run: ({ collection, id, data }, { moduleId }: AppCaller) =>
-      updateRecord(moduleId, collection, id, data),
+    run: ({ collection, id, data }, caller: AppCaller) => {
+      assertMay('update', collection, id, caller);
+      return updateRecord(caller.moduleId, collection, id, data);
+    },
   }),
   defineMethod({
     name: 'data.remove',
@@ -155,7 +176,10 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     permission: null,
     input: z.object({ collection: Collection, id: Id }),
     returns: 'void',
-    run: ({ collection, id }, { moduleId }: AppCaller) => removeRecord(moduleId, collection, id),
+    run: ({ collection, id }, caller: AppCaller) => {
+      assertMay('remove', collection, id, caller);
+      removeRecord(caller.moduleId, collection, id);
+    },
   }),
   defineMethod({
     name: 'settings.get',
@@ -260,6 +284,15 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     input: z.object({ name: z.string().max(60), input: z.unknown().optional() }),
     returns: 'any',
     run: ({ name, input }, { runAction }: AppCaller) => runAction(name, input),
+  }),
+  defineMethod({
+    name: 'server.start',
+    about:
+      'Lance une `action` longue de server.js sans l’attendre, dix minutes au plus : lire un site, chercher sur le web. L’action écrit où elle en est dans core.data et prévient avec events.emit.',
+    permission: null,
+    input: z.object({ name: z.string().max(60), input: z.unknown().optional() }),
+    returns: 'void',
+    run: ({ name, input }, { startAction }: AppCaller) => startAction(name, input),
   }),
 ];
 

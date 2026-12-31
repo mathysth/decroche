@@ -145,7 +145,7 @@ Another module fills it:
 slots: { 'visits.day': DayWeather },
 ```
 
-`find` opens one: `find.candidate_prep`, on a company just found. `competitors` uses it to note who they work with today.
+`find` opens one: `find.candidate_prep`, on a company just found. The `found` block of [modules made in the app](./builder.md) goes there.
 
 ## Requires or uses
 

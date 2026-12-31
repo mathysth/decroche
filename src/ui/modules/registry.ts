@@ -147,7 +147,7 @@ export const moduleColumns = computed<LeadColumn[]>(() => each((module) => modul
 /** `id` : clé gardée dans les listes, « <module>:<filtre> » */
 export const moduleFilters = computed<(LeadFilter & { id: string })[]>(() =>
   uiModules.value.flatMap(({ id, filters = [] }) =>
-    filters.map((filter) => ({ ...filter, id: `${id}:${filter.key}` })),
+    filters.map((filter) => ({ ...filter, id: `${filter.owner ?? id}:${filter.key}` })),
   ),
 );
 /** Valeurs proposées par les filtres des modules. Une panne n'empêche pas de voir la liste. */

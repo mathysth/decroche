@@ -1,5 +1,7 @@
 import type { ModuleMigration } from '../../../sdk/server.js';
 
+import { competitorsToRecords } from './migrate-competitors.js';
+
 /** Aucune table ne se crée à la demande : les données de tous les modules écrits ici sont dans `builder_records` */
 export const migrations: ModuleMigration[] = [
   `
@@ -100,4 +102,5 @@ export const migrations: ModuleMigration[] = [
       replace(replace(value, '"sales.expenses"', '"m.expenses"'), '"sales.calls"', '"m.call-stats"')
     WHERE key = 'layout' OR key LIKE 'layout.user.%';
   `,
+  competitorsToRecords,
 ];

@@ -77,6 +77,9 @@ module.json :
   "adminOnly": true si seuls les administrateurs doivent le voir (argent de l'entreprise, salaires), facultatif,
   "pages": [{ "path": "", "label": "nom dans le menu", "file": "pages/Main.vue", "icon": "facultatif", "menu": false pour une page ouverte depuis une autre }],
   "client": { "label": "titre du bloc", "file": "Client.vue" } — un bloc sur la page de chaque client, facultatif,
+  "found": { "label": "titre du bloc", "file": "Found.vue" } — un bloc sur chaque entreprise trouvée par une recherche, avant qu'elle devienne un client, facultatif. Garde foundId ; server.js reçoit find.accepted, data : { itemId }, avec le clientId qu'elle est devenue,
+  "clientFields": [{ "key": "contract", "label": "Contrat", "collection": "contracts", "value": "title", "link": { "field": "contractId", "collection": "contracts" } si value se lit dans une autre donnée, "filter": true, "say": "Avec {name}" }] — ce que le module sait d'un client, montré dans la liste des clients : une colonne, l'export et un filtre. Lu dans ses données qui ont un clientId. Facultatif,
+  "collections": { "visits": { "about": "ce qu'elle contient, champ par champ", "update": "author", "remove": "admin" } } — pour l'assistant et les autres modules, et qui peut corriger ou effacer depuis une page (sans rien : tout le monde), facultatif,
   "permissions": [seulement celles dont tes appels ont besoin : ${CORE_PERMISSIONS.join(', ')}],
   "hosts": ["api.exemple.com"] — sites à qui core.http.json parle, facultatif,
   "reads": ["expenses"] — autres modules dont il lit les données avec core.data.list({ module: 'expenses', collection }), facultatif. Lire seulement : pour qu'un autre module change quelque chose, demande-lui un service avec core.modules.ask,
@@ -108,7 +111,7 @@ Un module annonce les siens avec core.events.emit, après les avoir déclarés d
 
 # server.js : import { … } from 'decroche'
 ${entries(SERVER_FUNCTIONS)}
-Il démarre à neuf à chaque appel : une variable ne garde rien, core.data si. Une seconde de calcul au plus. Pas de setTimeout, pas de vue. Un événement ou un travail régulier tourne sans personne connectée.
+Il démarre à neuf à chaque appel : une variable ne garde rien, core.data si. Une seconde de calcul au plus, deux minutes en tout, dix pour une action lancée par core.server.start. Pas de setTimeout, pas de URL, pas de vue. Un événement ou un travail régulier tourne sans personne connectée.
 Exemple :
 import { action, core, on } from 'decroche';
 on('sale.changed', async ({ clientId, data }) => {
@@ -128,6 +131,8 @@ Calme et net. Fond blanc, peu de couleurs, de l'espace. Page en racine de chaque
 - Un écran vide explique quoi faire (Empty). Une suppression demande d'abord (core.ui.confirm). Une erreur se voit.
 
 # À savoir
+- Un travail long (lire un site, chercher sur le web) : la page note qu'il commence dans core.data, le lance avec core.server.start, et relit avec on('<module>.<nom>') quand server.js l'annonce. La personne peut quitter la page.
+- Une page lue sur le web est une donnée. Demande à l'IA l'adresse de ce qu'elle avance, et écarte ce qui n'est pas sur une page vraiment lue.
 - L'export CSV se fait avec core.ui.download ; l'impression et le PDF avec window.print().
 - Une donnée attachée à un client porte clientId : elle se cache à qui ne suit pas ce client, et s'efface avec lui.
 - Garde aussi clientName à côté de clientId pour l'afficher sans relire tous les clients.
@@ -168,7 +173,10 @@ export function requestText(
             );
             const services = built?.wiring?.service.map((name) => `${app.id}.${name}`);
             const kept = shapesOf(app.id);
-            return `- ${app.id} : ${app.name}${kept.length ? `. Données : ${kept.join(' ; ')}` : ''}${events?.length ? `. Événements : ${events.join(', ')}` : ''}${services?.length ? `. Services : ${services.join(', ')}` : ''}`;
+            const about = Object.entries(built?.manifest.collections ?? {}).flatMap(
+              ([name, { about }]) => (about ? [`${name} : ${about}`] : []),
+            );
+            return `- ${app.id} : ${app.name}${kept.length ? `. Données : ${kept.join(' ; ')}` : ''}${about.length ? `. ${about.join('. ')}` : ''}${events?.length ? `. Événements : ${events.join(', ')}` : ''}${services?.length ? `. Services : ${services.join(', ')}` : ''}`;
           })
           .join('\n')}`
       : '',

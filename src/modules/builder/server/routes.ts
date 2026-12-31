@@ -30,8 +30,9 @@ import {
   writeDraft,
 } from './apps.js';
 import { write } from './author.js';
-import { callerOf, codeOf, listen, runningApp } from './engine.js';
+import { callerOf, codeOf, listen, liveApps, runningApp } from './engine.js';
 import { callApp } from './methods.js';
+import { fieldValues } from './records.js';
 import { shippedFiles } from './shipped.js';
 import { getApp, listVersions, readLogs, saveSecret, versionFiles } from './store.js';
 import { filesBefore, listTurns } from './turns.js';
@@ -79,6 +80,18 @@ routes.post('/live/:id/call', async (req, res) => {
   const { method, input } = parseBody(Call, req.body);
   const caller = callerOf(codeOf(live(String(req.params.id))));
   res.json({ value: (await callApp(method, input, caller)) ?? null });
+});
+/** Valeurs des filtres qu'ils ajoutent à la liste des clients */
+routes.get('/fields', (_req, res) => {
+  res.json(
+    Object.fromEntries(
+      liveApps().flatMap(({ id, clientFields }) =>
+        clientFields
+          .filter(({ filter }) => filter)
+          .map((field) => [`${id}.${field.key}`, fieldValues(id, field)]),
+      ),
+    ),
+  );
 });
 /** Ce qui se passe, pour les pages de modules ouvertes */
 routes.get('/events', (_req, res) => {

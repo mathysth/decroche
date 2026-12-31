@@ -1309,6 +1309,14 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   animation: scrim-in var(--t-mid) var(--ease);
 }
 
+.scrim[popover] {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
 @keyframes scrim-in {
   from {
     opacity: 0;

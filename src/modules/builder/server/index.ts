@@ -3,10 +3,15 @@
  * comme ceux de src/modules (engine.ts). Il n'a pas accès au serveur : son interface tourne dans une page isolée, son
  * `server.js` dans un bac à sable (runtime.ts), et tout passe par le core (methods.ts).
  */
-import { claudeConfigured, currentUser, defineServerModule } from '../../../sdk/server.js';
+import {
+  claudeConfigured,
+  currentUser,
+  defineServerModule,
+  watchActivity,
+} from '../../../sdk/server.js';
 import type { BuilderStatus } from '../shared/app.js';
 import { manifest } from '../shared/manifest.js';
-import { broadcast, cardTexts, liveApps, refreshApps, startClock } from './engine.js';
+import { broadcast, cardTexts, isWorking, liveApps, refreshApps, startClock } from './engine.js';
 import { migrations } from './migrations.js';
 import { routes } from './routes.js';
 import { shippedIds, syncShipped } from './shipped.js';
@@ -21,8 +26,15 @@ export default defineServerModule({
     syncShipped();
     refreshApps();
   },
-  start: startClock,
-  ai: { tables },
+  start: () => {
+    startClock();
+    watchActivity('travail d’un module', isWorking);
+  },
+  ai: {
+    get tables() {
+      return tables();
+    },
+  },
   status: (): BuilderStatus => ({
     apps: liveApps(),
     texts: cardTexts(),

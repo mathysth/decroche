@@ -36,6 +36,7 @@ setKitHost({
 window.addEventListener('message', ({ source, data }: MessageEvent<ToFrame>) => {
   if (source !== window.parent) return;
   if (data.type === 'move') context.value = data.context;
+  else if (data.type === 'place') place(data);
   else if (data.type === 'answer') {
     const call = waiting.get(data.id);
     waiting.delete(data.id);
@@ -46,6 +47,15 @@ window.addEventListener('message', ({ source, data }: MessageEvent<ToFrame>) => 
     listeners.get(name)?.forEach((run) => run({ name, clientId, data: detail }));
   }
 });
+
+function place({ left, top, width }: Extract<ToFrame, { type: 'place' }>): void {
+  const { classList, style } = document.documentElement;
+  classList.add('block');
+  for (const [name, value] of Object.entries({ left, top, width }))
+    style.setProperty(`--block-${name}`, `${value}px`);
+  // La liste ouverte suit son bouton
+  window.dispatchEvent(new Event('resize'));
+}
 
 /* ---- Ce qui ne va pas ------------------------------------------------------------------------------------------------- */
 /** Les erreurs du core sont déjà des phrases ; celles du code disent où chercher */
@@ -103,22 +113,23 @@ export function show(code: AppCode, start: FrameContext): void {
   follow(root);
 }
 
-/* ---- Hauteur et clavier -------------------------------------------------------------------------------------------------- */
-/** Sur la page d'un client, le cadre prend la hauteur de son contenu, et de la place pour une fenêtre ouverte */
+/* ---- Place et clavier -------------------------------------------------------------------------------------------------- */
+/**
+ * Un bloc (sur un client, une entreprise trouvée) a un cadre large comme l'écran, coupé autour de lui : il s'y dessine comme
+ * dans la page. Quand une liste ou une fenêtre s'ouvre, le cadre passe devant tout et elle a la place qu'il lui faut.
+ */
 function follow(root: HTMLElement): void {
-  let sent = 0;
+  let height = 0;
+  let over = false;
   const measure = () => {
-    const needed = [root.getBoundingClientRect().height];
-    if (document.querySelector('.scrim')) needed.push(560);
-    for (const panel of document.querySelectorAll('body > .ui-pop')) {
-      const top = panel.getBoundingClientRect().top + window.scrollY;
-      needed.push(top + Math.max(panel.scrollHeight, 40) + 12);
-    }
-    const height = Math.ceil(Math.max(...needed));
-    if (height !== sent) send({ type: 'height', height: (sent = height) });
+    const needed = Math.ceil(root.firstElementChild?.getBoundingClientRect().height ?? 0);
+    if (needed !== height) send({ type: 'height', height: (height = needed) });
   };
-  new ResizeObserver(measure).observe(root);
-  new MutationObserver(measure).observe(document.body, { childList: true });
+  new ResizeObserver(measure).observe(root.firstElementChild!);
+  new MutationObserver(() => {
+    const open = !!document.querySelector('body > .scrim, body > .ui-pop, #app > .scrim');
+    if (open !== over) send({ type: 'over', on: (over = open) });
+  }).observe(document.body, { childList: true });
   window.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || !(event.metaKey || event.ctrlKey)) return;
     // Copier, coller, tout choisir, annuler restent au texte

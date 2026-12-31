@@ -38,6 +38,10 @@ An import comes from `vue`, from `decroche`, or from another file of the module.
     { "path": "site", "label": "Site", "file": "pages/Site.vue", "menu": false }
   ],
   "client": { "label": "Sites", "file": "Client.vue" },
+  "clientFields": [
+    { "key": "site", "label": "Site", "collection": "sites", "value": "name", "filter": true }
+  ],
+  "collections": { "sites": { "about": "name, step: todo or done", "remove": "admin" } },
   "permissions": ["sales:read"],
   "hosts": ["api.example.com"],
   "secrets": [{ "name": "API_KEY", "label": "Weather service key" }],
@@ -48,6 +52,13 @@ An import comes from `vue`, from `decroche`, or from another file of the module.
 
 Only `name` is required. `client` adds a block on each client’s page. `"adminOnly": true` hides the module, its data and its
 services from everyone but admins.
+
+- `found` adds a block on each company a search finds, before it becomes a client.
+- `clientFields` shows what the module knows in the client list: a column, the export and, with `filter`, a filter. It reads the
+  entries that carry a `clientId`. With `"link": { "field": "siteId", "collection": "sites" }`, the value comes from the entry that
+  number points to.
+- `collections` says what each kind of entry holds, for the assistant and for AI. `update` and `remove` keep a change from a page to
+  an `admin`, or to its `author` and admins. `server.js` checks by itself.
 
 ## A page
 
@@ -96,21 +107,25 @@ These have the look of the app and work with a keyboard and on a phone.
 | `Sheet`                                                        | A spreadsheet: formulas, copy and paste with Excel                        |
 | `Slides`                                                       | Slides edited in place, full screen, saved as PDF                         |
 | `Board`                                                        | Cards dragged between columns                                             |
-| `ClientLink`                                                   | A client’s name, which opens their page                                   |
+| `ClientLink`, `Status`                                         | A client’s name, which opens their page, and their step                   |
+| `Link`                                                         | A link to a page of the module, of the app, or to a website               |
+| `EditableText`                                                 | A long text you correct in place                                          |
+| `Company`                                                      | The company behind a name, from the French register                       |
+| `Chip`                                                         | A label you can take off                                                  |
 | `Dialog`, `Field`, `Select`, `Segmented`, `Switch`, `Checkbox` | Forms                                                                     |
 | `Fold`, `Menu`, `Icon`, `Spinner`                              | A part that opens on demand, and the rest                                 |
 
-| Function                                                                     | What it does                                              |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `core`                                                                       | Calls the app                                             |
-| `on`                                                                         | Runs when something happens, while the page is open       |
-| `useAsync`                                                                   | Reads data when the page opens: `data`, `error`, `reload` |
-| `useClient`                                                                  | The client on screen, in the `client` block               |
-| `usePlace`                                                                   | The page and what follows it in the address               |
-| `useSettings`                                                                | The settings declared in `module.json`                    |
-| `t`                                                                          | A text, in the person’s language when `locales/` has it   |
-| `cents`                                                                      | An amount typed in a field, in whole cents                |
-| `money`, `number`, `percent`, `date`, `dateTime`, `month`, `today`, `locale` | Show values in the person’s language                      |
+| Function                                                                            | What it does                                              |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `core`                                                                              | Calls the app                                             |
+| `on`                                                                                | Runs when something happens, while the page is open       |
+| `useAsync`                                                                          | Reads data when the page opens: `data`, `error`, `reload` |
+| `useClient`, `useFound`                                                             | The client or the company on screen, in their block       |
+| `usePlace`                                                                          | The page and what follows it in the address               |
+| `useSettings`                                                                       | The settings declared in `module.json`                    |
+| `t`                                                                                 | A text, in the person’s language when `locales/` has it   |
+| `cents`                                                                             | An amount typed in a field, in whole cents                |
+| `money`, `number`, `percent`, `date`, `dateTime`, `ago`, `month`, `today`, `locale` | Show values in the person’s language                      |
 
 Anything else is plain HTML, SVG and CSS. Use the colours of the app through its variables: `--text`, `--primary`, `--chart-1` to
 `--chart-7`.
@@ -143,6 +158,9 @@ task('reminder', 'day', async () => {
 - `task` runs every `hour` or every `day`.
 
 Each run starts fresh: keep anything you need in `core.data`. A run gets one second of computing and two minutes in all.
+
+Reading a website takes longer. Launch the action with `core.server.start`: nobody waits for it, and it gets ten minutes. Note in
+`core.data` that it started, and announce the end with an event so the page can read again.
 
 ## Modules together
 
@@ -193,8 +211,8 @@ That’s why you can try a module someone sends you. Read what it asks for first
 
 ## The modules that come with Décroche
 
-Ours are written the same way, in the `modules/` folder, on the same core. Nothing is reserved for them: **Expenses** and **Calls
-made** are good ones to read, or to ask AI to change.
+Ours are written the same way, in the `modules/` folder, on the same core. Nothing is reserved for them: **Expenses** is a small one
+to read, **Competitors** a large one: AI, the web, a client block and long jobs.
 
 - They install themselves and follow the updates of Décroche.
 - Change one and it’s yours: updates leave it alone. **Back to the original** undoes that, and keeps its data.

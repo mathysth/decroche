@@ -19,10 +19,14 @@ const LIMITS = {
   cpuMs: 1_000,
   /** Du début à la fin, réponses de l'IA et du réseau comprises */
   totalMs: 120_000,
+  /** Le même, pour un travail que personne n'attend */
+  longMs: 600_000,
 };
 
 export type JobKind = 'on' | 'action' | 'service' | 'task';
 export interface Job {
+  /** Lancé sans attendre sa réponse */
+  long?: boolean;
   kind: JobKind;
   name: string;
   input: unknown;
@@ -219,7 +223,11 @@ export function readWiring(code: string): Promise<Wiring> {
   });
 }
 
-export function runJob(code: string, { kind, name, input }: Job, host: Host): Promise<unknown> {
+export function runJob(
+  code: string,
+  { kind, name, input, long }: Job,
+  host: Host,
+): Promise<unknown> {
   return inSandbox(code, host, async (context, guard) => {
     const source = `__run(${JSON.stringify(kind)}, ${JSON.stringify(name)}, ${
       input === undefined ? 'undefined' : JSON.stringify(JSON.stringify(input))
@@ -234,7 +242,7 @@ export function runJob(code: string, { kind, name, input }: Job, host: Host): Pr
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(
         () => reject(new ModuleCodeError(`« ${name} » a mis trop longtemps à répondre.`)),
-        LIMITS.totalMs,
+        long || kind === 'task' ? LIMITS.longMs : LIMITS.totalMs,
       );
     });
     try {

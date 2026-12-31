@@ -2,13 +2,13 @@
 /** Un statut : sa place, sa couleur, son nom, ce qu'il déclenche. Seuls ceux qu'on a créés se suppriment. */
 import { computed } from 'vue';
 
-import { FREE_ROLE, type StatusDef } from '../../../shared/statuses';
+import { FREE_ROLE, originalColor, type StatusDef } from '../../../shared/statuses';
 import { tr } from '../../../shared/i18n';
 import Icon from '../../components/Icon.vue';
 import InlineText from '../../components/InlineText.vue';
 import { plural } from '../../format';
 import { stepOf } from '../../pipeline';
-import { originalColor, statusLabel } from '../../statuses';
+import { statusLabel } from '../../statuses';
 import { clientsWhere } from '../shared/clients';
 import ColorPicker from '../shared/ColorPicker.vue';
 import Grip from '../shared/Grip.vue';

@@ -28,7 +28,7 @@ export async function suggestClientFilters(
     field: `extra_${index + 1}`,
     key,
     about,
-    options: options(scope).map(({ id, name }) => ({ id, name })),
+    options: options(scope),
   }));
   const products = listProducts().map(({ id, name, fields }) => ({
     id,
@@ -64,7 +64,19 @@ export async function suggestClientFilters(
       'callback signifie rappel prévu, email signifie e-mail prévu. Les filtres distincts sont combinés par ET.',
       'Si la demande ne correspond à aucun filtre, renvoie uniquement des tableaux vides et des valeurs nulles.',
     ].join(' '),
-    user: JSON.stringify({ query, statuses, tags, products, assignees, sorts, extra }),
+    user: JSON.stringify({
+      query,
+      statuses,
+      tags,
+      products,
+      assignees,
+      sorts,
+      // Un numéro par valeur : l'IA n'écrit jamais une clé
+      extra: extra.map(({ options, ...rest }) => ({
+        ...rest,
+        options: options.map(({ name }, index) => ({ id: index + 1, name })),
+      })),
+    }),
     leadId: null,
     purpose,
     maxTokens: 3000,
@@ -88,7 +100,7 @@ export async function suggestClientFilters(
   const answer = data as typeof data & Record<string, number[] | undefined>;
   const modules = Object.fromEntries(
     extra.flatMap(({ field, key, options }) => {
-      const ids = (answer[field] ?? []).filter((id) => options.some((option) => option.id === id));
+      const ids = (answer[field] ?? []).flatMap((id) => options[id - 1]?.id ?? []);
       return ids.length ? [[key, ids]] : [];
     }),
   );

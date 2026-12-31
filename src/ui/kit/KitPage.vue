@@ -32,7 +32,9 @@ const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
             :aria-label="tr('Titre')"
             @input="emit('update:title', ($event.target as HTMLInputElement).value)"
           />
-          <p v-if="text">{{ text }}</p>
+          <p v-if="text || $slots.text">
+            <slot name="text">{{ text }}</slot>
+          </p>
         </div>
         <div v-if="$slots.actions || context.editable" class="row">
           <slot name="actions" />

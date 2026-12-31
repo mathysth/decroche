@@ -120,7 +120,7 @@ export interface SalesPage extends SectionEntry {
   icon?: IconName;
   /** L'espace où elle va, si ce n'est pas celui de son module */
   category?: SpaceCategory;
-  /** Place de départ : après cette page (deals, contracts, competitors, refusals…), la première qui existe ; à la fin sinon */
+  /** Place de départ : après cette page (deals, contracts, refusals…), la première qui existe ; à la fin sinon */
   after?: string | readonly string[];
   /** Pages ouvertes depuis elle : `path` part de son adresse. Un `:id(\\d+)` arrive en nombre. */
   children?: readonly {
@@ -177,6 +177,8 @@ export interface LeadColumn {
 export interface LeadFilter {
   /** Gardée dans les listes enregistrées, avec le nom du module */
   key: string;
+  /** À quel module il est, quand un module en porte d'autres ; celui qui le déclare sinon */
+  owner?: string;
   label: string;
   options: () => readonly { value: number | string; label: string; dot?: string }[];
   /** Ce que ce client a, parmi les valeurs de `options` */

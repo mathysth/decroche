@@ -22,6 +22,7 @@ import type { AppManifest, AppGrant, LiveApp } from '../shared/app.js';
 import { builtServices, callApp, type AppCaller, type BuiltService } from './methods.js';
 import { runJob, type Host, type Job } from './runtime.js';
 import { shippedIds } from './shipped.js';
+import { clientValues, fieldValues } from './records.js';
 import { builtVersion, listApps, writeLog, type Built } from './store.js';
 
 export interface Running {
@@ -49,6 +50,11 @@ export interface Runnable {
   granted: AppGrant;
   draft: boolean;
 }
+/** Les travaux lancés sans être attendus : on ne redémarre pas au milieu */
+const working = new Set<Promise<unknown>>();
+const MAX_WORKING = 10;
+export const isWorking = (): boolean => working.size > 0;
+
 /** Droits demandés ET acceptés. Dans l'éditeur, lire suffit d'être demandé : c'est l'administrateur qui regarde. */
 export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCaller {
   const { id, manifest, granted, draft } = app;
@@ -65,6 +71,15 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
       manifest.reads.includes(module) && (granted.reads.includes(module) || draft),
     isOpen: (module) => runningApp(module) !== null,
     runAction: (name, input) => run(app, { kind: 'action', name, input }, depth + 1),
+    startAction: (name, input) => {
+      if (working.size >= MAX_WORKING)
+        throw new AppError('Trop de travaux tournent déjà. Réessaie dans un moment.', 409);
+      const work = run(app, { kind: 'action', name, input, long: true }, depth + 1)
+        // L'erreur est déjà dans son journal
+        .catch(() => undefined)
+        .finally(() => working.delete(work));
+      working.add(work);
+    },
   };
 }
 
@@ -133,6 +148,27 @@ function toModule(app: Running): ServerModule {
       settings: manifest.settings,
     },
     services: services as ServerModule['services'],
+    lead: manifest.clientFields.length
+      ? {
+          facts: (leadId) => {
+            const values = clientValues(id, manifest.clientFields, leadId);
+            return Object.values(values).some((list) => list.length) ? values : null;
+          },
+        }
+      : undefined,
+    exportColumns: manifest.clientFields.map(({ key, label, ...field }) => ({
+      header: label.toLowerCase(),
+      value: (leadId) => clientValues(id, [{ key, label, ...field }], leadId)[key]!.join(', '),
+    })),
+    ai: {
+      filters: manifest.clientFields
+        .filter(({ filter }) => filter)
+        .map((field) => ({
+          key: field.key,
+          about: `${manifest.name} : ${field.label}`,
+          options: () => fieldValues(id, field).map((name) => ({ id: name, name })),
+        })),
+    },
     on: Object.fromEntries(
       (wiring?.on ?? []).map((name) => [
         name,
@@ -171,17 +207,31 @@ export const liveApps = (): LiveApp[] =>
       category: manifest.category ?? null,
       pages: manifest.pages,
       client: manifest.client ? { label: manifest.client.label } : null,
+      found: manifest.found ? { label: manifest.found.label } : null,
+      clientFields: manifest.clientFields,
     }));
+
+/** Ce que les modules allumés disent de leurs données : ceux de tout le monde, ou ceux des administrateurs */
+export const runningCollections = (adminOnly: boolean) =>
+  [...running.values()]
+    .filter(({ id, built }) => isModuleActive(id) && !!built.manifest.adminOnly === adminOnly)
+    .flatMap(({ id, built }) =>
+      Object.entries(built.manifest.collections).flatMap(([collection, { about }]) =>
+        about ? [{ module: id, collection, about }] : [],
+      ),
+    );
 
 /** Ce que l'application affiche d'un module sans ouvrir sa page : le reste de ses traductions part avec son code */
 export function cardTexts(): LocaleTexts {
   const texts: Record<'fr' | 'en', Record<string, string>> = { fr: {}, en: {} };
   for (const { built } of running.values()) {
-    const { name, description, pages, client, settings } = built.manifest;
+    const { name, description, pages, client, found, clientFields, settings } = built.manifest;
     const shown = [
       name,
       description,
       client?.label,
+      found?.label,
+      ...clientFields.flatMap(({ label, say }) => [label, say]),
       ...pages.map(({ label }) => label),
       ...settings.flatMap((field) => [
         field.label,

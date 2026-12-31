@@ -28,6 +28,7 @@ export const context = ref<FrameContext>({
   rest: [],
   query: {},
   client: null,
+  found: null,
   settings: {},
   editable: false,
 });

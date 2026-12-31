@@ -52,6 +52,8 @@ export function useAsync<T>(read: () => Promise<T>, start: T | null = null) {
 }
 
 export const useClient = () => computed(() => context.value.client);
+/** Dans le bloc `found` : l'entreprise trouvée à l'écran, et le client qu'elle est devenue */
+export const useFound = () => computed(() => context.value.found);
 export const useSettings = () => computed(() => context.value.settings);
 export const usePlace = () =>
   computed(() => ({
@@ -108,6 +110,18 @@ export const dateTime = (value: Maybe<string | number | Date>): string =>
       ? fmt().date(day, 'short', { timeZone: 'UTC' })
       : `${fmt().date(day, 'short')}, ${fmt().time(day)}`,
   );
+/** « aujourd’hui », « hier », « il y a 3 jours », « dans 2 mois » */
+export function ago(value: Maybe<string | number | Date>): string {
+  if (!has(value)) return '';
+  const midnight = (day: Date) => Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+  const days = Math.round((midnight(new Date(value)) - midnight(new Date())) / 86_400_000);
+  if (Number.isNaN(days)) return String(value);
+  const words = new Intl.RelativeTimeFormat(currentLocale(), { numeric: 'auto' });
+  if (Math.abs(days) < 31) return words.format(days, 'day');
+  return Math.abs(days) < 365
+    ? words.format(Math.round(days / 30.4), 'month')
+    : words.format(Math.round(days / 365), 'year');
+}
 export const month = (value: Maybe<string>, style?: 'short'): string =>
   has(value) && /^\d{4}-\d{2}/.test(value)
     ? fmt().date(

@@ -19,7 +19,7 @@ import {
   type FromFrame,
   type ToFrame,
 } from '../../../sdk/ui';
-import { eventPermission } from '../../../sdk/shared';
+import { eventPermission, safeUrl } from '../../../sdk/shared';
 
 import { editPageOf, pageOf } from './apps';
 import { useLiveEvents } from './live';
@@ -40,9 +40,12 @@ const emit = defineEmits<{
   error: [problem: { message: string; where: string | null }];
   /** Dans l'éditeur, une page du module */
   go: [to: string];
+  /** Dépliez-moi : j'ai déjà quelque chose à montrer */
+  reveal: [];
 }>();
 
 const router = useRouter();
+const box = ref<HTMLElement | null>(null);
 const frame = ref<HTMLIFrameElement | null>(null);
 const shown = ref(false);
 const height = ref(0);
@@ -59,6 +62,7 @@ watch(
   () => props.code,
   () => {
     turn.value += 1;
+    over.value = false;
     current += 1;
     shown.value = false;
   },
@@ -73,6 +77,27 @@ useLiveEvents(({ name, clientId, data }) => {
   if (!wanted || props.code.permissions.includes(wanted))
     send({ type: 'event', name, clientId, data });
 });
+
+/* ---- La place d'un bloc (ui/frame/show.ts) ------------------------------------------------------------------------------- */
+/** Une liste ou une fenêtre du module est ouverte : son cadre passe devant toute l'application */
+const over = ref(false);
+function place(): void {
+  if (!props.fit || !box.value) return;
+  const { left, top, width } = box.value.getBoundingClientRect();
+  send({ type: 'place', width, ...(over.value ? { left, top } : { left: 0, top: 0 }) });
+}
+function setOver(on: boolean): void {
+  const element = frame.value;
+  if (!props.fit || !element || on === over.value) return;
+  over.value = on;
+  if (on) {
+    // Au-dessus de tout, quel que soit l'endroit où il est : le navigateur ne recharge pas la page isolée
+    element.popover = 'manual';
+    element.showPopover();
+  } else element.popover = null;
+  place();
+}
+const sizes = new ResizeObserver(place);
 
 /* ---- Ce que fait l'application sans le serveur (UI_METHODS) ------------------------------------------------------------ */
 const text = (value: unknown, max = 2000): string =>
@@ -117,6 +142,15 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
       });
     case 'ui.go':
       return go(text(input.to, 500), input.replace === true);
+    case 'ui.open': {
+      const url = safeUrl(text(input.url));
+      if (!props.code.permissions.includes('web'))
+        throw new Error(tr('Ajoute « web » à permissions pour ouvrir un site.'));
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    case 'ui.reveal':
+      return emit('reveal');
     case 'ui.edit':
       return void router.push(editPageOf(props.id));
     case 'ui.pickClient':
@@ -154,8 +188,11 @@ function onMessage({ source, data }: MessageEvent<FromFrame>): void {
   switch (data?.type) {
     case 'ready':
       return void send({ type: 'start', code: plain(props.code), context: plain(props.context) });
+    case 'over':
+      return setOver(data.on === true);
     case 'shown':
       shown.value = true;
+      place();
       // La personne a pu changer de page pendant le chargement
       send({ type: 'move', context: plain(props.context) });
       return emit('shown');
@@ -180,15 +217,26 @@ function onMessage({ source, data }: MessageEvent<FromFrame>): void {
       );
   }
 }
-onMounted(() => window.addEventListener('message', onMessage));
+onMounted(() => {
+  window.addEventListener('message', onMessage);
+  window.addEventListener('resize', place);
+  sizes.observe(box.value!);
+});
 onBeforeUnmount(() => {
+  sizes.disconnect();
+  window.removeEventListener('resize', place);
   window.removeEventListener('message', onMessage);
   picked(null);
 });
 </script>
 
 <template>
-  <div class="module-frame" :class="{ fit }">
+  <div
+    ref="box"
+    class="module-frame"
+    :class="{ fit }"
+    :style="fit ? { height: `${height}px` } : undefined"
+  >
     <iframe
       :key="turn"
       ref="frame"
@@ -196,7 +244,6 @@ onBeforeUnmount(() => {
       sandbox="allow-scripts allow-forms allow-modals allow-downloads"
       allow="fullscreen; clipboard-write"
       :title="title"
-      :style="fit ? { height: `${height}px` } : undefined"
       :class="{ waiting: !shown }"
     ></iframe>
     <div v-if="!shown" class="wait"><Spinner /></div>
@@ -219,7 +266,9 @@ onBeforeUnmount(() => {
 }
 
 .fit {
+  flex: none;
   min-height: 44px;
+  overflow: clip;
 }
 
 iframe {
@@ -228,6 +277,24 @@ iframe {
   border: 0;
   background: transparent;
   color-scheme: light;
+}
+
+.fit iframe {
+  flex: none;
+  width: 100vw;
+}
+
+iframe[popover] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  /* La page reste visible derrière */
+  background: transparent;
 }
 
 iframe.waiting {
