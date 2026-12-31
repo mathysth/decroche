@@ -52,7 +52,7 @@ import {
   getVariants,
   leadCollection,
   leadFollowUp,
-  emailSources,
+  changeLeadEmails,
   leadEmails,
   leadIdentifiers,
   leadRecord,
@@ -76,7 +76,7 @@ import { assertAssignableUser } from '../services/accounts/index.js';
 import { getUserRow } from '../services/accounts/store.js';
 import { addStatus, keepsStatus, removeStatus, type StatusRole } from '../../shared/statuses.js';
 import { ConflictError } from '../lib/errors.js';
-import { changeEmails, MAX_EMAILS, type EmailChange } from '../lib/emails.js';
+import { MAX_EMAILS, type EmailChange } from '../lib/emails.js';
 import {
   beforeLeadOpens,
   isWonByModule,
@@ -485,15 +485,7 @@ leadsRouter.patch('/:id/emails', (req, res) => {
       throw new BadRequestError('Cette adresse est déjà sur la fiche.');
     if (known.length >= MAX_EMAILS) throw new BadRequestError(`${MAX_EMAILS} adresses au plus.`);
   }
-  const record = leadRecord(row);
-  const next = changeEmails(emailSources(row), change);
-  updateLead(id, {
-    email: next.main,
-    other_emails: JSON.stringify(next.others),
-    ...(record && next.record.length !== record.emails.length
-      ? { record_json: JSON.stringify({ ...record, emails: next.record }) }
-      : {}),
-  });
+  changeLeadEmails(row, change);
   res.json(leadDetail(id));
 });
 

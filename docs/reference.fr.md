@@ -293,7 +293,10 @@ rien n'est copié dans la base, et l'assistant n'y a pas accès. Un message ouve
 pièce jointe se voit sur place (PDF, image, texte ; `pdfjs-dist` ne se charge qu'à ce moment). Son HTML
 est nettoyé puis affiché dans un cadre sans script, images du web masquées tant qu'on ne les demande pas ; demandées une fois, elles s'affichent pour tous les messages de cette personne (`inbox_images`). Les messages reçus d'un même fil (`Message-ID`, `References`) font une seule ligne ; sous un
 message ouvert viennent le reste du fil, reçu et envoyé, puis les autres échanges avec cette personne. La réponse à un
-client part par sa conversation ; à quelqu'un d'autre, directement. « Envoyés » lit le dossier de l'hébergeur et dit si
+client part par sa conversation ; à quelqu'un d'autre, directement. « Écrire » (`/inbox/new`) suit la même règle, avec un
+seul brouillon gardé dans le navigateur. « Rattacher à un client » (`services/outbox/attach.ts`) met un message reçu dans la
+conversation d'un client déjà connu, ajoute l'adresse à sa fiche (sauf « no-reply » : celle où répondre, sinon aucune) et
+arrête sa suite automatique. « Envoyés » lit le dossier de l'hébergeur et dit si
 chaque e-mail parti de Décroche a été ouvert (retrouvé par son `Message-ID`), avec le journal de ses ouvertures
 (`sent_email_opens`) et un filtre ouverts / pas ouverts ; « Pas envoyés » réunit les brouillons de ce
 navigateur et les e-mails automatiques à valider, prévus ou refusés.

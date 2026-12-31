@@ -64,6 +64,28 @@ export interface Mail extends MailLine {
   files: MailFile[];
 }
 
+/** Rattaché à un client : de quoi annuler */
+export interface Attachment {
+  leadId: number;
+  eventId: number;
+  addedEmail: string | null;
+}
+
+/** À qui est une adresse qu'on vient de taper */
+export interface Recipient {
+  /** Un client qu'on peut ouvrir : le message restera dans sa conversation */
+  leadId: number | null;
+  /** Suivi par quelqu'un d'autre */
+  taken: boolean;
+}
+
+/** Personne ne lit ces adresses : les retenir pour un client lui donnerait les messages de tous les autres */
+const AUTOMATIC =
+  /^(?:no|ne-?pas|do-?not|dont)[._-]?(?:reply|repondre|répondre)|^(?:notifications?|mailer-daemon|postmaster|bounces?)(?:[+._-]|@)/i;
+/** L'adresse de la personne : l'expéditeur, sinon celle où répondre (un formulaire de site écrit de « no-reply ») */
+export const personalAddress = ({ from, replyTo }: Pick<Mail, 'from' | 'replyTo'>): string | null =>
+  [from.address, replyTo.address].find((address) => address && !AUTOMATIC.test(address)) ?? null;
+
 /** Ce que le module dit de lui à l'écran : la page n'a de sens qu'avec une boîte à soi */
 export interface InboxStatus {
   hasMailbox: boolean;

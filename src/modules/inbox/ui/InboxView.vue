@@ -27,9 +27,10 @@ import {
 
 import type { MailLine, MailPage } from '../shared/inbox';
 import { threadsOf } from '../shared/threads';
-import { API, nameOf, recipientsOf, ROOT, subjectOf, viewPath, type View } from './mail';
+import { API, nameOf, NEW_MAIL, recipientsOf, ROOT, subjectOf, viewPath, type View } from './mail';
 import MailPane from './MailPane.vue';
 import MailRow from './MailRow.vue';
+import NewMail from './NewMail.vue';
 import { openedNote } from './opened';
 import { useUnsent } from './unsent';
 
@@ -39,6 +40,8 @@ interface Mailbox {
   addresses: { id: number; address: string; displayName: string; preferred: boolean }[];
 }
 
+/** `writing` : on écrit un nouvel e-mail, à droite */
+defineProps<{ writing?: boolean }>();
 const route = useRoute();
 const router = useRouter();
 const phone = useMediaQuery(PHONE_QUERY);
@@ -161,6 +164,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.clearInterval(timer);
   window.clearTimeout(typing);
+  window.clearTimeout(copied);
   document.removeEventListener('visibilitychange', refresh);
 });
 
@@ -211,6 +215,18 @@ function rowOf(thread: MailLine[]) {
 }
 const listLabel = computed(() => views.value.find(({ value }) => value === view.value)!.label);
 
+/** Rattaché à un client, ou détaché : la liste le sait sans se relire */
+function setClient(id: number, address: string | null, leadId: number | null): void {
+  for (const line of lines.value)
+    if (line.uid === id || (address && line.from.address === address)) line.leadId = leadId;
+}
+/** Parti : on le retrouve dans « Envoyés », où sa copie se range juste après */
+let copied = 0;
+async function onSent(): Promise<void> {
+  await router.push(viewPath('sent'));
+  copied = window.setTimeout(() => void read({ quiet: true }), 2500);
+}
+
 function setSeen(id: number, seen: boolean): void {
   const line = lines.value.find((item) => item.uid === id);
   if (!line || line.seen === seen) return;
@@ -224,11 +240,14 @@ function setAnswered(id: number): void {
 </script>
 
 <template>
-  <SplitView :open="!!uid" :label="listLabel">
+  <SplitView :open="writing || !!uid" :label="listLabel">
     <template #side>
       <header>
         <div class="title">
           <component :is="phone ? 'h1' : 'h2'">{{ tr('E-mails') }}</component>
+          <RouterLink v-if="box" class="btn sm write" :to="NEW_MAIL"
+            ><Icon name="edit" :size="16" />{{ tr('Écrire') }}</RouterLink
+          >
           <button
             v-if="box"
             type="button"
@@ -383,8 +402,13 @@ function setAnswered(id: number): void {
       </nav>
     </template>
 
+    <NewMail
+      v-if="writing && box"
+      :addresses="boxes!.flatMap(({ addresses }) => addresses)"
+      @sent="onSent"
+    />
     <MailPane
-      v-if="box && uid"
+      v-else-if="box && uid"
       :key="`${folder}:${box.id}:${uid}`"
       :folder="folder"
       :box-id="box.id"
@@ -393,6 +417,7 @@ function setAnswered(id: number): void {
       :latest="latest"
       @seen="setSeen"
       @answered="setAnswered(uid!)"
+      @attached="(address, leadId) => setClient(uid!, address, leadId)"
       @left="router.push(viewPath(view))"
     />
     <EmptyState
@@ -427,6 +452,10 @@ header {
   justify-content: space-between;
   gap: 8px;
   min-height: 40px;
+}
+
+.write {
+  margin-left: auto;
 }
 
 .title :is(h1, h2) {

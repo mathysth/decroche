@@ -18,7 +18,7 @@ import {
   type OutgoingEmailView,
 } from '../../../sdk/ui';
 import type { MailLine } from '../shared/inbox';
-import { API, drafts, nameOf, replySubject, ROOT, subjectOf } from './mail';
+import { API, drafts, nameOf, NEW_MAIL, newMail, replySubject, ROOT, subjectOf } from './mail';
 
 export interface UnsentLine {
   key: string;
@@ -108,6 +108,19 @@ export function useUnsent(boxes: Ref<{ id: number; addresses: { address: string 
         },
       ];
     });
+    const { to, subject, body } = newMail.value;
+    const written: UnsentLine[] = [to, subject, body].some((text) => text.trim())
+      ? [
+          {
+            key: 'new',
+            to: NEW_MAIL,
+            name: to.trim() || tr('Sans destinataire'),
+            photo: null,
+            subject: subjectOf(subject.trim()),
+            note: body.trim(),
+          },
+        ]
+      : [];
     const { pending = [], scheduled = [], recent = [] } = outbox.value ?? {};
     return [
       {
@@ -116,7 +129,7 @@ export function useUnsent(boxes: Ref<{ id: number; addresses: { address: string 
           .filter((email) => email.status === 'failed' && mine(email))
           .map((email) => planned(email, trServer(email.error) || tr('L’envoi a échoué'), true)),
       },
-      { title: tr('Brouillons'), lines: [...replies, ...messages] },
+      { title: tr('Brouillons'), lines: [...written, ...replies, ...messages] },
       {
         title: tr('À valider'),
         lines: pending.filter(mine).map((email) => planned(email, tr('Attend ton accord'))),

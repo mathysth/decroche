@@ -19,6 +19,8 @@ import { leadName, leads, leadsError, recentIds, upsertLead } from '../../leads'
 import { revealInScrollArea } from '../../scroll';
 import { refreshSummary } from '../../summary';
 
+/** `title` : la question posée, si « C'est pour qui ? » ne dit pas assez */
+defineProps<{ title?: string }>();
 const emit = defineEmits<{ pick: [lead: LeadSummary]; close: [] }>();
 
 /** Tout tient sans défiler, avec « Ajouter … » dessous */
@@ -129,7 +131,7 @@ useModal(root, { close, first: () => field.value });
         :aria-labelledby="`${listId}-title`"
         tabindex="-1"
       >
-        <h2 :id="`${listId}-title`">{{ tr('C’est pour qui ?') }}</h2>
+        <h2 :id="`${listId}-title`">{{ title ?? tr('C’est pour qui ?') }}</h2>
         <input
           ref="field"
           v-model="query"

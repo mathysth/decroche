@@ -3,9 +3,18 @@
  * à la personne connectée répond « introuvable », même à un administrateur.
  */
 import {
+  assertContactable,
+  assertLeadAccess,
+  BadRequestError,
+  ConflictError,
   createRouter,
   formatter,
+  identifiersOf,
   languageOf,
+  leadDetail,
+  leadsByEmail,
+  normalizeEmail,
+  NotFoundError,
   ownMailboxes,
   parseBody,
   parseId,
@@ -13,10 +22,12 @@ import {
   STATS_TIME_ZONE,
   z,
 } from '../../../sdk/server.js';
-import type { Person } from '../shared/inbox.js';
+import type { Person, Recipient } from '../shared/inbox.js';
 import { setShowsImages } from './images.js';
 import {
+  attachMail,
   conversationOf,
+  detachMail,
   listMail,
   mailFile,
   mailLines,
@@ -42,6 +53,61 @@ routes.put('/images', (req, res) => {
     req.body,
   );
   setShowsImages(address, shown);
+  res.json({ ok: true });
+});
+
+/** Un nouveau message : à un client, l'écran passe par sa conversation */
+function recipientOf(address: string): Recipient {
+  const leadId = leadsByEmail().get(address);
+  if (!leadId) return { leadId: null, taken: false };
+  try {
+    assertLeadAccess(leadId);
+    return { leadId, taken: false };
+  } catch (error) {
+    if (error instanceof NotFoundError) return { leadId: null, taken: true };
+    throw error;
+  }
+}
+const Address = z
+  .string()
+  .max(254)
+  .transform((text) => normalizeEmail(text) ?? '');
+function addressIn(value: string): string {
+  if (!value) throw new BadRequestError('Adresse e-mail invalide');
+  return value;
+}
+routes.get('/recipient', (req, res) => {
+  const { address } = parseBody(z.object({ address: Address }), req.query);
+  res.json(recipientOf(addressIn(address)));
+});
+
+/** Écrit à quelqu'un qui n'est pas un client. */
+routes.post('/send', async (req, res) => {
+  const { from, subject, body, track, ...rest } = parseBody(
+    z.object({
+      from: z.number().int().positive(),
+      to: Address,
+      subject: z.string().trim().min(1).max(300),
+      body: z.string().trim().min(1).max(20_000),
+      track: z.boolean().default(true),
+    }),
+    req.body,
+  );
+  const to = addressIn(rest.to);
+  const { leadId, taken } = recipientOf(to);
+  if (taken) throw new ConflictError('Quelqu’un d’autre suit déjà ce client.');
+  if (leadId) throw new ConflictError('C’est un de tes clients : écris-lui de sa conversation.');
+  assertContactable(identifiersOf({ emails: [to] }));
+  await sendOwnReply({
+    from,
+    to,
+    subject,
+    body,
+    inReplyTo: null,
+    references: [],
+    quote: null,
+    track,
+  });
   res.json({ ok: true });
 });
 
@@ -155,4 +221,27 @@ routes.post('/:box/messages/:uid/reply', async (req, res) => {
   // Parti : ne pas savoir le marquer ne doit pas faire croire à un échec
   await markMail(box, uid, { answered: true }).catch(() => undefined);
   res.json({ ok: true });
+});
+
+/** Rattache ce message reçu à un client */
+routes.post('/:box/messages/:uid/client', async (req, res) => {
+  const { leadId } = parseBody(z.object({ leadId: z.number().int().positive() }), req.body);
+  assertLeadAccess(leadId);
+  const attached = await attachMail(parseId(req.params.box), parseId(req.params.uid), leadId);
+  res.json({ ...attached, lead: leadDetail(leadId) });
+});
+
+/** Annule ce geste, avec ce qu'il a répondu */
+routes.post('/:box/messages/:uid/client/undo', async (req, res) => {
+  const attachment = parseBody(
+    z.object({
+      leadId: z.number().int().positive(),
+      eventId: z.number().int().positive(),
+      addedEmail: Address.nullable(),
+    }),
+    req.body,
+  );
+  assertLeadAccess(attachment.leadId);
+  await detachMail(parseId(req.params.box), parseId(req.params.uid), attachment);
+  res.json(leadDetail(attachment.leadId));
 });

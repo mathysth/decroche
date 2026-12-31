@@ -5,10 +5,12 @@ import { EmptyState, SectionPage, SignedPdf } from '../../../sdk/components';
 import { api, errorMessage, type Sale, tr } from '../../../sdk/ui';
 
 import { contractOf } from '../shared/contracts';
+import NewContract from './NewContract.vue';
 
 const sales = ref<Sale[] | null>(null);
 const query = ref('');
 const error = ref('');
+const creating = ref(false);
 const rows = computed(() => {
   const match = query.value.trim().toLocaleLowerCase();
   return (sales.value ?? []).flatMap((sale) => {
@@ -32,11 +34,24 @@ onMounted(load);
 
 <template>
   <SectionPage :title="tr('Contrats')">
+    <template v-if="sales?.length" #actions>
+      <button type="button" class="btn primary" @click="creating = true">
+        {{ tr('Nouveau contrat') }}
+      </button>
+    </template>
     <p v-if="error" class="notice danger" role="alert">
       {{ error }} <button type="button" class="link" @click="load">{{ tr('Réessayer') }}</button>
     </p>
     <p v-else-if="sales === null" class="muted" role="status">{{ tr('Chargement…') }}</p>
-    <EmptyState v-else-if="!sales.length" :title="tr('Aucun contrat')" />
+    <EmptyState
+      v-else-if="!sales.length"
+      :title="tr('Aucun contrat')"
+      :text="tr('Choisis un client et ce qu’il t’achète : le contrat reprend le reste.')"
+    >
+      <button type="button" class="btn primary" @click="creating = true">
+        {{ tr('Nouveau contrat') }}
+      </button>
+    </EmptyState>
     <template v-else>
       <input
         v-model="query"
@@ -79,6 +94,7 @@ onMounted(load);
         </li>
       </ul>
     </template>
+    <NewContract v-if="creating" @close="creating = false" />
   </SectionPage>
 </template>
 

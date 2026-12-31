@@ -39,6 +39,9 @@ const props = defineProps<{
   /** Vente notée hors de sa fiche : on rappelle pour qui */
   clientName?: string;
   startWithQuote?: boolean;
+  /** Notée en chemin vers autre chose : le titre et le bouton de cette étape */
+  title?: string;
+  submitLabel?: string;
 }>();
 const emit = defineEmits<{ saved: [sale: Sale]; close: [] }>();
 
@@ -141,11 +144,23 @@ async function submit(): Promise<void> {
   <FormDialog
     v-else
     :title="
-      sale ? tr('Modifier la vente') : startWithQuote ? tr('Nouveau devis') : tr('Noter une vente')
+      title
+        ? title
+        : sale
+          ? tr('Modifier la vente')
+          : startWithQuote
+            ? tr('Nouveau devis')
+            : tr('Noter une vente')
     "
     :hint="clientName ? tr('Pour {name}', { name: clientName }) : undefined"
     :submit-label="
-      sale ? tr('Enregistrer') : withQuote ? tr('Créer le devis') : tr('Noter la vente')
+      submitLabel
+        ? submitLabel
+        : sale
+          ? tr('Enregistrer')
+          : withQuote
+            ? tr('Créer le devis')
+            : tr('Noter la vente')
     "
     :disabled="!valid"
     :submit="submit"

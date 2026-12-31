@@ -97,6 +97,14 @@ export {
   type OwnFolder,
   type OwnMailbox,
 } from '../server/services/outbox/own-mail.js';
+/** Rattacher un message reçu à un client, revenir en arrière, et retrouver ceux qui l'ont été */
+export {
+  attachReceived,
+  detachReceived,
+  leadByMessageId,
+  type Attached,
+  type ReceivedMail,
+} from '../server/services/outbox/attach.js';
 /** Ouvertures d'e-mails partis d'ici, par Message-ID */
 export { openLog, opensByMessageId } from '../server/services/outbox/tracking.js';
 
@@ -219,7 +227,7 @@ export {
   scopedCount,
 } from '../server/services/accounts/access.js';
 export { modelSettingsResponse, providerAvailability } from '../server/services/ai/settings.js';
-export { isLiveLead, knownLeadPlaces, knownLeads } from '../server/db/leads.js';
+export { isLiveLead, knownLeadPlaces, knownLeads, leadsByEmail } from '../server/db/leads.js';
 export { searchTargets } from '../server/services/search-targets.js';
 export { type TokenUsage, webSearchUsd } from '../server/services/budget/pricing.js';
 export { normalizeSourceUrl } from '../server/services/ai/seen-urls.js';

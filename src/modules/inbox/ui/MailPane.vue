@@ -2,10 +2,29 @@
 /** Un message ouvert : qui écrit ou à qui, s'il a été lu, son texte, ses pièces jointes, et la réponse */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
-import { AddClientDialog, Face, Icon, LoadState, PaneHead } from '../../../sdk/components';
-import { api, leadName, leads, momentInText, tr, useAction, useLoad } from '../../../sdk/ui';
+import {
+  AddClientDialog,
+  Face,
+  Icon,
+  LoadState,
+  PaneHead,
+  PickClientDialog,
+} from '../../../sdk/components';
+import {
+  api,
+  leadName,
+  leads,
+  momentInText,
+  toast,
+  tr,
+  upsertLead,
+  useAction,
+  useLoad,
+  type LeadDetail,
+  type LeadSummary,
+} from '../../../sdk/ui';
 
-import type { Conversation, Mail, NearbyMail } from '../shared/inbox';
+import type { Attachment, Conversation, Mail, NearbyMail } from '../shared/inbox';
 import { API, nameOf, recipientsOf, subjectOf, viewPath } from './mail';
 import MailBody from './MailBody.vue';
 import MailFiles from './MailFiles.vue';
@@ -22,7 +41,12 @@ const props = defineProps<{
   /** Le dernier message connu de ce fil : quand il change, le fil se relit */
   latest: number;
 }>();
-const emit = defineEmits<{ seen: [uid: number, seen: boolean]; answered: []; left: [] }>();
+const emit = defineEmits<{
+  seen: [uid: number, seen: boolean];
+  answered: [];
+  attached: [address: string | null, leadId: number | null];
+  left: [];
+}>();
 
 const path = `${API}/${props.boxId}/messages/${props.uid}`;
 const query = `?folder=${props.folder}`;
@@ -93,6 +117,42 @@ const recipients = computed(() =>
 
 const adding = ref(false);
 const { busy, run } = useAction();
+/* ---- Le rattacher à un client déjà dans la liste --------------------------------------------------------------------------- */
+const attaching = ref(false);
+function setClient(address: string | null, leadId: number | null): void {
+  if (mail.value) mail.value = { ...mail.value, leadId };
+  emit('attached', address, leadId);
+}
+async function attach(lead: LeadSummary): Promise<void> {
+  attaching.value = false;
+  const done = await run('attach', () =>
+    api.post<Omit<Attachment, 'leadId'> & { lead: LeadDetail }>(`${path}/client`, {
+      leadId: lead.id,
+    }),
+  );
+  if (!done) return;
+  const { eventId, addedEmail } = done;
+  upsertLead(done.lead);
+  setClient(addedEmail, lead.id);
+  toast(
+    addedEmail
+      ? tr('Rattaché à {name}, avec son adresse', { name: leadName(done.lead) })
+      : tr('Rattaché à {name}', { name: leadName(done.lead) }),
+    'ok',
+    undefined,
+    {
+      label: tr('Annuler'),
+      run: () => void detach({ leadId: lead.id, eventId, addedEmail }),
+    },
+  );
+}
+async function detach(attachment: Attachment): Promise<void> {
+  const lead = await run('attach', () => api.post<LeadDetail>(`${path}/client/undo`, attachment));
+  if (!lead) return;
+  upsertLead(lead);
+  setClient(attachment.addedEmail, null);
+}
+
 async function markUnread(): Promise<void> {
   const done = await run('unread', () => api.patch(path, { seen: false }));
   if (!done) return;
@@ -147,14 +207,20 @@ async function markUnread(): Promise<void> {
         <RouterLink v-if="client" class="btn sm" :to="`/clients/${client.id}`">{{
           tr('Voir le client')
         }}</RouterLink>
-        <button
-          v-else-if="other?.address && !mail.leadId"
-          type="button"
-          class="btn sm"
-          @click="adding = true"
-        >
-          <Icon name="plus" :size="16" />{{ tr('Ajouter comme client') }}
-        </button>
+        <div v-else-if="other?.address && !mail.leadId" class="choices">
+          <button
+            v-if="!sent"
+            type="button"
+            class="btn sm"
+            :disabled="!!busy"
+            @click="attaching = true"
+          >
+            <Icon name="link" :size="16" />{{ tr('Rattacher à un client') }}
+          </button>
+          <button type="button" class="btn sm" :disabled="!!busy" @click="adding = true">
+            <Icon name="plus" :size="16" />{{ tr('Ajouter comme client') }}
+          </button>
+        </div>
       </header>
 
       <div v-if="opened" class="opened" :class="{ sure: opened.sure }">
@@ -226,6 +292,12 @@ async function markUnread(): Promise<void> {
       </section>
     </article>
   </div>
+  <PickClientDialog
+    v-if="attaching"
+    :title="tr('De quel client vient cet e-mail ?')"
+    @pick="attach"
+    @close="attaching = false"
+  />
   <AddClientDialog
     v-if="adding && other"
     :start="{ name: other.name, email: other.address }"
@@ -257,6 +329,13 @@ header:not(.pane-head) {
 
 header .btn {
   flex: none;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .opened {
@@ -321,8 +400,13 @@ header .btn {
     flex-basis: calc(100% - 62px);
   }
 
-  header .btn {
+  header > .btn,
+  .choices {
     margin-left: 62px;
+  }
+
+  .choices {
+    justify-content: flex-start;
   }
 }
 </style>

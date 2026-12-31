@@ -1,7 +1,7 @@
 /** Petites aides des écrans de la boîte de réception */
 import { reactive } from 'vue';
 
-import { currentLocale, dayDiff, keptTexts, formatter, now, tr } from '../../../sdk/ui';
+import { currentLocale, dayDiff, formatter, kept, keptTexts, now, tr } from '../../../sdk/ui';
 
 import type { MailLine, Person } from '../shared/inbox';
 
@@ -14,6 +14,17 @@ export const viewPath = (view: View): string => (view === 'inbox' ? ROOT : `${RO
 
 /** Réponses commencées, gardées dans ce navigateur jusqu'à l'envoi : clé « boîte:message » */
 export const drafts = keptTexts('inbox-replies');
+
+/** Le nouvel e-mail commencé : un seul à la fois */
+export const newMail = kept('inbox-new', (value) => {
+  const text = (value ?? {}) as Partial<Record<'to' | 'subject' | 'body', unknown>>;
+  const read = (key: 'to' | 'subject' | 'body') => {
+    const { [key]: found } = text;
+    return typeof found === 'string' ? found : '';
+  };
+  return { to: read('to'), subject: read('subject'), body: read('body') };
+});
+export const NEW_MAIL = `${ROOT}/new`;
 
 /** Changé depuis l'ouverture de la page : vaut aussitôt pour tous les messages affichés de cette personne */
 export const imagesChoice = reactive(new Map<string, boolean>());

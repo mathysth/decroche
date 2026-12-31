@@ -558,6 +558,10 @@ export const enServer: Readonly<Record<string, string>> = {
   'Connecte-toi avec un compte.': 'Sign in with an account.',
   'Cette boîte d’envoi n’est plus en service : choisis-en une autre.':
     'This mailbox is no longer active: pick another one.',
+  'Ce message est déjà rattaché à un client.': 'This message is already linked to a client.',
+  'Ce message n’est plus rattaché à ce client.': 'This message is no longer linked to this client.',
+  'Sa fiche a déjà {MAX_EMAILS} adresses : retires-en une d’abord.':
+    'This client already has {MAX_EMAILS} addresses: remove one first.',
   'Un e-mail est déjà en train de partir.': 'An email is already going out.',
   'Connexion coupée pendant l’envoi : il est peut-être parti. Regarde s’il est arrivé avant de recommencer.':
     'Connection lost while sending: it may have gone out. Check whether it arrived before trying again.',

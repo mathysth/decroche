@@ -42,6 +42,8 @@ export { default as EditableText } from '../ui/sales/EditableText.vue';
 export { default as RichTextEditor } from '../ui/components/ui/RichTextEditor.vue';
 export { default as RichTextView } from '../ui/components/ui/RichTextView.vue';
 export { default as SignedPdf } from '../ui/components/sales/SignedPdf.vue';
+/** Noter une vente pour un client : ce qu'il achète, à quel prix */
+export { default as SaleDialog } from '../ui/components/sales/SaleDialog.vue';
 export { default as SellerDialog } from '../ui/components/sales/SellerDialog.vue';
 export { default as PaymentDialog } from '../ui/components/sales/PaymentDialog.vue';
 /** Une ligne de réglage avec un champ : elle s'enregistre en le quittant */

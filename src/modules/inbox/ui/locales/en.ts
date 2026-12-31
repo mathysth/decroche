@@ -1,5 +1,22 @@
 /** Interface texts of this module */
 export const en: Record<string, string> = {
+  'Nouvel e-mail': 'New email',
+  'À qui écris-tu ?': 'Who are you writing to?',
+  'Je n’ai pas l’adresse e-mail de {name} : tape-la ici.':
+    'I don’t have an email address for {name}: type it here.',
+  'Quelqu’un d’autre suit déjà ce client.': 'Someone else already follows this client.',
+  '{name} : le message restera dans sa conversation.':
+    '{name}: the message will stay in their conversation.',
+  'Ton message': 'Your message',
+  'Écris ton message. Ta signature s’ajoute toute seule.':
+    'Write your message. Your signature is added for you.',
+  'Brouillon effacé': 'Draft cleared',
+  'Tes adresses sont en pause : remets-en une en service dans les réglages pour écrire.':
+    'Your addresses are paused: turn one back on in the settings to write.',
+  'Rattacher à un client': 'Link to a client',
+  'De quel client vient cet e-mail ?': 'Which client is this email from?',
+  'Rattaché à {name}': 'Linked to {name}',
+  'Rattaché à {name}, avec son adresse': 'Linked to {name}, with their address',
   'boîte de réception messages reçus envoyés brouillons mail courrier':
     'inbox received sent drafts messages mail',
   'E-mails affichés': 'Emails shown',
@@ -83,4 +100,7 @@ export const enServer: Record<string, string> = {
     'Your received and sent emails, to read and answer without leaving Décroche. Only you can see them.',
   'Ce message n’est plus dans ta boîte.': 'This message is no longer in your mailbox.',
   'Pièce jointe introuvable': 'Attachment not found',
+  'Quelqu’un d’autre suit déjà ce client.': 'Someone else already follows this client.',
+  'C’est un de tes clients : écris-lui de sa conversation.':
+    'This is one of your clients: write from their conversation.',
 };

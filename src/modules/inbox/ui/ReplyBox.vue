@@ -8,7 +8,7 @@ import { computed, nextTick, ref } from 'vue';
 import { Icon, Spinner, UiCheckbox, UiSelect } from '../../../sdk/components';
 import { api, toast, tr, upsertLead, useAction, type LeadDetail } from '../../../sdk/ui';
 
-import type { Mail } from '../shared/inbox';
+import { personalAddress, type Mail } from '../shared/inbox';
 import { API, drafts, replySubject } from './mail';
 
 const props = defineProps<{
@@ -58,7 +58,9 @@ const options = computed(() =>
     hint: displayName,
   })),
 );
-const to = computed(() => (props.clientId ? props.mail.from.address : props.mail.replyTo.address));
+/** Par sa conversation si son adresse est connue ; un « no-reply » rattaché à lui n'est pas une adresse où lui écrire */
+const personal = computed(() => (props.clientId ? personalAddress(props.mail) : null));
+const to = computed(() => personal.value ?? props.mail.replyTo.address);
 
 /** Choisi à chaque réponse, allumé d'abord */
 const track = ref(true);
@@ -70,7 +72,7 @@ async function send(): Promise<void> {
   const subject = replySubject(props.mail.subject);
   const done = await run('send', async () => {
     const path = `${API}/${props.boxId}/messages/${props.mail.uid}`;
-    if (props.clientId) {
+    if (personal.value) {
       upsertLead(
         await api.post<LeadDetail>(`/leads/${props.clientId}/messages/send`, {
           subject,

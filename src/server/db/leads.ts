@@ -35,7 +35,13 @@ import { NotFoundError } from '../lib/errors.js';
 import { emitModuleEvent } from '../modules/queue.js';
 import { isWonByModule, leadScore, moduleFacts } from '../modules/registry.js';
 import { identifiersOf, type Identifiers, type KnownLead } from '../lib/matching.js';
-import { allEmails, parseEmails, type EmailSources } from '../lib/emails.js';
+import {
+  allEmails,
+  parseEmails,
+  type EmailSources,
+  changeEmails,
+  type EmailChange,
+} from '../lib/emails.js';
 import { parseWebsites } from '../lib/websites.js';
 import { addDnc } from './dnc.js';
 import { normalizeEmail, normalizePhone, siteKey } from '../../shared/normalize.js';
@@ -177,6 +183,18 @@ export const emailSources = (row: LeadRow): EmailSources => ({
 });
 /** Toutes ses adresses ; la première est celle à qui on écrit */
 export const leadEmails = (row: LeadRow): string[] => allEmails(emailSources(row));
+/** Ajoute ou retire une adresse, ou choisit la principale ; celles lues sur son site restent dans sa fiche */
+export function changeLeadEmails(row: LeadRow, change: EmailChange): void {
+  const record = leadRecord(row);
+  const next = changeEmails(emailSources(row), change);
+  updateLead(row.id, {
+    email: next.main,
+    other_emails: JSON.stringify(next.others),
+    ...(record && next.record.length !== record.emails.length
+      ? { record_json: JSON.stringify({ ...record, emails: next.record }) }
+      : {}),
+  });
+}
 export function leadCollection(row: LeadRow): CollectionSummary | null {
   return parseJson<CollectionSummary>(row.collection_json);
 }
@@ -386,6 +404,36 @@ export function knownLeads(): KnownLead[] {
     otherEmails: parseEmails(row.other_emails),
     phoneKey: row.phone_key,
   }));
+}
+
+/** Adresse → client, avec toutes celles de chaque fiche ; à égalité, celui à qui on écrit à cette adresse */
+export function leadsByEmail(): Map<string, number> {
+  const rows = db()
+    .prepare(
+      `SELECT id, email, other_emails, json_extract(record_json, '$.emails') AS record_emails
+       FROM live_leads AS leads ORDER BY id`,
+    )
+    .all() as {
+    id: number;
+    email: string | null;
+    other_emails: string | null;
+    record_emails: string | null;
+  }[];
+  const found = new Map<string, number>();
+  const keep = (id: number, emails: string[]) => {
+    for (const email of emails) if (!found.has(email)) found.set(email, id);
+  };
+  for (const { id, email } of rows) keep(id, allEmails({ main: email, record: [], others: [] }));
+  for (const row of rows)
+    keep(
+      row.id,
+      allEmails({
+        main: null,
+        record: parseEmails(row.record_emails),
+        others: parseEmails(row.other_emails),
+      }),
+    );
+  return found;
 }
 
 /** Nom, ville et site de chaque prospect : reconnaître un établissement déjà connu dans une recherche */

@@ -1,5 +1,12 @@
 /** Interface texts of this module */
 export const en: Record<string, string> = {
+  'Nouveau contrat': 'New contract',
+  'Choisis un client et ce qu’il t’achète : le contrat reprend le reste.':
+    'Choose a client and what they are buying: the contract fills in the rest.',
+  'Le contrat est pour qui ?': 'Who is the contract for?',
+  'Que couvre le contrat ?': 'What does the contract cover?',
+  'Une vente': 'A sale',
+  'Autre chose : noter une vente': 'Something else: record a sale',
   'Déjà sous contrat.': 'Already under contract.',
   'Titre du contrat': 'Contract title',
   Engagement: 'Commitment',

@@ -3,21 +3,29 @@ import type { FetchMessageObject, ImapFlow, MessageStructureObject, SearchObject
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 
 import {
+  attachReceived,
+  type Attached,
+  detachReceived,
   inOwnMailbox,
-  knownLeads,
+  leadByMessageId,
+  leadsByEmail,
+  normalizeEmail,
   NotFoundError,
   openLog,
   opensByMessageId,
   receivedText,
   type OwnFolder,
+  type ReceivedMail,
 } from '../../../sdk/server.js';
-import type {
-  Conversation,
-  Mail,
-  MailLine,
-  MailPage,
-  NearbyMail,
-  Person,
+import {
+  personalAddress,
+  type Attachment,
+  type Conversation,
+  type Mail,
+  type MailLine,
+  type MailPage,
+  type NearbyMail,
+  type Person,
 } from '../shared/inbox.js';
 import { threadsOf } from '../shared/threads.js';
 import { showsImages } from './images.js';
@@ -45,20 +53,12 @@ function hasFiles(part: MessageStructureObject | undefined): boolean {
   return part.disposition === 'attachment' || (part.childNodes ?? []).some(hasFiles);
 }
 
-/** Adresse → client, pour toute une page d'un coup */
-function leadByAddress(): Map<string, number> {
-  const found = new Map<string, number>();
-  for (const lead of knownLeads())
-    for (const email of [lead.email, ...(lead.otherEmails ?? [])])
-      if (email && !found.has(email)) found.set(email, lead.id);
-  return found;
-}
-
 const idsIn = (text: string | undefined): string[] => text?.match(/<[^<>\s]+>/g) ?? [];
 
 function toLines(messages: FetchMessageObject[], folder: OwnFolder): MailLine[] {
-  const leads = leadByAddress();
+  const leads = leadsByEmail();
   const ids = messages.flatMap(({ envelope }) => envelope?.messageId ?? []);
+  const attached = folder === 'inbox' ? leadByMessageId(ids) : null;
   const opens = folder === 'sent' && ids.length ? opensByMessageId(ids) : null;
   return messages.map(({ uid, envelope, flags, internalDate, bodyStructure, headers }) => {
     const from = person(envelope?.from?.[0]);
@@ -76,7 +76,10 @@ function toLines(messages: FetchMessageObject[], folder: OwnFolder): MailLine[] 
       answered: flags?.has('\\Answered') ?? false,
       hasFiles: hasFiles(bodyStructure),
       opens: opens?.get(envelope?.messageId ?? '') ?? null,
-      leadId: others.map(({ address }) => leads.get(address)).find((id) => id) ?? null,
+      leadId:
+        attached?.get(envelope?.messageId ?? '') ??
+        others.map(({ address }) => leads.get(address)).find((id) => id) ??
+        null,
     };
   });
 }
@@ -327,4 +330,44 @@ export function originOf(boxId: number, uid: number): Promise<Origin> {
       text: receivedText(parsed)?.trim() ?? '',
     };
   });
+}
+
+/** Où est ce message, et ce qu'on en garde quand on le rattache à un client */
+function receivedOf(
+  boxId: number,
+  uid: number,
+): Promise<{ mail: ReceivedMail; email: string | null }> {
+  return inOwnMailbox(boxId, 'inbox', async (client) => {
+    const { message, parsed } = await read(client, boxId, 'inbox', uid);
+    const line = toLines([message], 'inbox')[0]!;
+    return {
+      mail: {
+        mailboxId: boxId,
+        uidValidity: String(client.mailbox ? client.mailbox.uidValidity : ''),
+        uid,
+        messageId: line.messageId || null,
+        from: line.from.address,
+        subject: line.subject,
+        text: receivedText(parsed)?.trim() ?? '',
+        at: line.at,
+      },
+      email: personalAddress({
+        from: line.from,
+        replyTo: people(parsed.replyTo)[0] ?? NOBODY,
+      }),
+    };
+  });
+}
+
+export async function attachMail(boxId: number, uid: number, leadId: number): Promise<Attached> {
+  const { mail, email } = await receivedOf(boxId, uid);
+  return attachReceived(leadId, mail, normalizeEmail(email));
+}
+export async function detachMail(
+  boxId: number,
+  uid: number,
+  { leadId, ...attached }: Attachment,
+): Promise<void> {
+  const { mail } = await receivedOf(boxId, uid);
+  detachReceived(leadId, mail, attached);
 }
