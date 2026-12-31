@@ -37,7 +37,7 @@ import {
   upsertLead,
   views,
 } from '../../../sdk/ui';
-import type { AssistantAction } from '../shared/assistant';
+import type { AssistantAction, ModuleCard } from '../shared/assistant';
 
 export interface Described {
   title: string;
@@ -58,6 +58,14 @@ export const clientName = (id: number): string => {
   const lead = leads.value.find((item) => item.id === id);
   return lead ? leadName(lead) : tr('Client n° {id}', { id });
 };
+
+/** Une valeur d'un module, telle qu'elle sera gardée */
+function written({ value, format }: ModuleCard['values'][number]): string {
+  if (format === 'money') return formatShortCents(Number(value));
+  if (format === 'date') return formatDay(String(value));
+  if (format === 'choice') return trServer(String(value));
+  return typeof value === 'boolean' ? (value ? tr('Oui') : tr('Non')) : String(value);
+}
 
 export function describe(action: AssistantAction): Described {
   const ids =
@@ -217,25 +225,19 @@ export function describe(action: AssistantAction): Described {
         ],
         clients,
       };
-    case 'add_expense':
+    case 'module': {
+      const { label, values } = action.card;
       return {
-        title: tr('Noter une dépense'),
-        verb: tr('Noter'),
-        lines: [
-          join([
-            action.name,
-            formatShortCents(action.amountCents),
-            BILLING_LABELS[action.frequency].toLowerCase(),
-          ]),
-          action.endsOn
-            ? tr('Du {start} au {end}', {
-                start: formatDay(action.startsOn),
-                end: formatDay(action.endsOn),
-              })
-            : formatDay(action.startsOn),
-        ],
-        clients: [],
+        title: trServer(label),
+        verb: tr('Valider'),
+        lines: values
+          .filter(({ format }) => format !== 'client')
+          .map((value) => `${trServer(value.label)} : ${written(value)}`),
+        clients: values.flatMap(({ value, format }) =>
+          format === 'client' ? [{ id: Number(value) }] : [],
+        ),
       };
+    }
     case 'add_product':
       return {
         title: tr('Ajouter un produit'),
@@ -444,13 +446,11 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       await api.post('/sales', { ...action, leadId });
       return { outcome: tr('Vente notée'), to: `/clients/${leadId}/sales` };
     }
-    case 'add_expense':
-      // Le module Dépenses est écrit comme tous les autres : c'est son server.js qui la note
-      await api.post('/modules/builder/live/expenses/call', {
-        method: 'server.run',
-        input: { name: 'add', input: action },
-      });
-      return { outcome: tr('Dépense notée'), to: '/m/expenses' };
+    case 'module': {
+      const { module, action: name, input, card } = action;
+      await api.post('/modules/assistant/actions/run', { module, action: name, input });
+      return { outcome: tr('C’est fait'), to: card.to };
+    }
     case 'add_product': {
       const result = await api.post<{ products: typeof products.value }>('/products', {
         ...action,

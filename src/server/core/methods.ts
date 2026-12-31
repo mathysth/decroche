@@ -32,6 +32,7 @@ import { ai } from './ai.js';
 import { mail } from './mail.js';
 import { defineMethod, type CoreMethod } from './method.js';
 import { sales } from './sales.js';
+import { search } from './search.js';
 import { files } from './files.js';
 import { web } from './web.js';
 
@@ -396,6 +397,7 @@ export const CORE_METHODS: readonly CoreMethod[] = [
   ...calls,
   ...sales,
   ...mail,
+  ...search,
   ...others,
   ...ai,
   ...web,

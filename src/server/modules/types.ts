@@ -11,12 +11,14 @@ import type { ModuleEvent, ModuleHooks, ModuleListeners } from '../../shared/mod
 import type {
   AssistantTable,
   LeadBlock,
+  ModuleActionInfo,
   ModuleFacts,
   ModuleManifest,
 } from '../../shared/modules.js';
 import type { EmailContext } from '../../shared/outbox.js';
 import type { LeadKind } from '../../shared/trade.js';
 import type { QuoteSeller, SalePayment, SaleSchedule } from '../../shared/sales.js';
+import type { SearchEngine } from '../core/search.js';
 import type { EmailKind, LeadRecord, PlaceKindInfo, TextLanguage } from '../../shared/types.js';
 
 /** Une étape jouée une seule fois par base, dans l'ordre du tableau. Publiée, elle ne change plus : on en ajoute une. */
@@ -139,9 +141,18 @@ export interface ServerModule {
     recordFacts?: (record: LeadRecord) => Record<string, unknown>;
     /** Données du module que l'assistant peut lire pour répondre */
     tables?: readonly AssistantTable[];
+    /**
+     * Ce que l'assistant peut proposer de faire ici. Rien ne se passe avant un clic ; `run` tourne alors avec le compte de la
+     * personne, et vérifie ses droits comme une route.
+     */
+    actions?: readonly (Omit<ModuleActionInfo, 'module'> & {
+      run: (input: Record<string, unknown>) => Promise<unknown>;
+    })[];
   };
   record?: RecordExtractor;
   search?: {
+    /** Il cherche de nouveaux clients : `core.search` passe par lui */
+    engine?: SearchEngine;
     /** Types de lieux proposés dans Réglages → Sources, et comment chaque base ouverte les appelle */
     targets?: readonly PlaceKindInfo[];
     /** Raison d'écarter une fiche d'une base ouverte avant de la vérifier */

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import {
   isModuleActive,
+  moduleActions,
   accountOptions,
   assertLeadAccess,
   assertLeadsAccess,
@@ -23,6 +24,8 @@ import {
   clientIdsOf,
   ProposalSchema,
   type AssistantAction,
+  type ModuleCard,
+  type RawAction,
 } from '../shared/assistant.js';
 
 const Label = z
@@ -113,8 +116,6 @@ export function checkActions(input: unknown, admin: boolean): AssistantAction[] 
         throw error;
       }
     }
-    if (action.type === 'add_expense' && !isModuleActive('expenses'))
-      throw new Error('Le module Dépenses est éteint : dis-le, sans proposer l’action.');
     if (action.type === 'find_clients' && !isModuleActive('find'))
       throw new Error('Le module Trouver est éteint : dis-le, sans proposer l’action.');
     if (action.type === 'set_status') {
@@ -140,5 +141,48 @@ export function checkActions(input: unknown, admin: boolean): AssistantAction[] 
     )
       throw new Error('Chaque fiche a besoin d’un nom, d’un site, d’un e-mail ou d’un téléphone.');
   }
-  return actions;
+  return actions.map((action) =>
+    action.type === 'module' ? { ...action, card: moduleCard(action, admin) } : action,
+  );
+}
+
+type InModule = Extract<RawAction, { type: 'module' }>;
+export function findModuleAction({ module, action }: InModule, admin: boolean) {
+  const found = moduleActions().find((item) => item.module === module && item.action === action);
+  if (!found || (found.adminOnly && !admin))
+    throw new Error(`Le module « ${module} » n’a pas d’action « ${action} ».`);
+  return found;
+}
+
+/** Vérifie les valeurs, et les rend avec les mots du module : la personne lit ce qui sera vraiment écrit */
+export function moduleCard(proposed: InModule, admin: boolean): ModuleCard {
+  const { label, to, input: fields } = findModuleAction(proposed, admin);
+  const { input } = proposed;
+  const extra = Object.keys(input).find((key) => !Object.hasOwn(fields, key));
+  if (extra) throw new Error(`« ${extra} » n’existe pas dans cette action.`);
+  const values = Object.entries(fields).flatMap(([key, field]): ModuleCard['values'] => {
+    const value = input[key];
+    const wrong = (expected: string) => new Error(`${key} : ${expected}.`);
+    if (value === undefined || value === '') {
+      if (field.optional) return [];
+      throw wrong(`il manque « ${field.label} »`);
+    }
+    if (field.choices) {
+      if (!Object.hasOwn(field.choices, String(value)))
+        throw wrong(`une valeur parmi ${Object.keys(field.choices).join(', ')}`);
+      return [{ label: field.label, value: field.choices[String(value)]!, format: 'choice' }];
+    }
+    if (field.format === 'money' && !Number.isSafeInteger(value))
+      throw wrong('un montant en centimes');
+    if (field.format === 'date' && !z.iso.date().safeParse(value).success)
+      throw wrong('un jour AAAA-MM-JJ');
+    if (field.format === 'client') {
+      if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1)
+        throw wrong('le numéro d’un client');
+      assertLeadsAccess([value]);
+      getLeadRow(value);
+    }
+    return [{ label: field.label, value, format: field.format }];
+  });
+  return { label, values, to };
 }

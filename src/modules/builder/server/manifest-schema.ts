@@ -134,6 +134,30 @@ export const ManifestSchema = z.strictObject({
       remove: z.enum(['admin', 'author']).optional(),
     })
     .optional(),
+  assistant: z
+    .array(
+      z.strictObject({
+        action: z.string().trim().min(1).max(60),
+        label: Label,
+        about: z.string().trim().max(300).optional(),
+        input: z
+          .record(
+            z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,59}$/, 'un nom en lettres et chiffres'),
+            z.strictObject({
+              label: Label,
+              about: z.string().trim().max(200).optional(),
+              format: z.enum(['money', 'date', 'client']).optional(),
+              choices: z.record(z.string().min(1).max(60), Label).optional(),
+              optional: z.boolean().optional(),
+            }),
+          )
+          .default({}),
+        adminOnly: z.boolean().optional(),
+      }),
+    )
+    .max(20)
+    .default([])
+    .refine((actions) => unique(actions, ({ action }) => action), 'deux actions ont le même nom'),
   permissions: z
     .array(z.enum(CORE_PERMISSIONS))
     .default([])

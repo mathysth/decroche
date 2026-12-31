@@ -40,6 +40,8 @@ The editor shows what each method takes and returns.
 | `mail.mark`, `mail.showImages`                                 | `mail:write`    | Read or unread, and whose pictures to show                                          |
 | `mail.send`                                                    | `mail:write`    | Write or answer, once the person agrees                                             |
 | `mail.attachToClient`, `mail.detachFromClient`                 | `mail:write`    | Put a message in a client’s conversation, or take it out. Needs `clients:write` too |
+| `search.list`, `search.results`                                | `search:read`   | Searches for new clients, and the companies they found                              |
+| `search.start`, `search.stop`, `search.keep`, `search.reject`  | `search:run`    | Look for new clients within the budget, and decide who becomes one                  |
 | `ai.write`, `ai.extract`                                       | `ai`            | A text, or an object in the shape you give. Counts in the budget                    |
 | `ai.search`                                                    | `ai`            | AI searches the web, and says which pages it really saw                             |
 | `web.read`                                                     | `web`           | The text of a public page, and of the ones it links to                              |
@@ -131,7 +133,7 @@ const mail = await core.mail.get({ boxId: box.id, uid: lines[0].uid });
 ## Events
 
 The app announces the events listed in [Talk to other modules](./communication.md#events). A module only hears those it may read:
-`lead.*` and `email.*` need `clients:read`, `call.logged` needs `calls:read`, `sale.changed` needs `sales:read`. On a page, a
+`lead.*` and `email.*` need `clients:read`, `call.logged` needs `calls:read`, `sale.changed` needs `sales:read`, `find.finished` needs `search:read`. On a page, a
 salesperson only hears about their clients.
 
 ## Add a method

@@ -7,6 +7,7 @@ import type {
   CorePermission,
   FileRules,
   LocaleTexts,
+  ModuleActionField,
   ModuleSetting,
   SpaceCategory,
 } from '../../../sdk/shared.js';
@@ -115,6 +116,15 @@ export interface AppSale {
   journal?: AppJournal;
 }
 
+/** Ce que l'assistant peut proposer de faire dans le module : une `action` de server.js, avec ses valeurs */
+export interface AppAssistantAction {
+  action: string;
+  label: string;
+  about?: string;
+  input: Record<string, ModuleActionField>;
+  adminOnly?: boolean;
+}
+
 /** `module.json` */
 export interface AppManifest {
   name: string;
@@ -132,6 +142,7 @@ export interface AppManifest {
   collections: Record<string, AppCollection>;
   files?: AppFileRules;
   sale?: AppSale;
+  assistant: AppAssistantAction[];
   permissions: CorePermission[];
   /** Sites à qui core.http.json peut parler : « api.exemple.com » */
   hosts: string[];

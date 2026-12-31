@@ -35,5 +35,10 @@
   "Fin le {day}": "Ends {day}",
   "Arrêtée le {day}": "Stopped {day}",
   "Commence le {day}": "Starts {day}",
-  "Prochaine échéance le {day}": "Next payment {day}"
+  "Prochaine échéance le {day}": "Next payment {day}",
+  "Noter une dépense": "Log an expense",
+  "Montant": "Amount",
+  "Par mois": "Per month",
+  "Par an": "Per year",
+  "Une fois": "Once"
 }

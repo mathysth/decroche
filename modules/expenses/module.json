@@ -9,5 +9,21 @@
     "expenses": {
       "about": "les dépenses de l’entreprise, data = { name, amountCents, frequency: monthly | yearly | once, startsOn, endsOn, included: false si laissée hors du total }"
     }
-  }
+  },
+  "assistant": [
+    {
+      "action": "add",
+      "label": "Noter une dépense",
+      "input": {
+        "name": { "label": "Nom de la dépense" },
+        "amountCents": { "label": "Montant", "format": "money" },
+        "frequency": {
+          "label": "Fréquence",
+          "choices": { "monthly": "Par mois", "yearly": "Par an", "once": "Une fois" }
+        },
+        "startsOn": { "label": "Première échéance", "format": "date" },
+        "endsOn": { "label": "Dernier jour", "format": "date", "optional": true }
+      }
+    }
+  ]
 }

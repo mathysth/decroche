@@ -52,6 +52,12 @@ export const en: Record<string, string> = {
   'Importer un module qu’on t’a envoyé': 'Import a module someone sent you',
   'Faire une simple liste, sans IA ni code': 'Make a simple list, without AI or code',
   'Texte court': 'Short text',
+  'Lire tes recherches de clients': 'Read your client searches',
+  'Lancer des recherches de clients, dans ton budget du mois, et garder ce qu’elles trouvent':
+    'Run client searches, within your monthly budget, and keep what they find',
+  'Ajouter à « {name} »': 'Add to “{name}”',
+  'Une ligne dictée à l’assistant ; ce qu’elle contient est dit dans module.json':
+    'An entry dictated to the assistant; module.json says what it holds',
   'Texte long': 'Long text',
   'Oui ou non': 'Yes or no',
   'Choix dans une liste': 'Choice from a list',

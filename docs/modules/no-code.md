@@ -20,6 +20,7 @@ the team. Up to 40.
 - With a **choice**, the page can also be shown as columns. Drag an entry to change it.
 - With a **client**, each client gets a block with its entries and an add button. A salesperson never sees an entry about someone
   else’s client.
+- Dictate an entry to the assistant: “Add the roof for Bakery Lenoir, 1,250 euros”. You confirm it with one click.
 - The list can be searched, sorted, and saved as a CSV file for Excel.
 
 ## Changing it later
@@ -28,6 +29,7 @@ What you get is a [module like any other](./builder.md), with its pages and its 
 the files yourself:
 
 - `fields.json` holds the fields. Add one there and it shows up in the form, the list and the CSV file.
+- `module.json` lists the same fields under `assistant`: that’s how you can dictate an entry to the assistant.
 - `Main.vue` is the page, `EntryDialog.vue` the form, `Client.vue` the block on a client.
 
 Keep the `key` of a field when you rename it: that is where its values are.

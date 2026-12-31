@@ -176,6 +176,11 @@ export function moduleRecordFacts(record: LeadRecord): Record<string, unknown> {
 
 /** Données que les modules allumés laissent lire à l'assistant */
 export const assistantTables = () => activeModules().flatMap(({ ai }) => ai?.tables ?? []);
+/** Ce qu'il peut y proposer de faire */
+export const moduleActions = () =>
+  activeModules().flatMap(({ manifest: { id }, ai }) =>
+    (ai?.actions ?? []).map((action) => ({ ...action, module: id })),
+  );
 
 /* ---- Le métier : types d'établissements, fiche, recherche --------------------------------------------------------- */
 
@@ -198,6 +203,8 @@ export const activeTrade = (): Trade => ({
   fit: last(({ manifest }) => manifest.search?.fit) ?? null,
   recordFields: recordFieldGroups(),
 });
+/** Le module allumé qui cherche de nouveaux clients */
+export const searchEngine = () => last(({ search }) => search?.engine) ?? null;
 export const recordExtractors = () => activeModules().flatMap(({ record }) => record ?? []);
 
 /** Le noyau lit le métier par ces deux portes, sans connaître le registre */

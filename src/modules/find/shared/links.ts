@@ -3,6 +3,8 @@ declare global {
   interface DecrocheEvents {
     /** Une fiche trouvée vient d'être gardée ; `leadId` est le client qu'elle est devenue */
     'find.accepted': { itemId: number };
+    /** Une recherche a fini, ou s'est arrêtée */
+    'find.finished': { searchId: number };
   }
   interface DecrocheServices {
     /** Lève NotFoundError si le compte en cours n'a pas accès à ces fiches trouvées */

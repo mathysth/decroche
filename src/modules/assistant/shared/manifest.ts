@@ -9,7 +9,7 @@ export const manifest: ModuleManifest = {
   author: 'Décroche',
   category: 'prospect',
   enabledByDefault: true,
-  uses: ['find', 'expenses'],
+  uses: ['find'],
   settings: [
     {
       key: 'instructions',

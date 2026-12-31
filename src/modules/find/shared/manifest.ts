@@ -11,6 +11,11 @@ export const manifest: ModuleManifest = {
   enabledByDefault: true,
   events: [
     { name: 'find.accepted', about: 'Une fiche trouvée vient de devenir un client.', remote: true },
+    {
+      name: 'find.finished',
+      about: 'Une recherche de clients vient de finir ou de s’arrêter.',
+      remote: true,
+    },
   ],
   env: [
     {

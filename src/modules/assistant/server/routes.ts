@@ -32,6 +32,7 @@ import {
   startTurn,
 } from './store.js';
 import { answer } from './answer.js';
+import { findModuleAction, moduleCard } from './tools.js';
 
 export const routes = createRouter();
 
@@ -154,6 +155,23 @@ routes.patch('/turns/:id/actions/:index', (req, res) => {
     req.body,
   );
   settleAction(account().id, idParam(req), index, result);
+  res.json({ ok: true });
+});
+
+/** L'action d'un module, acceptée d'un clic : elle tourne avec le compte de la personne */
+routes.post('/actions/run', async (req, res) => {
+  const { module, action, input } = parseBody(
+    z.object({
+      module: z.string().max(60),
+      action: z.string().max(60),
+      input: z.record(z.string().max(60), z.union([z.string(), z.number(), z.boolean()])),
+    }),
+    req.body,
+  );
+  const wanted = { type: 'module', module, action, input } as const;
+  const admin = account().role === 'admin';
+  moduleCard(wanted, admin);
+  await findModuleAction(wanted, admin).run(input);
   res.json({ ok: true });
 });
 

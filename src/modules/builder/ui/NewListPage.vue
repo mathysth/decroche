@@ -62,7 +62,7 @@ const optionsOf = ({ options }: Line) => [
   ...new Set(
     options
       .split(',')
-      .map((option) => option.trim())
+      .map((option) => option.trim().slice(0, 60))
       .filter(Boolean),
   ),
 ];

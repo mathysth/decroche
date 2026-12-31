@@ -124,6 +124,32 @@ export interface AssistantTable {
   adminOnly?: boolean;
 }
 
+/* ---- Ce que l'assistant peut proposer de faire dans un module ----------------------------------------------------- */
+
+/** Une valeur à remplir, telle qu'elle se lit avant le clic */
+export interface ModuleActionField {
+  label: string;
+  /** Pour l'IA : ce qu'on y met */
+  about?: string;
+  /** money : en centimes. date : AAAA-MM-JJ. client : son numéro, vérifié comme partout. */
+  format?: 'money' | 'date' | 'client';
+  /** Valeur → son nom à l'écran */
+  choices?: Record<string, string>;
+  optional?: boolean;
+}
+export interface ModuleActionInfo {
+  /** Le module, et le nom de l'action chez lui */
+  module: string;
+  action: string;
+  /** « Noter une dépense » */
+  label: string;
+  about?: string;
+  input: Record<string, ModuleActionField>;
+  adminOnly?: boolean;
+  /** Où voir le résultat, dans l'application */
+  to?: string;
+}
+
 /* ---- Modules distants --------------------------------------------------------------------------------------------- */
 
 /** Ce qu'un module distant peut recevoir ou faire : accepté une fois par un administrateur */

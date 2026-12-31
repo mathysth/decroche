@@ -5,7 +5,12 @@
  */
 import { z } from 'zod';
 
-import { BILLINGS, CALL_OUTCOMES, SALE_STATUSES } from '../../../sdk/shared.js';
+import {
+  BILLINGS,
+  CALL_OUTCOMES,
+  SALE_STATUSES,
+  type ModuleActionField,
+} from '../../../sdk/shared.js';
 
 export const QUESTION_MAX = 6000;
 /** Actions proposées dans une même réponse */
@@ -139,12 +144,12 @@ export const AssistantActionSchema = z.discriminatedUnion('type', [
     notes: text(5000).nullable(),
   }),
   z.object({
-    type: z.literal('add_expense').describe('Noter une dépense (administrateur)'),
-    name: text(160),
-    amountCents: Cents.min(1),
-    frequency: z.enum(BILLINGS),
-    startsOn: Day,
-    endsOn: Day.nullable(),
+    type: z.literal('module').describe('Une action d’un module, parmi celles des consignes'),
+    module: z.string().min(1).max(60),
+    action: z.string().min(1).max(60),
+    input: z
+      .record(z.string().max(60), z.union([z.string().max(20_000), z.number(), z.boolean()]))
+      .describe('Ses valeurs, par leur nom'),
   }),
   z.object({
     type: z.literal('add_product').describe('Ajouter un produit au catalogue (administrateur)'),
@@ -155,19 +160,29 @@ export const AssistantActionSchema = z.discriminatedUnion('type', [
     billing: z.enum(BILLINGS),
   }),
 ]);
-export type AssistantAction = z.infer<typeof AssistantActionSchema>;
+/** Ce que l'IA écrit */
+export type RawAction = z.infer<typeof AssistantActionSchema>;
+/** Une action d'un module telle qu'elle se lit avant le clic : les vraies valeurs, avec les mots du module */
+export interface ModuleCard {
+  label: string;
+  values: {
+    label: string;
+    value: string | number | boolean;
+    format?: ModuleActionField['format'] | 'choice';
+  }[];
+  to?: string;
+}
+export type AssistantAction =
+  | Exclude<RawAction, { type: 'module' }>
+  | (Extract<RawAction, { type: 'module' }> & { card: ModuleCard });
 export const ProposalSchema = z.object({
   actions: z.array(AssistantActionSchema).min(1).max(MAX_ACTIONS),
 });
 
 /** Réservées aux administrateurs, comme leurs pages */
-export const ADMIN_ACTIONS: readonly AssistantAction['type'][] = [
-  'assign',
-  'add_expense',
-  'add_product',
-];
+export const ADMIN_ACTIONS: readonly AssistantAction['type'][] = ['assign', 'add_product'];
 
-export function clientIdsOf(action: AssistantAction): number[] {
+export function clientIdsOf(action: RawAction): number[] {
   if ('clientIds' in action) return action.clientIds;
   if ('clientId' in action) return [action.clientId];
   return action.type === 'save_list' ? action.clients.map(({ id }) => id) : [];

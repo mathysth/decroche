@@ -16,6 +16,8 @@ export const CORE_PERMISSIONS = [
   'team:read',
   'mail:read',
   'mail:write',
+  'search:read',
+  'search:run',
   'web',
   'ai',
 ] as const;
@@ -32,6 +34,7 @@ export const isReadOnly = (permission: CorePermission): boolean =>
 export function eventPermission(name: string): CorePermission | null {
   if (name === 'sale.changed') return 'sales:read';
   if (name === 'call.logged') return 'calls:read';
+  if (name === 'find.finished') return 'search:read';
   return /^(?:lead|email)\./.test(name) ? 'clients:read' : null;
 }
 

@@ -24,7 +24,7 @@ import {
 } from '../shared/app.js';
 import { compile, filesProblem, type Compiled } from './compile.js';
 import { refreshApps, type Runnable } from './engine.js';
-import { readManifest } from './manifest-schema.js';
+import { MANIFEST_FILE, readManifest } from './manifest-schema.js';
 import { countAll } from './records.js';
 import { readWiring, type Wiring } from './runtime.js';
 import { isShipped, shippedFiles } from './shipped.js';
@@ -55,12 +55,23 @@ export function compiledDraft({ id, revision, files }: AppRow): Promise<Compiled
 }
 
 /** Ce que server.js branche ; une erreur au chargement se dit comme une erreur de code */
-async function wiringOf(
-  server: string | null,
-): Promise<{ wiring: Wiring | null; errors: CodeError[] }> {
-  if (!server) return { wiring: null, errors: [] };
+async function wiringOf({
+  manifest,
+  server,
+  errors,
+}: Compiled): Promise<{ wiring: Wiring | null; errors: CodeError[] }> {
+  const absent = (wiring: Wiring | null): CodeError[] =>
+    (manifest?.assistant ?? [])
+      .filter(({ action }) => !wiring?.action.includes(action))
+      .map(({ action }) => ({
+        file: MANIFEST_FILE,
+        line: null,
+        message: `assistant : server.js n’a pas d’action « ${action} ».`,
+      }));
+  if (!server) return { wiring: null, errors: errors.length ? [] : absent(null) };
   try {
-    return { wiring: await readWiring(server), errors: [] };
+    const wiring = await readWiring(server);
+    return { wiring, errors: absent(wiring) };
   } catch (error) {
     return {
       wiring: null,
@@ -90,8 +101,9 @@ function shippedState({ id, liveVersion }: AppRow): ShippedState | null {
 
 export async function readDraft(id: string): Promise<AppDraft> {
   const app = getApp(id);
-  const { manifest, code, server, errors } = await compiledDraft(app);
-  const { errors: wiringErrors } = await wiringOf(server);
+  const draft = await compiledDraft(app);
+  const { manifest, code, errors } = draft;
+  const { errors: wiringErrors } = await wiringOf(draft);
   const known = secretNames(id);
   return {
     id,
@@ -161,8 +173,9 @@ export async function publishApp(
     throw new ConflictError(
       'Ce module a changé entre-temps. Recharge la page pour repartir de la dernière version.',
     );
-  const { manifest, code, server, errors } = await compiledDraft(app);
-  const { wiring, errors: wiringErrors } = await wiringOf(server);
+  const draft = await compiledDraft(app);
+  const { manifest, code, server, errors } = draft;
+  const { wiring, errors: wiringErrors } = await wiringOf(draft);
   const [first] = [...errors, ...wiringErrors];
   if (first || !manifest || !code)
     throw new AppError(

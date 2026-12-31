@@ -143,6 +143,7 @@ export const discoveryQueue = new TaskQueue(1, (key, error) => {
   if (!Number.isFinite(id)) return;
   try {
     updateSearch(id, { status: 'error', progress: null, error: errorText(error) });
+    emit('find.finished', { data: { searchId: id } });
   } catch {
     // recherche supprimée entre-temps
   }
@@ -274,7 +275,7 @@ export async function improveRequest(prompt: string): Promise<ImprovedRequest> {
   return { prompt: text, missing: missing.slice(0, 3) };
 }
 
-const isActive = (status: string) => status === 'queued' || status === 'running';
+export const isActive = (status: string) => status === 'queued' || status === 'running';
 
 /**
  * « Rejouer avec l'autre fournisseur » : nouvelle recherche à lancer, avec la même demande, le même objectif,
@@ -361,7 +362,10 @@ export function launchSearch(id: number, more: number | null): void {
     error: null,
     stop_requested: 0,
   });
-  discoveryQueue.push(`search:${id}`, () => runSearch(id));
+  discoveryQueue.push(`search:${id}`, async () => {
+    await runSearch(id);
+    emit('find.finished', { data: { searchId: id } });
+  });
 }
 
 /**
@@ -1034,7 +1038,10 @@ export function reverifyItems(searchId: number, ids: readonly number[] | null): 
     error: null,
     stop_requested: 0,
   });
-  discoveryQueue.push(`search:${searchId}`, () => runReverify(searchId));
+  discoveryQueue.push(`search:${searchId}`, async () => {
+    await runReverify(searchId);
+    emit('find.finished', { data: { searchId } });
+  });
   return targets.length;
 }
 

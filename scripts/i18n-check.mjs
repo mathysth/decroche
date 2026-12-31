@@ -138,6 +138,13 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
     ...Object.values(card.sale?.journal?.actions ?? {}),
     ...Object.values(card.sale?.journal?.fields ?? {}).map(({ label }) => label),
     ...(card.clientFields ?? []).flatMap(({ label, say }) => [label, say]),
+    ...(card.assistant ?? []).flatMap(({ label, input }) => [
+      label,
+      ...Object.values(input).flatMap((field) => [
+        field.label,
+        ...Object.values(field.choices ?? {}),
+      ]),
+    ]),
     ...(card.pages ?? []).flatMap(({ label, words }) => [label, words]),
   ].filter(Boolean);
   return { id, used, shown, en: read('locales/en.json'), enServer: {} };

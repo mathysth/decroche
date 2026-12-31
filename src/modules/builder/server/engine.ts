@@ -186,6 +186,15 @@ function toModule(app: Running): ServerModule {
       value: (leadId) => clientValues(id, [{ key, label, ...field }], leadId)[key]!.join(', '),
     })),
     ai: {
+      // Une version mise en ligne avant que l'assistant sache agir n'en dit rien
+      actions: (manifest.assistant ?? []).map((offered) => ({
+        ...offered,
+        adminOnly: offered.adminOnly || manifest.adminOnly,
+        to: manifest.pages.length
+          ? `/m/${[id, manifest.pages[0]!.path].filter(Boolean).join('/')}`
+          : undefined,
+        run: (input) => run(code, { kind: 'action', name: offered.action, input }),
+      })),
       filters: manifest.clientFields
         .filter(({ filter }) => filter)
         .map((field) => ({
@@ -292,12 +301,20 @@ export function cardTexts(): LocaleTexts {
   for (const { built } of running.values()) {
     const { name, description, pages, client, found, sale, clientFields, settings } =
       built.manifest;
+    const offered = built.manifest.assistant ?? [];
     const shown = [
       name,
       description,
       client?.label,
       found?.label,
       ...saleTexts(sale),
+      ...offered.flatMap(({ label, input }) => [
+        label,
+        ...Object.values(input).flatMap((field) => [
+          field.label,
+          ...Object.values(field.choices ?? {}),
+        ]),
+      ]),
       ...clientFields.flatMap(({ label, say }) => [label, say]),
       ...pages.flatMap(({ label, words }) => [label, words]),
       ...settings.flatMap((field) => [

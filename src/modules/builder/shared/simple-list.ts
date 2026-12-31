@@ -52,6 +52,30 @@ export function fieldKeys(labels: readonly string[]): string[] {
   });
 }
 
+const aboutOf = (fields: readonly ListField[], keys: readonly string[]) =>
+  `data = { ${fields
+    .map(({ label, type }, at) =>
+      type === 'client'
+        ? 'clientId, clientName'
+        : `${keys[at]}${type === 'amount' ? ' (en centimes)' : ''} : ${label}`,
+    )
+    .join(', ')} }`;
+
+/** Ce que l'assistant remplit quand on lui dicte une ligne ; seule la première valeur est obligatoire */
+const inputOf = ({ label, type, options }: ListField, key: string, at: number) => [
+  type === 'client' ? 'clientId' : key,
+  {
+    label,
+    ...(type === 'amount'
+      ? { format: 'money' }
+      : type === 'date' || type === 'client'
+        ? { format: type }
+        : {}),
+    ...(options ? { choices: Object.fromEntries(options.map((option) => [option, option])) } : {}),
+    ...(at ? { optional: true } : {}),
+  },
+];
+
 export function simpleList(tr: Say, name: string, fields: readonly ListField[]): AppFiles {
   const keys = fieldKeys(fields.map(({ label }) => label));
   const has = (type: FieldType) => fields.some((field) => field.type === type);
@@ -68,14 +92,35 @@ export function simpleList(tr: Say, name: string, fields: readonly ListField[]):
       category: 'follow',
       pages: [{ path: '', label: name, file: 'Main.vue' }],
       ...(has('client') ? { client: { label: name, file: 'Client.vue' } } : {}),
+      collections: { entries: { about: aboutOf(fields, keys).slice(0, 600) } },
+      assistant: [
+        {
+          action: 'add',
+          label: tr('Ajouter à « {name} »').replace('{name}', name).slice(0, 60),
+          input: Object.fromEntries(fields.map((field, at) => inputOf(field, keys[at]!, at))),
+        },
+      ],
       permissions,
     }),
     'fields.json': json(fields.map((field, at) => ({ key: keys[at], ...field }))),
+    'server.js': server(tr),
     'EntryDialog.vue': entryDialog(tr),
     'Main.vue': main(tr),
     ...(has('client') ? { 'Client.vue': client(tr) } : {}),
   };
 }
+
+const server = (tr: Say) => `import { action, core } from 'decroche';
+import fields from './fields.json';
+
+/** ${tr('Une ligne dictée à l’assistant ; ce qu’elle contient est dit dans module.json')} */
+action('add', async (input) => {
+  const data = { clientId: input.clientId ?? null, clientName: '' };
+  for (const { key, type } of fields) if (type !== 'client') data[key] = input[key] ?? null;
+  if (data.clientId) data.clientName = (await core.clients.get({ id: data.clientId }))?.name ?? '';
+  return core.data.create({ collection: 'entries', data });
+});
+`;
 
 const entryDialog = (tr: Say) => `<script setup>
 import { reactive } from 'vue';

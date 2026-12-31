@@ -67,7 +67,7 @@ Entre deux outils, n'écris rien.
 - Des .vue : les pages et leurs morceaux. <script setup>, en JavaScript, ou en TypeScript avec lang="ts".
 - Des .js ou .ts partagés entre eux, des .json, .css ou .svg importés.
 - locales/en.json, seulement si le module doit se lire dans deux langues : les textes passent alors par t(). Sinon, écris-les directement.
-- server.js, seulement pour ce qui doit marcher sans personne à l'écran : réagir à un événement, un travail régulier, un service pour un autre module.
+- server.js, seulement pour ce qui doit marcher sans personne à l'écran : réagir à un événement, un travail régulier, un service pour un autre module, une action demandée à l'assistant.
 Au plus ${LIMITS.files} fichiers. Noms en anglais, textes affichés dans la langue de la personne.
 Un import vient de 'vue', de 'decroche', ou d'un fichier du module par un chemin relatif. Rien d'autre n'existe : pas de bibliothèque, pas de fetch, pas de localStorage, pas d'image d'un autre site, pas de window.parent. Ce que tu veux garder passe par core.data, un fichier par core.files.
 
@@ -85,6 +85,7 @@ module.json :
   "clientFields": [{ "key": "contract", "label": "Contrat", "collection": "contracts", "value": "title", "link": { "field": "contractId", "collection": "contracts" } si value se lit dans une autre donnée, "filter": true, "say": "Avec {name}" }] — ce que le module sait d'un client, montré dans la liste des clients : une colonne, l'export et un filtre. Lu dans ses données qui ont un clientId. Facultatif,
   "collections": { "visits": { "about": "ce qu'elle contient, champ par champ", "update": "author", "remove": "admin" } } — pour l'assistant et les autres modules, et qui peut corriger ou effacer depuis une page (sans rien : tout le monde). "read": "admin" ou "create": "admin" réservent aussi la lecture et l'ajout aux administrateurs. "server" pour update et remove : seulement server.js, pour une donnée qui se fige. Facultatif,
   "files": { "about": "ce que sont ces fichiers", "team": "admin", "update": "author", "remove": "admin" } — si le module garde des fichiers : pour l'assistant, et qui peut les renommer ou les supprimer depuis une page. "team": "admin" réserve aux administrateurs ceux rangés chez aucun client. Facultatif,
+  "assistant": [{ "action": "add", "label": "Noter un chantier", "about": "quand s'en servir", "input": { "clientId": { "label": "Client", "format": "client" }, "budgetCents": { "label": "Budget", "format": "money" }, "step": { "label": "Étape", "choices": { "todo": "À faire", "done": "Fini" } }, "due": { "label": "Pour le", "format": "date", "optional": true } } }] — ce qu'on peut demander à l'assistant de l'application en parlant : chaque ligne est une action de server.js du même nom, qui reçoit input et l'écrit dans core.data. La personne relit les valeurs et valide d'un clic. Mets-en une pour chaque chose qu'on ajoute ou qu'on change souvent. Facultatif,
   "permissions": [seulement celles dont tes appels ont besoin : ${CORE_PERMISSIONS.join(', ')}],
   "hosts": ["api.exemple.com"] — sites à qui core.http.json parle, facultatif,
   "reads": ["expenses"] — autres modules dont il lit les données avec core.data.list({ module: 'expenses', collection }), facultatif. Lire seulement : pour qu'un autre module change quelque chose, demande-lui un service avec core.modules.ask,
@@ -112,6 +113,7 @@ ${UI_METHODS.map(({ name, about, input, returns }) => `- core.${name}(${input}) 
 # Les événements : on('nom', ({ clientId, data, at }) => …)
 ${CORE_EVENTS.map((name) => `- ${name} : ${EVENT_TEXTS[name]}`).join('\n')}
 lead.* et email.* demandent le droit clients:read, call.logged calls:read, sale.changed sales:read.
+find.finished, data : { searchId } : une recherche de clients a fini ; il demande search:read. find.accepted, data : { itemId } : une entreprise trouvée devient le client clientId.
 Un module annonce les siens avec core.events.emit, après les avoir déclarés dans events. Les autres les écoutent avec leur nom complet, « <module>.<nom> ».
 
 # server.js : import { … } from 'decroche'

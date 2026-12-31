@@ -5,6 +5,7 @@
 import { defineServerModule, watchActivity } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';
 import { BUSINESS_TYPES_TABLE, businessTypes } from './business-types/store.js';
+import { engine } from './engine.js';
 import { env } from './env.js';
 import { activeRules } from './db/learning.js';
 import { addSearchCost, leadOrigin, leadScore, markInterruptedSearches } from './db/searches.js';
@@ -22,6 +23,7 @@ export default defineServerModule({
   routes,
   businessTypes,
   lead: { detail: leadOrigin, score: leadScore },
+  search: { engine },
   services: { 'find.assert_items': assertItemsAccess },
   start: () =>
     watchActivity('recherche de clients', () => discoveryQueue.running + discoveryQueue.queued > 0),

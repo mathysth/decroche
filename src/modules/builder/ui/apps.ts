@@ -159,6 +159,10 @@ const PERMISSIONS: Record<CorePermission, string> = {
   'mail:write': tr(
     'Écrire des e-mails au nom de la personne qui l’ouvre, en lui demandant avant chaque envoi, et ranger ses messages',
   ),
+  'search:read': tr('Lire tes recherches de clients'),
+  'search:run': tr(
+    'Lancer des recherches de clients, dans ton budget du mois, et garder ce qu’elles trouvent',
+  ),
   web: tr('Lire des pages publiques sur le web, et en ouvrir'),
   ai: tr('Se servir de l’IA, dans ton budget du mois'),
 };

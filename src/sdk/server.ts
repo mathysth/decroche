@@ -67,6 +67,8 @@ export {
   type CoreCaller,
   type CoreMethod,
 } from '../server/core/index.js';
+/** Ce qu'un module qui cherche de nouveaux clients fournit au core */
+export type { SearchEngine } from '../server/core/search.js';
 /** Les fichiers des modules : ce que `core.files` ne porte pas, leur contenu et leur effacement avec le module */
 export {
   addFile,
@@ -147,7 +149,7 @@ export {
   launchBrowser,
 } from '../server/services/browser/index.js';
 /** Le module qui décrit les données que l'assistant peut lire : `ai.tables` */
-export { activeTrade, assistantTables } from '../server/modules/registry.js';
+export { activeTrade, assistantTables, moduleActions } from '../server/modules/registry.js';
 /** « Mon activité », à ajouter à une consigne donnée à l'IA */
 export { businessProfile } from '../server/services/ai-instructions/business.js';
 export { businessBlock } from '../shared/business-profile.js';

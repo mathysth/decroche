@@ -63,10 +63,35 @@ services from everyone but admins; on a page, it hides only that page. A block w
 - `collections` says what each kind of entry holds, for the assistant and for AI. `update` and `remove` keep a change from a page to
   an `admin`, to its `author` and admins, or to `server.js` alone with `"server"`; `"read": "admin"` and `"create": "admin"` do the same for reading and adding.
   `server.js` checks by itself.
+- `assistant` lists what people can ask the app’s assistant to do here: [see below](#from-the-assistant).
 - `files` says what [the files it keeps](./core.md#files) are, and who changes them from a page: `update` and `remove` as above, and
   `"team": "admin"` for the ones that belong to no client.
 - `"tab": true` in `client` makes it a whole tab on each client’s page, next to their notes, instead of a block. Its view starts with
   `<Page>`, like a page.
+
+### From the assistant
+
+```json
+"assistant": [
+  {
+    "action": "add",
+    "label": "Add a building site",
+    "input": {
+      "name": { "label": "Name" },
+      "clientId": { "label": "Client", "format": "client" },
+      "budgetCents": { "label": "Budget", "format": "money", "optional": true },
+      "step": { "label": "Step", "choices": { "todo": "To do", "done": "Done" }, "optional": true }
+    }
+  }
+]
+```
+
+“Add the roof for Bakery Lenoir, 1,250 euros”: the assistant fills in the values, the person reads them and confirms with one click.
+Then `action('add', (input) => …)` in `server.js` gets them, with that person’s rights.
+
+- `format` is `money` (cents), `date` or `client` (their number). The app checks each value, and that the person follows that client.
+- `about` tells the assistant when to use it, or what a value means. `"adminOnly": true` keeps it for admins.
+- The assistant already reads the module’s data. `collections` tells it what it means.
 
 ### On a sale
 

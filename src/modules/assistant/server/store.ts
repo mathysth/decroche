@@ -1,6 +1,7 @@
 /** Conversations avec l'assistant : chaque compte ne voit que les siennes */
 import { db, NotFoundError, nowIso, transaction } from '../../../sdk/server.js';
 import type {
+  AssistantAction,
   AssistantConversation,
   AssistantConversationDetail,
   AssistantTurn,
@@ -23,12 +24,49 @@ interface TurnRow {
 /** Réponses en cours dans ce programme : une autre laissée « en cours » a été coupée par un redémarrage */
 const running = new Set<number>();
 
+/** Avant que chaque module dise ce qu'il sait faire, une dépense avait son action à elle */
+interface OldExpense {
+  type: 'add_expense';
+  name: string;
+  amountCents: number;
+  frequency: string;
+  startsOn: string;
+  endsOn: string | null;
+}
+const actionsOf = (json: string): ProposedAction[] =>
+  (
+    JSON.parse(json) as (Omit<ProposedAction, 'action'> & {
+      action: AssistantAction | OldExpense;
+    })[]
+  ).map(({ action, ...rest }) => {
+    if (action.type !== 'add_expense') return { ...rest, action };
+    const { name, amountCents, frequency, startsOn, endsOn } = action;
+    return {
+      ...rest,
+      action: {
+        type: 'module',
+        module: 'expenses',
+        action: 'add',
+        input: { name, amountCents, frequency, startsOn, ...(endsOn ? { endsOn } : {}) },
+        card: {
+          label: 'Noter une dépense',
+          values: [
+            { label: 'Nom de la dépense', value: name },
+            { label: 'Montant', value: amountCents, format: 'money' },
+            { label: 'Première échéance', value: startsOn, format: 'date' },
+          ],
+          to: '/m/expenses',
+        },
+      },
+    };
+  });
+
 const toTurn = (row: TurnRow): AssistantTurn => ({
   id: row.id,
   question: row.question,
   answer: row.answer,
   steps: JSON.parse(row.steps_json) as string[],
-  actions: JSON.parse(row.actions_json) as ProposedAction[],
+  actions: actionsOf(row.actions_json),
   state: row.state === 'running' && !running.has(row.id) ? 'stopped' : row.state,
   error: row.error,
   costUsd: row.cost_usd,
@@ -139,7 +177,7 @@ export function settleAction(
         (SELECT id FROM assistant_conversations WHERE user_id = ?)`,
     )
     .get(turnId, userId) as { actions_json: string } | undefined;
-  const actions = row ? (JSON.parse(row.actions_json) as ProposedAction[]) : [];
+  const actions = row ? actionsOf(row.actions_json) : [];
   const current = actions[index];
   if (!current) throw new NotFoundError('Action introuvable');
   actions[index] = { action: current.action, ...result };
