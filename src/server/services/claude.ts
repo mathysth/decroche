@@ -6,17 +6,18 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { z } from 'zod';
 
-import { config } from '../config.js';
 import { assertBudgetAvailable, recordUsage } from './budget/index.js';
+import { apiKey } from './secrets/index.js';
 
-let client: Anthropic | null = null;
+let client: { key: string; anthropic: Anthropic } | null = null;
 
 export function anthropic(): Anthropic {
-  if (!client) {
-    // Clé du .env ; sans elle, le SDK cherche ses autres identifiants (ANTHROPIC_AUTH_TOKEN, profil `ant auth login`)
-    client = new Anthropic(config.anthropicApiKey ? { apiKey: config.anthropicApiKey } : {});
-  }
-  return client;
+  const key = apiKey('ANTHROPIC_API_KEY');
+  // Jamais d'autres identifiants trouvés sur le serveur : chacun paie avec sa clé
+  if (!key)
+    throw new ClaudeError('Il manque ta clé Claude : ajoute-la dans Réglages, Modèles et budget.');
+  if (client?.key !== key) client = { key, anthropic: new Anthropic({ apiKey: key }) };
+  return client.anthropic;
 }
 
 export class ClaudeError extends Error {
@@ -41,7 +42,7 @@ export interface StructuredCall<S extends z.ZodType> {
 /** Erreur du SDK → message français (les autres erreurs passent telles quelles) */
 export function toClaudeError(error: unknown): unknown {
   if (error instanceof Anthropic.AuthenticationError)
-    return new ClaudeError('Clé Claude refusée : vérifie ANTHROPIC_API_KEY.');
+    return new ClaudeError('Clé Claude refusée : change-la dans Réglages, Modèles et budget.');
   if (error instanceof Anthropic.RateLimitError)
     return new ClaudeError('Limite de débit Claude atteinte : réessaie dans une minute.');
   if (error instanceof Anthropic.APIError)
@@ -55,11 +56,7 @@ export function toClaudeError(error: unknown): unknown {
       'Réponse de Claude coupée avant la fin : réessaie, ou signale-le si ça se répète.',
     );
   if (error instanceof Anthropic.AnthropicError) {
-    return new ClaudeError(
-      config.anthropicApiKey
-        ? `Appel à Claude impossible : ${error.message}`
-        : 'Aucun identifiant Claude : remplis ANTHROPIC_API_KEY dans le .env.',
-    );
+    return new ClaudeError(`Appel à Claude impossible : ${error.message}`);
   }
   return error;
 }

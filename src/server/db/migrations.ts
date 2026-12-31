@@ -1397,4 +1397,18 @@ export const MIGRATIONS: readonly Migration[] = [
         SELECT id, last_opened_at FROM sent_emails WHERE last_opened_at IS NOT NULL;
     `,
   },
+  {
+    // Clés d'API tapées dans l'application, chiffrées (services/secrets)
+    version: 58,
+    name: 'api-keys',
+    sql: `
+      CREATE TABLE api_keys (
+        name TEXT PRIMARY KEY,
+        value_enc TEXT NOT NULL,
+        hint TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        user_id INTEGER REFERENCES users (id) ON DELETE SET NULL
+      );
+    `,
+  },
 ];

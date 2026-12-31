@@ -20,6 +20,8 @@ export interface ModuleEnvVar {
   description: string;
   /** Sans elle, le module ne peut pas travailler */
   required: boolean;
+  /** Clé d'API que chacun tape dans Réglages → Modèles et budget ; se lit avec `apiKey` (sdk/server) */
+  inApp?: boolean;
 }
 
 export interface ModuleEventInfo {

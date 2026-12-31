@@ -115,13 +115,17 @@ export async function sourcesAvailability(): Promise<
     osm: ok,
     overture: duck.ok ? ok : { available: false, reason: duck.reason },
     foursquare: !fsqToken()
-      ? { available: false, reason: 'FSQ_HF_TOKEN absent du .env (voir le README)' }
+      ? { available: false, reason: 'Il manque ta clé Hugging Face', missingKey: 'FSQ_HF_TOKEN' }
       : duck.ok
         ? ok
         : { available: false, reason: duck.reason },
     google: googleAvailable()
       ? ok
-      : { available: false, reason: 'GOOGLE_PLACES_API_KEY absente du .env' },
+      : {
+          available: false,
+          reason: 'Il manque ta clé Google',
+          missingKey: 'GOOGLE_PLACES_API_KEY',
+        },
   };
 }
 

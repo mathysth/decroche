@@ -526,9 +526,6 @@ export const settings: Record<string, string> = {
   // Ce qu'elle a appris
 
   // Sources
-  Clés: 'Keys',
-  'Une clé en place ne s’affiche jamais, même à toi.':
-    'A key that’s in place is never shown, not even to you.',
   'En place': 'In place',
   '{done} sur {total} en place': '{done} of {total} in place',
   'Ajouter la clé de {name}': 'Add the {name} key',
@@ -811,4 +808,19 @@ export const settings: Record<string, string> = {
   'Tes e-mails partent maintenant de cette adresse': 'Your emails now leave from this address',
   'Tu n’as plus d’adresse par défaut': 'You no longer have a default address',
   'En faire mon adresse par défaut': 'Make it my default address',
+  'Tes clés': 'Your keys',
+  'Clé enregistrée': 'Key saved',
+  'Retirer la clé de {name} ?': 'Remove the {name} key?',
+  'Ce qui s’en sert s’arrête tout de suite. Tu pourras en coller une autre.':
+    'Whatever uses it stops right away. You can paste another one later.',
+  'Donnée par le serveur': 'Set on the server',
+  'En place, finit par {hint}': 'In place, ends in {hint}',
+  'Changer la clé de {name}': 'Change the {name} key',
+  'Clé de {name}': '{name} key',
+  'Colle ta clé ici': 'Paste your key here',
+  'Vérification…': 'Checking…',
+  'Créer une clé': 'Create a key',
+  'Retirer cette clé': 'Remove this key',
+  'Tu paies directement ton fournisseur, au prix coûtant. Tes clés sont chiffrées et ne s’affichent plus, même à toi.':
+    'You pay your provider directly, at cost. Your keys are encrypted and never shown again, even to you.',
 };

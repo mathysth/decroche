@@ -1,5 +1,5 @@
 /** Écrans de Trouver : ses recherches, leurs réglages, et ce qu'elles disent d'un client */
-import { defineUiModule, moduleStatus, tr } from '../../../sdk/ui';
+import { defineUiModule, tr } from '../../../sdk/ui';
 import type { LeadOrigin } from '../shared/types';
 import { DISCOVERY_SOURCES } from '../shared/types';
 import FindView from './FindView.vue';
@@ -14,8 +14,6 @@ import SourcesPage from './settings/sources/SourcesPage.vue';
 import { SOURCE_NAMES } from './source-names';
 
 const ROOT = '/find';
-const hasKey = (name: 'foursquare' | 'google') =>
-  moduleStatus<Record<string, boolean>>('find')?.[name] ?? false;
 
 export default defineUiModule({
   id: 'find',
@@ -105,13 +103,13 @@ export default defineUiModule({
       env: 'FSQ_HF_TOKEN',
       name: 'Hugging Face',
       use: tr('Pour lire la base de Foursquare. Elle est gratuite.'),
-      here: hasKey('foursquare'),
+      url: 'https://huggingface.co/settings/tokens',
     },
     {
       env: 'GOOGLE_PLACES_API_KEY',
       name: SOURCE_NAMES.google,
       use: tr('Pour compléter un téléphone ou un site'),
-      here: hasKey('google'),
+      url: 'https://console.cloud.google.com/google/maps-apis/credentials',
     },
   ],
   aiTasks: [

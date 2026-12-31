@@ -3,6 +3,7 @@ import type { LeadBlocksResponse, ModuleInfo } from '../../shared/modules.js';
 import { ConflictError, NotFoundError } from '../lib/errors.js';
 import { missingPermissions } from './remote-schema.js';
 import { dependentsOf, neededBy } from './order.js';
+import { apiKey } from '../services/secrets/index.js';
 import { moduleFailures, registeredModules } from './registered.js';
 import { activeModules, isModuleActive } from './registry.js';
 import { blockProviders, remoteBlocks, remoteModules, runRemoteAction } from './remote.js';
@@ -34,9 +35,7 @@ export function listModules(): ModuleInfo[] {
       requires: neededBy(manifest.id, modules),
       requiredBy: dependentsOf(manifest.id, modules).filter(isModuleActive),
       uses: (manifest.uses ?? []).filter((id) => modules.some((other) => other.manifest.id === id)),
-      missingEnv: (manifest.env ?? []).filter(
-        ({ name, required }) => required && !process.env[name],
-      ),
+      missingEnv: (manifest.env ?? []).filter(({ name, required }) => required && !apiKey(name)),
       settings: [...(manifest.settings ?? [])],
       values: moduleSettings(manifest.id),
     })),

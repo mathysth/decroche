@@ -124,11 +124,11 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
       if (search.provider === 'claude' && !claudeConfigured()) {
         state = 'missing_key';
         env = 'ANTHROPIC_API_KEY';
-        stateDetail = 'ANTHROPIC_API_KEY absente du .env';
+        stateDetail = 'Il manque ta clé Claude';
       }
     } else if (!availability[source].available) {
       const key = missingEnv[source];
-      const keyMissing = key && availability[source].reason?.includes(key);
+      const keyMissing = key && availability[source].missingKey === key;
       state = keyMissing ? 'missing_key' : 'unavailable';
       env = keyMissing ? key : null;
       stateDetail = availability[source].reason;

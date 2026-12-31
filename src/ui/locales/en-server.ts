@@ -63,8 +63,8 @@ export const enServer: Readonly<Record<string, string>> = {
   'L’e-mail est parti, mais je n’ai pas pu préparer la suite : les envois sont arrêtés.':
     'The email went out, but I couldn’t prepare the next ones: sending is stopped.',
   'expéditeur inconnu': 'unknown sender',
-  'OpenAI n’est pas branché : ajoute OPENAI_API_KEY dans le .env.':
-    'OpenAI isn’t connected: add OPENAI_API_KEY to .env.',
+  'OpenAI n’est pas branché : ajoute d’abord ta clé.':
+    'OpenAI isn’t connected: add your key first.',
   'Candidat introuvable': 'Candidate not found',
   'Valeur illisible pour ce type : {body}': 'Value can’t be read for this type: {body}',
   'Connecte-toi pour continuer.': 'Log in to continue.',
@@ -148,13 +148,17 @@ export const enServer: Readonly<Record<string, string>> = {
   'Modèle : identifiant attendu': 'Model: ID expected',
   'Modèle : 100 caractères au plus': 'Model: at most 100 characters',
   'Modèle : lettres, chiffres et . _ - : / seulement': 'Model: letters, digits and . _ - : / only',
-  'Aucune clé OpenAI : remplis OPENAI_API_KEY dans le .env.':
-    'No OpenAI key: fill in OPENAI_API_KEY in .env.',
-  'Clé OpenAI refusée : vérifie OPENAI_API_KEY.': 'OpenAI key refused: check OPENAI_API_KEY.',
+  'Il manque ta clé OpenAI : ajoute-la dans Réglages, Modèles et budget.':
+    'Your OpenAI key is missing: add it in Settings, Models and budget.',
+  'Clé OpenAI refusée : change-la dans Réglages, Modèles et budget.':
+    'OpenAI key refused: change it in Settings, Models and budget.',
   'Limite de débit ou crédit OpenAI atteint : réessaie dans une minute ou vérifie ton crédit.':
     'OpenAI rate limit or credit reached: try again in a minute or check your credit.',
   "Erreur de l'API OpenAI ({status}) : {message}": 'OpenAI API error ({status}): {message}',
   'Appel à OpenAI impossible : {message}': 'Couldn’t call OpenAI: {message}',
+  'Clé inconnue.': 'Unknown key.',
+  'Cette clé est refusée : vérifie que tu l’as copiée en entier.':
+    'This key was refused: check that you copied all of it.',
   'OpenAI a refusé de traiter ce contenu.': 'OpenAI refused to process this content.',
   'Réponse d’OpenAI tronquée (max_output_tokens atteint).':
     'OpenAI’s response was cut off (max_output_tokens reached).',
@@ -168,15 +172,16 @@ export const enServer: Readonly<Record<string, string>> = {
   "Ce fichier n'est pas une base de l'outil de prospection (ou il est abîmé).":
     'This file isn’t a database from the prospecting tool (or it is damaged).',
   'Valable jusqu’au {format}': 'Valid until {format}',
-  'Clé Claude refusée : vérifie ANTHROPIC_API_KEY.': 'Claude key refused: check ANTHROPIC_API_KEY.',
+  'Clé Claude refusée : change-la dans Réglages, Modèles et budget.':
+    'Claude key refused: change it in Settings, Models and budget.',
   'Limite de débit Claude atteinte : réessaie dans une minute.':
     'Claude rate limit reached: try again in a minute.',
   "Erreur de l'API Claude ({status}) : {message}": 'Claude API error ({status}): {message}',
   'Réponse de Claude coupée avant la fin : réessaie, ou signale-le si ça se répète.':
     'Claude’s response was cut off before the end: try again, or report it if it keeps happening.',
   'Appel à Claude impossible : {message}': 'Couldn’t call Claude: {message}',
-  'Aucun identifiant Claude : remplis ANTHROPIC_API_KEY dans le .env.':
-    'No Claude credentials: fill in ANTHROPIC_API_KEY in .env.',
+  'Il manque ta clé Claude : ajoute-la dans Réglages, Modèles et budget.':
+    'Your Claude key is missing: add it in Settings, Models and budget.',
   'Claude a refusé de traiter ce contenu.': 'Claude refused to process this content.',
   'Réponse de Claude tronquée (max_tokens atteint).':
     'Claude’s response was cut off (max_tokens reached).',
@@ -202,8 +207,8 @@ export const enServer: Readonly<Record<string, string>> = {
   'Entreprise individuelle': 'Sole trader',
   'Le registre public ne répond pas. Réessaie dans un moment.':
     'The public register isn’t responding. Try again in a moment.',
-  '{providerLabel} n’est pas branché : ajoute OPENAI_API_KEY dans le .env.':
-    '{providerLabel} isn’t connected: add OPENAI_API_KEY to .env.',
+  '{providerLabel} n’est pas branché : ajoute d’abord ta clé.':
+    '{providerLabel} isn’t connected: add your key first.',
   'Déjà dans tes clients (n° {id}{part})': 'Already in your clients (no. {id}{part})',
   'Déjà écarté dans une autre recherche (« {name} »)':
     'Already rejected in another search (“{name}”)',

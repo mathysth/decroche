@@ -10,6 +10,7 @@ import {
   type ModelSettingsResponse,
 } from '../../../shared/types.js';
 import { config } from '../../config.js';
+import { apiKey } from '../secrets/index.js';
 import { db, nowIso, transaction } from '../../db/index.js';
 import { webSearchUsd } from '../budget/pricing.js';
 import { claudeDefaults, modelCatalog, OPENAI_SUGGESTED } from './catalog.js';
@@ -22,7 +23,7 @@ import {
 
 export function providerAvailability(): Record<AiProvider, boolean> {
   // Claude reste toujours proposé (le SDK peut trouver d'autres identifiants que ANTHROPIC_API_KEY)
-  return { claude: true, openai: Boolean(config.openaiApiKey) };
+  return { claude: true, openai: Boolean(apiKey('OPENAI_API_KEY')) };
 }
 
 function storedModelRows(): Record<string, string> {

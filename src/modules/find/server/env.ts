@@ -1,8 +1,12 @@
-/** Variables d'environnement du module : le noyau ne les connaît pas */
-const read = (name: string): string | undefined => process.env[name]?.trim() || undefined;
+/** Clés du module, relues à chaque usage : elles se changent dans l'application */
+import { apiKey } from '../../../sdk/server.js';
 
 export const env = {
-  googlePlacesApiKey: read('GOOGLE_PLACES_API_KEY'),
+  get googlePlacesApiKey() {
+    return apiKey('GOOGLE_PLACES_API_KEY');
+  },
   /** Jeton Hugging Face, pour la base ouverte de Foursquare */
-  fsqHfToken: read('FSQ_HF_TOKEN'),
+  get fsqHfToken() {
+    return apiKey('FSQ_HF_TOKEN');
+  },
 };

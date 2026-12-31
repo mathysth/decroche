@@ -17,9 +17,9 @@ import type {
 } from 'openai/resources/responses/responses';
 import { z } from 'zod';
 
-import { config } from '../../config.js';
 import { assertBudgetAvailable, recordUsage } from '../budget/index.js';
 import type { StructuredCall } from '../claude.js';
+import { apiKey } from '../secrets/index.js';
 import type { WebAgentCall, WebAgentResult } from './web-agent.js';
 import {
   collectOpenAiProvenance,
@@ -30,7 +30,7 @@ import {
   type OpenAiOutputItemLike,
 } from './openai-logic.js';
 
-let client: OpenAI | null = null;
+let client: { key: string; openai: OpenAI } | null = null;
 
 export class OpenAiError extends Error {
   constructor(message: string) {
@@ -40,16 +40,17 @@ export class OpenAiError extends Error {
 }
 
 export function openai(): OpenAI {
-  if (!config.openaiApiKey)
-    throw new OpenAiError('Aucune clé OpenAI : remplis OPENAI_API_KEY dans le .env.');
-  if (!client) client = new OpenAI({ apiKey: config.openaiApiKey });
-  return client;
+  const key = apiKey('OPENAI_API_KEY');
+  if (!key)
+    throw new OpenAiError('Il manque ta clé OpenAI : ajoute-la dans Réglages, Modèles et budget.');
+  if (client?.key !== key) client = { key, openai: new OpenAI({ apiKey: key }) };
+  return client.openai;
 }
 
 /** Erreur du SDK → message français (les autres erreurs passent telles quelles) */
 export function toOpenAiError(error: unknown): unknown {
   if (error instanceof OpenAI.AuthenticationError)
-    return new OpenAiError('Clé OpenAI refusée : vérifie OPENAI_API_KEY.');
+    return new OpenAiError('Clé OpenAI refusée : change-la dans Réglages, Modèles et budget.');
   if (error instanceof OpenAI.RateLimitError)
     return new OpenAiError(
       'Limite de débit ou crédit OpenAI atteint : réessaie dans une minute ou vérifie ton crédit.',

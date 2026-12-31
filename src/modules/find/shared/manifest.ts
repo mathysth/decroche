@@ -16,11 +16,13 @@ export const manifest: ModuleManifest = {
       name: 'FSQ_HF_TOKEN',
       description: 'Pour lire la base de Foursquare. Elle est gratuite.',
       required: false,
+      inApp: true,
     },
     {
       name: 'GOOGLE_PLACES_API_KEY',
       description: 'Pour compléter un téléphone ou un site',
       required: false,
+      inApp: true,
     },
   ],
 };

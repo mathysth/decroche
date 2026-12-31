@@ -2,7 +2,7 @@
  * Foursquare OS Places (Apache 2.0). L'ancien bucket S3 public est remplacé par un catalogue Iceberg (compte et jeton
  * sur places.foursquare.com) ; la copie Hugging Face est « gated » : il faut un compte Hugging Face gratuit, accepter les
  * conditions sur https://huggingface.co/datasets/foursquare/fsq-os-places puis créer un jeton de lecture, à mettre dans
- * FSQ_HF_TOKEN (.env). Sans jeton, la source reste désactivée.
+ * FSQ_HF_TOKEN. Sans jeton, la source reste désactivée.
  *
  * Les fichiers Parquet (100 par publication, ≈ 11 Go) ne sont pas découpés par zone : DuckDB lit leurs statistiques
  * bbox pour ne télécharger que les groupes de lignes utiles. Si les fichiers ne sont pas triés par lieu, la première
@@ -113,7 +113,7 @@ export function fsqRecords(
   return records;
 }
 
-/** Jeton Hugging Face lu dans le .env (format hf_…), jamais journalisé */
+/** Jeton Hugging Face (format hf_…), jamais journalisé */
 export function fsqToken(): string | null {
   const token = env.fsqHfToken;
   return token && /^hf_[A-Za-z0-9]{10,}$/.test(token) ? token : null;
@@ -121,7 +121,7 @@ export function fsqToken(): string | null {
 
 export async function fetchFoursquare(query: SourceQuery): Promise<SourceResult> {
   const token = fsqToken();
-  if (!token) throw new SourceSkipped('FSQ_HF_TOKEN absent du .env.');
+  if (!token) throw new SourceSkipped('Il manque ta clé Hugging Face');
   const { area, kinds } = query;
   const terms = query.config.foursquare.categories;
   const categories = termsFor(terms, kinds);

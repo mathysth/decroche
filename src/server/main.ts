@@ -8,6 +8,7 @@ import { loadModules } from './modules/load.js';
 import { startTrash } from './services/leads/trash.js';
 import { startOutbox } from './services/outbox/index.js';
 import { bootstrapAccounts } from './services/accounts/index.js';
+import { apiKey } from './services/secrets/index.js';
 
 const log = (message: string) => console.log(`[decroche] ${message}`);
 
@@ -33,10 +34,8 @@ startModules(log);
 // Après les modules : ils effacent ailleurs ce qu'ils gardent d'un client
 startTrash(log);
 
-if (!config.anthropicApiKey)
-  log(
-    'ANTHROPIC_API_KEY absente : l’extraction et la rédaction utiliseront les autres identifiants Claude, s’il y en a.',
-  );
+if (!apiKey('ANTHROPIC_API_KEY'))
+  log('Aucune clé Claude : ajoute la tienne dans Réglages → Modèles et budget.');
 
 // Express appelle aussi cette fonction quand le port est déjà pris
 const server = createApp().listen(config.port, config.host, (error?: Error) => {
@@ -45,7 +44,7 @@ const server = createApp().listen(config.port, config.host, (error?: Error) => {
     process.exit(1);
   }
   log(
-    `Outil de prospection : http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`,
+    `Décroche : http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`,
   );
 });
 

@@ -1,5 +1,6 @@
 /** Interface texts of this module */
 export const en: Record<string, string> = {
+  Clés: 'Keys',
   'Je prépare le plan': 'Drafting the plan',
   'En tout, {kept} pour {cost}.': '{kept} in total, for {cost}.',
   'En tout, {cost} dépensés.': '{cost} spent in total.',
@@ -817,10 +818,9 @@ export const enServer: Record<string, string> = {
   'Nombre invalide': 'Invalid number',
   'Foursquare : publication introuvable sur Hugging Face':
     'Foursquare: release not found on Hugging Face',
-  'FSQ_HF_TOKEN absent du .env.': 'FSQ_HF_TOKEN missing from .env.',
   'Aucune catégorie Foursquare configurée.': 'No Foursquare category set.',
-  'FSQ_HF_TOKEN absent du .env (voir le README)': 'FSQ_HF_TOKEN missing from .env (see the README)',
-  'GOOGLE_PLACES_API_KEY absente du .env': 'GOOGLE_PLACES_API_KEY missing from .env',
+  'Il manque ta clé Hugging Face': 'Your Hugging Face key is missing',
+  'Il manque ta clé Google': 'Your Google key is missing',
   'Sources gratuites : recherche de candidats (zone)':
     'Free sources: looking for candidates (area)',
   'Les sources ouvertes sont déjà en cours d’interrogation.':
@@ -835,7 +835,7 @@ export const enServer: Record<string, string> = {
     'Overture catalogue: latest release not found',
   'Catalogue Overture : aucun fichier de lieux': 'Overture catalogue: no places file',
   'Aucune catégorie Overture configurée.': 'No Overture category set.',
-  'ANTHROPIC_API_KEY absente du .env': 'ANTHROPIC_API_KEY missing from .env',
+  'Il manque ta clé Claude': 'Your Claude key is missing',
   'Sirene ne couvre que la France.': 'Sirene only covers France.',
   'Zone sans département français reconnu (précise une ville ou un département).':
     'No French department recognised in the area (give a city or a department).',

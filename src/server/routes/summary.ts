@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
+import { apiKey } from '../services/secrets/index.js';
 import { LEAD_STATUSES, type AppSummary, type LeadStatus } from '../../shared/types.js';
-import { config } from '../config.js';
 import { statusCounts } from '../db/leads.js';
 import { budgetSummary, monthlyUsage } from '../services/budget/index.js';
 import { queue } from '../services/jobs/index.js';
@@ -55,7 +55,7 @@ summaryRouter.get('/', (_req, res) => {
     ),
     total: Object.values(counts).reduce((sum, n) => sum + n, 0),
     jobs: { running: queue.running, queued: queue.queued },
-    claudeConfigured: Boolean(config.anthropicApiKey),
+    claudeConfigured: Boolean(apiKey('ANTHROPIC_API_KEY')),
     outbox: outboxCounts(scope),
   };
   res.json(summary);

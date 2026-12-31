@@ -19,7 +19,7 @@
     "dev:ui": "vite",
     "build": "vue-tsc --noEmit -p tsconfig.ui.json && vite build && tsc -p tsconfig.server.json",
     "start": "node --env-file-if-exists=$HOME/.decroche/.env --env-file-if-exists=.env dist/server/main.js",
-    "typecheck": "concurrently -g --kill-others-on-fail \"pnpm:i18n:check\" \"pnpm:modules:check\" \"pnpm:docs:check\" \"pnpm:types:*\"",
+    "typecheck": "concurrently -g \"pnpm:i18n:check\" \"pnpm:modules:check\" \"pnpm:docs:check\" \"pnpm:types:*\"",
     "types:server": "tsc --noEmit -p tsconfig.server.json",
     "types:spec": "tsc -p tsconfig.spec.json",
     "types:ui": "vue-tsc --noEmit -p tsconfig.ui.spec.json",

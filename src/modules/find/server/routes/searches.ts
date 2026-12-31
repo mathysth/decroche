@@ -99,7 +99,7 @@ searchesRouter.post('/plan', async (req, res) => {
     req.body,
   );
   if (body.models === 'openai' && !providerAvailability().openai)
-    throw new BadRequestError('OpenAI n’est pas branché : ajoute OPENAI_API_KEY dans le .env.');
+    throw new BadRequestError('OpenAI n’est pas branché : ajoute d’abord ta clé.');
   const id = await planSearch(body.prompt, body.targetCount, body.models);
   res.status(201).json(searchDetail(id));
 });

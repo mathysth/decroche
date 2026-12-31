@@ -51,7 +51,8 @@ export interface ServerKey {
   /** Chez qui on la demande */
   name: string;
   use: string;
-  here: boolean;
+  /** Où la créer */
+  url?: string;
 }
 
 /** Un travail de l'IA dont le modèle se choisit */

@@ -452,6 +452,8 @@ export interface SourcesConfig {
 
 export interface SourceAvailability {
   available: boolean;
+  /** La clé d'API à ajouter, si c'est ce qui manque */
+  missingKey?: string;
   /** Pourquoi la source n'est pas utilisable (clé absente, DuckDB indisponible…) */
   reason: string | null;
 }

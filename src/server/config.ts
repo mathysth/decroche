@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
 
+import { storedEncryptionKey } from './services/secrets/encryption-key.js';
+
 /** Racine du projet (src/server/config.ts ou dist/server/config.js → ../..) */
 export const PACKAGE_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 /**
@@ -29,8 +31,6 @@ const optionalNumber = (check: (value: number) => boolean) =>
     .transform((value) => (value === undefined ? undefined : Number(value)));
 
 const EnvSchema = z.object({
-  ANTHROPIC_API_KEY: optionalString,
-  OPENAI_API_KEY: optionalString,
   /** Premier compte administrateur, créé au démarrage si la base n'a aucun compte */
   ADMIN_EMAIL: optionalString,
   ADMIN_PASSWORD: optionalString,
@@ -58,13 +58,12 @@ const EnvSchema = z.object({
   /** Chromium ou Chrome à utiliser pour les PDF et les images, si celui de Playwright n'est pas installé */
   CHROMIUM_PATH: optionalString,
   /** Clé AES-256 (64 caractères hexadécimaux) qui chiffre les mots de passe des boîtes d'envoi */
+  ENCRYPTION_KEY: optionalString,
+  /** Ancien nom de ENCRYPTION_KEY */
   MAILBOX_ENCRYPTION_KEY: optionalString,
 });
 
 export interface AppConfig {
-  anthropicApiKey: string | undefined;
-  /** Sans clé OpenAI, seuls les modèles Claude sont proposés */
-  openaiApiKey: string | undefined;
   /** Premier administrateur créé au démarrage quand la base n'a aucun compte */
   bootstrapAdmin: {
     email: string | undefined;
@@ -95,7 +94,7 @@ export interface AppConfig {
   production: boolean;
   /** Exécutable Chromium imposé */
   chromiumPath: string | undefined;
-  /** Clé de chiffrement des mots de passe des boîtes d'envoi ; absente : pas d'envoi automatique */
+  /** Clé de chiffrement des secrets gardés dans la base ; sans variable, celle créée à côté de la base */
   mailboxEncryptionKey: string | undefined;
 }
 
@@ -112,8 +111,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const fromEur = (eur: number | undefined) =>
     eur === undefined ? undefined : round2(eur / usdToEur);
   return {
-    anthropicApiKey: e.ANTHROPIC_API_KEY,
-    openaiApiKey: e.OPENAI_API_KEY,
     bootstrapAdmin: {
       email: e.ADMIN_EMAIL,
       password: e.ADMIN_PASSWORD,
@@ -139,11 +136,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       e.DISCOVERY_MAX_USD_PER_SEARCH ?? fromEur(e.DISCOVERY_MAX_EUR_PER_SEARCH) ?? 5,
     production: e.NODE_ENV === 'production',
     chromiumPath: e.CHROMIUM_PATH,
-    mailboxEncryptionKey: e.MAILBOX_ENCRYPTION_KEY,
+    mailboxEncryptionKey: e.ENCRYPTION_KEY ?? e.MAILBOX_ENCRYPTION_KEY,
   };
 }
 
-export const config = loadConfig();
+const loaded = loadConfig();
+export const config: AppConfig = {
+  ...loaded,
+  // Lue seulement quand on en a besoin : importer ce fichier n'écrit rien sur le disque
+  get mailboxEncryptionKey() {
+    return loaded.mailboxEncryptionKey ?? storedEncryptionKey(loaded.dataDir);
+  },
+};
 
 /** Outil joignable d'ailleurs que de cette machine (production, ou serveur hors de 127.0.0.1) : comptes obligatoires */
 export function isExposed(appConfig: Pick<AppConfig, 'production' | 'host'>): boolean {

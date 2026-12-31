@@ -11,6 +11,7 @@ import { authRouter, publicAuthRouter, sessionToken, setSessionCookie } from './
 import { adminForWrites, requireAdmin } from './services/accounts/access.js';
 import { currentUser as currentUserOrNull, runAsUser } from './services/accounts/context.js';
 import { sessionUser } from './services/accounts/store.js';
+import { keysRouter } from './routes/keys.js';
 import { layoutRouter } from './routes/layout.js';
 import { aiInstructionsRouter } from './routes/ai-instructions.js';
 import { dataRouter } from './routes/data.js';
@@ -170,6 +171,7 @@ export function createApp(): express.Express {
   api.use('/import', importsRouter);
   api.use('/dnc', requireAdmin, dncRouter);
   api.use('/settings', adminForWrites, settingsRouter);
+  api.use('/keys', requireAdmin, keysRouter);
   api.use('/models/usage', requireAdmin);
   api.use('/models', adminForWrites, modelsRouter);
   api.use('/ai-instructions', requireAdmin, aiInstructionsRouter);

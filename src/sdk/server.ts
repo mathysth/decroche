@@ -5,6 +5,7 @@
 import { Router } from 'express';
 
 import { config } from '../server/config.js';
+import { apiKey } from '../server/services/secrets/index.js';
 
 export { z } from 'zod';
 export * from './shared.js';
@@ -126,8 +127,15 @@ export { businessBlock } from '../shared/business-profile.js';
 /** Client Claude, pour une conversation avec outils. Vérifie le budget avant chaque appel et note ce qu'il a coûté. */
 export { anthropic, ClaudeError, toClaudeError } from '../server/services/claude.js';
 export { assertBudgetAvailable, recordUsage } from '../server/services/budget/index.js';
+/**
+ * Clé d'API de ton module, relue à chaque usage : celle tapée dans l'application, sinon celle du serveur. Déclare-la dans
+ * `env`, avec `inApp: true` pour qu'elle se tape dans Réglages.
+ */
+export { apiKey };
+/** Pour un secret que ton module garde dans ses propres tables ; `openSecret` rend null s'il faut le retaper */
+export { openSecret, sealSecret, secretHint } from '../server/services/secrets/index.js';
 /** La clé de Claude est en place. Jamais la clé. */
-export const claudeConfigured = (): boolean => Boolean(config.anthropicApiKey);
+export const claudeConfigured = (): boolean => Boolean(apiKey('ANTHROPIC_API_KEY'));
 /** Dossier des données, pour ce qui se garde à côté de la base */
 export const dataDir = (): string => config.dataDir;
 export const claudeWritingModel = (): string => config.writingModel;

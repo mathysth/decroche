@@ -28,10 +28,9 @@ const finders = computed(() =>
 
 const rows = computed(() =>
   DISCOVERY_SOURCES.map((source) => {
-    const { available, reason } = props.availability[source];
+    const { available, reason, missingKey } = props.availability[source];
     const last = finders.value.length === 1 && finders.value[0] === source;
-    // Le serveur nomme la variable à remplir : c'est la page des clés qui explique où
-    const lacksKey = !available && !!reason?.includes('.env');
+    const lacksKey = !!missingKey;
     return {
       source,
       on: isOn(source),

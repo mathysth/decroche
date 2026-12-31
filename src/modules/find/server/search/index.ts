@@ -307,9 +307,7 @@ export function replaySearch(id: number): number {
     throw new StateError('Recherche en cours : attends qu’elle se termine pour la rejouer.');
   const provider = otherProvider(row.provider);
   if (!providerAvailability()[provider])
-    throw new StateError(
-      `${providerLabel(provider)} n’est pas branché : ajoute OPENAI_API_KEY dans le .env.`,
-    );
+    throw new StateError(`${providerLabel(provider)} n’est pas branché : ajoute d’abord ta clé.`);
   const models = searchModels(provider);
   return insertSearch({
     prompt: row.prompt,

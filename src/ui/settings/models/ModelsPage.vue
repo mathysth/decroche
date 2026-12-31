@@ -137,7 +137,7 @@ async function reset(what: string): Promise<void> {
           :save="saveModel"
           @pick="(task, choice) => run('model', () => saveModel(task, choice))"
         />
-        <ServerKeys :openai="data.models.openaiConfigured" :claude="summary.claudeConfigured" />
+        <ServerKeys @changed="load" />
         <SpendingHistory v-if="data.usage.length" :usage="data.usage" />
         <ModelPrices :models="data.models" />
         <MoreSettings :values="data.settings.values" :save="saveBudget" />
