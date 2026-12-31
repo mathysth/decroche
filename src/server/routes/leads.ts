@@ -325,9 +325,15 @@ function callFromStatus(leadId: number, role: string): number | null {
 
 leadsRouter.patch('/:id', (req, res) => {
   const id = idParam(req);
+  const undoId = changeLead(id, req.body);
+  res.json({ ...leadDetail(id), undoId });
+});
+
+/** Corrige un client ou change son étape, avec tout ce que ça entraîne. Rend de quoi annuler un changement d'étape. */
+export function changeLead(id: number, changes: unknown): number | undefined {
   const before = getLeadRow(id);
   const previousStatus = before.status;
-  const body = parseBody(PatchSchema, req.body);
+  const body = parseBody(PatchSchema, changes);
   if (body.website && !normalizeUrl(body.website))
     throw new BadRequestError('Adresse du site invalide');
   if (body.email && !normalizeEmail(body.email))
@@ -398,12 +404,11 @@ leadsRouter.patch('/:id', (req, res) => {
     };
   };
   // Un changement d'étape s'annule comme un appel noté
-  const undoId =
-    (body.status && body.status !== previousStatus) || body.removeStatus || body.stopWaiting
-      ? withUndo(id, statusLabel(body.status ?? body.removeStatus ?? previousStatus), apply)
-      : (transaction(apply), undefined);
-  res.json({ ...leadDetail(id), undoId });
-});
+  if ((body.status && body.status !== previousStatus) || body.removeStatus || body.stopWaiting)
+    return withUndo(id, statusLabel(body.status ?? body.removeStatus ?? previousStatus), apply);
+  transaction(apply);
+  return undefined;
+}
 
 leadsRouter.delete('/:id', (req, res) => {
   trashClient(idParam(req));
@@ -627,10 +632,16 @@ export function afterCall(
 
 leadsRouter.post('/:id/calls', (req, res) => {
   const id = idParam(req);
+  const undoId = logCall(id, req.body);
+  res.json({ ...leadDetail(id), undoId });
+});
+
+/** Note un appel et ce qui en découle : son étape, le rappel, ses relances. Rend de quoi l'annuler. */
+export function logCall(id: number, call: unknown): number {
   const current = roleOf(getLeadRow(id).status);
-  const body = parseBody(CallSchema, req.body);
+  const body = parseBody(CallSchema, call);
   // L'issue peut être annulée depuis la session d'appels (undoId)
-  const undoId = withUndo(id, CALL_OUTCOME_LABELS[body.outcome], () => {
+  return withUndo(id, CALL_OUTCOME_LABELS[body.outcome], () => {
     const callId = addCall(id, body.outcome, body.note ?? null, body.includeInAi);
     const next = afterCall(body.outcome, body.callbackAt ?? null, current);
     // L'appli pose le statut automatique du comportement
@@ -647,8 +658,7 @@ leadsRouter.post('/:id/calls', (req, res) => {
         : undefined;
     return { callIds: [callId], refused };
   });
-  res.json({ ...leadDetail(id), undoId });
-});
+}
 
 /** Annule une issue notée (appel, « ne plus contacter ») : tout redevient comme avant */
 leadsRouter.post('/:id/undo/:undoId', (req, res) => {

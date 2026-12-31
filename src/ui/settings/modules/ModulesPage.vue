@@ -31,6 +31,8 @@ const nameOf = (id: string) => {
   const found = modules.value?.find((module) => module.id === id);
   return found ? trServer(found.name) : id;
 };
+/** Ceux qu'on écrit dans l'application ont leur propre liste, au-dessus (`modules-top`) */
+const shipped = computed(() => modules.value?.filter(({ source }) => source !== 'built') ?? []);
 const settingsOf = (id: string) => uiModules.value.find((module) => module.id === id)?.settings;
 
 /** Ce qu'il ajoute aux clients apparaît ou disparaît partout : la liste et les fiches gardées se relisent */
@@ -155,8 +157,9 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
 
     <ModuleSlot name="modules-top" />
     <LoadState :ready="!!modules" :error="error" @retry="load">
-      <ul v-if="modules?.length" class="list-plain modules">
-        <li v-for="module in modules" :key="module.id">
+      <h2 class="section-title">{{ tr('Livrés avec Décroche') }}</h2>
+      <ul v-if="shipped.length" class="list-plain modules">
+        <li v-for="module in shipped" :key="module.id">
           <div class="cells">
             <div class="cell">
               <div class="label">

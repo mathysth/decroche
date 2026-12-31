@@ -34,6 +34,9 @@ de `brand/word.ts`.
 | Menthe | `#DCF6DF` | `--sent`              | Ce qu'on envoie                                                                    |
 | Brique | `#C4351C` | `--danger`            | En retard, ou qui ne se rattrape pas                                               |
 
+Un graphique prend ses couleurs dans `--chart-1` à `--chart-7`, dans cet ordre, et `--chart-rest` pour « Autres ». Elles restent
+distinctes pour un daltonien et ne servent qu'à des séries, jamais à un texte ni à un bouton.
+
 Le reste est blanc. Un statut est un point de couleur devant son nom, jamais un aplat. Un client peut en porter plusieurs : tous sont montrés, le principal d’abord.
 
 Un texte se lit à 4,5 pour 1, un trait ou une icône qui sert à 3 pour 1. `--muted` tient sur tous les fonds clairs.

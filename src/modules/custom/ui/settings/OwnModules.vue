@@ -4,7 +4,15 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { LoadState, UiMenu, UiSwitch, type MenuItem } from '../../../../sdk/components';
-import { api, loadEnabledModules, toast, tr, useAction, useLoad } from '../../../../sdk/ui';
+import {
+  api,
+  isModuleOn,
+  loadEnabledModules,
+  toast,
+  tr,
+  useAction,
+  useLoad,
+} from '../../../../sdk/ui';
 
 import type { OwnedModule } from '../../shared/definition';
 import { API, countText, download, editPageOf, LANG, pageOf } from '../modules';
@@ -53,7 +61,9 @@ async function deleted(next: OwnedModule[]): Promise<void> {
 
 <template>
   <section v-if="error || modules?.length" class="own">
-    <h2 class="section-title">{{ tr('Faits ici') }}</h2>
+    <h2 class="section-title">
+      {{ isModuleOn('builder') ? tr('Faits sans code') : tr('Faits ici') }}
+    </h2>
     <LoadState :ready="!!modules" :error="error" @retry="load">
       <ul class="cells">
         <li v-for="module in modules" :key="module.id" class="cell">
@@ -82,7 +92,6 @@ async function deleted(next: OwnedModule[]): Promise<void> {
         </li>
       </ul>
     </LoadState>
-    <h2 class="section-title">{{ tr('Livrés avec Décroche') }}</h2>
     <DeleteDialog v-if="deleting" :module="deleting" @deleted="deleted" @close="deleting = null" />
   </section>
 </template>

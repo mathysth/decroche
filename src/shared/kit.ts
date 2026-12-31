@@ -1,0 +1,257 @@
+/**
+ * Ce qu'un module importe de « decroche ». La même liste sert au compilateur (un nom absent est refusé avec sa ligne), à
+ * l'éditeur et à l'IA. `ui/frame/kit.ts` donne chaque nom ; TypeScript y refuse un oubli.
+ */
+export interface KitEntry {
+  name: string;
+  /** Écrit comme on s'en sert */
+  use: string;
+  about: string;
+}
+
+export const KIT_COMPONENTS = [
+  {
+    name: 'Page',
+    use: '<Page title="…" text="…" back="page"> <template #actions>boutons</template> contenu </Page>',
+    about:
+      'Le cadre d’une page : titre, une phrase (text), boutons à droite, puis le contenu. Une par vue. `v-model:title` : le titre se corrige sur place. `back` : page du module où revenir.',
+  },
+  {
+    name: 'Grid',
+    use: '<Grid :columns="3" :min="260"> … </Grid>',
+    about:
+      'Une grille qui passe à la ligne toute seule. `columns` : colonnes au plus ; `min` : largeur minimale en pixels. Un enfant prend deux colonnes avec class="wide", toute la ligne avec class="full".',
+  },
+  {
+    name: 'Card',
+    use: '<Card title="…" text="…"> <template #actions/> contenu </Card>',
+    about: 'Un bloc encadré. Jamais un bloc dans un bloc.',
+  },
+  {
+    name: 'Stat',
+    use: '<Stat label="Vendu ce mois-ci" :value="money(cents)" hint="…" :delta="12" />',
+    about:
+      'Un chiffre à retenir. `delta` : évolution en %, avec sa couleur ; `down-is-good` l’inverse.',
+  },
+  {
+    name: 'DataTable',
+    use: `<DataTable :rows="rows" :columns="[{ key: 'name', label: 'Nom' }, { key: 'total', label: 'Total', format: 'money' }]" searchable :sort="{ key: 'total', desc: true }" @open="(row) => …"> <template #name="{ row, value }">…</template> <template #actions="{ row }">…</template> </DataTable>`,
+    about:
+      'Un tableau trié, cherché et paginé. `format` : text, number, money (centimes), percent, date, datetime, boolean, ou une fonction (valeur, ligne) => texte. Un slot au nom d’une colonne remplace sa cellule. `empty` : phrase quand il n’y a rien. `page-size` (50). `selected` (v-model) : tableau d’id, ajoute des cases à cocher.',
+  },
+  {
+    name: 'Chart',
+    use: `<Chart type="bar" :rows="rows" x="month" :series="[{ key: 'sold', label: 'Vendu' }]" format="money" :height="280" />`,
+    about:
+      'Un graphique. `type` : bar, line, area, pie, donut. `rows` : objets ; `x` : clé des libellés ; `series` : clés des valeurs (une seule pour pie et donut, une couleur par ligne). `stacked`, `horizontal` pour bar. `format` comme DataTable. `target` : { value, label }, une ligne de repère. Infobulle, légende et tableau des valeurs compris.',
+  },
+  {
+    name: 'Sheet',
+    use: '<Sheet v-model="sheet" :rows="40" :columns="12" />',
+    about: `Un tableur comme Excel : saisie, sélection, copier-coller avec Excel, formules (=SOMME(A1:A9), =SUM, MOYENNE, MIN, MAX, NB, SI, ARRONDI, + - * / ^ & comparaisons). Valeur : { cells: { A1: { v: 'texte, nombre ou =formule', bold?, format?: 'number' | 'money' | 'percent' | 'date' } }, widths?: { A: 160 } }. \`readonly\`. À enregistrer avec core.data.`,
+  },
+  {
+    name: 'Slides',
+    use: '<Slides v-model="slides" />',
+    about: `Une présentation comme PowerPoint : liste, mise en page, texte modifiable sur la diapo, plein écran, PDF. Valeur : tableau de { id, layout, title?, text?, bullets?: string[], left?: string[], right?: string[], value?, chart?: { type, rows, x, series, format }, notes? }. layout : title, bullets, columns, chart, number, quote. \`readonly\`.`,
+  },
+  {
+    name: 'Board',
+    use: `<Board :items="items" :columns="[{ key: 'todo', label: 'À faire' }]" by="step" @move="(item, key) => …"> <template #default="{ item }">…</template> </Board>`,
+    about:
+      'Un tableau en colonnes : les cartes se glissent d’une colonne à l’autre. `by` : clé de l’objet qui dit sa colonne.',
+  },
+  {
+    name: 'ClientLink',
+    use: '<ClientLink :id="row.clientId" :name="row.clientName" />',
+    about: 'Le nom d’un client, qui ouvre sa page.',
+  },
+  {
+    name: 'Dialog',
+    use: '<Dialog v-if="open" title="…" submit-label="Enregistrer" :submit="save" @close="open = false"> champs </Dialog>',
+    about:
+      'Une fenêtre avec un formulaire. `submit` est une fonction async : une erreur s’affiche dedans et la fenêtre reste ouverte ; ferme-la toi-même quand c’est fait. `disabled`, `danger`, `hint`.',
+  },
+  {
+    name: 'Field',
+    use: '<Field label="Nom" hint="…"> <input v-model="name" /> </Field>',
+    about:
+      'Un champ et son libellé. input, textarea et select sont déjà habillés. class="fields" autour de plusieurs champs les met en grille.',
+  },
+  {
+    name: 'Select',
+    use: `<Select v-model="value" :options="[{ value: 'a', label: 'A' }]" placeholder="…" />`,
+    about: 'Une liste déroulante, cherchable si elle est longue.',
+  },
+  {
+    name: 'Segmented',
+    use: `<Segmented v-model="view" label="Affichage" :options="[{ value: 'week', label: 'Semaine' }]" />`,
+    about: 'Deux à cinq choix côte à côte : une période, une vue.',
+  },
+  { name: 'Switch', use: '<Switch v-model="on" label="…" />', about: 'Oui ou non, tout de suite.' },
+  { name: 'Checkbox', use: '<Checkbox v-model="done" label="…" />', about: 'Une case à cocher.' },
+  {
+    name: 'Menu',
+    use: `<Menu :items="[{ key: 'edit', label: 'Modifier', icon: 'edit' }]" icon="more" aria-label="…" button-class="btn ghost icon" @select="(key) => …" />`,
+    about: 'Un menu d’actions. `danger: true` sur ce qui supprime.',
+  },
+  {
+    name: 'Icon',
+    use: '<Icon name="plus" :size="17" />',
+    about: 'Une icône de l’application.',
+  },
+  {
+    name: 'Empty',
+    use: '<Empty title="Rien pour l’instant" text="…"> bouton </Empty>',
+    about: 'Un écran vide, avec ce qu’il faut faire.',
+  },
+  { name: 'Spinner', use: '<Spinner />', about: 'Un travail en cours.' },
+] as const satisfies readonly KitEntry[];
+
+export const KIT_FUNCTIONS = [
+  {
+    name: 'core',
+    use: 'await core.clients.list({ search })',
+    about:
+      'Toute l’application, par ses méthodes (voir plus bas). Toujours async. Une erreur est une Error au message lisible.',
+  },
+  {
+    name: 'on',
+    use: "on('lead.created', ({ clientId, data }) => reload())",
+    about:
+      'Écoute un événement pendant que la vue est ouverte. Les siens s’écoutent avec leur nom complet, « <module>.<nom> ».',
+  },
+  {
+    name: 'useAsync',
+    use: 'const { data, error, loading, reload } = useAsync(() => core.clients.list(), [])',
+    about:
+      'Lit une donnée en ouvrant la vue. `data` commence avec la deuxième valeur. `reload()` relit sans effacer.',
+  },
+  {
+    name: 'useClient',
+    use: 'const client = useClient()',
+    about: 'Dans la vue `client` : ref de { id, name }, le client à l’écran. Null ailleurs.',
+  },
+  {
+    name: 'usePlace',
+    use: 'const place = usePlace()',
+    about:
+      'ref de { page, rest, query } : après ui.go("detail/12"), page vaut "detail" et rest ["12"].',
+  },
+  {
+    name: 'useSettings',
+    use: 'const settings = useSettings()',
+    about: 'ref des réglages déclarés dans module.json.',
+  },
+  { name: 'money', use: 'money(12990) → « 129,90 € »', about: 'Des centimes en euros.' },
+  { name: 'number', use: 'number(1234.5, 1)', about: 'Un nombre lisible, avec tant de décimales.' },
+  { name: 'percent', use: 'percent(12.5) → « 12,5 % »', about: 'Un pourcentage.' },
+  { name: 'date', use: "date('2026-03-01')", about: 'Une date lisible.' },
+  { name: 'dateTime', use: 'dateTime(iso)', about: 'Une date et son heure.' },
+  { name: 'month', use: "month('2026-03') → « mars 2026 »", about: 'Un mois lisible.' },
+  { name: 'today', use: 'today() → « 2026-03-01 »', about: 'Le jour d’aujourd’hui, AAAA-MM-JJ.' },
+  { name: 'locale', use: "locale === 'fr'", about: 'La langue de la personne : « fr » ou « en ».' },
+] as const satisfies readonly KitEntry[];
+
+export type KitName =
+  (typeof KIT_COMPONENTS)[number]['name'] | (typeof KIT_FUNCTIONS)[number]['name'];
+export const KIT_NAMES: readonly KitName[] = [
+  ...KIT_COMPONENTS.map(({ name }) => name),
+  ...KIT_FUNCTIONS.map(({ name }) => name),
+];
+
+/** Dans `server.js` : pas d'écran, donc le core et ce qui répond */
+export const SERVER_FUNCTIONS = [
+  {
+    name: 'core',
+    use: 'await core.data.list({ collection })',
+    about: 'Le même core que dans une page, sans core.ui.',
+  },
+  {
+    name: 'on',
+    use: "on('sale.changed', async ({ clientId, data }) => { … })",
+    about: 'Réagit à un événement, même quand personne n’a le module ouvert.',
+  },
+  {
+    name: 'action',
+    use: "action('importer', async (input) => { … return { count } })",
+    about: 'Ce que tes pages demandent avec core.server.run({ name, input }).',
+  },
+  {
+    name: 'service',
+    use: "service('total', async (input) => { … })",
+    about:
+      'Ce que les autres modules demandent avec core.modules.ask({ service: "<module>.total", input }).',
+  },
+  {
+    name: 'task',
+    use: "task('resume', 'day', async () => { … })",
+    about: 'Un travail régulier : « hour » ou « day ».',
+  },
+] as const satisfies readonly KitEntry[];
+export const SERVER_NAMES = SERVER_FUNCTIONS.map(({ name }) => name);
+
+/** Icônes de l'application, pour `icon` et <Icon>. L'interface vérifie qu'elles existent. */
+export const ICONS = [
+  'search',
+  'phone',
+  'mail',
+  'globe',
+  'external',
+  'x',
+  'check',
+  'help',
+  'list',
+  'columns',
+  'plus',
+  'sliders',
+  'tag',
+  'trash',
+  'copy',
+  'refresh',
+  'play',
+  'stop',
+  'file',
+  'folder',
+  'grid',
+  'clock',
+  'alert',
+  'info',
+  'filter',
+  'calendar',
+  'pin',
+  'edit',
+  'link',
+  'more',
+  'undo',
+  'home',
+  'message',
+  'euro',
+  'board',
+  'table',
+  'image',
+  'bookmark',
+  'paperclip',
+  'eye',
+  'note',
+  'sort',
+  'user',
+  'users',
+  'target',
+  'heart',
+  'chart',
+  'briefcase',
+  'star',
+  'flag',
+  'megaphone',
+  'receipt',
+  'package',
+  'signature',
+  'wallet',
+  'lifebuoy',
+  'book',
+  'gift',
+  'route',
+  'upload',
+  'download',
+] as const;

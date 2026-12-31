@@ -13,6 +13,9 @@ export function runAsUser<T>(user: CurrentUser, fn: () => T): T {
   return storage.run({ user }, fn);
 }
 
+/** Au nom de l'outil, même appelé pendant la demande de quelqu'un : ce qui réagit à un événement voit toujours tout */
+export const runAsTool = <T>(fn: () => T): T => storage.exit(fn);
+
 export function currentUser(): CurrentUser | null {
   return storage.getStore()?.user ?? null;
 }

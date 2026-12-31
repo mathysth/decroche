@@ -15,16 +15,18 @@ const goesOutside = (name: string): boolean =>
 export function startModules(log: (message: string) => void): void {
   setEventDelivery((event) => {
     for (const module of activeModules()) {
-      const listener = module.on?.[event.name] as
-        ((event: ModuleEvent) => void | Promise<void>) | undefined;
-      if (!listener) continue;
+      const listeners = [module.on?.[event.name], module.onAny].filter(
+        (listener) => listener !== undefined,
+      ) as ((event: ModuleEvent) => void | Promise<void>)[];
+      if (!listeners.length) continue;
       // Éteint par un autre module entre-temps
       if (!isModuleActive(module.manifest.id)) continue;
-      Promise.resolve()
-        .then(() => listener(event))
-        .catch((error: unknown) =>
-          console.error(`[decroche] Module « ${module.manifest.id} », ${event.name}`, error),
-        );
+      for (const listener of listeners)
+        Promise.resolve()
+          .then(() => listener(event))
+          .catch((error: unknown) =>
+            console.error(`[decroche] Module « ${module.manifest.id} », ${event.name}`, error),
+          );
     }
     if (goesOutside(event.name)) void notifyRemotes(event);
   });

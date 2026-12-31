@@ -18,7 +18,7 @@ You bring your own AI key and pay your AI provider directly, with a monthly cap 
 - Finds leads and shows where each detail comes from
 - Shows who to call, write to or meet today
 - Sends quotes, tracks payments, and keeps every email in the conversation
-- Built from modules you switch on and off, and new ones you make without code
+- Built from modules you switch on and off, and new ones you describe to AI
 - A menu you arrange into your own workspaces
 - Runs on your own server, from a single SQLite file
 - In English and in French
@@ -69,9 +69,9 @@ The core keeps clients, calls, emails, sales, accounts and settings. Everything 
 | Refusals    | Why people say no, and when to try again                            |
 | Past calls  | Calls per day and per person                                        |
 
-Need something else? [Make your own module](./docs/modules/no-code.md) in Settings, without code: pick a template or start empty, add your fields, and it gets its own page, a board and a block on each client. Support requests, building sites, lent equipment, job applications: whatever your business tracks.
+Need something else? [Describe it in the app](./docs/modules/builder.md). AI writes the module while you watch: a dashboard with charts, a spreadsheet, slides, a planning board, a block on each client. It’s real Vue code you can edit and publish. Each module runs in a closed frame and only reaches your data through [the core](./docs/modules/core.md), with the rights you accept.
 
-Developers can connect a web service written in any language as a [remote module](./docs/modules/remote.md), or [write your own](./docs/modules/quick-start.md):
+You can also connect a web service written in any language as a [remote module](./docs/modules/remote.md), or [write your own](./docs/modules/quick-start.md):
 
 ```bash
 pnpm module:new weather "Weather" "The weather where your clients are."

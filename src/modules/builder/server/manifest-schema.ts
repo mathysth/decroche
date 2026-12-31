@@ -1,0 +1,151 @@
+/** `module.json`, vérifié à chaque compilation. Les messages se lisent par la personne et par l'IA qui corrige. */
+import { CORE_PERMISSIONS, SPACE_CATEGORIES, z, type ModuleSetting } from '../../../sdk/server.js';
+
+import { isFilePath, type AppFiles, type AppManifest, type CodeError } from '../shared/app.js';
+
+const Name = z.string().trim().min(1).max(60);
+const File = z.string().refine(isFilePath, 'ce chemin n’est pas valable');
+const Label = z.string().trim().min(1).max(60);
+const SettingBase = {
+  key: z.string().regex(/^[a-z][A-Za-z0-9]{0,39}$/, 'une clé en lettres et chiffres, « maCle »'),
+  label: z.string().trim().min(1).max(80),
+  help: z.string().max(200).optional(),
+};
+const Setting = z.discriminatedUnion('type', [
+  z.object({ ...SettingBase, type: z.literal('text'), default: z.string().max(300).optional() }),
+  z.object({
+    ...SettingBase,
+    type: z.literal('longtext'),
+    default: z.string().max(4000).optional(),
+  }),
+  z.object({
+    ...SettingBase,
+    type: z.literal('number'),
+    default: z.number(),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    unit: z.string().max(12).optional(),
+  }),
+  z.object({ ...SettingBase, type: z.literal('boolean'), default: z.boolean() }),
+  z.object({
+    ...SettingBase,
+    type: z.literal('choice'),
+    default: z.string(),
+    choices: z
+      .array(z.object({ value: z.string().min(1).max(60), label: z.string().min(1).max(80) }))
+      .min(2)
+      .max(20),
+  }),
+]);
+const unique = <T>(items: readonly T[], key: (item: T) => string) =>
+  new Set(items.map(key)).size === items.length;
+
+export const ManifestSchema = z.strictObject({
+  name: Name,
+  description: z.string().trim().max(300).default(''),
+  icon: z.string().max(30).default('grid'),
+  category: z.enum(SPACE_CATEGORIES).optional(),
+  pages: z
+    .array(
+      z.strictObject({
+        path: z
+          .string()
+          .regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/, 'minuscules, chiffres et tirets, ou vide')
+          .max(40)
+          .default(''),
+        label: Label,
+        file: File,
+        icon: z.string().max(30).optional(),
+        menu: z.boolean().optional(),
+      }),
+    )
+    .max(20)
+    .default([])
+    .refine((pages) => unique(pages, ({ path }) => path), 'deux pages ont la même adresse'),
+  client: z.strictObject({ label: Label, file: File }).optional(),
+  permissions: z
+    .array(z.enum(CORE_PERMISSIONS))
+    .default([])
+    .transform((permissions) => [...new Set(permissions)]),
+  hosts: z
+    .array(
+      z
+        .string()
+        .toLowerCase()
+        .regex(
+          /^(?=.{4,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/,
+          'un nom de site seul, « api.exemple.com »',
+        ),
+    )
+    .max(10)
+    .default([])
+    .transform((hosts) => [...new Set(hosts)]),
+  secrets: z
+    .array(
+      z.strictObject({
+        name: z.string().regex(/^[A-Z][A-Z0-9_]{1,39}$/, 'en majuscules, « CLE_API »'),
+        label: Label,
+      }),
+    )
+    .max(10)
+    .default([])
+    .refine((secrets) => unique(secrets, ({ name }) => name), 'deux secrets ont le même nom'),
+  events: z
+    .array(
+      z.strictObject({
+        name: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules, sans le nom du module'),
+        about: z.string().trim().min(1).max(200),
+      }),
+    )
+    .max(30)
+    .default([]),
+  settings: z.array(Setting).max(20).default([]),
+});
+
+export const MANIFEST_FILE = 'module.json';
+
+export function readManifest(files: AppFiles): {
+  manifest: AppManifest | null;
+  errors: CodeError[];
+} {
+  const text = files[MANIFEST_FILE];
+  const refuse = (message: string, line: number | null = null) => ({
+    manifest: null,
+    errors: [{ file: MANIFEST_FILE, line, message }],
+  });
+  if (text === undefined) return refuse('Ce fichier manque : il donne le nom et les pages.');
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    const at = /position (\d+)/.exec(String(error))?.[1];
+    return refuse(
+      `Ce n’est pas du JSON valable : ${error instanceof Error ? error.message : ''}`,
+      at ? text.slice(0, Number(at)).split('\n').length : null,
+    );
+  }
+  const parsed = ManifestSchema.safeParse(value);
+  if (!parsed.success)
+    return {
+      manifest: null,
+      errors: parsed.error.issues.map((issue) => ({
+        file: MANIFEST_FILE,
+        line: null,
+        message: `${issue.path.join('.') || 'module'} : ${issue.message}`,
+      })),
+    };
+  const manifest = {
+    ...parsed.data,
+    settings: parsed.data.settings as ModuleSetting[],
+  } as AppManifest;
+  const views = [...manifest.pages, ...(manifest.client ? [manifest.client] : [])];
+  const absent = views.filter(({ file }) => files[file] === undefined);
+  return {
+    manifest,
+    errors: absent.map(({ file }) => ({
+      file: MANIFEST_FILE,
+      line: null,
+      message: `« ${file} » n’existe pas.`,
+    })),
+  };
+}

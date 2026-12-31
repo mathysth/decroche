@@ -9,4 +9,5 @@ export const manifest: ModuleManifest = {
   author: 'Décroche',
   category: 'follow',
   enabledByDefault: true,
+  uses: ['builder'],
 };

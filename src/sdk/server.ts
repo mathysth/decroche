@@ -55,6 +55,25 @@ export { emit, runHook, service } from '../server/modules/links.js';
 /** Modules distants allumés qui apportent de nouveaux clients, et ce qu'ils répondent, déjà vérifié */
 export { askSupplier, leadSuppliers } from '../server/modules/remote.js';
 
+/* ---- Le core -------------------------------------------------------------------------------------------------------- */
+/** Tout ce que l'application sait faire, méthode par méthode : `callCore('clients.list', { … }, caller)` */
+export {
+  callCore,
+  callMethod,
+  CORE_METHODS,
+  coreMethodsInfo,
+  defineMethod,
+  methodInfo,
+  type CoreCaller,
+  type CoreMethod,
+} from '../server/core/index.js';
+/** Pour le module qui en fait naître d'autres : ils entrent dans le registre comme ceux de src/modules */
+export { setBuiltModules } from '../server/modules/registered.js';
+export { isModuleIdFree, setModuleEnabled } from '../server/modules/manage.js';
+export { forgetModule } from '../server/modules/state.js';
+export { runAsTool, runAsUser } from '../server/services/accounts/context.js';
+export { AppError } from '../server/lib/errors.js';
+
 /* ---- Base ------------------------------------------------------------------------------------------------------------ */
 
 export { db, dbPath, nowIso, transaction } from '../server/db/index.js';

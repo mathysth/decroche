@@ -84,6 +84,12 @@ export function updateRemote(
   changed();
 }
 
+/** Un module écrit dans l'application qu'on supprime : son choix allumé ou éteint part avec */
+export function forgetModule(id: string): void {
+  db().prepare("DELETE FROM modules WHERE id = ? AND source = 'code'").run(id);
+  changed();
+}
+
 export function deleteRemote(id: string): void {
   db().prepare("DELETE FROM modules WHERE id = ? AND source = 'remote'").run(id);
   changed();

@@ -4,6 +4,7 @@ export const en: Record<string, string> = {
   'Ajouter dans {name}': 'Add to {name}',
   'Rien pour ce client.': 'Nothing for this client.',
   'Tout voir': 'See all',
+  'Faits sans code': 'Made without code',
   'Tout voir ({count})': 'See all ({count})',
   'Non rempli': 'Not set',
   'Passé à « {name} »': 'Moved to “{name}”',
@@ -29,7 +30,6 @@ export const en: Record<string, string> = {
   'Une colonne par': 'One column per',
   'Tout afficher': 'Show all',
   'Rien ne correspond.': 'Nothing matches.',
-  Précédent: 'Previous',
   'Module éteint': 'Module off',
   'Ce module est éteint ou supprimé. Un administrateur peut le rallumer.':
     'This module is off or deleted. An admin can turn it back on.',
@@ -51,9 +51,6 @@ export const en: Record<string, string> = {
   // Les types de champ
   'Texte court': 'Short text',
   'Texte long': 'Long text',
-  Nombre: 'Number',
-  Montant: 'Amount',
-  Date: 'Date',
   'Oui ou non': 'Yes or no',
   'Choix dans une liste': 'Choice from a list',
   'Numéro de téléphone': 'Phone number',
@@ -186,7 +183,6 @@ export const en: Record<string, string> = {
   '{name} y est deux fois.': '{name} is there twice.',
   // Réglages → Modules
   'Faits ici': 'Made here',
-  'Livrés avec Décroche': 'Shipped with Décroche',
   'Partager le modèle': 'Share as a template',
   'Exporter les données en CSV': 'Export the data as CSV',
   '{name} est supprimé': '{name} is deleted',

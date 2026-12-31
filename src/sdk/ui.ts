@@ -46,6 +46,8 @@ export {
 export { api, ApiError, errorMessage, streamEvents } from '../ui/api';
 export { ask, confirmAction, copyContact, copyText, toast } from '../ui/feedback';
 export { useAction } from '../ui/settings/shared/action';
+/** Une fenêtre à soi : Échap, focus, clic à côté. `FormDialog` suffit presque toujours. */
+export { useModal } from '../ui/components/ui/modal';
 /** Montants des réglages : gardés en dollars, tapés dans la monnaie affichée */
 export { amountText, usdOf } from '../ui/settings/shared/amounts';
 export { currencySymbol } from '../ui/money';

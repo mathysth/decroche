@@ -11,20 +11,20 @@ assistant, and whatever you add.
 
 A module can add a page, a tab on each client, a column, a filter, a table, an AI step, or a connection to another service. You never edit the core to do it.
 
-If you only want to keep track of something of your own (jobs, equipment on loan, applications…), you don’t need any code:
-[create the module in the app](./no-code.md).
+The quickest way to make one is to [describe it in the app](./builder.md): AI writes it, you see it live, you publish it. For a
+plain list with fields, [a form is enough](./no-code.md).
 
-## Two forms
+## Three forms
 
-|            | Code module                                      | Remote module                                       |
-| ---------- | ------------------------------------------------ | --------------------------------------------------- |
-| Lives in   | `src/modules/<id>`                               | Any web service, in any language                    |
-| Can add    | Everything on this site                          | Blocks and buttons on a client, reactions to events |
-| Trusted    | Fully: it runs inside the app, with all its data | No: signed calls, limited data, answers checked     |
-| To install | Add the folder, build, restart                   | Paste its address, accept what it asks for          |
+|            | Made in the app                                       | Code module                                      | Remote module                                       |
+| ---------- | ----------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| Lives in   | Your database, edited in **Settings → Modules**       | `src/modules/<id>`                               | Any web service, in any language                    |
+| Can add    | Pages, a block on a client, jobs, events and services | Everything on this site                          | Blocks and buttons on a client, reactions to events |
+| Trusted    | No: closed frame, only [the core](./core.md)          | Fully: it runs inside the app, with all its data | No: signed calls, limited data, answers checked     |
+| To install | Press **Publish**, or import its file                 | Add the folder, build, restart                   | Paste its address, accept what it asks for          |
 
-Install a code module only if you trust its author, as you would for any program. If you only need to show something on a
-client or react to an event, a [remote module](./remote.md) is safer and can be written in anything.
+Start in the app. Write a code module when you need your own tables or a place the other forms can’t reach, and install one only
+if you trust its author. A [remote module](./remote.md) fits when the work already happens in another service.
 
 ## On and off
 
@@ -46,4 +46,4 @@ client or react to an event, a [remote module](./remote.md) is safer and can be 
 | `custom`      | Add menu entries and client blocks that people create themselves                            |
 | `find`        | Organise a large module, and let others plug into it                                        |
 
-Ready? [Write your first module](./quick-start.md). It takes a few minutes.
+Ready? [Build one in the app](./builder.md), or [write your first code module](./quick-start.md).

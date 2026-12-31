@@ -15,12 +15,11 @@ import { createBackup, backupPath } from './services/backup/index.js';
 
 const { base, signIn } = startApp();
 
-it('pose la même politique que Caddy', async () => {
+it('protège ses réponses', async () => {
   const response = await fetch(`${base()}/auth/state`);
-  const caddy = readFileSync(new URL('../../../../deploy/Caddyfile', import.meta.url), 'utf8');
-  expect(caddy).toContain(
-    `header Content-Security-Policy "${response.headers.get('content-security-policy')}"`,
-  );
+  const policy = response.headers.get('content-security-policy');
+  expect(policy).toContain("default-src 'self'");
+  expect(policy).toContain("frame-ancestors 'none'");
   expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
   expect(response.headers.get('strict-transport-security')).toBeNull();

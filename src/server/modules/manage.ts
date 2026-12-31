@@ -1,14 +1,14 @@
 /** Page Réglages → Modules : ce qui est installé, allumer, éteindre */
-import type { LeadBlocksResponse, ModuleInfo } from '../../shared/modules.js';
+import { isModuleId, type LeadBlocksResponse, type ModuleInfo } from '../../shared/modules.js';
 import { ConflictError, NotFoundError } from '../lib/errors.js';
 import { missingPermissions } from './remote-schema.js';
 import { dependentsOf, neededBy } from './order.js';
 import { apiKey } from '../services/secrets/index.js';
-import { moduleFailures, registeredModules } from './registered.js';
+import { isBuiltModule, moduleFailures, registeredModules } from './registered.js';
 import { activeModules, isModuleActive } from './registry.js';
 import { blockProviders, remoteBlocks, remoteModules, runRemoteAction } from './remote.js';
 import { moduleSettings } from './settings.js';
-import { saveEnabled } from './state.js';
+import { moduleRows, saveEnabled } from './state.js';
 
 export function listModules(): ModuleInfo[] {
   const modules = registeredModules();
@@ -30,7 +30,7 @@ export function listModules(): ModuleInfo[] {
       description: manifest.description,
       version: manifest.version,
       author: manifest.author ?? null,
-      source: 'code' as const,
+      source: isBuiltModule(manifest.id) ? ('built' as const) : ('code' as const),
       enabled: isModuleActive(manifest.id),
       requires: neededBy(manifest.id, modules),
       requiredBy: dependentsOf(manifest.id, modules).filter(isModuleActive),
@@ -96,6 +96,12 @@ export function setModuleEnabled(id: string, enabled: boolean, log: (text: strin
   for (const needed of [...neededBy(id, modules), id]) saveEnabled(needed, true);
   for (const module of activeModules()) if (!before.has(module.manifest.id)) module.start?.(log);
 }
+
+/** Un identifiant qu'aucun module, d'ici ou distant, n'a pris */
+export const isModuleIdFree = (id: string): boolean =>
+  isModuleId(id) &&
+  !moduleRows().has(id) &&
+  !registeredModules().some(({ manifest }) => manifest.id === id);
 
 export const hasBlockProviders = (): boolean =>
   blockProviders().length > 0 || activeModules().some(({ lead }) => lead?.blocks);

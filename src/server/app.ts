@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 
 import { config, PACKAGE_ROOT } from './config.js';
+import { MODULE_FRAME, moduleFramePolicy } from './module-frame.js';
 import { sessionTokenHash } from './auth.js';
 import { beginActivity } from './lib/activity.js';
 import { accountsRouter } from './routes/accounts.js';
@@ -37,8 +38,8 @@ import { auditRouter, trashRouter } from './routes/trash.js';
 export const CSRF_HEADER = 'x-decroche';
 
 /**
- * Mêmes en-têtes que deploy/Caddyfile, pour un serveur ouvert sans Caddy. Derrière lui, certains arrivent en double avec
- * la même valeur, ce qui ne change rien : garder les deux fichiers identiques. HSTS reste à Caddy, qui porte le HTTPS.
+ * Un relais devant l'application (Caddy, nginx) les laisse passer tels quels : la page des modules a les siens. HSTS lui
+ * revient, puisqu'il porte le HTTPS.
  */
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
@@ -184,7 +185,22 @@ export function createApp(): express.Express {
   // Production : l'interface construite (vite build → dist/ui)
   const uiDir = join(PACKAGE_ROOT, 'dist', 'ui');
   if (existsSync(uiDir)) {
-    app.use(express.static(uiDir, { index: false }));
+    // La page où tourne un module écrit dans l'application : ses propres règles, plus serrées, et rien d'autre ne l'ouvre
+    app.get(MODULE_FRAME, (req, res) => {
+      res.removeHeader('X-Frame-Options');
+      res.set('Content-Security-Policy', moduleFramePolicy(req.headers.host ?? ''));
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile('module-frame.html', { root: uiDir });
+    });
+    app.use(
+      express.static(uiDir, {
+        index: false,
+        // Cette page n'a pas d'origine à elle : sans cet en-tête, le navigateur lui refuserait nos scripts et la police
+        setHeaders: (res, path) => {
+          if (/[\\/]assets[\\/]/.test(path)) res.setHeader('Access-Control-Allow-Origin', '*');
+        },
+      }),
+    );
     app.get(/^\/(?!api\/).*/, (_req, res) => {
       res.sendFile('index.html', { root: uiDir });
     });

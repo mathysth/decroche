@@ -7,7 +7,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 
 import type { AiMoment, AiPromptId } from '../../shared/ai-instructions.js';
-import type { ModuleHooks, ModuleListeners } from '../../shared/module-links.js';
+import type { ModuleEvent, ModuleHooks, ModuleListeners } from '../../shared/module-links.js';
 import type {
   AssistantTable,
   LeadBlock,
@@ -183,6 +183,8 @@ export interface ServerModule {
   defaults?: { senderName?: string; seller?: Partial<QuoteSeller> };
   /** Réagit à ce que le noyau ou un autre module annonce */
   on?: ModuleListeners;
+  /** Tout ce qui est annoncé, quel que soit le nom : pour le faire suivre. Sinon, `on`. */
+  onAny?: (event: ModuleEvent) => void | Promise<void>;
   /** Fonctions prêtées aux autres modules. Elles tournent pour le compte en cours : vérifie ses droits comme une route. */
   services?: Partial<DecrocheServices>;
   /** Complète une valeur d'un autre module */

@@ -119,7 +119,6 @@ export const en: Record<string, string> = {
     'If a client tells you, put it in their details instead.',
   'Pourquoi passer chez toi': 'Why switch to you',
   'Client n° {id}': 'Client no. {id}',
-  Montant: 'Amount',
   'Chercher sur le web': 'Searching the web',
   'Tout ce qui se cherche sur le web': 'Everything searched on the web',
   'Pour les {kinds}': 'For {kinds}',

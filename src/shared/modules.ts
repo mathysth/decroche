@@ -192,7 +192,8 @@ export interface ModuleInfo {
   description: string;
   version: string;
   author: string | null;
-  source: 'code' | 'remote';
+  /** `built` : écrit dans l'application */
+  source: 'code' | 'built' | 'remote';
   enabled: boolean;
   requires: string[];
   /** Modules allumés qui s'arrêteraient sans lui */

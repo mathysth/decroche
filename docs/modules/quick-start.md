@@ -1,6 +1,6 @@
 ---
 title: Your first module
-sidebar_position: 2
+sidebar_position: 5
 ---
 
 # Your first module

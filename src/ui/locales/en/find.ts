@@ -44,7 +44,7 @@ export const find: Record<string, string> = {
   'adresse de site': 'website address',
   'adresses de sites': 'website addresses',
   ligne: 'line',
-  lignes: 'lines',
+  lignes: 'rows',
   'client ajouté': 'client added',
   'clients ajoutés': 'clients added',
   'Voir les {count} autres': 'See the other {count}',
@@ -53,7 +53,7 @@ export const find: Record<string, string> = {
   'bloqué, à ne plus contacter': 'blocked, do not contact',
   'bloqués, à ne plus contacter': 'blocked, do not contact',
   'ligne illisible': 'line I couldn’t read',
-  'lignes illisibles': 'lines I couldn’t read',
+  'lignes illisibles': 'rows I couldn’t read',
   'Tu les appelles, puis tu leur écris.': 'You call them, then write to them.',
   'Tu leur écris. Sans réponse, ils passent dans tes appels.':
     'You write to them. No reply, and they move to your calls.',

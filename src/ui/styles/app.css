@@ -768,6 +768,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   overflow-wrap: anywhere;
 }
 
+.cell > .label > .link {
+  justify-self: start;
+}
+
 .cell > .label small {
   color: var(--muted);
   font-size: var(--fs-14);

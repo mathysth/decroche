@@ -1,6 +1,6 @@
 ---
 title: Entry points
-sidebar_position: 3
+sidebar_position: 6
 ---
 
 # Entry points
@@ -82,6 +82,7 @@ Pick the first line that does the job. The complete, commented lists are the typ
 | Store data                                    | [`migrations`](./data.md#tables)                              | server |
 | Answer the interface                          | [`leadRoutes`, `routes`](./data.md#routes)                    | server |
 | React when something happens                  | [`on`](./communication.md#events)                             | server |
+| React to everything, whatever its name        | `onAny`                                                       | server |
 | Talk to another module                        | [`events`, `services`, `hooks`](./communication.md)           | both   |
 | Search more kinds of places in open databases | `search.targets`, `search.reject`, `search.legacyTags`        | server |
 | Let people write their own kinds of clients   | `businessTypes`                                               | server |

@@ -95,6 +95,34 @@ sujet : Clients (`/clients`), Agenda (`/agenda`), Trouver (`/find`), Ventes (`/s
    change et chaque module peut ranger ce qu'il avait préparé. La liste est vérifiée à l'import, avant la rédaction, avant la
    création d'une page et avant tout envoi.
 
+## Le core et les modules faits dans l'application
+
+Tout ce que l'application sait faire a un nom dans `src/server/core/methods.ts` ([liste](modules/core.md)). Un module fait dans
+l'application n'a que ça : ses pages tournent dans `/module-frame.html`, une page isolée sans session, et son `server.js` dans un
+petit moteur à part (`builder/server/runtime.ts`). Le mode d'emploi est dans [builder.md](modules/builder.md).
+
+Sous `/api/modules/builder` :
+
+| Route                                      | Pour                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| `GET /live/:id`                            | le code d'un module en ligne                                                  |
+| `POST /live/:id/call`                      | `{ method, input }` : appelle le core à travers lui, avec tes droits          |
+| `GET /events`                              | ce qui se passe, au fil de l'eau (SSE)                                        |
+| `GET\|POST /apps`, `POST /apps/import`     | les modules faits ici ; en créer un (administrateurs, comme tout ce qui suit) |
+| `GET\|DELETE /apps/:id`, `GET …/export`    | le brouillon, son fichier                                                     |
+| `PUT /apps/:id/files`                      | `{ files, revision }` : refusé si quelqu'un a enregistré entre-temps          |
+| `POST /apps/:id/ask`                       | `{ request, repair, language }` : l'IA écrit, au fil de l'eau                 |
+| `POST /apps/:id/turns/:turn/undo`          | revient à avant cette réponse                                                 |
+| `POST /apps/:id/grant`                     | accepte ce que le brouillon demande                                           |
+| `PUT /apps/:id/secrets/:name`              | `{ value }` : ne se relit jamais                                              |
+| `POST /apps/:id/publish`                   | `{ revision, note, accept }`                                                  |
+| `PUT /apps/:id/enabled`                    | `{ enabled }`                                                                 |
+| `GET /apps/:id/versions`, `…/logs`         | ses versions, son journal                                                     |
+| `POST /apps/:id/versions/:version/restore` | remet une version dans le brouillon                                           |
+
+Un relais devant l'application (Caddy, nginx) laisse passer les en-têtes de `/module-frame.html` tels quels : c'est la seule page
+que l'application a le droit d'encadrer.
+
 ## Recherche de prospects à partir d'un prompt
 
 Page **Trouver**, sur le modèle d'Exa Websets :

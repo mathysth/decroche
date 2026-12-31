@@ -1,0 +1,174 @@
+/**
+ * Un module écrit dans l'application : des fichiers (`module.json`, des pages, un fichier serveur), un brouillon où l'on
+ * travaille, et des versions mises en ligne. Il ne voit que le core.
+ */
+import type { AppCode, CorePermission, ModuleSetting, SpaceCategory } from '../../../sdk/shared.js';
+
+/** Chemin → contenu */
+export type AppFiles = Record<string, string>;
+
+export const LIMITS = {
+  files: 60,
+  fileBytes: 200_000,
+  totalBytes: 1_000_000,
+  /** Une donnée du module : une présentation avec ses images tient dedans */
+  recordBytes: 3_000_000,
+  records: 50_000,
+  request: 20_000,
+} as const;
+
+export const FILE_TYPES = ['vue', 'ts', 'js', 'json', 'css', 'svg', 'md'] as const;
+const PATH = new RegExp(
+  `^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/){0,5}[A-Za-z0-9_][A-Za-z0-9_.-]*\\.(?:${FILE_TYPES.join('|')})$`,
+);
+export const isFilePath = (path: string): boolean =>
+  path.length <= 120 && PATH.test(path) && !path.includes('..');
+
+export interface AppPage {
+  /** La fin de son adresse : « » pour la première, « stats » pour /m/<module>/stats */
+  path: string;
+  label: string;
+  file: string;
+  icon?: string;
+  /** Faux : elle s'ouvre depuis une autre page, pas depuis le menu */
+  menu?: boolean;
+}
+export interface AppEvent {
+  /** Sans le nom du module : « signed » devient « <module>.signed » */
+  name: string;
+  about: string;
+}
+export interface AppSecret {
+  /** Majuscules, chiffres et _ : s'écrit {{NOM}} dans un en-tête de core.http.json */
+  name: string;
+  label: string;
+}
+
+/** `module.json` */
+export interface AppManifest {
+  name: string;
+  description: string;
+  icon: string;
+  category?: SpaceCategory;
+  pages: AppPage[];
+  /** Un bloc sur la page de chaque client */
+  client?: { label: string; file: string };
+  permissions: CorePermission[];
+  /** Sites à qui core.http.json peut parler : « api.exemple.com » */
+  hosts: string[];
+  secrets: AppSecret[];
+  events: AppEvent[];
+  settings: ModuleSetting[];
+}
+
+/** Ce qu'un administrateur a accepté */
+export interface AppGrant {
+  permissions: CorePermission[];
+  hosts: string[];
+}
+export const NOTHING: AppGrant = { permissions: [], hosts: [] };
+/** Ce qui manque encore ; vide : tout est accepté */
+export const missingGrant = ({ permissions, hosts }: AppGrant, granted: AppGrant): AppGrant => ({
+  permissions: permissions.filter((permission) => !granted.permissions.includes(permission)),
+  hosts: hosts.filter((host) => !granted.hosts.includes(host)),
+});
+export const isEmptyGrant = ({ permissions, hosts }: AppGrant): boolean =>
+  !permissions.length && !hosts.length;
+
+export interface CodeError {
+  file: string;
+  line: number | null;
+  message: string;
+}
+
+/** Ce que tout le monde reçoit d'un module en ligne et allumé */
+export interface LiveApp {
+  id: string;
+  version: number;
+  name: string;
+  icon: string;
+  category: SpaceCategory | null;
+  pages: AppPage[];
+  client: { label: string } | null;
+}
+export interface BuilderStatus {
+  apps: LiveApp[];
+  /** L'IA peut écrire : la clé de Claude est en place, et la personne est administrateur */
+  ai: boolean;
+}
+
+/** Une ligne de Réglages → Modules */
+export interface AppSummary {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  /** Null : jamais mis en ligne */
+  version: number | null;
+  enabled: boolean;
+  /** Le brouillon n'est plus ce qui est en ligne */
+  changed: boolean;
+  records: number;
+}
+
+export interface AppVersion {
+  version: number;
+  note: string;
+  by: string | null;
+  at: string;
+  live: boolean;
+}
+
+/** Le module ouvert dans l'éditeur */
+export interface AppDraft {
+  id: string;
+  files: AppFiles;
+  /** Change à chaque écriture : deux personnes ne s'effacent pas l'une l'autre */
+  revision: number;
+  manifest: AppManifest | null;
+  code: AppCode | null;
+  errors: CodeError[];
+  /** Droits demandés et pas encore acceptés */
+  missing: AppGrant;
+  secrets: { name: string; label: string; set: boolean }[];
+  version: number | null;
+  enabled: boolean;
+  changed: boolean;
+}
+
+export interface LogLine {
+  id: number;
+  at: string;
+  level: 'info' | 'error';
+  text: string;
+}
+
+/* ---- Demander à l'IA -------------------------------------------------------------------------------------------------- */
+
+export type TurnState = 'running' | 'done' | 'stopped' | 'failed';
+export interface AppTurn {
+  id: number;
+  request: string;
+  /** Envoyée toute seule, parce que l'aperçu s'est arrêté */
+  repair: boolean;
+  answer: string;
+  steps: string[];
+  state: TurnState;
+  error: string | null;
+  costUsd: number;
+  at: string;
+}
+export type BuildEvent =
+  | { type: 'start'; turnId: number }
+  | { type: 'text'; text: string }
+  | { type: 'step'; label: string }
+  | { type: 'draft'; draft: AppDraft }
+  | { type: 'end'; turn: AppTurn; draft: AppDraft };
+
+/** Le fichier qu'on s'envoie */
+export interface AppExport {
+  format: 'decroche-module';
+  version: 1;
+  name: string;
+  files: AppFiles;
+}

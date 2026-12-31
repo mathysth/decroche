@@ -46,6 +46,8 @@ export { default as SignedPdf } from '../ui/components/sales/SignedPdf.vue';
 export { default as SaleDialog } from '../ui/components/sales/SaleDialog.vue';
 export { default as SellerDialog } from '../ui/components/sales/SellerDialog.vue';
 export { default as PaymentDialog } from '../ui/components/sales/PaymentDialog.vue';
+/** Les réglages déclarés par un module, dessinés d'après son manifeste */
+export { default as DeclaredSettings } from '../ui/settings/modules/ModuleSettings.vue';
 /** Une ligne de réglage avec un champ : elle s'enregistre en le quittant */
 export { default as InputCell } from '../ui/settings/shared/InputCell.vue';
 export { default as ModuleSlot } from '../ui/modules/ModuleSlot.vue';

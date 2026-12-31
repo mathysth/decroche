@@ -1,13 +1,14 @@
 ---
-title: Create a module without code
-sidebar_position: 2
+title: Make a simple list
+sidebar_position: 4
 ---
 
-# Create a module without code
+# Make a simple list
 
 Jobs, support requests, equipment on loan, partners, applications: if it’s a list with fields, make it in the app.
 
-1. Go to **Settings → Modules** and press **Create a module**. Only admins see this button.
+1. Go to **Settings → Modules**, press **Create a module**, then **Make a simple list, without AI or code**. Only admins see this
+   button.
 2. Pick a template, or start from scratch.
 3. Give it a name, add the fields you need, and create it.
 
@@ -52,4 +53,4 @@ model chosen for “Reading a client’s website” and counts in your budget.
 
 50 modules, 40 fields per module, 30 answers per choice, 20,000 entries per module, 5,000 rows per CSV import.
 
-Need more than a list: a connection to another service, a calculation, a page of your own? [Write a module](./quick-start.md).
+Need a chart, a calculation, a page of your own, another service? [Build a module in the app](./builder.md).

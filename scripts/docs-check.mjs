@@ -59,6 +59,20 @@ for (const [file, name] of [
 const { CORE_EVENTS } = await import('../src/shared/module-links.ts');
 for (const event of CORE_EVENTS) if (!cited(event)) problems.push(`Événement ${event} non cité`);
 
+const { KIT_NAMES, SERVER_NAMES } = await import('../src/shared/kit.ts');
+for (const name of [...KIT_NAMES, ...SERVER_NAMES])
+  if (!cited(`\`${name}\``))
+    problems.push(`« ${name} » de « decroche » n’est cité dans aucune page`);
+const { UI_METHODS } = await import('../src/shared/module-frame.ts');
+const methods = ['src/server/core/methods.ts', 'src/modules/builder/server/methods.ts'].flatMap(
+  (file) =>
+    [...readFileSync(join(root, file), 'utf8').matchAll(/^ {4}name: '([a-z]+\.\w+)'/gm)].map(
+      ([, name]) => name,
+    ),
+);
+for (const name of [...methods, ...UI_METHODS.map((method) => method.name)])
+  if (!cited(name)) problems.push(`core.${name} n’est cité dans aucune page`);
+
 /* ---- Les exemples ------------------------------------------------------------------------------------------------------- */
 
 const FILE = /^```\w+ title="(src\/modules\/[^"]+)"\n([\s\S]*?)^```$/gm;

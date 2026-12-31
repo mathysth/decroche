@@ -1,0 +1,122 @@
+/** Une méthode du core : son nom, le droit qu'elle demande, ce qu'elle vérifie à l'entrée, ce qu'elle rend */
+import { z } from 'zod';
+
+import type { CoreMethodInfo, CorePermission } from '../../shared/core.js';
+import { AppError } from '../lib/errors.js';
+
+/** Celui qui appelle. Les droits de la personne connectée s'ajoutent toujours : ils sont dans le compte en cours. */
+export interface CoreCaller {
+  /** Le module, pour dire qui a agi et compter ce qu'il dépense */
+  moduleId: string;
+  can: (permission: CorePermission) => boolean;
+}
+
+export interface CoreMethod<C extends CoreCaller = CoreCaller> {
+  name: string;
+  about: string;
+  permission: CorePermission | null;
+  input: z.ZodType;
+  /** Écrit comme en TypeScript */
+  returns: string;
+  run: (input: never, caller: C) => unknown;
+}
+
+/** Garde le type de l'entrée : `run` reçoit ce que `input` a vérifié */
+export const defineMethod = <S extends z.ZodType, C extends CoreCaller = CoreCaller>(
+  method: Omit<CoreMethod<C>, 'input' | 'run'> & {
+    input: S;
+    run: (input: z.infer<S>, caller: C) => unknown;
+  },
+): CoreMethod<C> => method as unknown as CoreMethod<C>;
+
+/** Appelle une méthode. Une erreur attendue se lit telle quelle par la personne comme par l'auteur du module. */
+export async function callMethod<C extends CoreCaller>(
+  methods: ReadonlyMap<string, CoreMethod<C>>,
+  name: string,
+  input: unknown,
+  caller: C,
+): Promise<unknown> {
+  const method = methods.get(name);
+  if (!method) throw new AppError(`Le core n’a pas de méthode « ${name} ».`, 404);
+  if (method.permission && !caller.can(method.permission))
+    throw new AppError(
+      `Ce module n’a pas le droit « ${method.permission} ». Ajoute-le à permissions dans module.json, puis accepte-le.`,
+      403,
+    );
+  const parsed = method.input.safeParse(input ?? {});
+  if (!parsed.success)
+    throw new AppError(
+      `core.${name} : ${parsed.error.issues
+        .slice(0, 3)
+        .map((issue) => `${issue.path.join('.') || 'entrée'}, ${issue.message}`)
+        .join(' ; ')}`,
+    );
+  return method.run(parsed.data as never, caller);
+}
+
+/* ---- La description, tirée du schéma : elle ne peut pas mentir ------------------------------------------------------ */
+
+interface JsonSchema {
+  type?: string | string[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  enum?: unknown[];
+  const?: unknown;
+  anyOf?: JsonSchema[];
+  additionalProperties?: JsonSchema | boolean;
+  description?: string;
+  default?: unknown;
+}
+
+function typeText(schema: JsonSchema): string {
+  if (schema.const !== undefined) return JSON.stringify(schema.const);
+  if (schema.enum) return schema.enum.map((value) => JSON.stringify(value)).join(' | ');
+  if (schema.anyOf) return [...new Set(schema.anyOf.map(typeText))].join(' | ');
+  if (Array.isArray(schema.type)) return schema.type.join(' | ');
+  switch (schema.type) {
+    case 'object': {
+      const fields = Object.entries(schema.properties ?? {});
+      if (!fields.length)
+        return typeof schema.additionalProperties === 'object'
+          ? `Record<string, ${typeText(schema.additionalProperties)}>`
+          : 'Record<string, any>';
+      return `{ ${fields
+        .map(([key, field]) => {
+          const optional = !schema.required?.includes(key) || field.default !== undefined;
+          const about = [
+            field.description,
+            field.default !== undefined && `${JSON.stringify(field.default)} par défaut`,
+          ]
+            .filter(Boolean)
+            .join(', ');
+          return `${key}${optional ? '?' : ''}: ${typeText(field)}${about ? ` /* ${about} */` : ''}`;
+        })
+        .join('; ')} }`;
+    }
+    case 'array': {
+      const item = typeText(schema.items ?? {});
+      return item.includes(' | ') ? `(${item})[]` : `${item}[]`;
+    }
+    case 'integer':
+      return 'number';
+    case undefined:
+      return 'any';
+    default:
+      return schema.type;
+  }
+}
+
+export const methodInfo = <C extends CoreCaller>({
+  name,
+  about,
+  permission,
+  input,
+  returns,
+}: CoreMethod<C>): CoreMethodInfo => ({
+  name,
+  about,
+  permission,
+  input: typeText(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }) as JsonSchema),
+  returns,
+});

@@ -1,0 +1,48 @@
+/* Dans l'application, la page se pose sur le fond autour d'elle */
+html,
+body {
+  background: transparent;
+}
+
+#app,
+.module-root[data-view^='page:'] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.module-root[data-view^='page:'] {
+  overflow-y: auto;
+}
+
+/* Sur un client, la page autour défile : ici, tout se montre */
+html:has(.module-root[data-view='client']),
+body:has(.module-root[data-view='client']),
+#app:has(> .module-root[data-view='client']) {
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.module-root[data-view='client'] {
+  /* Le halo du clavier et le contour des cartes ne se coupent pas au bord */
+  padding: 3px;
+}
+
+@media print {
+  html,
+  body,
+  #app,
+  .module-root[data-view],
+  .module-root .scroll {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .module-root .page-head .row {
+    display: none;
+  }
+}

@@ -16,6 +16,7 @@ import {
   type QuoteContent,
   type QuoteSeller,
   type QuoteTextField,
+  type Sale,
   type SalesPlan,
 } from '../../shared/sales.js';
 import { priceSaleLines } from '../../shared/sale-pricing.js';
@@ -324,16 +325,21 @@ salesRouter.get('/quotes/:quoteId/pdf', requireAdmin, async (req, res) => {
 });
 
 salesRouter.post('/', (req, res) => {
+  res.json(addSale(req.body));
+});
+
+/** Note une vente à un client que ce compte peut voir */
+export function addSale(input: unknown): Sale {
   const { leadId, ...body } = parseBody(
     SaleBody.extend({ leadId: z.number().int().positive() }),
-    req.body,
+    input,
   );
   assertLeadAccess(leadId);
   const id = auditedSale('sale.created', null, () =>
     createSale(leadId, clientName(leadId), saleInput(body)),
   );
-  res.json(getSale(id, salesScope()));
-});
+  return getSale(id, salesScope());
+}
 
 /** La vente et son premier devis sont enregistrés ensemble. */
 salesRouter.post('/with-quote', requireAdmin, (req, res) => {

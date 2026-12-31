@@ -1,6 +1,9 @@
 /** Ce qu'un module peut importer du noyau dans `shared/` et `ui/` : types, textes, petites fonctions pures */
 export * from '../shared/modules.js';
+/** Le core : ce que l'application sait faire, sous un nom, avec le droit que chaque méthode demande */
+export * from '../shared/core.js';
 export type { EventData, ModuleEvent, ModuleEventName } from '../shared/module-links.js';
+export { CORE_EVENTS, ownerOf } from '../shared/module-links.js';
 export * from '../shared/trade.js';
 export * from '../shared/base/index.js';
 export { AppError } from '../shared/errors.js';
@@ -65,3 +68,6 @@ export { parseCsv, toCsv } from '../shared/csv.js';
 export { STATUS_PALETTE } from '../shared/statuses.js';
 /** Minuscules, sans accent ni ponctuation : pour comparer des noms */
 export { simplifyText } from '../shared/normalize.js';
+/** Le kit des modules écrits dans l'application, et ce que se disent leur page isolée et la page autour */
+export * from '../shared/kit.js';
+export * from '../shared/module-frame.js';

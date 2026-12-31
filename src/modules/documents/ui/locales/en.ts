@@ -27,7 +27,6 @@ export const en: Record<string, string> = {
   'Voir le client': 'View client',
   'Chercher un fichier ou un client': 'Search files or clients',
   'Aucun client avec ces mots.': 'No client with these words.',
-  'Rien avec ces mots.': 'Nothing with these words.',
   'Ce dossier est vide': 'This folder is empty',
   'Ajoute ici ce que tu lui envoies : flyer, proposition, plan. Tu le retrouveras aussi sur sa page.':
     'Add what you send them here: flyer, proposal, plan. You will also find it on their page.',

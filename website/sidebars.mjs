@@ -2,6 +2,8 @@
 export default {
   modules: [
     'index',
+    'builder',
+    'core',
     'no-code',
     'quick-start',
     'entry-points',

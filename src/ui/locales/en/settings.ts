@@ -1,5 +1,6 @@
 /** Réglages : une « consigne » apprise se dit « rule », un « lieu » trouvé « place » */
 export const settings: Record<string, string> = {
+  'Livrés avec Décroche': 'Shipped with Décroche',
   // La liste à gauche
   'Étapes et statuts': 'Steps and statuses',
   Étiquettes: 'Labels',

@@ -1,0 +1,211 @@
+/**
+ * Branche les modules en ligne dans le registre, au même titre que ceux de src/modules : menu, réglages, événements,
+ * services. Tout ce qu'ils font passe par le core, avec leurs droits et ceux de la personne connectée.
+ */
+import {
+  AppError,
+  currentUser,
+  eventPermission,
+  isModuleActive,
+  runAsTool,
+  runAsUser,
+  salesScope,
+  assertLeadAccess,
+  setBuiltModules,
+  type CurrentUser,
+  type ModuleEvent,
+  type ServerModule,
+} from '../../../sdk/server.js';
+
+import type { AppManifest, AppGrant, LiveApp } from '../shared/app.js';
+import { builtServices, callApp, type AppCaller, type BuiltService } from './methods.js';
+import { runJob, type Host, type Job } from './runtime.js';
+import { builtVersion, listApps, writeLog, type Built } from './store.js';
+
+export interface Running {
+  id: string;
+  version: number;
+  built: Built;
+  granted: AppGrant;
+}
+let running = new Map<string, Running>();
+export const runningApp = (id: string): Running | null =>
+  isModuleActive(id) ? (running.get(id) ?? null) : null;
+
+/** Un module qui se répond à lui-même en boucle s'arrête : au plus tant de travaux emboîtés */
+const MAX_DEPTH = 8;
+
+export interface Runnable {
+  id: string;
+  manifest: AppManifest;
+  server: string | null;
+  granted: AppGrant;
+  draft: boolean;
+}
+/** Droits demandés ET acceptés. Dans l'éditeur, lire suffit d'être demandé : c'est l'administrateur qui regarde. */
+export function callerOf(app: Runnable, depth = 0): AppCaller {
+  const { id, manifest, granted, draft } = app;
+  return {
+    moduleId: id,
+    manifest,
+    draft,
+    hosts: granted.hosts,
+    can: (permission) =>
+      manifest.permissions.includes(permission) &&
+      (granted.permissions.includes(permission) || (draft && permission.endsWith(':read'))),
+    runAction: (name, input) => run(app, { kind: 'action', name, input }, depth + 1),
+  };
+}
+
+export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> {
+  if (!app.server) throw new AppError('Ce module n’a pas de fichier server.js.');
+  if (depth > MAX_DEPTH) throw new AppError('server.js s’appelle lui-même en boucle.');
+  const caller = callerOf(app, depth);
+  const host: Host = {
+    call: (method, input) => callApp(method, input, caller),
+    log: (level, text) => writeLog(app.id, level, text),
+  };
+  try {
+    return await runJob(app.server, job, host);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    writeLog(app.id, 'error', `${job.kind} « ${job.name} » : ${message}`);
+    throw error instanceof AppError ? error : new AppError(message);
+  }
+}
+
+export const codeOf = ({ id, built, granted }: Running): Runnable => ({
+  id,
+  manifest: built.manifest,
+  server: built.server,
+  granted,
+  draft: false,
+});
+
+/** Un événement tel que les modules le lisent */
+export interface AppEventMessage {
+  name: string;
+  clientId: number | null;
+  at: string;
+  data: unknown;
+}
+export const toMessage = ({ name, leadId, at, data }: ModuleEvent): AppEventMessage => ({
+  name,
+  clientId: leadId,
+  at,
+  data,
+});
+
+function toModule(app: Running): ServerModule {
+  const { id, version, built } = app;
+  const { manifest, wiring } = built;
+  const code = codeOf(app);
+  const services = Object.fromEntries(
+    (wiring?.service ?? []).map((name) => {
+      const call: BuiltService = (input) => run(code, { kind: 'service', name, input });
+      builtServices.add(call);
+      return [`${id}.${name}`, call];
+    }),
+  );
+  return {
+    manifest: {
+      id,
+      name: manifest.name,
+      description: manifest.description,
+      version: String(version),
+      category: manifest.category,
+      requires: ['builder'],
+      events: manifest.events.map(({ name, about }) => ({ name: `${id}.${name}`, about })),
+      settings: manifest.settings,
+    },
+    services: services as ServerModule['services'],
+    on: Object.fromEntries(
+      (wiring?.on ?? []).map((name) => [
+        name,
+        async (event: ModuleEvent) => {
+          const wanted = eventPermission(name);
+          if (wanted && !callerOf(code).can(wanted)) return;
+          // L'erreur est déjà dans son journal
+          await runAsTool(() => run(code, { kind: 'on', name, input: toMessage(event) })).catch(
+            () => undefined,
+          );
+        },
+      ]),
+    ) as ServerModule['on'],
+  };
+}
+
+/** À appeler au démarrage, après une restauration et après chaque mise en ligne */
+export function refreshApps(): void {
+  const next = new Map<string, Running>();
+  for (const { id, liveVersion, granted } of listApps()) {
+    const built = liveVersion === null ? null : builtVersion(id, liveVersion);
+    if (built) next.set(id, { id, version: liveVersion!, built, granted });
+  }
+  running = next;
+  setBuiltModules([...next.values()].map(toModule));
+}
+
+export const liveApps = (): LiveApp[] =>
+  [...running.values()]
+    .filter(({ id }) => isModuleActive(id))
+    .map(({ id, version, built: { manifest } }) => ({
+      id,
+      version,
+      name: manifest.name,
+      icon: manifest.icon,
+      category: manifest.category ?? null,
+      pages: manifest.pages,
+      client: manifest.client ? { label: manifest.client.label } : null,
+    }));
+
+/* ---- Travaux réguliers ------------------------------------------------------------------------------------------------ */
+
+const EVERY = { hour: 3_600_000, day: 86_400_000 };
+/** Dernier passage de chaque travail, en mémoire : au redémarrage, on attend un tour plutôt que d'en jouer deux */
+const lastRun = new Map<string, number>();
+let clock: NodeJS.Timeout | null = null;
+export function startClock(): void {
+  const started = Date.now();
+  clock ??= setInterval(() => {
+    for (const app of running.values()) {
+      if (!isModuleActive(app.id)) continue;
+      for (const { name, every } of app.built.wiring?.task ?? []) {
+        const key = `${app.id}.${name}`;
+        if (Date.now() - (lastRun.get(key) ?? started) < EVERY[every]) continue;
+        lastRun.set(key, Date.now());
+        void run(codeOf(app), { kind: 'task', name, input: undefined }).catch(() => undefined);
+      }
+    }
+  }, 60_000);
+  clock.unref();
+}
+
+/* ---- Ce qui se passe, jusqu'aux pages ouvertes --------------------------------------------------------------------------- */
+
+interface Listener {
+  user: CurrentUser;
+  send: (message: AppEventMessage) => void;
+}
+const listeners = new Set<Listener>();
+
+export function listen(send: Listener['send']): () => void {
+  const user = currentUser();
+  if (!user) throw new AppError('Connecte-toi pour continuer.', 403);
+  const listener = { user, send };
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+/** Un commercial n'apprend rien d'un client qu'il ne suit pas */
+export function broadcast(event: ModuleEvent): void {
+  const message = toMessage(event);
+  for (const { user, send } of listeners)
+    runAsUser(user, () => {
+      try {
+        if (event.leadId !== null && salesScope() !== null) assertLeadAccess(event.leadId);
+      } catch {
+        return;
+      }
+      send(message);
+    });
+}

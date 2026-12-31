@@ -10,7 +10,6 @@ export const en: Record<string, string> = {
   'pas de tarif': 'no prices',
   '{count} {count:tarif|tarifs} dès {price}': '{count} {count:price|prices} from {price}',
   '{count} {count:tarif|tarifs}': '{count} {count:price|prices}',
-  Dupliquer: 'Duplicate',
   'Autres actions sur {room}': 'More actions for {room}',
   'Replier {room}': 'Collapse {room}',
   Capacité: 'Capacity',

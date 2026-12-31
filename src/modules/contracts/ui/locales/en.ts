@@ -23,7 +23,6 @@ export const en: Record<string, string> = {
   'Contrat enregistré': 'Contract saved',
   'Contrat accepté par le client': 'Contract accepted by the client',
   'Contrat signé ajouté': 'Signed contract added',
-  Montant: 'Amount',
   'Montants de la vente': 'Sale prices',
   'Devis {number}': 'Quote {number}',
   'Valider ce contrat ?': 'Finalize this agreement?',

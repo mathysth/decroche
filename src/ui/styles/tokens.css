@@ -69,6 +69,16 @@
   --st-pas_interesse: #a3aea7;
   --st-ne_plus_contacter: #c4351c;
 
+  /* Séries d'un graphique, toujours dans cet ordre : assez éloignées deux à deux pour un daltonien, sur blanc */
+  --chart-1: #14804a;
+  --chart-2: #e0912f;
+  --chart-3: #2f7fd1;
+  --chart-4: #c4557f;
+  --chart-5: #7a68c9;
+  --chart-6: #2aa39a;
+  --chart-7: #b98a1e;
+  --chart-rest: #93a399; /* « Autres » */
+
   /* Police : Onest, ses chiffres sont tous différents. Un nom à 650, un numéro à 600, un bouton à 550, le texte à 400. */
   --font: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fs-12: 12.5px;

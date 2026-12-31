@@ -1,0 +1,26 @@
+/**
+ * Créateur de modules : du vrai code, écrit par l'IA ou à la main dans l'application. Un module en ligne entre dans le registre
+ * comme ceux de src/modules (engine.ts). Il n'a pas accès au serveur : son interface tourne dans une page isolée, son
+ * `server.js` dans un bac à sable (runtime.ts), et tout passe par le core (methods.ts).
+ */
+import { claudeConfigured, currentUser, defineServerModule } from '../../../sdk/server.js';
+import type { BuilderStatus } from '../shared/app.js';
+import { manifest } from '../shared/manifest.js';
+import { broadcast, liveApps, refreshApps, startClock } from './engine.js';
+import { migrations } from './migrations.js';
+import { routes } from './routes.js';
+import { tables } from './tables.js';
+
+export default defineServerModule({
+  manifest,
+  migrations,
+  routes,
+  onAny: broadcast,
+  resume: refreshApps,
+  start: startClock,
+  ai: { tables },
+  status: (): BuilderStatus => ({
+    apps: liveApps(),
+    ai: claudeConfigured() && currentUser()?.role === 'admin',
+  }),
+});

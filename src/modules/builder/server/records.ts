@@ -1,0 +1,191 @@
+/** Les données d'un module. Une donnée qui parle d'un client suit ses droits : un commercial ne voit que les siens. */
+import {
+  assertLeadAccess,
+  BadRequestError,
+  ConflictError,
+  currentUserId,
+  db,
+  NotFoundError,
+  nowIso,
+  salesScope,
+  transaction,
+} from '../../../sdk/server.js';
+
+import { LIMITS } from '../shared/app.js';
+
+export type Scalar = string | number | boolean | null;
+export type Data = Record<string, unknown>;
+interface Row {
+  id: number;
+  data: string;
+  lead_id: number | null;
+  created_by: number | null;
+  author: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+const COLUMNS = `r.id, r.data, r.lead_id, r.created_by, users.name AS author, r.created_at, r.updated_at`;
+const FROM = 'FROM builder_records r LEFT JOIN users ON users.id = r.created_by';
+
+/** Ce que la base ajoute, jamais écrit par le module */
+const OWN = ['id', 'createdAt', 'updatedAt', 'createdBy'];
+const toRecord = (row: Row) => ({
+  ...(JSON.parse(row.data) as Data),
+  clientId: row.lead_id,
+  id: row.id,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+  createdBy: row.author && row.created_by ? { id: row.created_by, name: row.author } : null,
+});
+
+function visible(where: string[], params: Scalar[]): void {
+  const scope = salesScope();
+  if (scope === null) {
+    where.push('(r.lead_id IS NULL OR r.lead_id IN (SELECT id FROM live_leads))');
+    return;
+  }
+  where.push(
+    '(r.lead_id IS NULL OR r.lead_id IN (SELECT id FROM live_leads WHERE assigned_user_id = ?))',
+  );
+  params.push(scope);
+}
+
+/** Une clé de données n'entre jamais telle quelle dans une requête : son chemin est un paramètre */
+const pathOf = (key: string) => `$.${JSON.stringify(key)}`;
+const bound = (value: Scalar) => (typeof value === 'boolean' ? Number(value) : value);
+
+export interface Listing {
+  collection: string;
+  clientId?: number;
+  where?: Record<string, Scalar>;
+  sort?: string;
+  desc: boolean;
+  limit: number;
+  offset: number;
+}
+function filtered(appId: string, { collection, clientId, where: match = {} }: Partial<Listing>) {
+  const where = ['r.app_id = ?', 'r.collection = ?'];
+  const params: Scalar[] = [appId, collection!];
+  visible(where, params);
+  if (clientId !== undefined) {
+    where.push('r.lead_id = ?');
+    params.push(clientId);
+  }
+  for (const [key, value] of Object.entries(match)) {
+    where.push('json_extract(r.data, ?) IS ?');
+    params.push(pathOf(key), bound(value));
+  }
+  return { sql: `WHERE ${where.join(' AND ')}`, params: params as (string | number | null)[] };
+}
+
+const SORTS: Record<string, string> = {
+  id: 'r.id',
+  createdAt: 'r.created_at',
+  updatedAt: 'r.updated_at',
+};
+export function listRecords(appId: string, listing: Listing) {
+  const { sql, params } = filtered(appId, listing);
+  const way = listing.desc ? 'DESC' : 'ASC';
+  const { sort } = listing;
+  const known = sort ? SORTS[sort] : 'r.id';
+  const rows = db()
+    .prepare(
+      `SELECT ${COLUMNS} ${FROM} ${sql} ORDER BY ${known ?? 'json_extract(r.data, ?)'} ${way}, r.id ${way} LIMIT ? OFFSET ?`,
+    )
+    .all(
+      ...params,
+      ...(known ? [] : [pathOf(sort!)]),
+      listing.limit,
+      listing.offset,
+    ) as unknown as Row[];
+  return rows.map(toRecord);
+}
+export function countRecords(appId: string, listing: Partial<Listing>): number {
+  const { sql, params } = filtered(appId, listing);
+  return (
+    db()
+      .prepare(`SELECT COUNT(*) AS n ${FROM} ${sql}`)
+      .get(...params) as { n: number }
+  ).n;
+}
+export const countAll = (appId: string): number =>
+  (
+    db().prepare('SELECT COUNT(*) AS n FROM builder_records WHERE app_id = ?').get(appId) as {
+      n: number;
+    }
+  ).n;
+
+function rowOf(appId: string, collection: string, id: number): Row {
+  const where = ['r.app_id = ?', 'r.collection = ?', 'r.id = ?'];
+  const params: Scalar[] = [appId, collection, id];
+  visible(where, params);
+  const row = db()
+    .prepare(`SELECT ${COLUMNS} ${FROM} WHERE ${where.join(' AND ')}`)
+    .get(...(params as (string | number)[]));
+  if (!row) throw new NotFoundError(`« ${collection} » n’a pas de donnée n° ${id}.`);
+  return row as unknown as Row;
+}
+export const getRecord = (appId: string, collection: string, id: number) =>
+  toRecord(rowOf(appId, collection, id));
+
+/** Le client à part, le reste en JSON */
+function split(data: Data): { leadId: number | null; text: string } {
+  const { clientId, ...rest } = data;
+  for (const key of OWN) delete rest[key];
+  let leadId: number | null = null;
+  if (clientId !== null && clientId !== undefined) {
+    if (typeof clientId !== 'number' || !Number.isInteger(clientId) || clientId < 1)
+      throw new BadRequestError('clientId doit être le numéro d’un client.');
+    assertLeadAccess(clientId);
+    leadId = clientId;
+  }
+  const text = JSON.stringify(rest);
+  if (Buffer.byteLength(text) > LIMITS.recordBytes)
+    throw new BadRequestError('Cette donnée est trop lourde.');
+  return { leadId, text };
+}
+
+export function createRecords(appId: string, collection: string, items: readonly Data[]) {
+  if (countAll(appId) + items.length > LIMITS.records)
+    throw new ConflictError(`Un module garde ${LIMITS.records} données au plus.`);
+  const now = nowIso();
+  return transaction(() =>
+    items.map((item) => {
+      const { leadId, text } = split(item);
+      const { lastInsertRowid } = db()
+        .prepare(
+          `INSERT INTO builder_records (app_id, collection, lead_id, data, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(appId, collection, leadId, text, currentUserId(), now, now);
+      return getRecord(appId, collection, Number(lastInsertRowid));
+    }),
+  );
+}
+
+/** Ce qui n'est pas donné ne change pas ; null efface la valeur */
+export function updateRecord(appId: string, collection: string, id: number, changes: Data) {
+  return transaction(() => {
+    const before = toRecord(rowOf(appId, collection, id));
+    const { leadId, text } = split({ ...before, ...changes });
+    db()
+      .prepare('UPDATE builder_records SET data = ?, lead_id = ?, updated_at = ? WHERE id = ?')
+      .run(text, leadId, nowIso(), id);
+    return getRecord(appId, collection, id);
+  });
+}
+export function removeRecord(appId: string, collection: string, id: number): void {
+  rowOf(appId, collection, id);
+  db().prepare('DELETE FROM builder_records WHERE id = ?').run(id);
+}
+
+/** Toutes ses données, pour en garder une copie */
+export function exportRecords(appId: string): Record<string, unknown[]> {
+  const rows = db()
+    .prepare(`SELECT ${COLUMNS}, r.collection ${FROM} WHERE r.app_id = ? ORDER BY r.id`)
+    .all(appId) as unknown as (Row & { collection: string })[];
+  const all: Record<string, unknown[]> = {};
+  for (const row of rows) (all[row.collection] ??= []).push(toRecord(row));
+  return all;
+}

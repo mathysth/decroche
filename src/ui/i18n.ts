@@ -29,8 +29,9 @@ function browserLocale(): Locale {
     : 'en';
 }
 
-export async function setupLocale(): Promise<void> {
-  const locale = storedLocale() ?? browserLocale();
+/** `asked` : la page isolée d'un module n'a pas de mémoire, l'application lui dit sa langue */
+export async function setupLocale(asked?: Locale): Promise<void> {
+  const locale = asked ?? storedLocale() ?? browserLocale();
   document.documentElement.lang = locale;
   if (locale === 'fr') {
     setMessages(locale, {});
