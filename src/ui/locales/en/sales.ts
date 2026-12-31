@@ -97,7 +97,7 @@ export const sales: Record<string, string> = {
   Paiement: 'Payment',
   'Nouveau devis': 'New quote',
   'Créer le devis': 'Create the quote',
-  'SIRET (facultatif)': 'SIRET (optional)',
+  'SIRET (facultatif)': 'Company number (optional)',
   'E-mail (facultatif)': 'Email (optional)',
   'Valable (jours)': 'Valid for (days)',
   'Précisions imprimées sur le devis (facultatif)': 'Details printed on the quote (optional)',

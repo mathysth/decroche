@@ -45,6 +45,13 @@ describe('soldText', () => {
     );
   });
 
+  it('compte aussi le solde qui n’est pas encore à payer dans l’échéancier', () => {
+    const schedule = { dueCents: 0 } as Sale['schedule'];
+    expect(soldText([sale('sold', { payments: paid(44_500), schedule })])).toMatch(
+      /Il reste 445\s€ à payer sur 890\s€\.$/u,
+    );
+  });
+
   it('sépare l’abonnement de ce qui se paie une fois', () => {
     expect(soldText([sale('sold', { lines: SUBSCRIPTION })])).toMatch(
       /^Il a acheté : Abonnement\. Son abonnement : 49\s€ \/ mois\.$/u,

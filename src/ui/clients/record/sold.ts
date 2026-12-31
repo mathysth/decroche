@@ -32,8 +32,11 @@ export function soldText(sales: readonly Sale[]): string {
 
   const onceCents = sum(bought, 'onceCents');
   if (onceCents) {
-    // Reste dû vente par vente : l'une payée en trop n'efface pas ce que l'autre attend
-    const paidOnceCents = onceCents - sum(bought, 'dueCents');
+    // Vente par vente : l'une payée en trop n'efface pas ce que l'autre attend. `dueCents` n'aide pas ici : avec un
+    // échéancier, il ne compte que ce qui est déjà arrivé à terme, et un solde à venir passerait pour payé
+    const paidOnceCents = bought.map(saleTotals).reduce((total, sale) => {
+      return total + Math.min(sale.onceCents, sale.paidOnceCents);
+    }, 0);
     const none = { monthlyCents: 0, yearlyCents: 0, paidRecurringCents: 0, dueCents: 0 };
     sentences.push(leftText({ ...none, onceCents, paidOnceCents }));
   }
