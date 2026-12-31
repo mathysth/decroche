@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import '../../../../testing/search-targets.js';
+import './builtin.js';
 
 import { fsqRecords, fsqSql } from './foursquare.js';
 import { googleMatches, googleRecord } from './google.js';
@@ -50,6 +51,12 @@ describe('Sirene', () => {
     expect(
       sireneParams({ code: '90.04Z', keyword: null, departements: ['75'], page: 1 }).has('q'),
     ).toBe(false);
+  });
+
+  it('sans code : la recherche porte sur le nom seul', () => {
+    const params = sireneParams({ code: null, keyword: 'garage', departements: ['69'], page: 1 });
+    expect(params.has('activite_principale')).toBe(false);
+    expect(params.get('q')).toBe('garage');
   });
 
   it('un établissement actif dans la zone = une fiche, enseigne d’abord', () => {
@@ -124,6 +131,12 @@ describe('OpenStreetMap', () => {
     );
   });
 
+  it('sans tag : les mots dans les noms, avec ou sans accent', () => {
+    const query = overpassQuery([4.7, 45.7, 4.9, 45.8], [], ['Vétérinaires']);
+    expect(query).toContain('nwr["name"~"v[eéèêëÉÈÊË]t[eéèêëÉÈÊË]r');
+    expect(query).not.toContain('Vétérinaires');
+  });
+
   it('éléments → fiches : coordonnées, contacts, SIRET, fermé', () => {
     const records = osmRecords(
       [
@@ -190,6 +203,18 @@ describe('Overture', () => {
     expect(sql).toContain('bbox.ymin BETWEEN 45.7 AND 45.8');
     expect(sql).toContain("taxonomy.primary IN ('music_venue')");
     expect(sql).toContain('>= 0.5');
+  });
+
+  it('sans catégorie : les mots dans les noms, sans rien d’injectable', () => {
+    const sql = overtureSql({
+      files: ['https://x/part-0.parquet'],
+      bbox: [4.7, 45.7, 4.9, 45.8],
+      categories: [],
+      words: ["garage'); DROP"],
+      minConfidence: 0.5,
+    });
+    expect(sql).toContain("'garage drop'");
+    expect(sql).not.toContain('taxonomy.primary IN');
   });
 
   it('lignes → fiches avec licence et fermeture', () => {

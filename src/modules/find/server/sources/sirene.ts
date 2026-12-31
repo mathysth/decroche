@@ -11,8 +11,10 @@ import { z } from 'zod';
 
 import { fetchJson, normalizeSiret, throttled, withRetry } from '../../../../sdk/server.js';
 
-import type { ResolvedArea, SireneNafRule } from '../../shared/types.js';
+import type { ResolvedArea, SireneNafRule, TermsByKind } from '../../shared/types.js';
 import { inArea } from './area-logic.js';
+import { isNamed, stemsOf, wordParams, wordsWithout } from './names.js';
+import { OK, roundedBox, type SourceDefinition } from './registry.js';
 import { SourceSkipped, type SourceQuery, type SourceRecord, type SourceResult } from './types.js';
 
 const API_URL = 'https://recherche-entreprises.api.gouv.fr/search';
@@ -72,14 +74,19 @@ const toNumber = (value: string | number | null | undefined): number | null => {
   return Number.isFinite(number) ? number : null;
 };
 
+/** Un code d'activité à demander ; `code` null : on cherche les mots dans tous les noms */
+type Rule = Pick<SireneNafRule, 'label' | 'entityType'> & { code: string | null };
+
 /**
  * Résultats de l'API → fiches : un établissement actif (état A) dans la zone = une fiche. Le nom retenu est l'enseigne,
- * sinon le nom commercial, sinon le nom de l'entreprise. Pur, testé dans sirene.spec.ts.
+ * sinon le nom commercial, sinon le nom de l'entreprise. `words` : l'un d'eux doit être dans un de ses noms, l'API les
+ * cherche aussi dans l'adresse et les dirigeants. Pur, testé dans sirene.spec.ts.
  */
 export function sireneRecords(
   results: readonly SireneResult[],
-  rule: Pick<SireneNafRule, 'code' | 'label' | 'entityType'>,
+  rule: Rule,
   area: Pick<ResolvedArea, 'bbox'>,
+  words: readonly string[] = [],
 ): SourceRecord[] {
   const records: SourceRecord[] = [];
   for (const result of results) {
@@ -98,17 +105,22 @@ export function sireneRecords(
         legal;
       const name = titleCase(raw.trim());
       if (!name) continue;
+      const names = [name, legal, etablissement.nom_commercial, result.nom_complet];
+      if (words.length && !names.some((value) => isNamed(value, words))) continue;
       const naf = etablissement.activite_principale ?? result.activite_principale ?? rule.code;
+      const activity = naf ? `NAF ${naf}` : null;
       records.push({
         source: 'sirene',
         externalId: siret,
         name,
         entityType: rule.entityType,
-        category: `NAF ${naf}${naf === rule.code ? ` ${rule.label}` : ''}${
-          etablissement.activite_principale_naf25
-            ? ` (NAF 2025 ${etablissement.activite_principale_naf25})`
-            : ''
-        }`,
+        category:
+          activity &&
+          `${activity}${naf === rule.code && rule.label ? ` ${rule.label}` : ''}${
+            etablissement.activite_principale_naf25
+              ? ` (NAF 2025 ${etablissement.activite_principale_naf25})`
+              : ''
+          }`,
         website: null,
         phone: null,
         email: null,
@@ -129,15 +141,15 @@ export function sireneRecords(
   return records;
 }
 
-/** Paramètres d'une requête (un code NAF, un mot-clé facultatif, une page) ; pur, testé dans sirene.spec.ts */
+/** Paramètres d'une requête (un code NAF ou un mot-clé, ou les deux, une page) ; pur, testé dans sirene.spec.ts */
 export function sireneParams(input: {
-  code: string;
+  code: string | null;
   keyword: string | null;
   departements: readonly string[];
   page: number;
 }): URLSearchParams {
   const params = new URLSearchParams({
-    activite_principale: input.code,
+    ...(input.code ? { activite_principale: input.code } : {}),
     departement: input.departements.join(','),
     etat_administratif: 'A',
     per_page: String(PER_PAGE),
@@ -148,7 +160,15 @@ export function sireneParams(input: {
   return params;
 }
 
-export async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
+const codesByKind = ({ config }: SourceQuery): TermsByKind => {
+  const codes: TermsByKind = {};
+  for (const { entityType, code, enabled } of config.sirene.naf)
+    if (enabled) (codes[entityType] ??= []).push(code);
+  return codes;
+};
+const wordsOf = (query: SourceQuery) => wordsWithout(codesByKind(query), query);
+
+async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
   const { area, kinds, config } = query;
   if (area.countryCode !== 'FR') throw new SourceSkipped('Sirene ne couvre que la France.');
   if (area.departements.length === 0)
@@ -159,7 +179,16 @@ export async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
     throw new SourceSkipped(
       `Zone trop large pour Sirene (${area.departements.length} départements).`,
     );
-  const rules = config.sirene.naf.filter((rule) => rule.enabled && kinds.includes(rule.entityType));
+  const rules: (Rule & { keywords: string[]; named?: string[] })[] = [
+    ...config.sirene.naf.filter((rule) => rule.enabled && kinds.includes(rule.entityType)),
+    ...Object.entries(wordsOf(query)).map(([entityType, words]) => ({
+      code: null,
+      label: '',
+      entityType,
+      keywords: stemsOf(words),
+      named: words,
+    })),
+  ];
   if (rules.length === 0)
     throw new SourceSkipped('Aucun code NAF actif pour ce type d’établissement.');
 
@@ -167,7 +196,7 @@ export async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
   let requests = 0;
   let truncated = false;
   for (const rule of rules) {
-    const keywords = rule.keywords.length ? rule.keywords : [null];
+    const keywords = rule.keywords.length ? rule.keywords : rule.code ? [null] : [];
     for (const keyword of keywords) {
       for (let page = 1; page <= config.sirene.maxPagesPerQuery; page += 1) {
         const params = sireneParams({
@@ -183,7 +212,7 @@ export async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
         );
         requests += 1;
         const parsed = ResponseSchema.parse(data);
-        for (const record of sireneRecords(parsed.results, rule, area))
+        for (const record of sireneRecords(parsed.results, rule, area, rule.named))
           records.set(record.externalId, record);
         const totalPages = parsed.total_pages ?? 1;
         if (page >= totalPages) break;
@@ -198,3 +227,22 @@ export async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
     }`,
   };
 }
+
+export const sireneSource: SourceDefinition = {
+  id: 'sirene',
+  name: 'Sirene',
+  type: 'builtin',
+  enabledByDefault: true,
+  registerOnly: true,
+  fetch: fetchSirene,
+  availability: () => OK,
+  rank: { name: 50, address: 10, siret: 10, location: 50 },
+  cacheParams: (query) => ({
+    departements: query.area.departements,
+    bbox: roundedBox(query),
+    kinds: query.kinds,
+    naf: query.config.sirene.naf,
+    pages: query.config.sirene.maxPagesPerQuery,
+    ...wordParams(wordsOf(query)),
+  }),
+};

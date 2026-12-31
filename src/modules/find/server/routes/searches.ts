@@ -77,6 +77,14 @@ const PlanSchema = z.object({
     )
     .max(12),
   searchQueries: z.array(z.string().max(300)).max(20),
+  terms: z
+    .object({
+      words: z.array(z.string().max(60)).max(20),
+      osm: z.array(z.string().max(160)).max(20),
+      naf: z.array(z.string().max(10)).max(20),
+      overture: z.array(z.string().max(80)).max(20),
+    })
+    .optional(),
 });
 
 const Ids = z.object({ ids: z.array(z.number().int().positive()).min(1).max(500) });

@@ -11,9 +11,10 @@
  * Conditions Google : seul l'identifiant de lieu (place id) peut être gardé sans limite ; on ne garde pas la réponse
  * brute dans le cache des sources.
  */
-import { fetchJson, normalizePhone, simplifyText } from '../../../../sdk/server.js';
+import { fetchJson, HttpError, normalizePhone, simplifyText } from '../../../../sdk/server.js';
 import { env } from '../env.js';
 import { distanceMeters } from './area-logic.js';
+import { OK, type SourceDefinition, unavailable } from './registry.js';
 import { reserveQuota } from './store.js';
 import type { SourceRecord } from './types.js';
 
@@ -123,6 +124,8 @@ export async function googleLookup(
     country: string | null;
     latitude: number | null;
     longitude: number | null;
+    /** Type de Google (`car_repair`), pour préférer ce lieu à un homonyme */
+    type?: string | null;
   },
   monthlyCap: number,
 ): Promise<GoogleLookup> {
@@ -134,6 +137,8 @@ export async function googleLookup(
     pageSize: 1,
     languageCode: 'fr',
   };
+  if (candidate.type)
+    Object.assign(body, { includedType: candidate.type, strictTypeFiltering: false });
   if (candidate.country) body.regionCode = candidate.country.toLowerCase();
   if (candidate.latitude !== null && candidate.longitude !== null)
     body.locationBias = {
@@ -158,6 +163,20 @@ export async function googleLookup(
     const record = googleRecord(place, candidate.country);
     return record ? { status: 'found', record } : { status: 'not_found' };
   } catch (error) {
+    // Un type que Google ne connaît pas : on redemande sans lui
+    if (candidate.type && error instanceof HttpError && error.status === 400)
+      return googleLookup({ ...candidate, type: null }, monthlyCap);
     return { status: 'error', message: error instanceof Error ? error.message : String(error) };
   }
 }
+
+export const googleSource: SourceDefinition = {
+  id: 'google',
+  name: 'Google',
+  type: 'builtin',
+  completesOnly: true,
+  enabledByDefault: false,
+  availability: () =>
+    googleAvailable() ? OK : unavailable('Il manque ta clé Google', 'GOOGLE_PLACES_API_KEY'),
+  rank: { name: 20, website: 20, phone: 10, address: 30, location: 20 },
+};

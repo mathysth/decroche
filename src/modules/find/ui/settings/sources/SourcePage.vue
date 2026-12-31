@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Une source : ce qu'elle est, ce qu'elle a donné, et ses réglages à elle */
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 
 import {
   Icon,
@@ -8,19 +9,30 @@ import {
   LevelMeter,
   LoadState,
   SectionPage,
+  UiMenu,
   UiSelect,
   UiSwitch,
 } from '../../../../../sdk/components';
-import { formatMoney, plural, toast, tr, useAction, wholeNumber } from '../../../../../sdk/ui';
+import {
+  api,
+  confirmAction,
+  formatMoney,
+  loadEnabledModules,
+  plural,
+  toast,
+  tr,
+  useAction,
+  wholeNumber,
+} from '../../../../../sdk/ui';
 
 import type { DiscoverySourceId } from '../../../shared/types';
-import { SOURCE_NAMES } from '../../source-names';
+import { sourceName } from '../../source-names';
 import ExtraTerms from './ExtraTerms.vue';
 import { closestLevel, LEVELS } from './reliability';
 import SireneCodes from './SireneCodes.vue';
 import SourceAbout from './SourceAbout.vue';
 import { useSources, type SourcesChange } from './use-sources';
-import { LAST_SOURCE, SOURCE_HINTS } from './words';
+import { LAST_SOURCE, sourceHint } from './words';
 
 const props = defineProps<{ source: DiscoverySourceId }>();
 
@@ -38,14 +50,43 @@ const ai = computed(() => data.value?.overview.ai);
 async function change(what: SourcesChange): Promise<void> {
   if (await run('save', () => save(what).then(() => true))) toast(tr('C’est noté'));
 }
+
+const router = useRouter();
+async function remove(): Promise<void> {
+  const sure = await confirmAction({
+    title: tr('Supprimer {name} ?', { name: sourceName(props.source) }),
+    message: tr('Son adresse et sa clé sont effacées. Les clients qu’elle a trouvés restent.'),
+    confirmLabel: tr('Supprimer'),
+    danger: true,
+  });
+  if (!sure) return;
+  const path = `/modules/find/sources/own/${props.source}`;
+  if (!(await run('remove', () => api.delete(path).then(() => true)))) return;
+  await loadEnabledModules().catch(() => undefined);
+  toast(tr('La source est supprimée'));
+  await router.push('/settings/sources');
+}
 </script>
 
 <template>
   <SectionPage
-    :title="SOURCE_NAMES[source]"
-    :text="SOURCE_HINTS[source]"
+    :title="sourceName(source)"
+    :text="entry && sourceHint({ id: source, type: entry.type })"
     :back="{ to: '/settings/sources', label: tr('Sources') }"
   >
+    <template v-if="entry?.type === 'api'" #actions>
+      <RouterLink class="btn" :to="`/settings/sources/${source}/edit`">{{
+        tr('Modifier')
+      }}</RouterLink>
+      <UiMenu
+        :items="[{ key: 'remove', label: tr('Supprimer'), icon: 'trash', danger: true }]"
+        icon="more"
+        button-class="btn ghost icon"
+        align="end"
+        :aria-label="tr('Autres actions')"
+        @select="remove"
+      />
+    </template>
     <LoadState :ready="!!data" :error="error" @retry="load">
       <template v-if="data && config && entry && own">
         <div class="cells">
@@ -74,7 +115,7 @@ async function change(what: SourcesChange): Promise<void> {
 
           <div class="cell">
             <div class="label">
-              {{ source === 'google' ? tr('Lieux complétés') : tr('Lieux trouvés') }}
+              {{ entry.finds ? tr('Lieux trouvés') : tr('Lieux complétés') }}
               <small v-if="entry.candidates">{{
                 entry.accepted
                   ? tr('Tu en as gardé {count}', { count: entry.accepted })
@@ -83,6 +124,14 @@ async function change(what: SourcesChange): Promise<void> {
             </div>
             <span class="num">{{ entry.candidates }}</span>
           </div>
+
+          <RouterLink v-if="entry.type === 'service'" class="cell" to="/settings/modules">
+            <span class="label">
+              {{ tr('Son module') }}
+              <small>{{ tr('Son adresse, ses droits et son secret sont dans Modules.') }}</small>
+            </span>
+            <Icon name="chevronRight" :size="18" />
+          </RouterLink>
 
           <template v-if="source === 'claude' && ai">
             <div class="cell">
@@ -169,6 +218,7 @@ async function change(what: SourcesChange): Promise<void> {
         />
         <SourceAbout :entry="entry" :settings="data.settings" :overview="data.overview" />
       </template>
+      <p v-else>{{ tr('Cette source n’est plus là.') }}</p>
     </LoadState>
   </SectionPage>
 </template>

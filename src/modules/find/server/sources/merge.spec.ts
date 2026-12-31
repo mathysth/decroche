@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import '../../../../testing/search-targets.js';
+import './builtin.js';
 
 import {
   absorb,
@@ -178,6 +179,18 @@ describe('mergeGroup', () => {
     ]);
     expect(merged.closed).toBe(true);
     expect(merged.closedBy).toBe('overture');
+  });
+});
+
+describe('source retirée', () => {
+  it('garde sa trace une fois retirée, sans passer devant les autres', () => {
+    const merged = mergeGroup([
+      record({ phone: '+33478000000', name: 'Studio Bleu' }),
+      record({ source: 'own-9', externalId: 'x', phone: '+33400000000', email: 'a@bleu.fr' }),
+    ]);
+    expect(merged.phone).toBe('+33478000000');
+    expect(merged.email).toBe('a@bleu.fr');
+    expect(merged.fieldSources.email).toBe('own-9');
   });
 });
 

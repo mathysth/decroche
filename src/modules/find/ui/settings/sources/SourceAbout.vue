@@ -10,7 +10,7 @@ import type {
   SourcesOverviewResponse,
   SourcesSettingsResponse,
 } from '../../../shared/types';
-import { CONNECTORS } from '../../source-names';
+import { CONNECTORS, isBuiltin } from '../../source-names';
 import { askedTo } from './terms';
 
 const props = defineProps<{
@@ -21,12 +21,17 @@ const props = defineProps<{
 
 const source = computed(() => props.entry.source);
 const asked = computed(() =>
-  askedTo(source.value, props.settings.placeKinds, props.settings.config),
+  // Une API ajoutée ne demande que ce que son adresse contient
+  props.entry.type === 'api'
+    ? []
+    : askedTo(source.value, props.settings.placeKinds, props.settings.config),
 );
 
-const price = computed(() => {
+/** Une source ajoutée n'a pas de fiche : on ne sait d'elle que ce qu'elle a donné */
+const about = computed(() => (isBuiltin(source.value) ? CONNECTORS[source.value] : null));
+const priceOf = (cost: 'free' | 'quota' | 'paid') => {
   const { ai, google } = props.overview;
-  switch (CONNECTORS[source.value].cost) {
+  switch (cost) {
     case 'free':
       return tr('Gratuit');
     case 'quota':
@@ -36,28 +41,31 @@ const price = computed(() => {
         price: formatMoney(ai.webSearchUsd[ai.search.provider] * 1000),
       });
   }
-});
+};
 
 const facts = computed(() => {
-  const { brings, coverage, license } = CONNECTORS[source.value];
   const { records, lastUsedAt } = props.entry;
   return [
-    { label: tr('Ce qu’on y trouve'), text: brings },
-    { label: tr('Pays'), text: coverage },
-    { label: tr('Ce que ça coûte'), text: price.value },
+    ...(about.value
+      ? [
+          { label: tr('Ce qu’on y trouve'), text: about.value.brings },
+          { label: tr('Pays'), text: about.value.coverage },
+          { label: tr('Ce que ça coûte'), text: priceOf(about.value.cost) },
+        ]
+      : []),
     {
       label: tr('Dernière réponse'),
       text: lastUsedAt ? formatDate(lastUsedAt) : tr('Jamais interrogée'),
     },
     ...(records === null ? [] : [{ label: tr('Gardé ici'), text: plural(records, 'fiche') }]),
-    { label: tr('Licence'), text: license },
+    ...(about.value ? [{ label: tr('Licence'), text: about.value.license }] : []),
   ];
 });
 </script>
 
 <template>
   <Fold v-if="asked.length" :title="tr('Ce qu’on lui demande')">
-    <p class="muted">{{ tr('D’après les lieux choisis dans « Sources ».') }}</p>
+    <p class="muted">{{ tr('D’après les types choisis dans « Sources ».') }}</p>
     <ul class="cells">
       <li v-for="{ kind, terms } in asked" :key="kind.id" class="cell">
         <span class="label terms">
@@ -73,14 +81,14 @@ const facts = computed(() => {
       <li v-for="search in overview.recentSearches" :key="search.id" class="cell">
         <RouterLink class="label" :to="`/find/${search.id}`">{{ search.prompt }}</RouterLink>
         <span class="muted num">{{
-          tr('{done} sur {total}', { done: search.bySource[source], total: search.total })
+          tr('{done} sur {total}', { done: search.bySource[source] ?? 0, total: search.total })
         }}</span>
       </li>
     </ul>
   </Fold>
 
   <Fold :title="tr('En savoir plus')">
-    <p class="who">{{ CONNECTORS[source].who }}</p>
+    <p v-if="about" class="who">{{ about.who }}</p>
     <dl>
       <div v-for="{ label, text } in facts" :key="label">
         <dt>{{ label }}</dt>

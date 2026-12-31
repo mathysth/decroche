@@ -3,11 +3,11 @@
  * Sources. Les chiffres qui dépendent des réglages (plafond de Google, prix d'une recherche sur le web) sont ajoutés par la
  * page.
  */
-import { tr } from '../../../sdk/ui';
-import type { DiscoverySourceId } from '../shared/types';
+import { moduleStatus, tr } from '../../../sdk/ui';
+import type { BuiltinSourceId, DiscoverySourceId } from '../shared/types';
 
 /** Nom court et lisible d'une source, sans supposer le fournisseur d'IA */
-export const SOURCE_NAMES: Record<DiscoverySourceId, string> = {
+export const SOURCE_NAMES: Record<BuiltinSourceId, string> = {
   claude: tr('Recherche web IA'),
   sirene: tr('Sirene'),
   osm: 'OpenStreetMap',
@@ -15,6 +15,14 @@ export const SOURCE_NAMES: Record<DiscoverySourceId, string> = {
   foursquare: tr('Foursquare'),
   google: tr('Google Places'),
 };
+export const isBuiltin = (id: DiscoverySourceId): id is BuiltinSourceId =>
+  Object.hasOwn(SOURCE_NAMES, id);
+/** Une source ajoutée garde le nom que tu lui as donné, même supprimée */
+export const sourceName = (id: DiscoverySourceId): string =>
+  isBuiltin(id)
+    ? SOURCE_NAMES[id]
+    : (moduleStatus<{ sources?: Record<string, string> }>('find')?.sources?.[id] ??
+      tr('Source retirée'));
 
 export interface ConnectorInfo {
   /** Qui la tient et ce qu'elle trouve, pour quelqu'un qui ne la connaît pas */
@@ -27,7 +35,7 @@ export interface ConnectorInfo {
   license: string;
 }
 
-export const CONNECTORS: Record<DiscoverySourceId, ConnectorInfo> = {
+export const CONNECTORS: Record<BuiltinSourceId, ConnectorInfo> = {
   claude: {
     who: tr(
       'L’IA (Claude d’Anthropic ou ChatGPT d’OpenAI) cherche sur internet comme tu le ferais : annuaires, sites, réseaux sociaux. Elle lit les pages, puis vérifie chaque lieu. C’est la seule source payante.',

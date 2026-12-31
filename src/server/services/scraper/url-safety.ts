@@ -25,6 +25,7 @@ const IPV4_BLOCKED: readonly [string, number][] = [
   ['172.16.0.0', 12],
   ['192.0.0.0', 24],
   ['192.0.2.0', 24],
+  ['192.88.99.0', 24],
   ['192.168.0.0', 16],
   ['198.18.0.0', 15],
   ['198.51.100.0', 24],
@@ -86,11 +87,17 @@ export function isPrivateIp(ip: string): boolean {
   if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && (g5 === 0xffff || g5 === 0)) {
     return isBlockedIpv4(`${g6 >> 8}.${g6 & 0xff}.${g7 >> 8}.${g7 & 0xff}`);
   }
-  // NAT64 (64:ff9b::/96) : l'IPv4 embarquée décide
+  // NAT64 (64:ff9b::/96) : l'IPv4 embarquée décide ; le reste du préfixe est pour un réseau local
   if (g0 === 0x64 && g1 === 0xff9b)
-    return isBlockedIpv4(`${g6 >> 8}.${g6 & 0xff}.${g7 >> 8}.${g7 & 0xff}`);
+    return (
+      groups.slice(2, 6).some((g) => g !== 0) ||
+      isBlockedIpv4(`${g6 >> 8}.${g6 & 0xff}.${g7 >> 8}.${g7 & 0xff}`)
+    );
+  if (g0 === 0x2002) return true; // 6to4 : une IPv4 cachée dedans, privée ou non
+  if (g0 === 0x2001 && g1 === 0) return true; // Teredo, pareil
   if ((g0 & 0xfe00) === 0xfc00) return true; // fc00::/7 adresses locales uniques
   if ((g0 & 0xffc0) === 0xfe80) return true; // fe80::/10 lien local
+  if ((g0 & 0xffc0) === 0xfec0) return true; // fec0::/10 anciennes adresses de site
   if ((g0 & 0xff00) === 0xff00) return true; // multicast
   if (g0 === 0x2001 && g1 === 0x0db8) return true; // documentation
   return false;
@@ -110,7 +117,11 @@ export function checkUrlShape(raw: string): URL {
     throw new UnsafeUrlError(`Schéma refusé : ${url.protocol}`);
   if (url.username || url.password) throw new UnsafeUrlError('Identifiants dans l’URL refusés');
   if (!ALLOWED_PORTS.has(url.port)) throw new UnsafeUrlError(`Port refusé : ${url.port}`);
-  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  // « localhost. » désigne la même machine que « localhost »
+  const host = url.hostname
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.+$/, '')
+    .toLowerCase();
   if (
     !host ||
     host === 'localhost' ||

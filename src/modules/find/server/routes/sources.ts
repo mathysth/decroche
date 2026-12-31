@@ -21,10 +21,10 @@ import {
   requireAdmin,
 } from '../../../../sdk/server.js';
 
-import { DISCOVERY_SOURCES } from '../../shared/types.js';
 import { getSearchRow, searchPlan } from '../db/searches.js';
 import { suggestPlaces } from '../sources/area.js';
-import { migrateLegacyConfig, SourcesConfigSchema } from '../sources/config.js';
+import { EnabledSources, migrateLegacyConfig, SourcesConfigSchema } from '../sources/config.js';
+import { findSource } from '../sources/registry.js';
 import { sourcesOverview } from '../sources/overview.js';
 import {
   fillPoolNow,
@@ -65,12 +65,7 @@ sourcesRouter.put('/settings', requireAdmin, async (req, res) => {
 });
 
 const SelectionSchema = z.object({
-  sources: z.object(
-    Object.fromEntries(DISCOVERY_SOURCES.map((source) => [source, z.boolean()])) as Record<
-      (typeof DISCOVERY_SOURCES)[number],
-      z.ZodBoolean
-    >,
-  ),
+  sources: EnabledSources,
   areaQuery: z.string().max(200).nullable(),
 });
 
@@ -86,7 +81,7 @@ sourcesRouter.put('/searches/:id', async (req, res) => {
   if (row.status === 'queued' || row.status === 'running')
     throw new StateError('Recherche en cours : arrête-la avant de changer ses sources.');
   const selection = parseBody(SelectionSchema, req.body);
-  if (!Object.values(selection.sources).some(Boolean))
+  if (!Object.entries(selection.sources).some(([id, on]) => on && findSource(id)))
     throw new StateError('Garde au moins une source.');
   setSearchSelection(id, selection);
   res.json(await searchSourcesResponse(id));

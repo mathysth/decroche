@@ -8,6 +8,7 @@ import type {
   FreeSourceId,
   ResolvedArea,
   SourcesConfig,
+  TermsByKind,
 } from '../../shared/types.js';
 
 /** Un type d'établissement (shared/trade.ts) */
@@ -49,6 +50,10 @@ export interface SourceQuery {
   /** Types d'établissements visés */
   kinds: EntityKind[];
   config: SourcesConfig;
+  /** Mots à chercher dans les noms pour les types que cette source ne sait pas nommer autrement */
+  words: TermsByKind;
+  /** Ce qu'on cherche, dit simplement : pour une source qui ne connaît que des mots */
+  queries: { text: string; kind: EntityKind | null }[];
 }
 
 export interface SourceResult {

@@ -85,6 +85,7 @@ migrations: [
 - Prefix each table with the module id.
 - Each step runs once per database, in order, in a transaction. Once published, a step never changes: add another.
 - Steps run even while the module is off, and after a backup is restored.
+- A module that used to be on by default stays on where it is already used with `keepEnabled('<id>')` as a step.
 - Read clients from `live_leads`, never from `leads`: that table also holds deleted clients.
 
 Use `db()`, `transaction()` and `nowIso()` from the SDK. For one simple value, `readSetting` and `writeSetting` are enough.

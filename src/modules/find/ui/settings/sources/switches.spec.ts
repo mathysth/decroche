@@ -8,6 +8,9 @@ const entry = (
   missingEnv: string | null = null,
 ): SourceOverviewEntry => ({
   source,
+  name: source,
+  type: 'builtin',
+  finds: source !== 'google',
   state: missingEnv ? 'missing_key' : 'connected',
   stateDetail: null,
   missingEnv,
@@ -44,6 +47,15 @@ it('ne compte pas Google, qui complète sans rien trouver', () => {
   const [claude, google] = switchesOf([entry('claude'), entry('google')], { enabled });
   expect(claude).toMatchObject({ on: true, last: true });
   expect(google).toMatchObject({ on: true, last: false });
+});
+
+it('compte une source ajoutée comme les autres, éteinte tant que personne ne l’allume', () => {
+  const [claude, own] = switchesOf([entry('claude'), entry('own-1')], {
+    enabled: { ...enabled, 'own-1': true },
+  });
+  expect(claude).toMatchObject({ last: false });
+  expect(own).toMatchObject({ on: true, last: false });
+  expect(switchesOf([entry('claude'), entry('own-2')], { enabled })[1]?.on).toBe(false);
 });
 
 it('ne signale une clé manquante que si on comptait sur la source', () => {

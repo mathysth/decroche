@@ -13,11 +13,12 @@ import { z } from 'zod';
 import { type PlaceKindId, type PlaceKindInfo, searchTargets } from '../../../../sdk/server.js';
 
 import {
-  DISCOVERY_SOURCES,
+  type PlanTerms,
   type SireneNafRule,
   type SourcesConfig,
   type TermsByKind,
 } from '../../shared/types.js';
+import { defaultEnabled, isSourceId } from './registry.js';
 
 export const SOURCES_SETTING_KEY = 'sourcesConfig';
 
@@ -38,14 +39,7 @@ export const CONFIDENCE_LEVELS = { all: 0, most: 0.5, surest: 0.8 } as const;
 /** Valeurs par défaut : types de lieux par défaut, aucun ajout à la main */
 export function defaultSourcesConfig(): SourcesConfig {
   return {
-    enabled: {
-      claude: true,
-      sirene: true,
-      osm: true,
-      overture: true,
-      foursquare: false,
-      google: false,
-    },
+    enabled: defaultEnabled(),
     placeKinds: defaultPlaceKinds(),
     sirene: { maxPagesPerQuery: 8, naf: [] },
     osm: { tags: {} },
@@ -180,13 +174,14 @@ export function migrateLegacyConfig(legacy: LegacySourcesConfig): SourcesConfig 
 
 const list = (max: number, item: z.ZodString) => z.array(item).max(max);
 
-const KindId = z.string().regex(/^[a-zA-Z][\w-]{0,39}$/, 'Type d’établissement inconnu');
+export const KindId = z.string().regex(/^[a-zA-Z][\w-]{0,39}$/, 'Type d’établissement inconnu');
 
+const NafCode = z
+  .string()
+  .trim()
+  .regex(/^\d{2}\.\d{2}[A-Z]$/, 'Code NAF : format 59.20Z attendu');
 const NafRuleSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{2}\.\d{2}[A-Z]$/, 'Code NAF : format 59.20Z attendu'),
+  code: NafCode,
   label: z.string().trim().max(120),
   entityType: KindId,
   keywords: list(10, z.string().trim().min(1).max(40)),
@@ -210,6 +205,37 @@ const FsqCategory = z
   .trim()
   .regex(/^[\p{L}0-9 &'’-]{2,60}$/u, 'Catégorie Foursquare : lettres, chiffres, espaces');
 
+/** Type de lieu de Google Maps (`car_repair`) */
+export const GoogleType = z
+  .string()
+  .trim()
+  .regex(/^[a-z][a-z0-9_]{1,59}$/, 'Type Google : minuscules et « _ »');
+export const Word = z.string().trim().min(2, 'Deux lettres au moins').max(60);
+/** Ce qu'une base sait nommer : les mêmes règles que pour les réglages faits à la main */
+export const KindTerms = {
+  words: list(10, Word),
+  osm: list(15, OsmSelector),
+  naf: list(15, NafCode),
+  overture: list(30, OvertureCategory),
+};
+
+/** Proposé par l'IA : ce qui n'a pas la bonne forme est écarté. Une expression libre d'OpenStreetMap aussi. */
+export function cleanTerms(terms: PlanTerms): PlanTerms {
+  const keep = (values: readonly string[], item: z.ZodType<string>, max: number) =>
+    unique(
+      values.flatMap((value) => {
+        const parsed = item.safeParse(value);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ).slice(0, max);
+  return {
+    words: keep(terms.words, Word, 5),
+    osm: keep(terms.osm, OsmSelector, 5).filter((tag) => /^[a-z0-9_:]+=[^*|()]+$/i.test(tag)),
+    naf: keep(terms.naf, NafCode, 4),
+    overture: keep(terms.overture, OvertureCategory, 5),
+  };
+}
+
 const terms = (max: number, item: z.ZodString) => z.record(KindId, list(max, item));
 /** Enregistré avant : `studioTags` et `venueTags` au lieu de `tags.studio` et `tags.venue` */
 const byKind = (suffix: string, key: string) => (value: unknown) => {
@@ -222,17 +248,21 @@ const byKind = (suffix: string, key: string) => (value: unknown) => {
   return studio || venue ? { ...rest, [key]: { studio: studio ?? [], venue: venue ?? [] } } : value;
 };
 
+/** Interrupteurs par source ; une source inconnue est oubliée par `knownOnly` */
+export const EnabledSources = z.record(z.string().refine(isSourceId), z.boolean());
+/** Une source ajoutée depuis prend sa valeur par défaut, une source retirée disparaît */
+export function knownOnly(enabled: Record<string, boolean>): Record<string, boolean> {
+  return Object.fromEntries(
+    Object.entries(defaultEnabled()).map(([id, usual]) => [id, enabled[id] ?? usual]),
+  );
+}
+
 /**
  * Forme reçue (PUT) ou enregistrée. placeKinds est facultatif pour lire une configuration d'avant Passer le
  * résultat par migrateLegacyConfig (parseSourcesConfig le fait).
  */
 export const SourcesConfigSchema = z.object({
-  enabled: z.object(
-    Object.fromEntries(DISCOVERY_SOURCES.map((source) => [source, z.boolean()])) as Record<
-      (typeof DISCOVERY_SOURCES)[number],
-      z.ZodBoolean
-    >,
-  ),
+  enabled: EnabledSources,
   placeKinds: z.record(KindId, z.boolean().optional()).optional(),
   sirene: z.object({
     naf: z.array(NafRuleSchema).max(20),
@@ -287,7 +317,10 @@ export function resolveSourcesConfig(raw: string | undefined): {
   if (!raw) return { config: defaults, stored: false };
   try {
     const parsed = SourcesConfigSchema.safeParse(JSON.parse(raw));
-    if (parsed.success) return { config: migrateLegacyConfig(parsed.data), stored: true };
+    if (parsed.success) {
+      const config = migrateLegacyConfig(parsed.data);
+      return { config: { ...config, enabled: knownOnly(config.enabled) }, stored: true };
+    }
   } catch {
     // JSON abîmé
   }

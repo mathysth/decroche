@@ -8,7 +8,13 @@ import { Agent, fetch, type Response } from 'undici';
 import type { z } from 'zod';
 
 import type { ModuleEvent } from '../../shared/module-links.js';
-import type { LeadBlock, ModulePermission, RemoteLead } from '../../shared/modules.js';
+import type {
+  LeadBlock,
+  LeadSupplyQuery,
+  ModulePermission,
+  RemoteLead,
+  SuppliedLead,
+} from '../../shared/modules.js';
 import { config, isExposed } from '../config.js';
 import { getLeadRow, leadRecord } from '../db/leads.js';
 import { statusLabel } from '../db/statuses.js';
@@ -22,6 +28,7 @@ import {
   RemoteManifestSchema,
   SIGNATURE_HEADER,
   signRequest,
+  SuppliedLeadsSchema,
   TIMESTAMP_HEADER,
   type RemoteManifest,
 } from './remote-schema.js';
@@ -29,6 +36,8 @@ import { deleteRemote, moduleRows, saveRemote, updateRemote, type ModuleRow } fr
 
 const TIMEOUT_MS = 5_000;
 const MAX_BYTES = 256 * 1024;
+/** Chercher des clients prend plus de temps que remplir un bloc, et répond plus long */
+const SUPPLY_LIMITS = { timeoutMs: 20_000, maxBytes: 1024 * 1024 };
 const publicOnly = new Agent({ connect: { lookup: publicLookup } });
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -60,6 +69,7 @@ async function call<S extends z.ZodType>(
   target: { url: string; secret?: string | null; name: string },
   request: { method: 'GET' | 'POST'; path: string; body?: unknown },
   schema: S | null,
+  { timeoutMs, maxBytes } = { timeoutMs: TIMEOUT_MS, maxBytes: MAX_BYTES },
 ): Promise<z.infer<S>> {
   const { base, local } = await baseUrl(target.url);
   const body = request.body === undefined ? '' : JSON.stringify(request.body);
@@ -73,7 +83,7 @@ async function call<S extends z.ZodType>(
       // Une redirection emmènerait les données d'un client ailleurs que là où elles ont été autorisées
       redirect: 'error',
       ...(local ? {} : { dispatcher: publicOnly }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         accept: 'application/json',
         ...(body ? { 'content-type': 'application/json' } : {}),
@@ -89,7 +99,7 @@ async function call<S extends z.ZodType>(
           : {}),
       },
     });
-    text = (await readLimited(response, MAX_BYTES)).toString('utf8');
+    text = (await readLimited(response, maxBytes)).toString('utf8');
   } catch {
     throw new AppError(`Le module « ${target.name} » ne répond pas.`, 502);
   }
@@ -260,6 +270,22 @@ export async function runRemoteAction(id: string, leadId: number, action: string
     },
     null,
   );
+}
+
+/** Modules distants allumés qui apportent de nouveaux clients */
+export const leadSuppliers = (): { id: string; name: string }[] =>
+  allowed('leads:supply').map(({ row, manifest }) => ({ id: row.id, name: manifest.name }));
+
+export async function askSupplier(id: string, query: LeadSupplyQuery): Promise<SuppliedLead[]> {
+  const module = allowed('leads:supply').find(({ row }) => row.id === id);
+  if (!module) throw new NotFoundError('Ce module est éteint.');
+  const { records } = await call(
+    targetOf(module),
+    { method: 'POST', path: '/leads/search', body: query },
+    SuppliedLeadsSchema,
+    SUPPLY_LIMITS,
+  );
+  return records;
 }
 
 /** Sans nouvel essai : un module qui a manqué un événement relit le client quand il en a besoin */

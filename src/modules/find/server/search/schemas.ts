@@ -27,6 +27,12 @@ export const planOutputSchema = () =>
     criteria: z.array(z.string()),
     enrichments: z.array(z.object({ key: z.string(), label: z.string(), description: z.string() })),
     searchQueries: z.array(z.string()),
+    terms: z.object({
+      words: z.array(z.string()),
+      osm: z.array(z.string()),
+      naf: z.array(z.string()),
+      overture: z.array(z.string()),
+    }),
   });
 
 /** La demande remise au propre, et ce qui la rendrait plus précise */

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import '../../../../testing/search-targets.js';
+import './builtin.js';
 
 import {
+  cleanTerms,
   defaultSourcesConfig,
   effectiveSourcesConfig,
   migrateLegacyConfig,
@@ -97,6 +99,24 @@ describe('effectiveSourcesConfig', () => {
     expect(effective.sirene.naf).toEqual([]);
     expect(effective.osm.tags.studio ?? []).toEqual([]);
     expect(effective.osm.tags.venue ?? []).toEqual([]);
+  });
+});
+
+describe('cleanTerms', () => {
+  it('écarte ce que l’IA écrit de travers, garde le reste', () => {
+    expect(
+      cleanTerms({
+        words: ['garage', 'x', ' garage '],
+        osm: ['shop=car_repair', 'shop~.*', 'shop="x"];out;'],
+        naf: ['45.20A', '4520'],
+        overture: ['automotive_repair', 'Car Repair'],
+      }),
+    ).toEqual({
+      words: ['garage'],
+      osm: ['shop=car_repair'],
+      naf: ['45.20A'],
+      overture: ['automotive_repair'],
+    });
   });
 });
 

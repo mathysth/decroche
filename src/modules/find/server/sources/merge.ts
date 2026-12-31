@@ -16,36 +16,10 @@ import {
   simplifyText,
   siteKey,
 } from '../../../../sdk/server.js';
-import type {
-  DiscoveryOrigin,
-  DiscoverySourceId,
-  FreeSourceId,
-  ResolvedArea,
-} from '../../shared/types.js';
+import type { DiscoveryOrigin, FreeSourceId, ResolvedArea } from '../../shared/types.js';
 import { distanceMeters, inArea } from './area-logic.js';
+import { findSource, type MergeField, rankOf, sourceName } from './registry.js';
 import type { EntityKind, SourceRecord } from './types.js';
-
-export const MERGE_FIELDS = [
-  'name',
-  'website',
-  'phone',
-  'email',
-  'address',
-  'siret',
-  'location',
-] as const;
-export type MergeField = (typeof MERGE_FIELDS)[number];
-
-/** Ordre de préférence des sources pour chaque donnée (la première qui en a une l'emporte) */
-export const FIELD_PRIORITY: Record<MergeField, readonly FreeSourceId[]> = {
-  name: ['osm', 'google', 'overture', 'foursquare', 'sirene'],
-  website: ['osm', 'google', 'overture', 'foursquare'],
-  phone: ['google', 'osm', 'overture', 'foursquare'],
-  email: ['osm', 'overture', 'foursquare'],
-  address: ['sirene', 'osm', 'google', 'overture', 'foursquare'],
-  siret: ['sirene', 'osm'],
-  location: ['osm', 'google', 'overture', 'foursquare', 'sirene'],
-};
 
 /** Candidat fusionné, prêt à entrer dans la réserve d'une recherche */
 export interface MergedCandidate {
@@ -269,29 +243,44 @@ export function clusterRecords(records: readonly SourceRecord[]): number[][] {
 
 // --- Fusion ---------------------------------------------------------------------------------------------------------
 
+type Rank = typeof rankOf;
+/** Le rang d'une source ajoutée se relit dans la base : une seule fois par fusion */
+function rememberedRank(): Rank {
+  const known = new Map<string, number | null>();
+  return (source, field) => {
+    const key = `${source} ${field}`;
+    if (!known.has(key)) known.set(key, rankOf(source, field));
+    return known.get(key)!;
+  };
+}
+
+/** La source la mieux placée qui donne cette donnée ; à rang égal, la première reçue */
 function pick<K extends keyof SourceRecord>(
   group: readonly SourceRecord[],
   field: MergeField,
   read: (record: SourceRecord) => SourceRecord[K] | null,
+  rank: Rank,
 ): { value: SourceRecord[K] | null; source: FreeSourceId | null; record: SourceRecord | null } {
-  for (const source of FIELD_PRIORITY[field]) {
-    for (const record of group) {
-      if (record.source !== source) continue;
-      const value = read(record);
-      if (value !== null && value !== undefined && value !== '') return { value, source, record };
-    }
+  let best: { value: SourceRecord[K]; at: number; record: SourceRecord } | null = null;
+  for (const record of group) {
+    const at = rank(record.source, field);
+    if (at === null || (best && best.at <= at)) continue;
+    const value = read(record);
+    if (value !== null && value !== undefined && value !== '') best = { value, at, record };
   }
-  return { value: null, source: null, record: null };
+  return best
+    ? { value: best.value, source: best.record.source, record: best.record }
+    : { value: null, source: null, record: null };
 }
 
 /** Fiches d'un même établissement → candidat, avec la source de chaque donnée */
-export function mergeGroup(group: readonly SourceRecord[]): MergedCandidate {
+export function mergeGroup(group: readonly SourceRecord[], rank: Rank = rankOf): MergedCandidate {
   const fieldSources: Partial<Record<MergeField, FreeSourceId>> = {};
   const take = <K extends keyof SourceRecord>(
     field: MergeField,
     read: (record: SourceRecord) => SourceRecord[K] | null,
   ) => {
-    const result = pick<K>(group, field, read);
+    const result = pick<K>(group, field, read, rank);
     if (result.source) fieldSources[field] = result.source;
     return result;
   };
@@ -352,8 +341,12 @@ export function mergeGroup(group: readonly SourceRecord[]): MergedCandidate {
 
 /** Toutes les fiches → candidats fusionnés */
 export function mergeRecords(records: readonly SourceRecord[]): MergedCandidate[] {
+  const rank = rememberedRank();
   return clusterRecords(records).map((indexes) =>
-    mergeGroup(indexes.map((index) => records[index]!)),
+    mergeGroup(
+      indexes.map((index) => records[index]!),
+      rank,
+    ),
   );
 }
 
@@ -406,7 +399,7 @@ export function prefilterReason(
 ): string | null {
   if (!candidate.name.trim()) return 'Sans nom';
   if (candidate.closed)
-    return `Fermé selon ${candidate.closedBy ? SOURCE_NAMES[candidate.closedBy] : 'une source'}`;
+    return `Fermé selon ${candidate.closedBy ? sourceName(candidate.closedBy) : 'une source'}`;
   if (!inArea(input.area, candidate.latitude, candidate.longitude)) return 'Hors de la zone';
   if (candidate.entityType && !input.kinds.includes(candidate.entityType))
     return `${kindLabel(candidate.entityType)} (la recherche vise des ${input.kinds.map((kind) => kindPlural(kind).toLowerCase()).join(' et des ')})`;
@@ -418,14 +411,6 @@ export function prefilterReason(
   return null;
 }
 
-const SOURCE_NAMES: Record<FreeSourceId, string> = {
-  sirene: 'Sirene',
-  osm: 'OpenStreetMap',
-  overture: 'Overture',
-  foursquare: 'Foursquare',
-  google: 'Google',
-};
-
 /** Priorité de vérification (plus haut d'abord) : plusieurs sources, site, téléphone, SIRET, confiance */
 export function candidateScore(candidate: MergedCandidate): number {
   const sources = new Set(candidate.origins.map((origin) => origin.source)).size;
@@ -435,18 +420,14 @@ export function candidateScore(candidate: MergedCandidate): number {
   if (candidate.siret) score += 5;
   if (candidate.email) score += 3;
   if (candidate.confidence !== null) score += candidate.confidence * 10;
-  if (sources === 1 && candidate.origins[0]?.source === 'sirene') score -= 10;
+  if (sources === 1 && findSource(candidate.origins[0]?.source ?? '')?.registerOnly) score -= 10;
   return Math.round(score * 10) / 10;
 }
 
 /** Note de découverte lisible : sources et catégories */
 export function discoveryNoteOf(candidate: MergedCandidate): string {
   const parts = candidate.origins.map(
-    (origin) => `${SOURCE_NAMES[origin.source]}${origin.category ? ` (${origin.category})` : ''}`,
+    (origin) => `${sourceName(origin.source)}${origin.category ? ` (${origin.category})` : ''}`,
   );
   return `Données ouvertes : ${[...new Set(parts)].join(' ; ')}`.slice(0, 600);
 }
-
-/** Libellé court d'une source pour les raisons et les notes */
-export const sourceName = (source: DiscoverySourceId) =>
-  source === 'claude' ? 'Claude' : SOURCE_NAMES[source];

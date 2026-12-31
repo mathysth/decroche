@@ -15,6 +15,7 @@ import type {
   ModuleManifest,
 } from '../../shared/modules.js';
 import type { EmailContext } from '../../shared/outbox.js';
+import type { LeadKind } from '../../shared/trade.js';
 import type { QuoteSeller, SalePayment, SaleSchedule } from '../../shared/sales.js';
 import type { EmailKind, LeadRecord, PlaceKindInfo, TextLanguage } from '../../shared/types.js';
 
@@ -162,6 +163,11 @@ export interface ServerModule {
     /** Anciens mots enregistrés, et les types de lieux qui les remplacent */
     legacyTags?: Readonly<Record<string, readonly string[]>>;
   };
+  /**
+   * Types d'établissements écrits dans les réglages du module et gardés dans ses tables : le type, et où le trouver dans
+   * les bases ouvertes. Relus à chaque usage : garde-les en mémoire. Ceux du manifeste sont fixes.
+   */
+  businessTypes?: () => readonly { kind: LeadKind; target: PlaceKindInfo }[];
   email?: {
     tokens?: readonly EmailToken[];
     image?: (leadId: number) => EmailImage | null;

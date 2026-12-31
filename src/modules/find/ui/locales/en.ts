@@ -461,7 +461,8 @@ export const en: Record<string, string> = {
   'Un autre genre d’endroit': 'Another kind of place',
   'Son e-mail': 'Their email',
   'apprentissages consignes règles lieux écartés': 'learnings rules rejected places',
-  'google foursquare osm annuaires comparaison': 'google foursquare osm directories comparison',
+  'google foursquare osm annuaires comparaison api métiers types':
+    'google foursquare osm directories comparison api trades types',
   'Comprendre ta demande': 'Understanding your request',
   'Chercher sur le web': 'Searching the web',
   'Vérifier un lieu trouvé': 'Checking a place it found',
@@ -535,8 +536,8 @@ export const en: Record<string, string> = {
   'Déjà lu': 'Already read',
   'Remis à trier': 'Put back to sort',
   'Montrer aussi ceux remis à trier ({count})': 'Also show the ones put back to sort ({count})',
-  'Où l’IA cherche des lieux. Ça se change aussi pour une seule recherche.':
-    'Where the AI looks for places. You can also change it for a single search.',
+  'Où chercher de nouveaux clients. Ça se change aussi pour une seule recherche.':
+    'Where to look for new clients. You can also change this for a single search.',
   'Partout sur internet, comme tu le ferais toi-même. La seule source payante.':
     'All over the internet, the way you’d do it yourself. The only source you pay for.',
   'Toutes les entreprises de France, sans téléphone ni e-mail.':
@@ -551,9 +552,9 @@ export const en: Record<string, string> = {
   'Aucune source ne cherche : une recherche ne trouvera rien.':
     'No source is searching: a search won’t find anything.',
   'Ne répond pas': 'Not answering',
-  'Quels lieux chercher': 'Which places to look for',
-  'Dans les bases gratuites. Sur le web, l’IA suit ce que tu demandes.':
-    'In the free databases. On the web, the AI follows what you ask for.',
+  'Quels clients chercher': 'Which clients to look for',
+  'Décris un métier pour que les bases gratuites le trouvent mieux. Sans rien ici, elles prennent les mots de ta demande.':
+    'Describe a trade so the free databases find it better. With nothing here, they use the words of your request.',
   'Rien n’est choisi : les bases gratuites ne trouveront rien.':
     'Nothing is chosen: the free databases won’t find anything.',
   'Garder les réponses': 'Keep the answers',
@@ -616,7 +617,7 @@ export const en: Record<string, string> = {
   'Le modèle, plus {price} pour 1 000 recherches sur le web':
     'The model, plus {price} per 1,000 web searches',
   'Ce qu’on lui demande': 'What we ask for',
-  'D’après les lieux choisis dans « Sources ».': 'Based on the places chosen in “Sources”.',
+  'D’après les types choisis dans « Sources ».': 'Based on the types chosen in “Sources”.',
   'Dernière réponse': 'Last answer',
   'Jamais interrogée': 'Never asked',
   'Gardé ici': 'Kept here',
@@ -704,6 +705,119 @@ export const en: Record<string, string> = {
   'Chercher de nouveaux clients': 'Look for new clients',
   'recherche ia prospects trouver': 'search ai prospects leads find prospecting',
   'recherches candidats': 'searches candidates prospecting',
+
+  /* ---- Sources and types of clients added from the interface ---- */
+  'Ajouter une source': 'Add a source',
+  'Ajouter une API': 'Add an API',
+  Source: 'Source',
+  'Modifier une source': 'Edit a source',
+  'Source retirée': 'Removed source',
+  'Ce que je cherche dans les bases de lieux': 'What I look for in the place databases',
+  'Des mots qu’on lit dans leur nom, 5 au plus.': 'Words found in their name, 5 at most.',
+  'Modifier ce type': 'Edit this type',
+  'Ajouter un type de clients': 'Add a type of client',
+  Garage: 'Garage',
+  'Au pluriel': 'Plural',
+  Garages: 'Garages',
+  'Mots à chercher': 'Words to look for',
+  'Ceux qu’on lit dans leur nom. Entrée après chacun.':
+    'The ones you read in their name. Press Enter after each one.',
+  'garage, carrosserie': 'garage, body shop',
+  'Pour mieux trouver': 'To find them better',
+  'Comment chaque base les appelle. Sans rien ici, elle cherche tes mots dans les noms.':
+    'What each database calls them. With nothing here, it looks for your words in the names.',
+  'Tags d’OpenStreetMap': 'OpenStreetMap tags',
+  'Codes d’activité français': 'French activity codes',
+  'Catégories d’Overture': 'Overture categories',
+  'Type de Google Maps': 'Google Maps type',
+  'Supprimer ce type': 'Delete this type',
+  'Son adresse et sa clé sont effacées. Les clients qu’elle a trouvés restent.':
+    'Its address and key are erased. The clients it found stay.',
+  'La source est supprimée': 'The source is deleted',
+  'Son module': 'Its module',
+  'Son adresse, ses droits et son secret sont dans Modules.':
+    'Its address, permissions and secret are in Modules.',
+  'Cette source n’est plus là.': 'This source is gone.',
+  'On ne le cherchera plus. Les clients de ce type restent.':
+    'We won’t look for it any more. The clients of this type stay.',
+  'Un module distant.': 'A remote module.',
+  'Une API que tu as ajoutée.': 'An API you added.',
+  'Un fichier': 'A file',
+  'Une liste que tu as déjà, d’Excel ou d’un autre logiciel. Tu l’importes une fois.':
+    'A list you already have, from Excel or another tool. You import it once.',
+  'Une API': 'An API',
+  'Un annuaire ou un service qui répond à une adresse, avec ou sans clé.':
+    'A directory or a service that answers at an address, with or without a key.',
+  'Un service': 'A service',
+  'Un module distant qui propose des clients, écrit par toi ou par quelqu’un d’autre. Il se branche dans Modules, puis apparaît tout seul dans Sources.':
+    'A remote module that suggests clients, written by you or someone else. You plug it in from Modules, then it shows up in Sources by itself.',
+  'Elle servira à chaque recherche, à côté des autres. Son nom reste sur les clients qu’elle trouve.':
+    'It will be used in every search, next to the others. Its name stays on the clients it finds.',
+  'Elle répond, mais sans aucune fiche. Essaie un autre mot ou une autre ville.':
+    'It answers, but with no records. Try another word or another city.',
+  'Elle servira à ta prochaine recherche': 'It will be used in your next search',
+  'Un service qui répond en JSON à une adresse. Sa documentation donne tout ce qu’il faut.':
+    'A service that answers in JSON at an address. Its documentation has everything you need.',
+  'Annuaire des artisans': 'Trades directory',
+  'Un essai': 'Test it',
+  'Adresse à appeler': 'Address to call',
+  'Mot cherché': 'Word to look for',
+  garage: 'garage',
+  Lyon: 'London',
+  'J’essaie…': 'Trying…',
+  'Refaire l’essai': 'Test again',
+  'Ce qu’elle répond': 'What it answers',
+  'Ce qu’on garde de sa réponse': 'What we keep from its answer',
+  'Fais un essai pour le changer.': 'Run a test to change it.',
+  'Ajouter cette source': 'Add this source',
+  'Il me faut au moins le nom : touche la ligne où il est.':
+    'I need at least the name: tap the line it’s on.',
+  'Lire (GET)': 'Read (GET)',
+  'Envoyer (POST)': 'Send (POST)',
+  'Pas de clé': 'No key',
+  'En-tête Authorization (Bearer)': 'Authorization header (Bearer)',
+  'Un autre en-tête': 'Another header',
+  'Dans l’adresse': 'In the address',
+  'Celle que donne sa documentation, avec les mots ci-dessous là où ça change.':
+    'The one its documentation gives, with the words below wherever it changes.',
+  'Façon de demander': 'How to ask',
+  'Ce qu’on envoie, en JSON': 'What we send, in JSON',
+  'Les mots aussi se mettent entre guillemets.': 'The words go between quotes too.',
+  'Ce qui change à chaque recherche': 'What changes with each search',
+  'Touche un mot pour l’écrire là où est ton curseur.':
+    'Tap a word to write it where your cursor is.',
+  'Fiches par page': 'Records per page',
+  'Pages lues au plus': 'Pages read at most',
+  'Numéro de la première page': 'Number of the first page',
+  'Où va la clé': 'Where the key goes',
+  'Nom de l’en-tête': 'Header name',
+  'Nom du paramètre': 'Parameter name',
+  Clé: 'Key',
+  'Gardée chiffrée. Personne ne la reverra ici.': 'Kept encrypted. Nobody will see it here again.',
+  'Laisse vide pour garder celle d’avant.': 'Leave empty to keep the previous one.',
+  'Toute la réponse': 'The whole answer',
+  'La liste à lire': 'The list to read',
+  'Ce que contient une fiche': 'What a record contains',
+  'Touche une ligne pour dire ce que c’est, ou pour l’enlever.':
+    'Tap a line to say what it is, or to remove it.',
+  'Vide dans ces fiches': 'Empty in these records',
+  'autre champ': 'other field',
+  'autres champs': 'other fields',
+  'Code postal': 'Postcode',
+  Latitude: 'Latitude',
+  Longitude: 'Longitude',
+  'Page de sa fiche': 'Page of its record',
+  Identifiant: 'Identifier',
+  'mot cherché': 'word',
+  ville: 'city',
+  'pays (FR)': 'country (FR)',
+  latitude: 'latitude',
+  longitude: 'longitude',
+  'rayon en mètres': 'radius in metres',
+  'rayon en km': 'radius in km',
+  'fiches par page': 'records per page',
+  'numéro de page': 'page number',
+  'fiches à passer': 'records to skip',
 };
 
 /** Texts of the manifest and messages sent by the server */
@@ -856,4 +970,53 @@ export const enServer: Record<string, string> = {
   'Adresse dans la zone du plan (ou zone libre).': 'Address in the plan’s area (or any area).',
   'Critères obligatoires remplis': 'Required criteria met',
   'Type d’établissement inconnu': 'Unknown kind of client',
+  'Source retirée': 'Removed source',
+  'Recherche web IA': 'AI web search',
+  'Il faut retaper sa clé': 'Its key has to be typed again',
+  'Écris son adresse': 'Write its address',
+  'Donne-lui un nom': 'Give it a name',
+  'Écris un mot à chercher': 'Write a word to look for',
+  'Écris une ville': 'Write a city',
+  'Écris son pluriel': 'Write its plural',
+  'Écris au moins un mot': 'Write at least one word',
+  'Deux lettres au moins': 'At least two letters',
+  'Type Google : minuscules et « _ »': 'Google type: lowercase letters and “_”',
+  'Ce qu’on envoie n’est pas du JSON. Les variables aussi se mettent entre guillemets : "{lat}".':
+    'What we send isn’t JSON. Variables go between quotes too: "{lat}".',
+  'Ne mets pas ta clé dans l’adresse ni dans ce qu’on envoie : écris-la dans « Clé », elle y est gardée chiffrée.':
+    'Don’t put your key in the address or in what we send: write it in “Key”, where it is kept encrypted.',
+  'L’adresse doit commencer par https:// et le nom du site, sans variable dedans.':
+    'The address must start with https:// and the site’s name, with no variable in it.',
+  'Variable inconnue : {name}': 'Unknown variable: {name}',
+  'Avec une clé, l’adresse doit commencer par https://':
+    'With a key, the address must start with https://',
+  'Ce nom d’en-tête ne va pas. Il ressemble à X-Api-Key.':
+    'This header name isn’t right. It looks like X-Api-Key.',
+  'Ce nom de paramètre ne va pas. Il ressemble à api_key.':
+    'This parameter name isn’t right. It looks like api_key.',
+  '« {name} » est déjà dans l’adresse : enlève-le.':
+    '“{name}” is already in the address: remove it.',
+  'Cette clé ne va pas : vérifie que tu l’as copiée en entier.':
+    'This key isn’t right: check that you copied all of it.',
+  'L’adresse ne mène plus au même site.': 'The address no longer leads to the same site.',
+  'Elle refuse ta clé (HTTP {status}).': 'It refuses your key (HTTP {status}).',
+  'Elle refuse la demande (HTTP {status}). Il faut peut-être une clé.':
+    'It refuses the request (HTTP {status}). It may need a key.',
+  'Sa réponse est illisible.': 'Its answer can’t be read.',
+  'Sa réponse a changé : refais l’essai dans ses réglages.':
+    'Its answer has changed: run the test again in its settings.',
+  'Source introuvable': 'Source not found',
+  'Il manque la clé.': 'The key is missing.',
+  'La clé gardée n’est plus lisible : retape-la.':
+    'The stored key can’t be read any more: type it again.',
+  'Le site a changé : retape ta clé, elle ne part que là où tu l’écris.':
+    'The site has changed: type your key again, it only goes where you write it.',
+  'Choisis où lire le nom : sans lui, rien n’est gardé.':
+    'Choose where to read the name: without it, nothing is kept.',
+  'Une source porte déjà ce nom.': 'A source already has this name.',
+  '{max} sources au plus : supprimes-en une.': '{max} sources at most: delete one.',
+  'Type introuvable': 'Type not found',
+  'Ce type existe déjà.': 'This type already exists.',
+  '{max} types au plus : supprimes-en un.': '{max} types at most: delete one.',
+  'Source inconnue': 'Unknown source',
 };

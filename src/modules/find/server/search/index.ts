@@ -120,7 +120,7 @@ import {
 } from './schemas.js';
 import { fillPool, insertFromPool, searchSelection } from '../sources/index.js';
 import { keepOpenData, openDataPrompt } from '../sources/logic.js';
-import { sourceName } from '../sources/merge.js';
+import { sourceName } from '../sources/registry.js';
 import {
   learningSuggestion,
   recordRejection,
@@ -339,7 +339,7 @@ export function editPlan(id: number, plan: DiscoveryPlan, targetCount: number): 
   const row = getSearchRow(id);
   if (isActive(row.status))
     throw new StateError('Recherche en cours : arrête-la avant de modifier le plan.');
-  const normalized = normalizePlan(plan);
+  const normalized = normalizePlan({ ...plan, terms: plan.terms ?? searchPlan(row).terms });
   if (normalized.criteria.length === 0) throw new StateError('Garde au moins un critère.');
   updateSearchPlan(id, normalized, clampTarget(targetCount));
 }

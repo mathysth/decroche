@@ -12,6 +12,7 @@ import {
   type SalesPlan,
   tr,
 } from '../../../sdk/shared.js';
+import type { BusinessType } from './business-types.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Recherche de prospects à partir d'un prompt. Contrat de l'API /api/modules/find, décrit dans le README.
@@ -54,6 +55,20 @@ export interface DiscoveryPlan {
   enrichments: DiscoveryEnrichment[];
   /** Requêtes de recherche variées (annuaires compris) */
   searchQueries: string[];
+  /** Ce qu'on demande aux bases gratuites quand aucun type de clients ne le dit déjà ; absent d'un plan ancien */
+  terms?: PlanTerms;
+}
+
+/** Le métier cherché, dans les mots de chaque base */
+export interface PlanTerms {
+  /** « garage », « carrosserie » */
+  words: string[];
+  /** Tags d'OpenStreetMap : « shop=car_repair » */
+  osm: string[];
+  /** Codes d'activité français : « 45.20A » */
+  naf: string[];
+  /** Catégories d'Overture : « automotive_repair » */
+  overture: string[];
 }
 
 export interface DiscoveryCostEstimate {
@@ -388,6 +403,7 @@ export interface DiscoveryAcceptReport {
 // Sources de données gratuites : Sirene, OpenStreetMap, Overture Maps, Foursquare OS Places, Google Places
 // (quota gratuit), à côté de la recherche web de Claude. Routes /api/modules/find/sources, décrites dans le README.
 
+/** Celles qui viennent avec l'application. Les tiennes s'y ajoutent depuis Réglages → Sources (server/sources/registry). */
 export const DISCOVERY_SOURCES = [
   'claude',
   'sirene',
@@ -396,9 +412,22 @@ export const DISCOVERY_SOURCES = [
   'foursquare',
   'google',
 ] as const;
-export type DiscoverySourceId = (typeof DISCOVERY_SOURCES)[number];
-/** Sources qui trouvent des candidats sans appel payant (Google : enrichissement dans le quota gratuit) */
-export type FreeSourceId = Exclude<DiscoverySourceId, 'claude'>;
+export type BuiltinSourceId = (typeof DISCOVERY_SOURCES)[number];
+/** Une source, d'ici ou ajoutée : gardé avec chaque candidat trouvé, il ne change plus et ne ressert jamais */
+export type DiscoverySourceId = string;
+/** Sources autres que la recherche web de l'IA */
+export type FreeSourceId = string;
+
+/** web : la recherche de l'IA ; builtin : une base d'ici ; api : une adresse que tu as donnée ; service : un module distant */
+export type SourceType = 'web' | 'builtin' | 'api' | 'service';
+export interface SourceInfo {
+  id: DiscoverySourceId;
+  /** En français pour celles d'ici : l'interface a ses propres noms */
+  name: string;
+  type: SourceType;
+  /** Trouve de nouveaux clients. Google complète seulement ceux des autres. */
+  finds: boolean;
+}
 
 /** Une fiche d'une source ouverte rattachée à un candidat */
 export interface DiscoveryOrigin {
@@ -471,6 +500,9 @@ export interface SourcesSettingsResponse {
   status: SourcesStatus;
   /** Types de lieux proposés, avec leur correspondance dans chaque source */
   placeKinds: PlaceKindInfo[];
+  /** Parmi eux, ceux que tu as écrits */
+  ownTypes: BusinessType[];
+  sources: SourceInfo[];
 }
 
 /** Zone d'une recherche, géocodée avec Nominatim (OpenStreetMap) */
@@ -536,6 +568,7 @@ export interface SearchSourcesResponse {
   selection: SearchSourcesSelection;
   stats: SearchSourceStats;
   availability: Record<DiscoverySourceId, SourceAvailability>;
+  sources: SourceInfo[];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -550,6 +583,9 @@ export type SourceConnectorState = 'connected' | 'disabled' | 'missing_key' | 'u
 
 export interface SourceOverviewEntry {
   source: DiscoverySourceId;
+  name: string;
+  type: SourceType;
+  finds: boolean;
   state: SourceConnectorState;
   /** Raison lisible quand la source n'est pas utilisable */
   stateDetail: string | null;

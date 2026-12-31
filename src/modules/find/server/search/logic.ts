@@ -24,6 +24,7 @@ import type {
   DiscoveryPlan,
   DiscoveryVerdict,
 } from '../../shared/types.js';
+import { cleanTerms } from '../sources/config.js';
 
 // --- Plan ------------------------------------------------------------------------------------------------------------
 
@@ -93,6 +94,7 @@ export function normalizePlan(plan: DiscoveryPlan): DiscoveryPlan {
     criteria: cleanLines(plan.criteria, MAX_CRITERIA, 200),
     enrichments,
     searchQueries: cleanLines(plan.searchQueries, MAX_QUERIES, 200),
+    ...(plan.terms ? { terms: cleanTerms(plan.terms) } : {}),
   };
 }
 

@@ -16,13 +16,13 @@ import {
   webSearchUsd,
 } from '../../../../sdk/server.js';
 import {
-  DISCOVERY_SOURCES,
   type DiscoverySourceId,
   type SourceOverviewEntry,
   type SourceOverviewSearch,
   type SourcesOverviewResponse,
 } from '../../shared/types.js';
 import { GOOGLE_FREE_TIER } from './config.js';
+import { allSources, OK, sourceInfo } from './registry.js';
 import { sourcesAvailability, sourcesConfig } from './index.js';
 import { currentMonth, quotaUsed } from './store.js';
 
@@ -64,13 +64,6 @@ function countsBySearch(): CountRow[] {
   return [...open, ...web];
 }
 
-function emptyBySource(): Record<DiscoverySourceId, number> {
-  return Object.fromEntries(DISCOVERY_SOURCES.map((source) => [source, 0])) as Record<
-    DiscoverySourceId,
-    number
-  >;
-}
-
 export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
   const { config } = sourcesConfig();
   const availability = await sourcesAvailability();
@@ -110,12 +103,11 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
     )
     .get() as { last: string | null };
 
-  const missingEnv: Partial<Record<DiscoverySourceId, string>> = {
-    foursquare: 'FSQ_HF_TOKEN',
-    google: 'GOOGLE_PLACES_API_KEY',
-  };
-  const sources: SourceOverviewEntry[] = DISCOVERY_SOURCES.map((source) => {
-    const enabledByDefault = config.enabled[source];
+  const known = allSources();
+  const sources: SourceOverviewEntry[] = known.map((definition) => {
+    const source = definition.id;
+    const enabledByDefault = config.enabled[source] ?? definition.enabledByDefault;
+    const { available, reason, missingKey = null } = availability[source] ?? OK;
     let state: SourceOverviewEntry['state'] = enabledByDefault ? 'connected' : 'disabled';
     let stateDetail: string | null = null;
     let env: string | null = null;
@@ -126,19 +118,21 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
         env = 'ANTHROPIC_API_KEY';
         stateDetail = 'Il manque ta clé Claude';
       }
-    } else if (!availability[source].available) {
-      const key = missingEnv[source];
-      const keyMissing = key && availability[source].missingKey === key;
-      state = keyMissing ? 'missing_key' : 'unavailable';
-      env = keyMissing ? key : null;
-      stateDetail = availability[source].reason;
+    } else if (!available) {
+      state = missingKey ? 'missing_key' : 'unavailable';
+      env = missingKey;
+      stateDetail = reason;
     }
     const record = records.get(source);
     const lasts = [record?.last ?? null, lastQuery.get(source) ?? null].filter(
       (value): value is string => !!value,
     );
+    const { name, type, finds } = sourceInfo(definition);
     return {
       source,
+      name,
+      type,
+      finds,
       state,
       stateDetail,
       missingEnv: env,
@@ -158,10 +152,12 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
     )
     .all() as { id: number; prompt: string; createdAt: string; total: number }[];
   const recentSearches: SourceOverviewSearch[] = recentRows.map((row) => {
-    const bySource = emptyBySource();
+    const bySource: Record<DiscoverySourceId, number> = Object.fromEntries(
+      known.map(({ id }) => [id, 0]),
+    );
     for (const count of counts)
       if (count.search_id === row.id && count.source in bySource)
-        bySource[count.source as DiscoverySourceId] = Number(count.total);
+        bySource[count.source] = Number(count.total);
     return { ...row, total: Number(row.total), bySource };
   });
 

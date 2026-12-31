@@ -5,36 +5,32 @@ import { computed } from 'vue';
 import { UiSwitch } from '../../../../sdk/components';
 import { isAdmin, tr, trServer } from '../../../../sdk/ui';
 
-import {
-  DISCOVERY_SOURCES,
-  type DiscoverySourceId,
-  type SourceAvailability,
-} from '../../shared/types';
-import { SOURCE_NAMES } from '../source-names';
-import { LAST_SOURCE, SOURCE_HINTS } from '../settings/sources/words';
+import type { DiscoverySourceId, SourceAvailability, SourceInfo } from '../../shared/types';
+import { sourceName } from '../source-names';
+import { LAST_SOURCE, sourceHint } from '../settings/sources/words';
 
 const props = defineProps<{
+  sources: readonly SourceInfo[];
   availability: Record<DiscoverySourceId, SourceAvailability>;
   disabled?: boolean;
 }>();
 const model = defineModel<Record<DiscoverySourceId, boolean>>({ required: true });
 
+/** Ajoutée depuis : elle n'a pas encore été cochée ici */
 const isOn = (source: DiscoverySourceId) =>
-  model.value[source] && props.availability[source].available;
-/** Google complète les lieux trouvés par les autres. Seul, il ne trouve rien. */
-const finders = computed(() =>
-  DISCOVERY_SOURCES.filter((source) => source !== 'google' && isOn(source)),
-);
+  !!model.value[source] && !!props.availability[source]?.available;
+const finders = computed(() => props.sources.filter(({ id, finds }) => finds && isOn(id)));
 
 const rows = computed(() =>
-  DISCOVERY_SOURCES.map((source) => {
-    const { available, reason, missingKey } = props.availability[source];
-    const last = finders.value.length === 1 && finders.value[0] === source;
+  props.sources.map((info) => {
+    const { id: source } = info;
+    const { available, reason, missingKey } = props.availability[source]!;
+    const last = finders.value.length === 1 && finders.value[0] === info;
     const lacksKey = !!missingKey;
     return {
       source,
       on: isOn(source),
-      hint: available ? (last ? LAST_SOURCE : SOURCE_HINTS[source]) : problemOf(reason, lacksKey),
+      hint: available ? (last ? LAST_SOURCE : sourceHint(info)) : problemOf(reason, lacksKey),
       connect: lacksKey && isAdmin.value,
       locked: !available || last,
     };
@@ -50,7 +46,7 @@ function problemOf(reason: string | null, lacksKey: boolean): string {
   <ul class="cells">
     <li v-for="row in rows" :key="row.source" class="cell">
       <span class="label"
-        >{{ SOURCE_NAMES[row.source]
+        >{{ sourceName(row.source)
         }}<small
           >{{ row.hint }}
           <RouterLink v-if="row.connect" class="link" to="/settings/models#keys">{{
@@ -60,7 +56,7 @@ function problemOf(reason: string | null, lacksKey: boolean): string {
       >
       <UiSwitch
         :model-value="row.on"
-        :aria-label="SOURCE_NAMES[row.source]"
+        :aria-label="sourceName(row.source)"
         :disabled="disabled || row.locked"
         @update:model-value="model = { ...model, [row.source]: $event }"
       />

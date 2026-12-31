@@ -24,6 +24,8 @@ export interface LeadKind {
   opening?: string;
   /** Mots qui le désignent dans la recherche de clients, en minuscules et sans accent : expression régulière */
   words?: { fr: string; en: string };
+  /** Écrit dans les réglages, pas par un module : on peut encore chercher autre chose */
+  own?: boolean;
 }
 
 /** Clé d'un champ dans la fiche : `<module>.<champ>` */
@@ -109,25 +111,34 @@ const ANY: LeadKind = {
   label: 'Entreprise',
   plural: 'Entreprises',
   about: 'toute entreprise',
+  usual: true,
 };
 /** Une recherche qui vise tous les types à la fois */
 export const EVERY_KIND = 'both';
 /** Un candidat qui n'est d'aucun type */
 export const OTHER_KIND = 'other';
 
-/** Jamais vide */
-export const leadKinds = (): readonly LeadKind[] => (trade().kinds.length ? trade().kinds : [ANY]);
+/** Jamais vide. « Entreprise » reste tant qu'aucun module ne décrit un métier : tes propres types ne limitent rien. */
+export function leadKinds(): readonly LeadKind[] {
+  const { kinds } = trade();
+  return kinds.some(({ own }) => !own) ? kinds : [...kinds, ANY];
+}
 export const usualKind = (): LeadKind => leadKinds().find(({ usual }) => usual) ?? leadKinds()[0]!;
 /** Pour choisir : le plus courant d'abord */
 export const kindChoices = (): LeadKind[] =>
   [...leadKinds()].sort((a, b) => Number(!!b.usual) - Number(!!a.usual));
+/** Début de l'identifiant d'un type écrit dans les réglages : jamais celui d'un module */
+export const OWN_KIND_PREFIX = 'my-';
 /** Undefined si son module est éteint */
 export const leadKind = (id: string | null | undefined): LeadKind | undefined =>
   leadKinds().find((kind) => kind.id === id);
 
+/** Un type supprimé : son nom se lit encore dans son identifiant */
+const removedKind = (id: string): string =>
+  id.startsWith(OWN_KIND_PREFIX) ? id.slice(OWN_KIND_PREFIX.length).replaceAll('-', ' ') : id;
 /** « Studio » ; l'identifiant, à défaut, pour ne pas cacher ce qui est noté */
-export const kindLabel = (id: string): string => trServer(leadKind(id)?.label ?? id);
-export const kindPlural = (id: string): string => trServer(leadKind(id)?.plural ?? id);
+export const kindLabel = (id: string): string => trServer(leadKind(id)?.label ?? removedKind(id));
+export const kindPlural = (id: string): string => trServer(leadKind(id)?.plural ?? removedKind(id));
 /** « Studios et lieux » */
 export function allKindsLabel(): string {
   const [first, ...rest] = leadKinds().map(({ plural }) => trServer(plural));

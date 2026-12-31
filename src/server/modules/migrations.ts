@@ -6,6 +6,24 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { registeredModules } from './registered.js';
 
+/**
+ * Pour un module qui n'est plus allumé d'office : là où l'on s'en sert déjà, il le reste. À jouer comme une migration. Une
+ * base neuve n'a encore aucun compte ; ce qu'un administrateur a choisi ne bouge pas.
+ */
+export const keepEnabled =
+  (id: string) =>
+  (database: DatabaseSync): void => {
+    const used = database
+      .prepare('SELECT EXISTS (SELECT 1 FROM users) OR EXISTS (SELECT 1 FROM leads) AS used')
+      .get() as { used: number };
+    if (!used.used) return;
+    database
+      .prepare(
+        "INSERT INTO modules (id, source, enabled, updated_at) VALUES (?, 'code', 1, ?) ON CONFLICT (id) DO NOTHING",
+      )
+      .run(id, new Date().toISOString());
+  };
+
 export function migrateModules(database: DatabaseSync): void {
   const applied = database.prepare(
     'SELECT COALESCE(MAX(version), 0) AS version FROM module_migrations WHERE module_id = ?',

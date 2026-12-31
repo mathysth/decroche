@@ -119,7 +119,13 @@ export interface AssistantTable {
 /* ---- Modules distants --------------------------------------------------------------------------------------------- */
 
 /** Ce qu'un module distant peut recevoir ou faire : accepté une fois par un administrateur */
-export const MODULE_PERMISSIONS = ['lead:read', 'lead:contact', 'lead:blocks', 'events'] as const;
+export const MODULE_PERMISSIONS = [
+  'lead:read',
+  'lead:contact',
+  'lead:blocks',
+  'events',
+  'leads:supply',
+] as const;
 export type ModulePermission = (typeof MODULE_PERMISSIONS)[number];
 
 /** Client tel qu'un module distant le reçoit ; les coordonnées demandent `lead:contact` */
@@ -132,6 +138,44 @@ export interface RemoteLead {
   emails?: string[];
   phones?: string[];
   contactName?: string | null;
+}
+
+/** Ce qu'on demande à un module distant qui apporte de nouveaux clients (`leads:supply`) */
+export interface LeadSupplyQuery {
+  /** Ce qu'on cherche, un métier par mot : « garage », « carrosserie » */
+  queries: string[];
+  city: string;
+  /** Code pays, deux lettres */
+  country: string | null;
+  latitude: number;
+  longitude: number;
+  /** Autour de ce point, en mètres */
+  radius: number;
+  /** Ouest, sud, est, nord, en degrés */
+  bbox: [number, number, number, number];
+  /** Autant de clients au plus dans la réponse */
+  limit: number;
+}
+/** Un client apporté. Seul le nom est obligatoire ; ce qu'on ne sait pas vaut null, ou manque. */
+export interface SuppliedLead {
+  name: string;
+  /** Toujours le même pour le même client */
+  externalId?: string | null;
+  website?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  /** Sur une ligne */
+  address?: string | null;
+  postcode?: string | null;
+  city?: string | null;
+  country?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  siret?: string | null;
+  category?: string | null;
+  closed?: boolean;
+  /** Sa page chez toi, publique */
+  url?: string | null;
 }
 
 /* ---- Page Réglages → Modules ------------------------------------------------------------------------------------- */

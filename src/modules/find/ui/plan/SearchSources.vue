@@ -115,6 +115,7 @@ function suggest(): void {
   <div v-if="data" class="stack sources">
     <SourceSwitches
       :model-value="data.selection.sources"
+      :sources="data.sources"
       :availability="data.availability"
       :disabled="disabled"
       @update:model-value="save({ sources: $event })"

@@ -35,6 +35,7 @@ export type {
 } from '../ui/modules/types';
 export {
   isModuleOn,
+  loadEnabledModules,
   moduleHint,
   moduleSettings,
   moduleStatus,

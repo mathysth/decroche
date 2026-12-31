@@ -8,7 +8,9 @@
  */
 import { FetchError, fetchJson } from '../../../../sdk/server.js';
 import { bboxIntersects } from './area-logic.js';
-import { duckdbRows, sqlNumber, sqlString } from './duckdb.js';
+import { duckdbAvailable, duckdbRows, sqlNumber, sqlString } from './duckdb.js';
+import { allWords, kindNamed, stemsOf, wordParams, wordsWithout } from './names.js';
+import { OK, roundedBox, type SourceDefinition, unavailable } from './registry.js';
 import { cachedValue, saveValue } from './store.js';
 import {
   SourceSkipped,
@@ -77,16 +79,25 @@ export function overtureSql(input: {
   bbox: readonly [number, number, number, number];
   categories: readonly string[];
   minConfidence: number;
+  /** Cherchés dans le nom, pour les types sans catégorie */
+  words?: readonly string[];
 }): string {
   const [west, south, east, north] = input.bbox;
   const categories = input.categories.filter((category) => /^[a-z0-9_]+$/.test(category));
+  const stems = stemsOf(input.words ?? []);
+  const kinds = [
+    ...(categories.length ? [`taxonomy.primary IN (${categories.map(sqlString).join(', ')})`] : []),
+    ...(stems.length
+      ? [`regexp_matches(strip_accents(lower(names.primary)), ${sqlString(stems.join('|'))})`]
+      : []),
+  ];
   return `SELECT id, names.primary AS name, taxonomy.primary AS category, confidence, operating_status,
     to_json(websites) AS websites, to_json(phones) AS phones, to_json(emails) AS emails,
     to_json(addresses) AS addresses, to_json(sources) AS sources, bbox.xmin AS longitude, bbox.ymin AS latitude
   FROM read_parquet([${input.files.map(sqlString).join(', ')}])
   WHERE bbox.xmin BETWEEN ${sqlNumber(west)} AND ${sqlNumber(east)}
     AND bbox.ymin BETWEEN ${sqlNumber(south)} AND ${sqlNumber(north)}
-    AND taxonomy.primary IN (${categories.map(sqlString).join(', ')})
+    AND ${kinds.length > 1 ? `(${kinds.join(' OR ')})` : (kinds[0] ?? 'false')}
     AND coalesce(confidence, 0) >= ${sqlNumber(input.minConfidence)}`;
 }
 
@@ -116,7 +127,7 @@ interface OvertureSource {
 /** Lignes DuckDB → fiches ; pur, testé dans overture.spec.ts */
 export function overtureRecords(
   rows: readonly Record<string, unknown>[],
-  kindOf: (category: string) => EntityKind | null,
+  kindOf: (category: string, name: string) => EntityKind | null,
   release: string,
 ): SourceRecord[] {
   const records: SourceRecord[] = [];
@@ -145,7 +156,7 @@ export function overtureRecords(
       source: 'overture',
       externalId: id,
       name,
-      entityType: kindOf(category),
+      entityType: kindOf(category, name),
       category: category || null,
       website: parseList<string>(row.websites)[0] ?? null,
       phone: parseList<string>(row.phones)[0] ?? null,
@@ -171,11 +182,15 @@ export function overtureRecords(
   return records;
 }
 
-export async function fetchOverture(query: SourceQuery): Promise<SourceResult> {
+const wordsOf = (query: SourceQuery) => wordsWithout(query.config.overture.categories, query);
+
+async function fetchOverture(query: SourceQuery): Promise<SourceResult> {
   const { area, kinds, config } = query;
   const terms = config.overture.categories;
   const categories = termsFor(terms, kinds);
-  if (categories.length === 0) throw new SourceSkipped('Aucune catégorie Overture configurée.');
+  const words = wordsOf(query);
+  if (categories.length === 0 && stemsOf(allWords(words)).length === 0)
+    throw new SourceSkipped('Aucune catégorie Overture configurée.');
   const index = await overtureIndex();
   const files = index.partitions
     .filter((partition) => bboxIntersects(partition.bbox, area.bbox))
@@ -188,12 +203,14 @@ export async function fetchOverture(query: SourceQuery): Promise<SourceResult> {
       bbox: area.bbox,
       categories,
       minConfidence: config.overture.minConfidence,
+      words: allWords(words),
     }),
     { timeoutMs: 180_000 },
   );
   const records = overtureRecords(
     rows,
-    (category) => kindMatching(terms, kinds, (term) => term === category),
+    (category, name) =>
+      kindMatching(terms, kinds, (term) => term === category) ?? kindNamed(words, kinds, name),
     index.release,
   );
   return {
@@ -203,3 +220,23 @@ export async function fetchOverture(query: SourceQuery): Promise<SourceResult> {
     }`,
   };
 }
+
+export const overtureSource: SourceDefinition = {
+  id: 'overture',
+  name: 'Overture',
+  type: 'builtin',
+  enabledByDefault: true,
+  needsSmallArea: true,
+  fetch: fetchOverture,
+  availability: async () => {
+    const duck = await duckdbAvailable();
+    return duck.ok ? OK : unavailable(duck.reason);
+  },
+  rank: { name: 30, website: 30, phone: 30, email: 30, address: 40, location: 30 },
+  cacheParams: (query) => ({
+    bbox: roundedBox(query),
+    kinds: query.kinds,
+    overture: query.config.overture,
+    ...wordParams(wordsOf(query)),
+  }),
+};

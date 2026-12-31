@@ -73,17 +73,19 @@ Pick the first line that does the job. The complete, commented lists are the typ
 
 ## Server and other services
 
-| I want to…                                    | Use                                                    | Where  |
-| --------------------------------------------- | ------------------------------------------------------ | ------ |
-| Store data                                    | [`migrations`](./data.md#tables)                       | server |
-| Answer the interface                          | [`leadRoutes`, `routes`](./data.md#routes)             | server |
-| React when something happens                  | [`on`](./communication.md#events)                      | server |
-| Talk to another module                        | [`events`, `services`, `hooks`](./communication.md)    | both   |
-| Search more kinds of places in open databases | `search.targets`, `search.reject`, `search.legacyTags` | server |
-| Suggest values until something is set         | `defaults`                                             | server |
-| Prepare something at startup                  | `start`                                                | server |
-| Resume work cut by a restart                  | `resume`                                               | server |
-| Tell the interface what is configured         | `status`, read with `moduleStatus(id)`                 | server |
-| Explain how to connect it to another service  | `env` in the manifest, `settings` in the interface     | both   |
+| I want to…                                    | Use                                                           | Where  |
+| --------------------------------------------- | ------------------------------------------------------------- | ------ |
+| Store data                                    | [`migrations`](./data.md#tables)                              | server |
+| Answer the interface                          | [`leadRoutes`, `routes`](./data.md#routes)                    | server |
+| React when something happens                  | [`on`](./communication.md#events)                             | server |
+| Talk to another module                        | [`events`, `services`, `hooks`](./communication.md)           | both   |
+| Search more kinds of places in open databases | `search.targets`, `search.reject`, `search.legacyTags`        | server |
+| Let people write their own kinds of clients   | `businessTypes`                                               | server |
+| Bring in new clients from another service     | [`leads:supply`](./remote.md#new-clients), in a remote module | remote |
+| Suggest values until something is set         | `defaults`                                                    | server |
+| Prepare something at startup                  | `start`                                                       | server |
+| Resume work cut by a restart                  | `resume`                                                      | server |
+| Tell the interface what is configured         | `status`, read with `moduleStatus(id)`                        | server |
+| Explain how to connect it to another service  | `env` in the manifest, `settings` in the interface            | both   |
 
 Nothing fits? Add an entry point to the types, in neutral words: it must make sense for a module you have never heard of.

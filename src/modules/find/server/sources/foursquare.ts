@@ -11,7 +11,9 @@
  */
 import { FetchError, fetchJson } from '../../../../sdk/server.js';
 import { env } from '../env.js';
-import { duckdbRows, sqlNumber, sqlString } from './duckdb.js';
+import { duckdbAvailable, duckdbRows, sqlNumber, sqlString } from './duckdb.js';
+import { allWords, kindNamed, stemsOf, wordParams, wordsWithout } from './names.js';
+import { OK, roundedBox, type SourceDefinition, unavailable } from './registry.js';
 import { cachedValue, saveValue } from './store.js';
 import {
   SourceSkipped,
@@ -47,19 +49,30 @@ export function fsqSql(input: {
   release: string;
   bbox: readonly [number, number, number, number];
   categories: readonly string[];
+  /** Cherchés dans le nom, pour les types sans catégorie */
+  words?: readonly string[];
 }): string {
   const [west, south, east, north] = input.bbox;
   const pattern = input.categories
     .map((category) => category.toLowerCase().replace(/[^\p{L}0-9 &'’-]/gu, ''))
     .filter(Boolean)
     .join('|');
+  const stems = stemsOf(input.words ?? []);
+  const kinds = [
+    ...(pattern
+      ? [`regexp_matches(lower(array_to_string(fsq_category_labels, '|')), ${sqlString(pattern)})`]
+      : []),
+    ...(stems.length
+      ? [`regexp_matches(strip_accents(lower(name)), ${sqlString(stems.join('|'))})`]
+      : []),
+  ];
   return `SELECT fsq_place_id, name, latitude, longitude, address, locality, postcode, country, tel, website, email,
     date_closed, to_json(fsq_category_labels) AS labels
   FROM read_parquet(${sqlString(`hf://datasets/${DATASET}/release/dt=${input.release}/places/parquet/*.parquet`)})
   WHERE bbox.xmin BETWEEN ${sqlNumber(west)} AND ${sqlNumber(east)}
     AND bbox.ymin BETWEEN ${sqlNumber(south)} AND ${sqlNumber(north)}
     AND date_closed IS NULL
-    AND regexp_matches(lower(array_to_string(fsq_category_labels, '|')), ${sqlString(pattern)})`;
+    AND ${kinds.length > 1 ? `(${kinds.join(' OR ')})` : (kinds[0] ?? 'false')}`;
 }
 
 const text = (value: unknown): string | null =>
@@ -68,7 +81,7 @@ const text = (value: unknown): string | null =>
 /** Lignes DuckDB → fiches ; pur, testé dans foursquare.spec.ts */
 export function fsqRecords(
   rows: readonly Record<string, unknown>[],
-  kindOf: (labels: string[]) => EntityKind | null,
+  kindOf: (labels: string[], name: string) => EntityKind | null,
 ): SourceRecord[] {
   const records: SourceRecord[] = [];
   for (const row of rows) {
@@ -89,7 +102,7 @@ export function fsqRecords(
       source: 'foursquare',
       externalId: id,
       name,
-      entityType: kindOf(labels),
+      entityType: kindOf(labels, name),
       category: labels[0] ?? null,
       website: text(row.website),
       phone: text(row.tel),
@@ -119,22 +132,52 @@ export function fsqToken(): string | null {
   return token && /^hf_[A-Za-z0-9]{10,}$/.test(token) ? token : null;
 }
 
-export async function fetchFoursquare(query: SourceQuery): Promise<SourceResult> {
+const wordsOf = (query: SourceQuery) => wordsWithout(query.config.foursquare.categories, query);
+
+async function fetchFoursquare(query: SourceQuery): Promise<SourceResult> {
   const token = fsqToken();
   if (!token) throw new SourceSkipped('Il manque ta clé Hugging Face');
   const { area, kinds } = query;
   const terms = query.config.foursquare.categories;
   const categories = termsFor(terms, kinds);
-  if (categories.length === 0) throw new SourceSkipped('Aucune catégorie Foursquare configurée.');
+  const words = wordsOf(query);
+  if (categories.length === 0 && stemsOf(allWords(words)).length === 0)
+    throw new SourceSkipped('Aucune catégorie Foursquare configurée.');
   const release = await latestFsqRelease();
-  const rows = await duckdbRows(fsqSql({ release, bbox: area.bbox, categories }), {
-    timeoutMs: 600_000,
-    setup: [`CREATE OR REPLACE SECRET fsq_hf (TYPE huggingface, TOKEN ${sqlString(token)})`],
-  });
-  const records = fsqRecords(rows, (labels) =>
-    kindMatching(terms, kinds, (part) =>
-      labels.some((label) => label.toLowerCase().includes(part.toLowerCase())),
-    ),
+  const rows = await duckdbRows(
+    fsqSql({ release, bbox: area.bbox, categories, words: allWords(words) }),
+    {
+      timeoutMs: 600_000,
+      setup: [`CREATE OR REPLACE SECRET fsq_hf (TYPE huggingface, TOKEN ${sqlString(token)})`],
+    },
+  );
+  const records = fsqRecords(
+    rows,
+    (labels, name) =>
+      kindMatching(terms, kinds, (part) =>
+        labels.some((label) => label.toLowerCase().includes(part.toLowerCase())),
+      ) ?? kindNamed(words, kinds, name),
   );
   return { records, detail: `publication ${release}` };
 }
+
+export const foursquareSource: SourceDefinition = {
+  id: 'foursquare',
+  name: 'Foursquare',
+  type: 'builtin',
+  enabledByDefault: false,
+  needsSmallArea: true,
+  fetch: fetchFoursquare,
+  availability: async () => {
+    if (!fsqToken()) return unavailable('Il manque ta clé Hugging Face', 'FSQ_HF_TOKEN');
+    const duck = await duckdbAvailable();
+    return duck.ok ? OK : unavailable(duck.reason);
+  },
+  rank: { name: 40, website: 40, phone: 40, email: 40, address: 50, location: 40 },
+  cacheParams: (query) => ({
+    bbox: roundedBox(query),
+    kinds: query.kinds,
+    foursquare: query.config.foursquare,
+    ...wordParams(wordsOf(query)),
+  }),
+};

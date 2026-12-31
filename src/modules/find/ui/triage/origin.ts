@@ -2,7 +2,7 @@
 import { pageLabel, quoted, safeUrl, tr, trServer } from '../../../../sdk/ui';
 import type { DiscoveryEnrichment, DiscoveryItem } from '../../shared/types';
 import { fieldSources, foundBy, urlConnector, webFound, type AttributedField } from './attribution';
-import { SOURCE_NAMES } from '../source-names';
+import { sourceName } from '../source-names';
 import { safeLinks, textFact, type Fact } from './candidate';
 
 const FIELDS: [AttributedField, string][] = [
@@ -38,7 +38,7 @@ export function originOf(item: DiscoveryItem, columns: readonly DiscoveryEnrichm
     ...textFact(
       tr('Trouvé par'),
       foundBy(item)
-        .map((source) => SOURCE_NAMES[source])
+        .map((source) => sourceName(source))
         .join(', '),
     ),
     ...textFact(tr('En cherchant'), item.foundVia?.query && quoted(item.foundVia.query)),
@@ -50,7 +50,7 @@ export function originOf(item: DiscoveryItem, columns: readonly DiscoveryEnrichm
       return links(trServer(label), noted?.value ? noted.sources : []);
     }),
     ...item.origins.map(({ source, category, externalId, url }) => ({
-      label: SOURCE_NAMES[source],
+      label: sourceName(source),
       parts: [{ text: category ?? externalId, href: safeUrl(url) }],
     })),
     pages(tr('Pages lues'), [...item.pagesRead, ...item.sources]),

@@ -1,9 +1,10 @@
 /**
  * Module Trouver : recherches de nouveaux clients par l'IA et dans les sources ouvertes, tri des lieux
- * trouvés, consignes apprises. Ses tables viennent des migrations du noyau, d'avant qu'il soit un module.
+ * trouvés, consignes apprises. Ses premières tables viennent des migrations du noyau, d'avant qu'il soit un module.
  */
 import { defineServerModule, watchActivity } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';
+import { BUSINESS_TYPES_TABLE, businessTypes } from './business-types/store.js';
 import { env } from './env.js';
 import { activeRules } from './db/learning.js';
 import { addSearchCost, leadOrigin, leadScore, markInterruptedSearches } from './db/searches.js';
@@ -12,10 +13,14 @@ import { routes } from './routes/index.js';
 import { assertItemsAccess } from './search/access.js';
 import { discoveryQueue } from './search/index.js';
 import { DISCOVERY_SYSTEM, PLANNER_SYSTEM, VERIFY_SYSTEM } from './search/prompts.js';
+import { OWN_SOURCES_TABLE, ownNames } from './sources/own/store.js';
+import { allSources } from './sources/registry.js';
 
 export default defineServerModule({
   manifest,
+  migrations: [OWN_SOURCES_TABLE, BUSINESS_TYPES_TABLE],
   routes,
+  businessTypes,
   lead: { detail: leadOrigin, score: leadScore },
   services: { 'find.assert_items': assertItemsAccess },
   start: () =>
@@ -24,6 +29,13 @@ export default defineServerModule({
   status: () => ({
     foursquare: Boolean(env.fsqHfToken),
     google: Boolean(env.googlePlacesApiKey),
+    // Leurs noms, pour dire à chacun d'où vient un client
+    sources: {
+      ...ownNames(),
+      ...Object.fromEntries(
+        allSources().flatMap(({ id, name, type }) => (type === 'service' ? [[id, name]] : [])),
+      ),
+    },
   }),
   ai: {
     spent: addSearchCost,

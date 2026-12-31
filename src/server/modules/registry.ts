@@ -199,9 +199,15 @@ const recordFieldGroups = (): RecordFieldGroup[] =>
     recordFields?.length ? [{ moduleId: id, name, fields: recordFields }] : [],
   );
 
+const writtenTypes = () =>
+  activeModules().flatMap((module) => safely(module, () => module.businessTypes?.() ?? [], []));
+
 /** Le dernier module qui décrit le bon client l'emporte, comme pour les textes de l'IA */
 export const activeTrade = (): Trade => ({
-  kinds: activeModules().flatMap(({ manifest }) => manifest.leadKinds ?? []),
+  kinds: [
+    ...activeModules().flatMap(({ manifest }) => manifest.leadKinds ?? []),
+    ...writtenTypes().map(({ kind }) => kind),
+  ],
   columns: activeModules().flatMap(({ manifest }) => manifest.search?.columns ?? []),
   examples: activeModules().flatMap(({ manifest }) => manifest.search?.examples ?? []),
   fit: last(({ manifest }) => manifest.search?.fit) ?? null,
@@ -213,7 +219,10 @@ export const recordExtractors = () => activeModules().flatMap(({ record }) => re
 export function connectTrade(): void {
   provideTrade(activeTrade);
   provideSearchTargets(() => ({
-    targets: activeModules().flatMap(({ search }) => search?.targets ?? []),
+    targets: [
+      ...activeModules().flatMap(({ search }) => search?.targets ?? []),
+      ...writtenTypes().map(({ target }) => target),
+    ],
     reject: (candidate) => {
       for (const module of activeModules()) {
         const reason = safely(module, () => module.search?.reject?.(candidate) ?? null, null);

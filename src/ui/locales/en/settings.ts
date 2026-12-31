@@ -823,4 +823,5 @@ export const settings: Record<string, string> = {
   'Retirer cette clé': 'Remove this key',
   'Tu paies directement ton fournisseur, au prix coûtant. Tes clés sont chiffrées et ne s’affichent plus, même à toi.':
     'You pay your provider directly, at cost. Your keys are encrypted and never shown again, even to you.',
+  'proposer de nouveaux clients dans tes recherches': 'suggest new clients in your searches',
 };

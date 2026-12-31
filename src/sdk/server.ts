@@ -10,6 +10,8 @@ import { apiKey } from '../server/services/secrets/index.js';
 export { z } from 'zod';
 export * from './shared.js';
 export { defineServerModule } from '../server/modules/types.js';
+/** Une migration : garde allumé un module qui ne l'est plus d'office, là où l'on s'en sert déjà */
+export { keepEnabled } from '../server/modules/migrations.js';
 export type {
   AiStep,
   Refusal,
@@ -50,6 +52,8 @@ export { leadDetail } from '../server/routes/leads.js';
 /* ---- Parler aux autres modules ----------------------------------------------------------------------- */
 
 export { emit, runHook, service } from '../server/modules/links.js';
+/** Modules distants allumés qui apportent de nouveaux clients, et ce qu'ils répondent, déjà vérifié */
+export { askSupplier, leadSuppliers } from '../server/modules/remote.js';
 
 /* ---- Base ------------------------------------------------------------------------------------------------------------ */
 
@@ -111,6 +115,9 @@ export { simplifyText } from '../shared/normalize.js';
 
 /** Télécharge une image ou une page publique ; refuse les adresses internes */
 export { fetchImage, readLimited, USER_AGENT } from '../server/services/scraper/fetcher.js';
+/** Lit une réponse JSON à une adresse tapée par quelqu'un ; la clé ne part jamais vers un autre site */
+export { fetchPublicJson, type JsonRequest } from '../server/services/scraper/json.js';
+export { checkUrlShape } from '../server/services/scraper/url-safety.js';
 /** Un travail en arrière-plan se signale : on ne restaure pas une sauvegarde pendant qu'il tourne */
 export { beginActivity, watchActivity } from '../server/lib/activity.js';
 export { TaskQueue } from '../server/services/jobs/queue.js';

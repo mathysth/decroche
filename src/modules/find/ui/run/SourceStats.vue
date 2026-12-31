@@ -8,7 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { api, errorMessage, inWords, plural, toast, tr, trServer } from '../../../../sdk/ui';
 
 import type { OpenDataSummary, SearchSourcesResponse, SourceRunStat } from '../../shared/types';
-import { SOURCE_NAMES } from '../source-names';
+import { sourceName, SOURCE_NAMES } from '../source-names';
 
 const props = defineProps<{ searchId: number; updatedAt: string; active: boolean }>();
 /** De nouvelles sources sont notées sur des candidats déjà là */
@@ -33,8 +33,12 @@ function answerOf({ state, fetched, detail }: SourceRunStat): string {
 }
 
 const canAsk = computed(() =>
-  (['sirene', 'osm', 'overture', 'foursquare'] as const).some(
-    (source) => data.value?.selection.sources[source] && data.value.availability[source].available,
+  data.value?.sources.some(
+    ({ id, type, finds }) =>
+      type !== 'web' &&
+      finds &&
+      data.value?.selection.sources[id] &&
+      data.value.availability[id]?.available,
   ),
 );
 const asking = ref(false);
@@ -75,7 +79,7 @@ const said = computed(() => {
   <template v-if="data">
     <dl>
       <div v-for="stat in data.stats.sources" :key="stat.source" class="stat">
-        <dt>{{ SOURCE_NAMES[stat.source] }}</dt>
+        <dt>{{ sourceName(stat.source) }}</dt>
         <dd>{{ answerOf(stat) }}</dd>
       </div>
       <div v-if="data.stats.googleEnriched" class="stat">

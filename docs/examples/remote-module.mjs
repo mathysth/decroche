@@ -8,13 +8,19 @@ import { createServer } from 'node:http';
 const secret = process.env.MODULE_SECRET ?? '';
 /** Notes by client id. Use a real database: this one is lost when the process stops. */
 const visits = new Map();
+/** People who asked for a visit on your website, for example: new clients for a search */
+const requests = [
+  { id: 'r-1', name: 'Garage Martin', city: 'Lyon', website: 'https://garage-martin.example' },
+  { id: 'r-2', name: 'Boulangerie Petit', city: 'Nantes', website: null },
+];
 
 const manifest = {
   id: 'visits',
   name: 'Visites',
-  description: 'Compte les visites faites chez chaque client.',
+  description:
+    'Compte les visites faites chez chaque client, et propose ceux qui en ont demandé une.',
   version: '1.0.0',
-  permissions: ['lead:read', 'lead:blocks', 'events'],
+  permissions: ['lead:read', 'lead:blocks', 'events', 'leads:supply'],
 };
 
 /** The time, the path and the body are all signed: a copied request is useless elsewhere, and later */
@@ -49,6 +55,13 @@ const routes = {
     if (name === 'lead.deleted') visits.delete(leadId);
     return {};
   },
+  '/leads/search': ({ queries, city, limit }) => ({
+    records: requests
+      .filter((one) => one.city.toLowerCase() === city.toLowerCase())
+      .filter((one) => queries.some((word) => one.name.toLowerCase().includes(word.toLowerCase())))
+      .slice(0, limit)
+      .map(({ id, name, city: town, website }) => ({ externalId: id, name, city: town, website })),
+  }),
 };
 
 createServer(async (request, response) => {

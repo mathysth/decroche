@@ -5,8 +5,12 @@ sidebar_position: 2
 
 # Another trade, or consumers
 
-Décroche comes with music studios and venues, in the `places` module. The core knows neither, so another module can describe
-restaurants, dentists, or people instead of companies. All of it fits in the manifest.
+Décroche works for any company. To look for a precise trade, an administrator can describe it in **Settings → Sources → Add a
+type of client**: a name, the words to look for, and what the free databases call it. No code.
+
+A module goes further: it adds fields to the clients, questions for the AI, and a sentence for the phone. Décroche comes with one,
+`places`, for music studios and venues, off until you switch it on. Yours can describe restaurants, dentists, or people instead
+of companies. All of it fits in the manifest.
 
 ## Restaurants
 
@@ -44,7 +48,7 @@ import { manifest } from '../shared/manifest.js';
 export default defineServerModule({ manifest });
 ```
 
-Switch it on, switch `places` off, and the app sells to restaurants. Searches look for them, the AI
+Switch it on, and the app sells to restaurants. Searches look for them, the AI
 reads the number of seats on their website, and the phone script opens with the right sentence.
 
 ## Consumers

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   cleanFieldValue,
+  kindLabel,
   leadKinds,
   NO_TRADE,
   provideTrade,
@@ -46,6 +47,19 @@ describe('métier', () => {
     expect(leadKinds()).toHaveLength(2);
     expect(usualKind().id).toBe('bar');
     expect(searchExamples()).toEqual(['Des bars à Lyon']);
+  });
+
+  it('laisse chercher autre chose à côté des types écrits dans les réglages', () => {
+    const own = { ...kind('my-garage'), own: true };
+    provideTrade(() => ({ ...NO_TRADE, kinds: [own] }));
+    expect(leadKinds().map(({ id }) => id)).toEqual(['my-garage', 'business']);
+    expect(usualKind().id).toBe('business');
+    provideTrade(() => ({ ...NO_TRADE, kinds: [own, kind('bar')] }));
+    expect(leadKinds().map(({ id }) => id)).toEqual(['my-garage', 'bar']);
+  });
+
+  it('nomme encore un type supprimé', () => {
+    expect(kindLabel('my-body-shop')).toBe('body shop');
   });
 });
 

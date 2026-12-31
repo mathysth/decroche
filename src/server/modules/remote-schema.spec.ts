@@ -5,6 +5,7 @@ import {
   missingPermissions,
   RemoteManifestSchema,
   signRequest,
+  SuppliedLeadsSchema,
   verifySignature,
 } from './remote-schema.js';
 
@@ -53,6 +54,36 @@ describe('blocs distants', () => {
     expect(LeadBlocksSchema.safeParse(block([{ type: 'html', html: '<b>' }])).success).toBe(false);
     const [one] = block([]).blocks;
     expect(LeadBlocksSchema.safeParse({ blocks: Array(6).fill(one) }).success).toBe(false);
+  });
+});
+
+describe('clients apportés', () => {
+  const answers = (record: object) => SuppliedLeadsSchema.safeParse({ records: [record] }).success;
+
+  it('accepte un nom seul, ou une fiche complète avec des vides', () => {
+    expect(answers({ name: 'Garage Martin' })).toBe(true);
+    expect(
+      answers({
+        name: 'Garage Martin',
+        externalId: 'g-1',
+        website: 'https://martin.example',
+        phone: null,
+        country: 'FR',
+        latitude: 45.7,
+        longitude: 4.8,
+      }),
+    ).toBe(true);
+  });
+
+  it('refuse ce qui n’est pas prévu', () => {
+    expect(answers({})).toBe(false);
+    expect(answers({ name: 'A', evil: 1 })).toBe(false);
+    expect(answers({ name: 'A', website: 'javascript:alert(1)' })).toBe(false);
+    expect(answers({ name: 'A', latitude: 200 })).toBe(false);
+    expect(answers({ name: 'A', email: 'pas un e-mail' })).toBe(false);
+    expect(answers({ name: 'x'.repeat(201) })).toBe(false);
+    const many = Array(501).fill({ name: 'A' });
+    expect(SuppliedLeadsSchema.safeParse({ records: many }).success).toBe(false);
   });
 });
 

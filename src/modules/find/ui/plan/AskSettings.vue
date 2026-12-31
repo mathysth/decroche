@@ -89,6 +89,7 @@ const modelOptions = computed<
       <h2>{{ tr('Où je cherche') }}</h2>
       <SourceSwitches
         :model-value="request.sources ?? sources.config.enabled"
+        :sources="sources.sources"
         :availability="sources.status.availability"
         @update:model-value="request.sources = $event"
       />

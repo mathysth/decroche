@@ -13,6 +13,7 @@ import {
   type LeadBlock,
   type ModuleManifest,
   type ModulePermission,
+  type SuppliedLead,
 } from '../../shared/modules.js';
 import { safeUrl } from '../../shared/safe-url.js';
 
@@ -64,6 +65,45 @@ export const LeadBlocksSchema = z.object({
     )
     .max(5),
 }) satisfies z.ZodType<{ blocks: LeadBlock[] }>;
+
+export const MAX_SUPPLIED = 500;
+const Optional = (max: number) => z.string().trim().max(max).nullish();
+const Link = z
+  .string()
+  .max(2000)
+  .refine((url) => safeUrl(url) !== null, 'adresse http(s) attendue')
+  .nullish();
+
+/** Un champ inconnu ou mal écrit fait refuser toute la réponse : mieux vaut le dire que de ranger n'importe quoi */
+export const SuppliedLeadsSchema = z.strictObject({
+  records: z
+    .array(
+      z.strictObject({
+        name: Text(200),
+        externalId: Optional(200),
+        website: Link,
+        phone: Optional(40),
+        email: z.email('e-mail attendu').max(254).nullish(),
+        address: Optional(300),
+        postcode: Optional(20),
+        city: Optional(120),
+        country: z
+          .string()
+          .regex(/^[A-Z]{2}$/, 'code pays à deux lettres attendu')
+          .nullish(),
+        latitude: z.number().min(-90).max(90).nullish(),
+        longitude: z.number().min(-180).max(180).nullish(),
+        siret: z
+          .string()
+          .regex(/^\d{14}$/, '14 chiffres attendus')
+          .nullish(),
+        category: Optional(200),
+        closed: z.boolean().optional(),
+        url: Link,
+      }),
+    )
+    .max(MAX_SUPPLIED),
+}) satisfies z.ZodType<{ records: SuppliedLead[] }>;
 
 /** Droits demandés et pas encore acceptés */
 export const missingPermissions = (

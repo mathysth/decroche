@@ -7,7 +7,6 @@ export const manifest: ModuleManifest = {
     'Ajoute à une fiche les salles, leurs tarifs, les horaires et les équipements, et cherche des studios de musique et des lieux à louer.',
   version: '1.0.0',
   author: 'Décroche',
-  enabledByDefault: true,
   leadKinds: [
     {
       id: 'studio',

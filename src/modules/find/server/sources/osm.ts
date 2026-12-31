@@ -8,6 +8,8 @@
 import { fetchJson, HttpError, normalizeSiret, throttled } from '../../../../sdk/server.js';
 import { inArea } from './area-logic.js';
 import { kindMatching, termsFor } from './config.js';
+import { accentPattern, allWords, kindNamed, stemsOf, wordParams, wordsWithout } from './names.js';
+import { OK, roundedBox, type SourceDefinition } from './registry.js';
 import {
   SourceSkipped,
   type EntityKind,
@@ -44,10 +46,14 @@ export function selectorFilter(selector: string): string | null {
   return key === 'studio' ? `["amenity"="studio"]${filter}` : filter;
 }
 
+/** Un lieu d'activité, pas une rue ni un arrêt de bus qui porte le même mot */
+const ACTIVITY = '[~"^(amenity|shop|office|craft|leisure|tourism|healthcare)$"~"."]';
+
 /** Requête Overpass pour une zone [ouest, sud, est, nord] ; pur, testé dans osm.spec.ts */
 export function overpassQuery(
   bbox: readonly [number, number, number, number],
   selectors: readonly string[],
+  words: readonly string[] = [],
 ): string {
   const [west, south, east, north] = bbox.map((value) => Number(value.toFixed(6)));
   const box = `(${south},${west},${north},${east})`;
@@ -55,6 +61,9 @@ export function overpassQuery(
     .map(selectorFilter)
     .filter((filter): filter is string => filter !== null)
     .map((filter) => `nwr${filter}${box};`);
+  const stems = stemsOf(words);
+  if (stems.length)
+    parts.push(`nwr["name"~"${stems.map(accentPattern).join('|')}",i]${ACTIVITY}${box};`);
   return `[out:json][timeout:90];(${parts.join('')});out center tags;`;
 }
 
@@ -162,13 +171,38 @@ async function runOverpass(query: string): Promise<OverpassElement[]> {
   throw lastError instanceof Error ? lastError : new Error('Overpass injoignable');
 }
 
-export async function fetchOsm(query: SourceQuery): Promise<SourceResult> {
+const wordsOf = (query: SourceQuery) => wordsWithout(query.config.osm.tags, query);
+
+async function fetchOsm(query: SourceQuery): Promise<SourceResult> {
   const { area, kinds, config } = query;
   const selectors = termsFor(config.osm.tags, kinds);
-  if (selectors.length === 0) throw new SourceSkipped('Aucun tag OSM configuré pour ce type.');
-  const elements = await runOverpass(overpassQuery(area.bbox, selectors));
-  const records = osmRecords(elements, area, (tags) =>
-    kindMatching(config.osm.tags, kinds, (selector) => selects(selector, tags)),
+  const words = wordsOf(query);
+  if (selectors.length === 0 && stemsOf(allWords(words)).length === 0)
+    throw new SourceSkipped('Aucun tag OSM configuré pour ce type.');
+  const elements = await runOverpass(overpassQuery(area.bbox, selectors, allWords(words)));
+  const records = osmRecords(
+    elements,
+    area,
+    (tags) =>
+      kindMatching(config.osm.tags, kinds, (selector) => selects(selector, tags)) ??
+      kindNamed(words, kinds, tags.name ?? ''),
   );
   return { records, detail: `${elements.length} éléments OSM` };
 }
+
+export const osmSource: SourceDefinition = {
+  id: 'osm',
+  name: 'OpenStreetMap',
+  type: 'builtin',
+  enabledByDefault: true,
+  needsSmallArea: true,
+  fetch: fetchOsm,
+  availability: () => OK,
+  rank: { name: 10, website: 10, phone: 20, email: 10, address: 20, siret: 20, location: 10 },
+  cacheParams: (query) => ({
+    bbox: roundedBox(query),
+    kinds: query.kinds,
+    osm: query.config.osm,
+    ...wordParams(wordsOf(query)),
+  }),
+};

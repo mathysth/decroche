@@ -32,10 +32,10 @@ async function open(): Promise<DuckDBInstance> {
 }
 
 /** Vrai si DuckDB et httpfs sont utilisables (sinon la raison) */
-export async function duckdbAvailable(): Promise<{ ok: boolean; reason: string | null }> {
+export async function duckdbAvailable(): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     await duckdb();
-    return { ok: true, reason: null };
+    return { ok: true };
   } catch (error) {
     return {
       ok: false,

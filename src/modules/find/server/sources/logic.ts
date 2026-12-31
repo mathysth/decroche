@@ -5,7 +5,6 @@
  */
 import { normalizeSiret, simplifyText } from '../../../../sdk/server.js';
 import {
-  DISCOVERY_SOURCES,
   type DiscoveryItem,
   type DiscoveryOrigin,
   type DiscoverySourceId,
@@ -14,16 +13,14 @@ import {
 } from '../../shared/types.js';
 import { candidateKeys } from '../search/logic.js';
 
-/** Sources d'une recherche : celles enregistrées pour elle, sinon les sources cochées par défaut */
+/** Sources d'une recherche : celles enregistrées pour elle, sinon les sources cochées par défaut. Les retirées disparaissent. */
 export function resolveSelection(
   stored: Partial<SearchSourcesSelection> | null,
   config: SourcesConfig,
 ): SearchSourcesSelection {
   const sources = { ...config.enabled };
-  for (const source of DISCOVERY_SOURCES) {
-    const value = stored?.sources?.[source];
-    if (typeof value === 'boolean') sources[source] = value;
-  }
+  for (const [source, value] of Object.entries(stored?.sources ?? {}))
+    if (source in sources && typeof value === 'boolean') sources[source] = value;
   const areaQuery =
     typeof stored?.areaQuery === 'string' && stored.areaQuery.trim()
       ? stored.areaQuery.trim().slice(0, 200)

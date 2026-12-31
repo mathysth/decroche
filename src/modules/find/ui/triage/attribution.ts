@@ -12,7 +12,7 @@
  */
 import { pageLabel, safeUrl, tr } from '../../../../sdk/ui';
 import type { DiscoveryItem, DiscoverySourceId } from '../../shared/types';
-import { SOURCE_NAMES } from '../source-names';
+import { sourceName } from '../source-names';
 
 export type AttributedField =
   'website' | 'phone' | 'email' | 'instagram' | 'googleMapsUrl' | 'address' | 'siret';
@@ -82,8 +82,8 @@ export function fieldSources(item: ItemLike, field: AttributedField): FieldSourc
       source: fromOpen,
       url,
       note: url
-        ? tr('fiche {source}', { source: SOURCE_NAMES[fromOpen] })
-        : tr('fiche {sourceNames} (sans lien public)', { sourceNames: SOURCE_NAMES[fromOpen] }),
+        ? tr('fiche {source}', { source: sourceName(fromOpen) })
+        : tr('fiche {sourceNames} (sans lien public)', { sourceNames: sourceName(fromOpen) }),
     });
     // La recherche web IA a retrouvé la même valeur sur une page : elle la confirme
     if (cited && !opened.has(cited))
@@ -101,7 +101,7 @@ export function fieldSources(item: ItemLike, field: AttributedField): FieldSourc
         ? {
             source: viaOrigin,
             url: cited,
-            note: tr('fiche {source}', { source: SOURCE_NAMES[viaOrigin] }),
+            note: tr('fiche {source}', { source: sourceName(viaOrigin) }),
           }
         : {
             source: 'claude',

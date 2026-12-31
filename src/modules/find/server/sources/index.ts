@@ -24,8 +24,6 @@ import {
   type OpenDataSummary,
   type DiscoveryPlan,
   type DiscoverySourceId,
-  type FreeSourceId,
-  type ResolvedArea,
   type SearchSourceStats,
   type SearchSourcesResponse,
   type SearchSourcesSelection,
@@ -34,19 +32,20 @@ import {
   type SourcesConfig,
   type SourcesSettingsResponse,
 } from '../../shared/types.js';
+import { listBusinessTypes } from '../business-types/store.js';
 import { duplicateVisibility } from '../search/access.js';
 import { areaSpanDegrees } from './area-logic.js';
 import { AreaError, resolveArea } from './area.js';
 import {
   defaultSourcesConfig,
-  effectiveSourcesConfig,
   GOOGLE_FREE_TIER,
   placeKinds,
   resolveSourcesConfig,
   SOURCES_SETTING_KEY,
 } from './config.js';
-import { duckdbAvailable } from './duckdb.js';
-import { fetchFoursquare, fsqToken } from './foursquare.js';
+import './builtin.js';
+import './own/store.js';
+import './services.js';
 import { googleAvailable, googleLookup } from './google.js';
 import { identityKeys, leadKeys, resolveSelection, unionOrigins } from './logic.js';
 import {
@@ -59,8 +58,8 @@ import {
   prefilterReason,
   type MergedCandidate,
 } from './merge.js';
-import { fetchOsm } from './osm.js';
-import { fetchOverture } from './overture.js';
+import { sourceQuery } from './query.js';
+import { allSources, OK, sourceInfo } from './registry.js';
 import {
   insertPoolEntry,
   itemSourceRows,
@@ -74,16 +73,8 @@ import {
   updatePoolEntry,
   type ItemSourceRow,
 } from './search-store.js';
-import { fetchSirene } from './sirene.js';
 import { cachedQuery, currentMonth, queryKey, quotaUsed, saveQuery, saveRecords } from './store.js';
-import {
-  kindsOf,
-  SourceSkipped,
-  type EntityKind,
-  type SourceQuery,
-  type SourceRecord,
-  type SourceResult,
-} from './types.js';
+import { SourceSkipped, type SourceRecord } from './types.js';
 
 // --- Réglages -----------------------------------------------------------------------------------------------------------
 
@@ -95,6 +86,7 @@ export function sourcesConfig(): { config: SourcesConfig; stored: boolean } {
 
 /** Enregistre la configuration (déjà validée) ; null revient aux valeurs par défaut */
 export function saveSourcesConfig(value: SourcesConfig | null): void {
+  if (value !== null) value = { ...value, enabled: { ...absentChoices(), ...value.enabled } };
   if (value === null) db().prepare('DELETE FROM settings WHERE key = ?').run(SOURCES_SETTING_KEY);
   else
     db()
@@ -104,29 +96,28 @@ export function saveSourcesConfig(value: SourcesConfig | null): void {
       .run(SOURCES_SETTING_KEY, JSON.stringify(value), nowIso());
 }
 
+/** Le choix fait pour un module éteint l'attend, comme pour les types de lieux */
+function absentChoices(): Record<string, boolean> {
+  const known = new Set(allSources().map(({ id }) => id));
+  const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(SOURCES_SETTING_KEY) as
+    { value: string } | undefined;
+  if (!row) return {};
+  try {
+    const { enabled } = JSON.parse(row.value) as Partial<SourcesConfig>;
+    return Object.fromEntries(Object.entries(enabled ?? {}).filter(([id]) => !known.has(id)));
+  } catch {
+    return {};
+  }
+}
+
 export async function sourcesAvailability(): Promise<
   Record<DiscoverySourceId, SourceAvailability>
 > {
-  const duck = await duckdbAvailable();
-  const ok: SourceAvailability = { available: true, reason: null };
-  return {
-    claude: ok,
-    sirene: ok,
-    osm: ok,
-    overture: duck.ok ? ok : { available: false, reason: duck.reason },
-    foursquare: !fsqToken()
-      ? { available: false, reason: 'Il manque ta clé Hugging Face', missingKey: 'FSQ_HF_TOKEN' }
-      : duck.ok
-        ? ok
-        : { available: false, reason: duck.reason },
-    google: googleAvailable()
-      ? ok
-      : {
-          available: false,
-          reason: 'Il manque ta clé Google',
-          missingKey: 'GOOGLE_PLACES_API_KEY',
-        },
-  };
+  return Object.fromEntries(
+    await Promise.all(
+      allSources().map(async ({ id, availability }) => [id, await availability()] as const),
+    ),
+  );
 }
 
 export async function sourcesSettingsResponse(): Promise<SourcesSettingsResponse> {
@@ -136,6 +127,8 @@ export async function sourcesSettingsResponse(): Promise<SourcesSettingsResponse
     defaults: defaultSourcesConfig(),
     stored,
     placeKinds: [...placeKinds()],
+    ownTypes: listBusinessTypes(),
+    sources: allSources().map(sourceInfo),
     status: {
       availability: await sourcesAvailability(),
       googleUsage: {
@@ -163,6 +156,7 @@ export async function searchSourcesResponse(searchId: number): Promise<SearchSou
     selection: searchSelection(searchId),
     stats: storedStats(searchId),
     availability: await sourcesAvailability(),
+    sources: allSources().map(sourceInfo),
   };
 }
 
@@ -182,45 +176,6 @@ export async function resolveSearchArea(
   }
   saveStats(searchId, stats);
   return storedStats(searchId);
-}
-
-/** Sources gratuites qui trouvent des candidats (Google enrichit seulement) */
-const FINDERS: Record<
-  Exclude<FreeSourceId, 'google'>,
-  { fetch: (query: SourceQuery) => Promise<SourceResult>; needsSmallArea: boolean }
-> = {
-  sirene: { fetch: fetchSirene, needsSmallArea: false },
-  osm: { fetch: fetchOsm, needsSmallArea: true },
-  overture: { fetch: fetchOverture, needsSmallArea: true },
-  foursquare: { fetch: fetchFoursquare, needsSmallArea: true },
-};
-
-/** Paramètres qui changent la réponse d'une source (clé du cache) */
-function cacheParams(
-  source: FreeSourceId,
-  area: ResolvedArea,
-  kinds: EntityKind[],
-  config: SourcesConfig,
-) {
-  const bbox = area.bbox.map((value) => Number(value.toFixed(4)));
-  switch (source) {
-    case 'sirene':
-      return {
-        departements: area.departements,
-        bbox,
-        kinds,
-        naf: config.sirene.naf,
-        pages: config.sirene.maxPagesPerQuery,
-      };
-    case 'osm':
-      return { bbox, kinds, osm: config.osm };
-    case 'overture':
-      return { bbox, kinds, overture: config.overture };
-    case 'foursquare':
-      return { bbox, kinds, foursquare: config.foursquare };
-    case 'google':
-      return { bbox };
-  }
 }
 
 interface Identity {
@@ -315,12 +270,9 @@ export interface FillPoolInput {
 export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
   const { searchId, plan } = input;
   const selection = searchSelection(searchId);
-  // Codes, tags et catégories des types de lieux cochés, plus les ajouts faits à la main
-  const config = effectiveSourcesConfig(sourcesConfig().config);
+  const { config } = sourcesConfig();
   const availability = await sourcesAvailability();
-  const finders = (Object.keys(FINDERS) as (keyof typeof FINDERS)[]).filter(
-    (source) => selection.sources[source],
-  );
+  const finders = allSources().filter(({ id, fetch }) => fetch && selection.sources[id]);
   const summary: OpenDataSummary = {
     found: 0,
     matched: 0,
@@ -345,19 +297,21 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
     return { ...summary, areaError: stats.areaError };
   }
   const area = stats.area;
-  const kinds = kindsOf(plan.entityType);
+  const query = sourceQuery(config, plan, area);
+  const { kinds } = query;
   const runStats: SourceRunStat[] = [];
   const all: SourceRecord[] = [];
 
-  for (const source of finders) {
+  for (const { id: source, name, fetch, needsSmallArea, cacheParams } of finders) {
     input.checkStop();
     const stat = (state: SourceRunStat['state'], fetched: number, detail: string | null) =>
       runStats.push({ source, state, fetched, detail, at: nowIso() });
-    if (!availability[source].available) {
-      stat('skipped', 0, availability[source].reason);
+    const { available, reason } = availability[source] ?? OK;
+    if (!available) {
+      stat('skipped', 0, reason);
       continue;
     }
-    if (FINDERS[source].needsSmallArea && areaSpanDegrees(area) > config.maxAreaDegrees) {
+    if (needsSmallArea && areaSpanDegrees(area) > config.maxAreaDegrees) {
       stat(
         'skipped',
         0,
@@ -365,29 +319,31 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
       );
       continue;
     }
-    const key = queryKey(source, cacheParams(source, area, kinds, config));
-    const cached = config.cacheDays > 0 ? cachedQuery(key) : null;
-    if (cached) {
-      all.push(...cached.records);
-      stat(
-        'cached',
-        cached.records.length,
-        `réponse du ${cached.fetchedAt.slice(0, 10)} réutilisée`,
-      );
-      continue;
-    }
-    input.progress(`Sources gratuites : recherche de candidats (${source})`);
     try {
-      const result = await FINDERS[source].fetch({ area, kinds, config });
+      const params = cacheParams?.(query);
+      const key = params === undefined ? null : queryKey(source, params);
+      const cached = key && config.cacheDays > 0 ? cachedQuery(key) : null;
+      if (cached) {
+        all.push(...cached.records);
+        stat(
+          'cached',
+          cached.records.length,
+          `réponse du ${cached.fetchedAt.slice(0, 10)} réutilisée`,
+        );
+        continue;
+      }
+      input.progress(`Sources gratuites : recherche de candidats (${name})`);
+      const result = await fetch!(query);
       saveRecords(result.records);
-      saveQuery({
-        key,
-        source,
-        params: cacheParams(source, area, kinds, config),
-        records: result.records,
-        detail: result.detail,
-        ttlDays: Math.max(config.cacheDays, 0),
-      });
+      if (key)
+        saveQuery({
+          key,
+          source,
+          params,
+          records: result.records,
+          detail: result.detail,
+          ttlDays: Math.max(config.cacheDays, 0),
+        });
       all.push(...result.records);
       stat('ok', result.records.length, result.detail);
     } catch (error) {
@@ -562,6 +518,10 @@ export async function insertFromPool(
           country: candidate.country,
           latitude: candidate.latitude,
           longitude: candidate.longitude,
+          type: placeKinds().find(
+            ({ id, entityType, google }) =>
+              google && entityType === candidate.entityType && config.placeKinds[id],
+          )?.google,
         },
         config.google.monthlyCap,
       );

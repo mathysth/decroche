@@ -2,17 +2,20 @@
 /** « Plus de réglages » d'un plan : ce qui a déjà une bonne valeur, et ce que la recherche utilise */
 import { computed, onMounted, ref } from 'vue';
 
-import { JourneyField, UiField } from '../../../../sdk/components';
+import { ChipsInput, JourneyField, UiField } from '../../../../sdk/components';
 import {
   api,
   errorMessage,
+  EVERY_KIND,
   formatMoney,
   type Journey,
+  leadKinds,
   type ModelSettingsResponse,
   plural,
   providerName,
   toast,
   tr,
+  trade,
 } from '../../../../sdk/ui';
 
 import type { DiscoveryPlan, DiscoverySearchDetail } from '../../shared/types';
@@ -50,6 +53,16 @@ const queries = computed({
   set: (text) =>
     (plan.value = { ...plan.value, searchQueries: text.split('\n').slice(0, MAX_QUERIES) }),
 });
+
+/** Un métier que rien ne décrit : les bases de lieux cherchent les mots du plan, qui se corrigent ici */
+const words = computed(() => {
+  const { terms, entityType } = plan.value;
+  const asked = entityType === EVERY_KIND ? leadKinds().map(({ id }) => id) : [entityType];
+  const open = asked.some((id) => !trade().kinds.some((kind) => kind.id === id));
+  return terms && open ? terms.words : null;
+});
+const setWords = (next: string[]) =>
+  (plan.value = { ...plan.value, terms: { ...plan.value.terms!, words: next } });
 
 /* ---- Ce que la recherche utilise et ce qu'elle a coûté --------------------------------------------------------------- */
 const catalog = ref<ModelSettingsResponse['catalog']>([]);
@@ -114,6 +127,20 @@ const costs = computed(() =>
         :rows="Math.max(3, plan.searchQueries.length)"
         :disabled="disabled"
       ></textarea>
+    </UiField>
+
+    <UiField
+      v-if="words && !disabled"
+      :label="tr('Ce que je cherche dans les bases de lieux')"
+      :hint="tr('Des mots qu’on lit dans leur nom, 5 au plus.')"
+      group
+    >
+      <ChipsInput
+        :model-value="words"
+        :label="tr('Ce que je cherche dans les bases de lieux')"
+        :max="5"
+        @update:model-value="setWords"
+      />
     </UiField>
 
     <section>

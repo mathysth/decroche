@@ -571,4 +571,16 @@ export const enServer: Readonly<Record<string, string>> = {
     'They replied: answer them before following up.',
   'Il n’y a pas de relance à envoyer à ce client.': 'There is no follow-up to send to this client.',
   'Boîte illisible pour l’instant : {reason}': 'Can’t read the mailbox right now: {reason}',
+  '{host} renvoie vers une adresse illisible.':
+    '{host} redirects to an address that can’t be read.',
+  '{host} renvoie vers un autre site ({next}) : ta clé n’y est pas envoyée. Écris directement la bonne adresse.':
+    '{host} redirects to another site ({next}): your key isn’t sent there. Write the right address directly.',
+  '{host} renvoie vers une autre adresse. Écris directement la bonne.':
+    '{host} redirects to another address. Write the right one directly.',
+  '{host} renvoie ailleurs, sans dire où.': '{host} redirects elsewhere, without saying where.',
+  '{host} a répondu une erreur (HTTP {status}).': '{host} answered with an error (HTTP {status}).',
+  '{host} n’a pas répondu en JSON.': '{host} didn’t answer in JSON.',
+  '{host} met trop de temps à répondre.': '{host} takes too long to answer.',
+  '{host} ne répond pas.': '{host} doesn’t answer.',
+  'Trop de redirections.': 'Too many redirects.',
 };

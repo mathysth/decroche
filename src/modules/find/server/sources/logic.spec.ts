@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import '../../../../testing/search-targets.js';
+import './builtin.js';
 
 import type { DiscoveryOrigin } from '../../shared/types.js';
 import {

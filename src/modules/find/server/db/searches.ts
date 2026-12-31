@@ -34,6 +34,7 @@ import type {
   DiscoverySearchStatus,
   DiscoverySearchSummary,
   DiscoveryVerifyState,
+  PlanTerms,
   RejectReasonCode,
 } from '../../shared/types.js';
 import { qualify } from '../qualification/rules.js';
@@ -47,6 +48,8 @@ export interface SearchRow {
   criteria_json: string;
   enrichments_json: string;
   queries_json: string;
+  /** Le métier dans les mots des bases gratuites ; null pour une recherche d'avant */
+  terms_json: string | null;
   target_count: number;
   model: string;
   verify_model: string;
@@ -154,6 +157,7 @@ export function searchPlan(row: SearchRow): DiscoveryPlan {
     criteria: parse<string[]>(row.criteria_json, []),
     enrichments: parse(row.enrichments_json, []),
     searchQueries: parse<string[]>(row.queries_json, []),
+    ...(row.terms_json ? { terms: JSON.parse(row.terms_json) as PlanTerms } : {}),
   };
 }
 
@@ -423,9 +427,9 @@ export function insertSearch(input: {
     .prepare(
       `INSERT INTO discovery_searches (prompt, entity_type, geography, criteria_json, enrichments_json, queries_json,
         target_count, model, verify_model, provider, verify_provider, replay_of, max_usd, sources_json, rules_json,
-        rules_hash, status, journey, user_id, created_at, updated_at)
+        rules_hash, terms_json, status, journey, user_id, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-        (SELECT sources_json FROM discovery_searches WHERE id = ?), ?, ?, 'draft', ?, ?, ?, ?)`,
+        (SELECT sources_json FROM discovery_searches WHERE id = ?), ?, ?, ?, 'draft', ?, ?, ?, ?)`,
     )
     .run(
       input.prompt,
@@ -444,6 +448,7 @@ export function insertSearch(input: {
       source?.id ?? null,
       input.rules?.json ?? null,
       input.rules?.hash ?? null,
+      input.plan.terms ? JSON.stringify(input.plan.terms) : null,
       input.copyOf?.journey ?? 'call_first',
       // La recherche appartient au compte qui la crée (ou la rejoue)
       currentUserId(),
@@ -457,7 +462,7 @@ export function updateSearchPlan(id: number, plan: DiscoveryPlan, targetCount: n
   db()
     .prepare(
       `UPDATE discovery_searches SET entity_type = ?, geography = ?, criteria_json = ?, enrichments_json = ?,
-        queries_json = ?, target_count = ?, updated_at = ? WHERE id = ?`,
+        queries_json = ?, terms_json = ?, target_count = ?, updated_at = ? WHERE id = ?`,
     )
     .run(
       plan.entityType,
@@ -465,6 +470,7 @@ export function updateSearchPlan(id: number, plan: DiscoveryPlan, targetCount: n
       JSON.stringify(plan.criteria),
       JSON.stringify(plan.enrichments),
       JSON.stringify(plan.searchQueries),
+      plan.terms ? JSON.stringify(plan.terms) : null,
       targetCount,
       nowIso(),
       id,

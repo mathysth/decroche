@@ -11,6 +11,8 @@ import SearchBudget from './settings/SearchBudget.vue';
 import ComparisonPage from './settings/sources/ComparisonPage.vue';
 import SourcePage from './settings/sources/SourcePage.vue';
 import SourcesPage from './settings/sources/SourcesPage.vue';
+import AddSourcePage from './settings/sources/own/AddSourcePage.vue';
+import OwnSourcePage from './settings/sources/own/OwnSourcePage.vue';
 import { SOURCE_NAMES } from './source-names';
 
 const ROOT = '/find';
@@ -84,7 +86,7 @@ export default defineUiModule({
       to: '/settings/sources',
       label: tr('Sources'),
       adminOnly: true,
-      words: tr('google foursquare osm annuaires comparaison'),
+      words: tr('google foursquare osm annuaires comparaison api métiers types'),
       component: SourcesPage,
       after: 'learnings',
       children: [
@@ -95,6 +97,10 @@ export default defineUiModule({
           props: { source },
           title: SOURCE_NAMES[source],
         })),
+        { path: 'add', component: AddSourcePage, title: tr('Ajouter une source') },
+        { path: 'add/api', component: OwnSourcePage, title: tr('Ajouter une API') },
+        { path: ':source', component: SourcePage, title: tr('Source') },
+        { path: ':source/edit', component: OwnSourcePage, title: tr('Modifier une source') },
       ],
     },
   ],

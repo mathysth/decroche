@@ -1411,4 +1411,10 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    // Les mots du métier cherché, trouvés par le plan : { words, osm, naf, overture }
+    version: 59,
+    name: 'discovery-search-terms',
+    sql: 'ALTER TABLE discovery_searches ADD COLUMN terms_json TEXT;',
+  },
 ];

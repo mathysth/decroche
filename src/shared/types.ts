@@ -611,5 +611,9 @@ export interface PlaceKindInfo {
   osm: string[];
   overture: string[];
   foursquare: string[];
+  /** Mots cherchés dans les noms, quand une base n'a rien de plus précis ci-dessus */
+  words?: string[];
+  /** Type de Google Maps, pour mieux reconnaître le lieu à compléter */
+  google?: string | null;
   enabledByDefault: boolean;
 }
