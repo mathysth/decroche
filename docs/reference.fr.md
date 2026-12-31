@@ -275,7 +275,7 @@ lit ces boîtes pour les réponses, les « stop » et les rebonds. Deux façons 
 
 **Mise en route** :
 
-1. Générer la clé une fois (`openssl rand -hex 32`) et l'ajouter sous `MAILBOX_ENCRYPTION_KEY` , puis redémarrer. La garder : si elle change, il faut ressaisir les mots de passe.
+1. Rien à préparer : la clé qui protège les mots de passe est créée au premier lancement, dans `DATA_DIR/encryption.key` (ou donnée par `ENCRYPTION_KEY`). En garder une copie : si elle change, il faut ressaisir les mots de passe. Elle n'est pas dans les sauvegardes.
 2. Réglages, « Boîtes d'envoi » : ajouter chaque boîte (adresse, adresse de connexion si c'est un alias, nom affiché, mot de passe d'application
    donné par Inboxkit pour Google, mot de passe de la boîte pour Hostinger). Le mot de passe est chiffré en AES-256-GCM dans la base ; il n'est jamais renvoyé à
    l'interface ni écrit dans les journaux.

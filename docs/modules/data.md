@@ -38,7 +38,9 @@ Types are `text`, `longtext`, `number`, `boolean` and `choice`. Read them with `
 
 :::warning Every signed-in account can read settings
 
-A key or a password goes in an environment variable, declared in `env`. The app then tells administrators when it is missing.
+A key goes in `env`, in the manifest. With `inApp: true`, administrators type it in **Settings → Models and budget**: it is
+encrypted, and never sent back to the browser. Read it with `apiKey('WEATHER_API_KEY')` from `sdk/server` each time you need it,
+so that a new key works at once. Without `inApp`, it is an environment variable of the server.
 
 :::
 

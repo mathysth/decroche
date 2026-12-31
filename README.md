@@ -1,1 +1,151 @@
-# Décroche
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg" />
+    <img src=".github/assets/logo.svg" width="260" alt="Décroche" />
+  </picture>
+</p>
+<p align="center">
+  <a href="#getting-started">Getting started</a> |
+  <a href="#modules">Modules</a> |
+  <a href="./docs/modules/index.md">Docs</a> |
+  <a href="./CONTRIBUTING.md">Contributing</a>
+</p>
+
+Décroche is an open source CRM that also finds your clients. Say who you are looking for, and it searches the web and open business databases, checks each result, and puts the good ones in your list, ready to call.
+
+You bring your own AI key and pay your AI provider directly, with a monthly cap that you set. The name is French for “pick up the phone”.
+
+- Finds leads and shows where each detail comes from
+- Shows who to call, write to or meet today
+- Sends quotes, tracks payments, and keeps every email in the conversation
+- Built from modules you switch on and off, like plugins
+- Runs on your own server, from a single SQLite file
+- In English and in French
+
+![A client in Décroche: what to do next, contact details and sales follow-up](.github/assets/client.png)
+
+## Why Décroche?
+
+Lead databases and CRMs are usually two subscriptions, billed per person, and the AI is one more on top. Décroche does both jobs in one small app.
+
+- **Search in your own words**  
+  “Bakeries in Nantes with an old website.” It works out the criteria, looks in Sirene (the French company register), OpenStreetMap, Overture Maps, Foursquare and on the web, then removes duplicates and people you already know.
+
+- **Checked, with evidence**  
+  Each lead gets a score and the reasons behind it. A phone number or an email address comes with the page it was read on.
+
+- **It learns what you turn down**  
+  Reject a few leads and say why: the next search takes it into account.
+
+- **One list of what to do**  
+  Calls, emails, meetings and follow-ups come up on the right day. Log a call in one click, with its outcome and the date to call back.
+
+- **Email from your own mailbox**  
+  Read and answer without leaving the app, or send a short sequence that stops when they reply. Sequences start in test mode, so nothing leaves by accident.
+
+- **From quote to payment**  
+  Quotes and contracts as PDFs, deposits, subscriptions, and what is still owed.
+
+- **You control the spending**  
+  Choose the model for each task, with a cap per month and per search. Without a key, the CRM still works.
+
+## Modules
+
+The core keeps clients, calls, emails, sales, accounts and settings. Everything else is a module you switch on in Settings:
+
+| Module      | What it adds                                                        |
+| ----------- | ------------------------------------------------------------------- |
+| Find        | Lead searches, on the web and in open databases                     |
+| Assistant   | A chat with your own data, which prepares actions for you to accept |
+| Inbox       | Your received and sent email                                        |
+| Documents   | A shared drive, with a folder for each client                       |
+| Contracts   | A contract for each sale, and its payment schedule                  |
+| Expenses    | What the business spends, month by month                            |
+| Competitors | Who your clients already work with, and what they pay               |
+| Refusals    | Why people say no, and when to try again                            |
+| Past calls  | Calls per day and per person                                        |
+
+Need something else? Connect a web service written in any language as a [remote module](./docs/modules/remote.md), or [write your own](./docs/modules/quick-start.md):
+
+```bash
+pnpm module:new weather "Weather" "The weather where your clients are."
+```
+
+## Cloud and self-hosted
+
+**The cloud version is not open yet.** Until then, self-hosting is the way to use Décroche, and it has every feature.
+
+|           | Self-hosted               | Cloud (planned)          |
+| --------- | ------------------------- | ------------------------ |
+| Price     | Free                      | A monthly subscription   |
+| Setup     | Docker, on your server    | Create an account        |
+| Updates   | You run them              | Done for you             |
+| Backups   | Made daily, yours to copy | Done for you             |
+| AI        | Your own key              | Your own key             |
+| Your data | On your server            | In a database of its own |
+
+The subscription will pay for the work on the open source version.
+
+## Getting started
+
+### With Docker
+
+You need Docker with Compose.
+
+```bash
+git clone https://github.com/mathysth/decroche.git
+cd decroche
+cp .env.example .env
+```
+
+Fill in three values in `.env`:
+
+- `ADMIN_EMAIL`: your email address
+- `ADMIN_PASSWORD`: 12 characters or more
+- `DOCUMENTS_PASSWORD`: the output of `openssl rand -hex 24`
+
+```bash
+docker compose up -d
+```
+
+Open <http://localhost:4310> and sign in. Then add your [Claude](https://platform.claude.com) key, or your [OpenAI](https://platform.openai.com) one as well, in **Settings → Models and budget**. Keys are encrypted before they are stored.
+
+To put it online, place an HTTPS proxy such as Caddy in front of port 4310, and set `ALLOWED_HOSTS` and `TRUST_PROXY` in `.env`.
+
+### On your computer
+
+You need Node 22.13 or later and pnpm.
+
+```bash
+pnpm install
+pnpm build
+pnpm start
+```
+
+Open <http://localhost:4310>. Your data is in `~/.decroche`.
+
+### Just looking around?
+
+Fill an empty instance with made-up clients:
+
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=your-password node scripts/demo.mjs
+```
+
+## Your data
+
+Everything is in one SQLite file, with an automatic backup every day. Décroche contacts the services you use (your AI provider, your mailbox, the lead sources you switch on) and nothing else: no tracking, no usage statistics.
+
+You are responsible for how you contact people. Rules on cold calls and cold emails depend on the country: check yours before you start. Décroche keeps a “Do not contact” list, and respects it in every search and every sequence.
+
+## Technology
+
+TypeScript, Node, Express and SQLite on the server, Vue in the browser. Open databases are read with DuckDB.
+
+## Contributing
+
+Bug reports, translations and modules are welcome. Start with [CONTRIBUTING.md](./CONTRIBUTING.md). For a security problem, follow [SECURITY.md](./SECURITY.md) instead of opening an issue.
+
+## Licence
+
+Décroche is under the [GNU AGPL v3](./LICENSE.md) or later. You can use it, change it and host it for free. If you offer a modified version to others, over a network included, you must share its code under the same licence.
