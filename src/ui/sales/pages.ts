@@ -3,27 +3,24 @@ import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';
 import { insertAfter } from '../../shared/layout';
-import { visible } from '../layout/arrangement';
-import type { SectionEntry, SectionGroup } from '../layout/layout';
 import { moduleSalesPages } from '../modules/registry';
+import type { SalesPage } from '../modules/types';
 
 export const SALES_ROOT = '/sales';
-const pages: SectionEntry[] = [
+const pages: Omit<SalesPage, 'component'>[] = [
   {
     to: '/sales/deals',
+    category: 'sell',
     label: tr('Ventes'),
-    hint: tr('Devis, encaissé, à encaisser'),
+    icon: 'euro',
     words: tr('devis factures paiements argent'),
   },
 ];
 
 const keyOf = (to: string) => to.slice(SALES_ROOT.length + 1);
-export const salesItems = computed(() =>
+export const salesPages = computed(() =>
   insertAfter(
     pages.map((page) => ({ ...page, key: keyOf(page.to) })),
     moduleSalesPages.value.map((page) => ({ ...page, key: keyOf(page.to) })),
   ),
 );
-export const salesPages = computed<SectionGroup[]>(() => [
-  { items: visible('sales', salesItems.value) },
-]);

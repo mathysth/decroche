@@ -648,6 +648,7 @@ export const settings: Record<string, string> = {
   'Elle en tire sa fiche : ce qu’il fait, ses coordonnées, ses photos.':
     'It builds their profile from it: what they do, their contact details, their photos.',
   'Ajouter un module distant': 'Add a remote module',
+  'Module distant': 'Remote module',
   'L’adresse du module': 'The module’s address',
   'Un service sur internet, écrit par toi ou par quelqu’un en qui tu as confiance.':
     'A service on the internet, written by you or by someone you trust.',
@@ -734,16 +735,12 @@ export const settings: Record<string, string> = {
   'Pour un site internet, propose toujours un appel de dix minutes.':
     'For a website, always offer a ten-minute call.',
   'Blocs des modules': 'Module blocks',
-  'Onglets et blocs': 'Tabs and blocks',
-  'menu ordre ranger renommer cacher personnaliser disposition':
-    'menu order sort rename hide customise layout',
   '« {name} » au départ': '“{name}” originally',
   'Toujours montré': 'Always shown',
   'Montrer {name}': 'Show {name}',
   Menu: 'Menu',
   'Onglets d’un client': 'Client tabs',
   'Blocs d’un client': 'Client blocks',
-  'Pages de Ventes': 'Sales pages',
   'Tout est revenu comme au départ': 'Everything is back to how it was',
   'Remettre comme au départ': 'Reset to default',
   Endroit: 'Place',

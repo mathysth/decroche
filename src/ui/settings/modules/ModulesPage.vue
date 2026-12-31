@@ -12,6 +12,7 @@ import UiSwitch from '../../components/ui/UiSwitch.vue';
 import { confirmAction, toast } from '../../feedback';
 import SectionPage from '../../layout/SectionPage.vue';
 import { details, loadLeads } from '../../leads';
+import ModuleSlot from '../../modules/ModuleSlot.vue';
 import { loadEnabledModules, uiModules } from '../../modules/registry';
 import { useAction } from '../shared/action';
 import { useLoad } from '../shared/load';
@@ -146,11 +147,13 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
     :text="tr('Ce que l’application sait faire en plus. Éteindre un module n’efface rien.')"
   >
     <template #actions>
+      <ModuleSlot name="modules-actions" />
       <button type="button" class="btn" @click="adding = true">
-        <Icon name="plus" :size="17" />{{ tr('Ajouter un module distant') }}
+        <Icon name="plus" :size="17" />{{ tr('Module distant') }}
       </button>
     </template>
 
+    <ModuleSlot name="modules-top" />
     <LoadState :ready="!!modules" :error="error" @retry="load">
       <ul v-if="modules?.length" class="list-plain modules">
         <li v-for="module in modules" :key="module.id">

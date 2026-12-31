@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { simplifyText } from '../../shared/normalize.js';
 import { config } from '../config.js';
 import { migrateModules } from '../modules/migrations.js';
 import { dropEventsSince, eventMark } from '../modules/queue.js';
@@ -25,6 +26,10 @@ export function openDatabase(path: string): DatabaseSync {
   mkdirSync(config.dataDir, { recursive: true });
   const database = new DatabaseSync(path);
   database.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  // Trier et chercher sans accents ni majuscules ; un nombre reste un nombre
+  database.function('simplify', { deterministic: true }, (value) =>
+    typeof value === 'string' ? simplifyText(value) || value.toLowerCase() : value,
+  );
   migrate(database);
   migrateModules(database);
   return database;

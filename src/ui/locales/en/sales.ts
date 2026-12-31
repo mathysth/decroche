@@ -1,6 +1,5 @@
 /** Ventes : ventes, calculateur, concurrents, refus, appels */
 export const sales: Record<string, string> = {
-  'Devis, encaissé, à encaisser': 'Quotes, money in, money still owed',
   'devis factures paiements argent': 'quotes invoices payments money',
   client: 'client',
   clients: 'clients',

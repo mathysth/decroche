@@ -6,6 +6,7 @@ import { board } from './en/board';
 import { brand } from './en/brand';
 import { clients } from './en/clients';
 import { find } from './en/find';
+import { menu } from './en/menu';
 import { record } from './en/record';
 import { sales } from './en/sales';
 import { settings } from './en/settings';
@@ -14,6 +15,7 @@ import { shell } from './en/shell';
 
 export const en: Record<string, string> = {
   ...shared,
+  ...menu,
   ...shell,
   ...clients,
   ...record,

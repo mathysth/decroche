@@ -2,7 +2,7 @@
 import type { Router } from 'vue-router';
 
 import { isModuleOn, registeredUiModules } from './registry';
-import type { SalesPage } from './types';
+import type { SalesPage, SettingsPage } from './types';
 
 /** « 12 » dans l'adresse est un identifiant */
 const numbered = (params: Record<string, unknown>) =>
@@ -17,7 +17,7 @@ export function addModuleRoutes(router: Router): void {
   for (const { id, routes = [], salesPages = [], settingsPages = [] } of registeredUiModules()) {
     const beforeEnter = () => isModuleOn(id) || '/clients';
     for (const route of routes) router.addRoute({ ...route, beforeEnter });
-    const place = (section: 'sales' | 'settings', pages: readonly SalesPage[]) => {
+    const place = (section: 'sales' | 'settings', pages: readonly (SalesPage | SettingsPage)[]) => {
       for (const { to, label, adminOnly, component, children = [] } of pages) {
         router.addRoute(section, {
           path: to,

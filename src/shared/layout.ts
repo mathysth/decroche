@@ -1,12 +1,12 @@
 /**
- * Place de chaque onglet et de chaque bloc. Le noyau et les modules proposent des éléments dans un ordre de
+ * Place de chaque onglet et de chaque bloc d'un client. Le noyau et les modules proposent des éléments dans un ordre de
  * départ ; un administrateur les range, les renomme ou les cache pour toute l'équipe, puis chacun peut les arranger pour
- * lui par-dessus. Fonctions pures, testées dans
- * layout.spec.ts.
+ * lui par-dessus. Le menu suit la même idée, en espaces : spaces.ts. Fonctions pures, testées dans layout.spec.ts.
  */
+import type { OldMenu, SpacesLayout } from './spaces.js';
 
-/** Menu principal, onglets d'un client, blocs de sa page, pages de Ventes */
-export const LAYOUT_AREAS = ['nav', 'lead-tabs', 'lead-blocks', 'sales'] as const;
+/** Onglets d'un client, blocs de sa page */
+export const LAYOUT_AREAS = ['lead-tabs', 'lead-blocks'] as const;
 export type LayoutArea = (typeof LAYOUT_AREAS)[number];
 
 /** Un élément proposé. La clé ne change plus une fois publiée : c'est elle qui est retenue. */
@@ -23,7 +23,15 @@ export interface LayoutEntry {
   label?: string;
   hidden?: boolean;
 }
-export type Layout = Partial<Record<LayoutArea, LayoutEntry[]>>;
+/**
+ * Tout ce qu'un propriétaire a choisi. `nav` et `sales` sont le menu d'avant les espaces : lus tant qu'il n'a pas rangé ses
+ * espaces, jamais réécrits.
+ */
+export interface Layout extends Partial<Record<LayoutArea, LayoutEntry[]>>, OldMenu {
+  spaces?: SpacesLayout;
+  /** Pages déjà ouvertes par cette personne : les autres sont nouvelles */
+  seen?: string[];
+}
 /** `team` : la commune, choisie par un administrateur. `mine` : ce que la personne a changé pour elle */
 export const LAYOUT_OWNERS = ['team', 'mine'] as const;
 export type LayoutOwner = (typeof LAYOUT_OWNERS)[number];
@@ -32,13 +40,12 @@ export type Layouts = Record<LayoutOwner, Layout>;
 export const LAYOUT_KEY = /^[a-z][\w:.-]{0,79}$/i;
 export const LAYOUT_LABEL_MAX = 40;
 export const LAYOUT_ENTRIES_MAX = 100;
+export const SEEN_MAX = 300;
 
 /** Jamais cachés : sans eux, on ne retrouverait plus son chemin */
 export const ALWAYS_SHOWN: Record<LayoutArea, readonly string[]> = {
-  nav: ['clients', 'settings'],
   'lead-tabs': ['info'],
   'lead-blocks': [],
-  sales: ['deals'],
 };
 
 /** Ordre de départ : chaque élément de plus vient juste après celui qu'il nomme, sinon à la fin */

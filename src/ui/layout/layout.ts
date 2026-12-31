@@ -1,5 +1,5 @@
 /** Gabarit commun à toute l'application : navigation, liste, contenu */
-import { computed, ref, shallowReactive, type InjectionKey, type Ref } from 'vue';
+import { computed, ref, shallowReactive, shallowRef, type InjectionKey } from 'vue';
 
 import { isAdmin } from '../session';
 
@@ -13,9 +13,8 @@ export function openPanel(id: string): void {
 /** « Ajouter un client », demandé depuis ⌘K : la fenêtre s'ouvre où qu'on soit (App.vue) */
 export const addingClient = ref(false);
 
-/** Point d'ancrage du bouton de panneau, dans les outils de la navigation principale. */
-export const PANEL_CONTROL: InjectionKey<Readonly<Ref<HTMLElement | null>>> =
-  Symbol('panel control');
+/** Où une page pose le bouton qui replie sa liste, parmi les outils du menu ; rien sur téléphone */
+export const panelControl = shallowRef<HTMLElement | null>(null);
 
 /* ---- Contenu ouvert par-dessus sa liste (téléphone) ---------------------------------------------------------------- */
 const panes = shallowReactive(new Set<symbol>());
@@ -26,7 +25,7 @@ export function setPane(id: symbol, open: boolean): void {
   else panes.delete(id);
 }
 
-/* ---- Sections : une liste de pages à gauche, la page à droite (Ventes, Réglages) ------------------------------------- */
+/* ---- Sections : une liste de pages à gauche, la page à droite (Réglages) ------------------------------------- */
 export interface SectionEntry {
   to: string;
   label: string;

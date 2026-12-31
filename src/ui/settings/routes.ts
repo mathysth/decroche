@@ -57,7 +57,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
       { path: 'instructions', component: InstructionsPage, meta: admin(tr('Instructions')) },
       { path: 'models', component: ModelsPage, meta: admin(tr('Modèles et budget')) },
       { path: 'modules', component: ModulesPage, meta: admin(tr('Modules')) },
-      { path: 'layout', component: LayoutPage, meta: { title: tr('Onglets et blocs') } },
+      { path: 'layout', component: LayoutPage, meta: { title: tr('Menu, onglets et blocs') } },
       { path: 'journal', component: JournalPage, meta: admin(tr('Journal')) },
       { path: 'data', component: DataPage, meta: admin(tr('Sauvegardes et export')) },
     ],

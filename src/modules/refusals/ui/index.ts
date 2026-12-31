@@ -10,6 +10,7 @@ export default defineUiModule({
     {
       to: '/sales/refusals',
       label: tr('Refus'),
+      icon: 'ban',
       hint: tr('Pourquoi ils disent non'),
       adminOnly: true,
       words: tr('objections perdus raisons'),

@@ -7,6 +7,7 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import type { AuditEntry } from '../../shared/audit';
 import type { Sale } from '../../shared/sales';
+import type { SpaceCategory } from '../../shared/spaces';
 import type { AiTask, AppSettings, LeadDetail, LeadEvent, LeadSummary } from '../../shared/types';
 import type { IconName } from '../components/Icon.vue';
 import type { SectionEntry } from '../layout/layout';
@@ -16,13 +17,18 @@ export interface MenuLink {
   to: string;
 }
 
-/** Une entrée du menu principal. Sa page est dans `routes`, à la même adresse. */
+/**
+ * Une page dans le menu. Elle est dans `routes`, à la même adresse. Son espace de départ est la `category` du manifeste ;
+ * sans elle, la page est dans « Tout ».
+ */
 export interface NavPage {
   /** /weather : c'est aussi sa clé pour la ranger */
   to: string;
   label: string;
   icon: IconName;
-  /** Place de départ : après cette entrée (clients, find, sales…), la première qui existe ; après Ventes sinon */
+  /** L'espace où elle va, si ce n'est pas celui de son module */
+  category?: SpaceCategory;
+  /** Place de départ dans son espace : après cette page (clients, find, sales…), la première qui existe ; à la fin sinon */
   after?: string | readonly string[];
   /** Autres mots qui y mènent dans la recherche ⌘K */
   words?: string;
@@ -107,9 +113,13 @@ export interface LeadPage {
   component: Component;
 }
 
-/** Une page de plus dans Ventes, à l'adresse `to` (/sales/…) */
+/** Une page qui parle d'argent, à l'adresse `to` (/sales/…). Sans `category`, elle va dans l'espace Ventes. */
 export interface SalesPage extends SectionEntry {
   component: Component;
+  /** Devant son nom dans le menu */
+  icon?: IconName;
+  /** L'espace où elle va, si ce n'est pas celui de son module */
+  category?: SpaceCategory;
   /** Place de départ : après cette page (deals, contracts, competitors, refusals…), la première qui existe ; à la fin sinon */
   after?: string | readonly string[];
   /** Pages ouvertes depuis elle : `path` part de son adresse. Un `:id(\\d+)` arrive en nombre. */
@@ -123,7 +133,7 @@ export interface SalesPage extends SectionEntry {
 }
 
 /** Une page de plus dans Réglages, à l'adresse `to` (/settings/…), dans le groupe de celle qu'elle suit (`after`) */
-export type SettingsPage = SalesPage;
+export type SettingsPage = Omit<SalesPage, 'icon' | 'category'>;
 
 /** Ce qui empêche de travailler, en haut de l'application, pour un administrateur */
 export interface ModuleNotice {
@@ -242,6 +252,8 @@ export interface PhotoMark {
  * - `thread-end` : au bout de sa conversation : `ThreadEndSlotProps`
  * - `budget-cells`, `budget-more` : dans Réglages → Modèles et budget, une limite de plus : `BudgetSlotProps`
  * - `sale-card` : sur une vente, dans la fiche du client : `SaleSlotProps` et `SaleSlotEmits`
+ * - `modules-actions` : boutons en haut de Réglages → Modules
+ * - `modules-top` : au-dessus de la liste des modules, même page
  * - `record-body` : au milieu de sa fiche, pour la corriger : `v-model` du brouillon (`RecordDraft`) et `show`
  */
 export type UiSlot =
@@ -253,6 +265,8 @@ export type UiSlot =
   | 'budget-cells'
   | 'budget-more'
   | 'sale-card'
+  | 'modules-actions'
+  | 'modules-top'
   /** Posé par un module dans une de ses pages : « <module>.<nom> », décrit dans son dossier `shared/` */
   | `${string}.${string}`;
 

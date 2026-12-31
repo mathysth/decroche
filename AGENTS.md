@@ -34,7 +34,8 @@ Restart `pnpm dev` after creating a module: folders are read at startup.
 | `src/shared/module-links.ts`                           | Events, services and hooks between modules                           |
 | `src/server/modules/types.ts`                          | Everything a module can plug in on the server                        |
 | `src/ui/modules/types.ts`                              | Everything a module can plug in on the interface                     |
-| `src/shared/layout.ts`, `src/ui/layout/arrangement.ts` | Order, names and hidden items chosen in Settings → Tabs and blocks   |
+| `src/shared/layout.ts`, `src/ui/layout/arrangement.ts` | Tabs and blocks arranged in Settings → Menu, tabs and blocks         |
+| `src/shared/spaces.ts`, `src/ui/layout/menu.ts`        | The menu: spaces, their pages, what the team and each person changed |
 | `src/server/{routes,services,db}`                      | Core API, business logic, tables and migrations                      |
 | `src/ui/{clients,sales,settings}`                      | Core pages, one folder per place in the navigation                   |
 | `docs/design-notes.md`                                 | Interface rules. Read it before writing any screen                   |
@@ -44,7 +45,8 @@ Restart `pnpm dev` after creating a module: folders are read at startup.
 - The core never imports a module, and never names one. `pnpm modules:check` enforces it.
 - A published migration never changes: add another one. This holds for `src/server/db` and for each module.
 - Published ids (module, kind of client, record field, event) never change: they are stored in databases.
-- Read tabs, blocks, menu entries and Sales pages through `visible(area, items)`, so the team's layout applies.
+- Read tabs and blocks through `visible(area, items)`, and menu pages through `pages` and `spaces` in `layout/menu.ts`, so the
+  team's layout applies.
 - Turning a module off deletes nothing.
 - A new entry point is described in `docs/modules/entry-points.md`. `pnpm docs:check` enforces it, and compiles the examples.
 - Every route that touches a client goes through `leadRoutes` (or the core's lead guard), so a sales rep only reaches their

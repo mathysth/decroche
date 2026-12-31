@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Section à plusieurs pages (Ventes, Réglages), comme les réglages d'un téléphone : la liste des pages à gauche, la page
+ * Section à plusieurs pages (Réglages), comme les réglages d'un téléphone : la liste des pages à gauche, la page
  * à droite. Sur grand écran, la première page s'ouvre toute seule (ou la dernière vue) ; sur téléphone, la liste d'abord.
  */
 import { computed, provide, watch } from 'vue';

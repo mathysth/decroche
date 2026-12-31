@@ -19,7 +19,6 @@ export const en: Record<string, string> = {
   Fichiers: 'Files',
   Vide: 'Empty',
   '{count} {count:fichier|fichiers}': '{count} {count:file|files}',
-  Nouveau: 'New',
   'Ajouter des fichiers': 'Add files',
   'À la racine, pour toute l’équipe': 'At the top level, for the whole team',
   'Dossier d’un client': 'A client’s folder',

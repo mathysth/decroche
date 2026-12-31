@@ -1,5 +1,5 @@
 /**
- * Adresses de Décroche : /clients, /agenda, /sales, /settings, et /brand pour la charte. Chaque endroit déclare ses
+ * Adresses de Décroche : /clients, /agenda, /sales, /settings, /all pour tous les modules, /menu pour ranger, et /brand pour la charte. Chaque endroit déclare ses
  * pages dans son dossier, chaque module les siennes (modules/routes.ts). Les adresses d'avant mènent toujours au bon endroit (liens gardés, favoris, e-mails).
  */
 import { nextTick } from 'vue';
@@ -16,6 +16,7 @@ import { agendaRoutes } from './agenda/routes';
 import { brandRoutes } from './brand/routes';
 import { clientsRoutes } from './clients/routes';
 import { toast } from './feedback';
+import { menuRoutes } from './layout/routes';
 import { salesRoutes } from './sales/routes';
 import { revealInScrollArea } from './scroll';
 import { isAdmin } from './session';
@@ -105,6 +106,7 @@ export const router = createRouter({
     ...agendaRoutes,
     ...salesRoutes,
     ...settingsRoutes,
+    ...menuRoutes,
     ...brandRoutes,
     ...oldRoutes,
     { path: '/:pathMatch(.*)*', redirect: HOME },

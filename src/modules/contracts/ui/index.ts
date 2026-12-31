@@ -11,6 +11,7 @@ export default defineUiModule({
     {
       to: '/sales/contracts',
       label: tr('Contrats'),
+      icon: 'signature',
       adminOnly: true,
       component: ContractsPage,
       after: 'deals',

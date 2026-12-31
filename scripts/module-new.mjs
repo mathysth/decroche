@@ -32,6 +32,8 @@ export const manifest: ModuleManifest = {
   name: ${text(name)},
   description:${text(description).length > 83 ? '\n    ' : ' '}${text(description)},
   version: '0.1.0',
+  // L'espace du menu où vont ses pages : prospect, follow, sell ou manage
+  // category: 'prospect',
   // Des champs de plus dans la fiche de chaque client, sans écrire d'interface :
   // recordFields: [{ key: 'seats', label: 'Couverts', type: 'number', ask: 'Nombre de couverts' }],
 };

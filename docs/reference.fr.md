@@ -54,7 +54,9 @@ sauvegarde d'avant les comptes recrée le premier admin depuis les secrets ; res
 
 ## Utilisation
 
-Cinq endroits : **Clients** (`/clients`), **Agenda** (`/agenda`), **Trouver** (`/find`), **Ventes** (`/sales`) et **Réglages** (`/settings`).
+Le menu est fait d'espaces : **Prospection**, **Ventes**, et d'autres quand il y a assez de modules. Chacun garde les pages d'un
+sujet : Clients (`/clients`), Agenda (`/agenda`), Trouver (`/find`), Ventes (`/sales`)… **Tout** (`/all`) les a toutes, et
+**Réglages** (`/settings`) est à part. Le crayon du menu (`/menu`) sert à créer ses espaces et à y mettre ce qu'on veut.
 ⌘K cherche partout. Les anciennes adresses (`/prospects`, `/today`, `/outbox`…) mènent au bon endroit (`src/ui/router.ts`).
 
 1. **Ajouter des clients** : une recherche dans Trouver, un fichier CSV ou une liste collée (`/find/import` : colonnes

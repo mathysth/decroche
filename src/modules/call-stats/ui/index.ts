@@ -8,6 +8,7 @@ export default defineUiModule({
     {
       to: '/sales/calls',
       label: tr('Appels passés'),
+      icon: 'phone',
       hint: tr('Par jour et par personne'),
       words: tr('statistiques activité'),
       component: CallsPage,

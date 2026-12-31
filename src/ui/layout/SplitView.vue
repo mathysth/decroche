@@ -3,14 +3,14 @@
  * Une liste à gauche, un contenu à droite. Sur téléphone, une colonne à la fois : la liste, puis le contenu en plein écran
  * quand `open` est vrai (la navigation du bas se cache).
  */
-import { inject, onUnmounted, ref, useId, watch } from 'vue';
+import { onUnmounted, ref, useId, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { tr } from '../../shared/i18n';
 import Icon from '../components/Icon.vue';
 import { PHONE_QUERY, useMediaQuery } from '../viewport';
 
-import { PANEL_CONTROL, setPane } from './layout';
+import { panelControl, setPane } from './layout';
 
 const props = defineProps<{
   open: boolean;
@@ -26,7 +26,6 @@ const width = ref(Number(localStorage.getItem(`${storage}.width`)) || 320);
 const collapsed = ref(localStorage.getItem(`${storage}.collapsed`) === 'true');
 const phone = useMediaQuery(PHONE_QUERY);
 const sideId = useId();
-const panelControl = inject(PANEL_CONTROL, null);
 const dragging = ref(false);
 const side = ref<HTMLElement | null>(null);
 let drag: { pointer: number; x: number; width: number } | null = null;

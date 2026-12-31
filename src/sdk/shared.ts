@@ -57,3 +57,11 @@ export {
 } from '../shared/normalize.js';
 export { JOURNEYS, type Journey } from '../shared/outbox.js';
 export type { SalesPlan } from '../shared/sales.js';
+/** Espaces du menu où une page peut aller */
+export { SPACE_CATEGORIES, type SpaceCategory } from '../shared/spaces.js';
+/** Lire et écrire un CSV ; `toCsv` désamorce ce qu'un tableur prendrait pour une formule */
+export { parseCsv, toCsv } from '../shared/csv.js';
+/** Les douze couleurs des statuts et des étiquettes */
+export { STATUS_PALETTE } from '../shared/statuses.js';
+/** Minuscules, sans accent ni ponctuation : pour comparer des noms */
+export { simplifyText } from '../shared/normalize.js';

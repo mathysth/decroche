@@ -16,12 +16,20 @@ import { fold } from '../components/ui/popover';
 import { leadName, leads, recentIds } from '../leads';
 import { moduleCommands, moreClients } from '../modules/registry';
 import { stepOf } from '../pipeline';
-import { salesPages } from '../sales/pages';
 import { revealInScrollArea } from '../scroll';
 import { settingsPages } from '../settings/pages';
 import { useClientSearch } from './client-search';
 import { addingClient, visibleGroups } from './layout';
-import { shownNav } from './nav';
+import {
+  ALL_ROOT,
+  ARRANGE_ROOT,
+  chooseSpace,
+  doorOf,
+  pages as menuPages,
+  settingsLabel,
+  spaces,
+  spacesOf,
+} from './menu';
 
 const emit = defineEmits<{ close: [] }>();
 const router = useRouter();
@@ -105,27 +113,51 @@ const ACTIONS = computed<Entry[]>(() => [
     to: '/clients/import',
     words: tr('csv excel liste adresses'),
   },
+  {
+    key: 'arrange',
+    label: tr('Ranger le menu'),
+    icon: 'edit',
+    to: ARRANGE_ROOT,
+    words: tr('espaces ordre renommer icône personnaliser'),
+  },
 ]);
 const PAGES = computed<Entry[]>(() => [
-  // Ventes et Réglages : leurs pages, plus bas
-  ...shownNav.value
-    .filter(({ key }) => key !== 'sales' && key !== 'settings')
-    .map(({ to, label, icon, words }) => ({ key: to, label, icon, to, words })),
-  ...[
-    { groups: salesPages.value, section: tr('Ventes'), icon: 'euro' as const },
-    { groups: settingsPages.value, section: tr('Réglages'), icon: 'sliders' as const },
-  ].flatMap(({ groups: list, section, icon }) =>
-    visibleGroups(list)
-      .flatMap((group) => group.items)
-      .map((page) => ({
-        key: page.to,
-        label: page.label,
-        hint: section,
-        icon,
-        to: page.to,
-        words: `${section} ${page.hint ?? ''} ${page.words ?? ''}`,
-      })),
-  ),
+  // Même celles qui ne sont dans aucun espace. Leur nom de départ y mène aussi.
+  ...menuPages.value.map(({ to, label, icon, words, original, key }) => ({
+    key: to,
+    label,
+    hint: spacesOf(key)
+      .map(({ name }) => name)
+      .join(', '),
+    icon,
+    to,
+    words: `${original} ${words}`,
+  })),
+  ...visibleGroups(settingsPages.value)
+    .flatMap((group) => group.items)
+    .map((page) => ({
+      key: page.to,
+      label: page.label,
+      hint: settingsLabel.value,
+      icon: 'sliders' as const,
+      to: page.to,
+      words: `${tr('Réglages')} ${page.hint ?? ''} ${page.words ?? ''}`,
+    })),
+  ...spaces.value.map((space) => ({
+    key: `space-${space.id}`,
+    label: tr('Aller dans {space}', { space: space.name }),
+    icon: space.glyph,
+    to: doorOf(space),
+    words: tr('espace'),
+    run: () => chooseSpace(space.id),
+  })),
+  {
+    key: ALL_ROOT,
+    label: tr('Tous les modules'),
+    icon: 'grid',
+    to: ALL_ROOT,
+    words: tr('tout'),
+  },
   {
     key: '/brand',
     label: tr('La charte de Décroche'),

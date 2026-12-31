@@ -119,3 +119,8 @@ export { inWords } from '../ui/format';
 export { isShortcut } from '../ui/clients/keys';
 export { infoSections } from '../ui/clients/info-sections';
 export { useFirst } from '../ui/settings/shared/first';
+/** Ranger une liste par ses poignées (`Grip`), à la souris, au doigt ou au clavier */
+export { useReorder } from '../ui/settings/shared/reorder';
+export { dotOf } from '../ui/settings/shared/palette';
+/** Le texte d'un fichier choisi ; null si ce n'en est pas un */
+export { decodeFile } from '../ui/clients/import/read-import';

@@ -7,6 +7,7 @@ export const manifest: ModuleManifest = {
     'Une conversation avec tes données : il lit, répond, et prépare des actions que tu valides d’un clic.',
   version: '1.0.0',
   author: 'Décroche',
+  category: 'prospect',
   enabledByDefault: true,
   uses: ['find', 'expenses'],
   settings: [

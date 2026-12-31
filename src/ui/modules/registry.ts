@@ -4,6 +4,7 @@ import { computed, ref, shallowRef } from 'vue';
 import type { EnabledModules } from '../../shared/modules';
 import type { ModuleSettingValues } from '../../shared/module-settings';
 import { ownerOf } from '../../shared/module-links';
+import type { SpaceCategory } from '../../shared/spaces';
 import { NO_TRADE, provideTrade } from '../../shared/trade';
 import type { AuditEntry } from '../../shared/audit';
 import type { Sale } from '../../shared/sales';
@@ -25,6 +26,7 @@ const state = ref<EnabledModules>({
   enabled: [],
   status: {},
   settings: {},
+  categories: {},
   blocks: false,
   trade: NO_TRADE,
 });
@@ -82,7 +84,17 @@ function firstOf<T>(pick: (module: UiModule) => T | null | undefined): T | null 
 }
 
 export const leadPages = computed(() => each((module) => module.leadPages));
-export const navPages = computed(() => each((module) => module.navPages));
+/** Une page va dans l'espace qu'elle nomme, sinon celui de son module */
+const inSpaces = <T extends { category?: SpaceCategory }>(
+  pick: (module: UiModule) => readonly T[] | undefined,
+) =>
+  uiModules.value.flatMap((module) =>
+    (pick(module) ?? []).map((page) => ({
+      ...page,
+      category: page.category ?? state.value.categories[module.id],
+    })),
+  );
+export const navPages = computed(() => inSpaces((module) => module.navPages));
 /** Une clé par module : deux modules peuvent nommer leur bloc pareil */
 export const leadCards = computed(() =>
   uiModules.value.flatMap(({ id, leadCards = [] }) =>
@@ -96,7 +108,7 @@ export const moduleCommands = (typed: string) =>
   uiModules.value.flatMap(
     (module) => safely(module, () => module.commands?.(typed), undefined) ?? [],
   );
-export const moduleSalesPages = computed(() => each((module) => module.salesPages));
+export const moduleSalesPages = computed(() => inSpaces((module) => module.salesPages));
 export const moduleSettingsPages = computed(() => each((module) => module.settingsPages));
 export const moduleKeys = computed(() =>
   uiModules.value.flatMap((module) => safely(module, () => module.keys?.() ?? [], [])),

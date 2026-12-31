@@ -52,3 +52,10 @@ export { default as SalesPlanPicker } from '../ui/components/sales/SalesPlanPick
 export { default as ImportPane } from '../ui/clients/import/ImportPane.vue';
 export { default as AddCell } from '../ui/settings/shared/AddCell.vue';
 export { default as JourneyField } from '../ui/components/JourneyField.vue';
+/** Un client au choix, ou un nouveau, dans une fenêtre */
+export { default as PickClientDialog } from '../ui/sales/deals/PickClientDialog.vue';
+/** Une couleur de la palette, une icône de l'application, une poignée pour ranger une liste (`useReorder`, sdk/ui) */
+export { default as ColorPicker } from '../ui/settings/shared/ColorPicker.vue';
+export { default as IconPicker } from '../ui/layout/spaces/IconPicker.vue';
+export { default as Grip } from '../ui/settings/shared/Grip.vue';
+export { isIcon } from '../ui/components/Icon.vue';

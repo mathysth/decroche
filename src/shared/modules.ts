@@ -6,6 +6,7 @@
  */
 
 import type { ModuleSetting, ModuleSettingValues } from './module-settings.js';
+import type { SpaceCategory } from './spaces.js';
 import type { LeadKind, RecordField, SearchColumn, SearchFit, Trade } from './trade.js';
 
 /** Minuscules, chiffres et tirets : sert d'adresse, de dossier et de clé dans la base */
@@ -41,6 +42,11 @@ export interface ModuleManifest {
   description: string;
   version: string;
   author?: string;
+  /**
+   * L'espace du menu où vont ses pages : `prospect` trouver des clients, `follow` suivre ceux qu'on a, `sell` vendre et
+   * encaisser, `manage` piloter. Sans lui, elles sont dans « Tout », et chacun les range où il veut.
+   */
+  category?: SpaceCategory;
   /** Autres modules dont il a besoin : ils doivent être allumés aussi */
   requires?: readonly string[];
   /** Autres modules avec qui il s'entend s'ils sont allumés : il marche aussi sans eux */
@@ -213,6 +219,8 @@ export interface EnabledModules {
   status: Record<string, unknown>;
   /** Valeurs de leurs réglages */
   settings: Record<string, ModuleSettingValues>;
+  /** Espace du menu que chacun a choisi dans son manifeste */
+  categories: Record<string, SpaceCategory>;
   /** Au moins un module, d'ici ou distant, a des blocs à montrer sur la fiche d'un client */
   blocks: boolean;
   /** Types d'établissements, champs et questions apportés par les modules allumés */

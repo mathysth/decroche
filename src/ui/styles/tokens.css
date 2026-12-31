@@ -111,6 +111,7 @@
 
   /* Gabarit : navigation, liste, contenu */
   --rail-w: 82px;
+  --panel-w: 214px; /* les pages d'un espace */
   --side-w: 372px;
   --head-h: 71px;
   --row-h: 48px;

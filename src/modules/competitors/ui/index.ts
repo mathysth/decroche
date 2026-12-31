@@ -18,6 +18,7 @@ export default defineUiModule({
     {
       to: '/sales/competitors',
       label: tr('Concurrents'),
+      icon: 'binoculars',
       hint: tr('Leurs prix et leurs clients'),
       words: tr('privateaser logiciels'),
       component: CompetitorsPage,

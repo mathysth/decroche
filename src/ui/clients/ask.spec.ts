@@ -75,6 +75,7 @@ setEnabledModules({
   enabled: ['competitors'],
   status: {},
   settings: {},
+  categories: {},
   blocks: false,
   trade: TRADE,
 });

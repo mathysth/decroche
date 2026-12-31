@@ -2,6 +2,7 @@
 export default {
   modules: [
     'index',
+    'no-code',
     'quick-start',
     'entry-points',
     {

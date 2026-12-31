@@ -7,6 +7,7 @@ export const manifest: ModuleManifest = {
     'Tu demandes, l’IA cherche de nouveaux clients sur le web et dans des bases de lieux gratuites, vérifie chacun, et apprend de ce que tu écartes.',
   version: '1.0.0',
   author: 'Décroche',
+  category: 'prospect',
   enabledByDefault: true,
   events: [
     { name: 'find.accepted', about: 'Une fiche trouvée vient de devenir un client.', remote: true },

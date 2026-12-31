@@ -6,5 +6,6 @@ export const manifest: ModuleManifest = {
   description: 'Combien d’appels par jour et par personne, et ce qu’ils ont donné.',
   version: '1.0.0',
   author: 'Décroche',
+  category: 'manage',
   enabledByDefault: true,
 };

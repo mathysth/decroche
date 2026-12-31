@@ -28,7 +28,7 @@ export default defineUiModule({
       to: ROOT,
       label: tr('Trouver'),
       icon: 'radar',
-      after: ['assistant', 'clients'],
+      after: 'clients',
       words: tr('recherches candidats'),
       busy: () => (searching.value ? tr('recherche en cours') : null),
     },

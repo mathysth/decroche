@@ -11,6 +11,9 @@ assistant, and whatever you add.
 
 A module can add a page, a tab on each client, a column, a filter, a table, an AI step, or a connection to another service. You never edit the core to do it.
 
+If you only want to keep track of something of your own (jobs, equipment on loan, applications…), you don’t need any code:
+[create the module in the app](./no-code.md).
+
 ## Two forms
 
 |            | Code module                                      | Remote module                                       |
@@ -40,6 +43,7 @@ client or react to an event, a [remote module](./remote.md) is safer and can be 
 | `competitors` | Add a page, a filter and a column, and talk to `find`                                       |
 | `refusals`    | React to a refusal, add AI steps with their instructions                                    |
 | `contracts`   | Add something to a sale                                                                     |
+| `custom`      | Add menu entries and client blocks that people create themselves                            |
 | `find`        | Organise a large module, and let others plug into it                                        |
 
 Ready? [Write your first module](./quick-start.md). It takes a few minutes.

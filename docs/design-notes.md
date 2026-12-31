@@ -61,9 +61,9 @@ dans la charte, sur la page de connexion et dans ce qui sort de l'application. J
 **La marque est forte dehors, discrète dedans.** Dans l'application il ne reste que le blanc, l'Encre et un bouton vert.
 Rien ne doit gêner quelqu'un qui passe des appels toute la journée.
 
-1. **Cinq endroits, pas vingt pages.** Clients, Agenda, Trouver, Ventes, Réglages. Une nouveauté se range dans l'un d'eux, et chaque équipe peut
-   déplacer, renommer ou cacher ses entrées. À côté,
-   l'assistant répond sur tout et prépare les actions : en page, ou à droite de n'importe quelle page avec ⌘J. Il ne
+1. **Des espaces, pas vingt pages.** Prospection, Ventes, puis Suivi et Pilotage quand il y a de quoi les remplir : une
+   nouveauté va dans l'un d'eux, jamais dans une colonne de plus. L'équipe, puis chacun, crée les siens et y met ce qu'il veut.
+   « Tout » garde le reste. À côté, l'assistant répond sur tout et prépare les actions : en page, ou à droite de n'importe quelle page avec ⌘J. Il ne
    change rien sans un clic.
 2. **Une liste à gauche, un contenu à droite.** Sur téléphone, l'un puis l'autre, avec un retour.
 3. **Dire la prochaine chose à faire, et la faire sur place.** Pas de page à ouvrir pour une action d'un geste.
@@ -84,9 +84,10 @@ titre, badge partout, grande carte de chiffres pour décorer.
 
 | Gabarit                    | Usage                                                                                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layout/MainNav.vue`       | Le menu : les espaces, et les pages de celui qui est ouvert. Sous 1240 px, elles s'ouvrent par-dessus la page                                                                              |
 | `layout/SplitView.vue`     | Liste à gauche (`#side`), contenu à droite. `open` : le contenu couvre l'écran sur téléphone                                                                                               |
 | `layout/PaneHead.vue`      | En-tête d'un contenu : `back`, `back-label`, `title`, `text`, `#actions` ; `always` montre le retour partout                                                                               |
-| `layout/SectionLayout.vue` | Section à plusieurs pages (Ventes, Réglages) : la liste vient de `pages.ts`                                                                                                                |
+| `layout/SectionLayout.vue` | Section à plusieurs pages (Réglages) : la liste vient de `pages.ts`                                                                                                                        |
 | `layout/SectionPage.vue`   | Page d'une section : `title`, une phrase (`text`), `#actions`, puis le contenu. `wide` pour un tableau ou un graphique (1160 px), sinon 780 px. `back` pour une page d'un niveau au-dessus |
 | `.flow`                    | Colonne de texte centrée dans une zone `.scroll`                                                                                                                                           |
 
@@ -194,7 +195,8 @@ Tout `href` ou `src` construit avec des données venues du web passe par `safeUr
 src/ui/
   App.vue           la coquille : navigation, compte, bandeaux
   router.ts         les adresses, et celles d'avant qui mènent au bon endroit
-  layout/           gabarits communs, recherche partout (⌘K)
+  layout/           le menu, gabarits communs, recherche partout (⌘K)
+    spaces/         « Tout », et de quoi ranger les espaces
   brand/            le signe, le mot, le combiné, la photo ronde ; guide/ : la page /brand
   clients/          la boîte des clients : liste, conversation, appel, e-mail
     table/ board/   la même liste en tableau, et en étapes

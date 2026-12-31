@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { arrange, insertAfter, keepAbsent } from './layout.js';
 
-const items = ['clients', 'assistant', 'find', 'sales', 'settings'].map((key) => ({
-  key,
-  label: key,
-}));
+const items = ['info', 'notes', 'record', 'sales', 'files'].map((key) => ({ key, label: key }));
 const keys = (list: { key: string }[]) => list.map(({ key }) => key);
 
 describe('insertAfter', () => {
@@ -30,26 +27,26 @@ describe('arrange', () => {
       items,
       [
         { key: 'sales', label: 'Argent' },
-        { key: 'clients' },
-        { key: 'find', hidden: true },
-        { key: 'assistant' },
-        { key: 'settings' },
+        { key: 'info' },
+        { key: 'record', hidden: true },
+        { key: 'notes' },
+        { key: 'files' },
       ],
-      'nav',
+      'lead-tabs',
     );
-    expect(keys(list)).toEqual(['sales', 'clients', 'find', 'assistant', 'settings']);
+    expect(keys(list)).toEqual(['sales', 'info', 'record', 'notes', 'files']);
     expect(list[0]).toMatchObject({ label: 'Argent', renamed: true, hidden: false });
     expect(list[2]?.hidden).toBe(true);
   });
 
   it('place un nouvel élément après son voisin de départ', () => {
     const list = arrange(items, [
-      { key: 'settings' },
+      { key: 'files' },
       { key: 'sales' },
-      { key: 'clients' },
-      { key: 'find' },
+      { key: 'info' },
+      { key: 'record' },
     ]);
-    expect(keys(list)).toEqual(['settings', 'sales', 'clients', 'assistant', 'find']);
+    expect(keys(list)).toEqual(['files', 'sales', 'info', 'notes', 'record']);
   });
 
   it('part de la disposition de l’équipe : ce que la personne n’a pas touché en vient', () => {
@@ -57,21 +54,21 @@ describe('arrange', () => {
       items,
       [
         { key: 'sales', label: 'Argent' },
-        { key: 'clients' },
-        { key: 'assistant', hidden: true },
-        { key: 'find', hidden: true },
-        { key: 'settings' },
+        { key: 'info' },
+        { key: 'notes', hidden: true },
+        { key: 'record', hidden: true },
+        { key: 'files' },
       ],
-      'nav',
+      'lead-tabs',
     );
-    const mine = arrange(team, [{ key: 'clients' }, { key: 'find' }, { key: 'sales' }], 'nav');
-    expect(keys(mine)).toEqual(['clients', 'assistant', 'find', 'sales', 'settings']);
-    expect(mine.filter(({ hidden }) => hidden).map(({ key }) => key)).toEqual(['assistant']);
+    const mine = arrange(team, [{ key: 'info' }, { key: 'record' }, { key: 'sales' }], 'lead-tabs');
+    expect(keys(mine)).toEqual(['info', 'notes', 'record', 'sales', 'files']);
+    expect(mine.filter(({ hidden }) => hidden).map(({ key }) => key)).toEqual(['notes']);
     expect(mine[3]).toMatchObject({ label: 'Argent', renamed: false });
   });
 
-  it('ne cache jamais les réglages ni les clients', () => {
-    const list = arrange(items, [{ key: 'settings', hidden: true }], 'nav');
+  it('ne cache jamais les informations d’un client', () => {
+    const list = arrange(items, [{ key: 'info', hidden: true }], 'lead-tabs');
     expect(list.every(({ hidden }) => !hidden)).toBe(true);
   });
 });

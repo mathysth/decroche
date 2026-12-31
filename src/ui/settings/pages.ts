@@ -102,8 +102,8 @@ const CORE: SectionGroup[] = [
       },
       {
         to: '/settings/layout',
-        label: tr('Onglets et blocs'),
-        words: tr('menu ordre ranger renommer cacher personnaliser disposition'),
+        label: tr('Menu, onglets et blocs'),
+        words: tr('espaces ordre ranger renommer cacher personnaliser disposition'),
       },
       {
         to: '/settings/journal',

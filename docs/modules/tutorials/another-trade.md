@@ -88,7 +88,7 @@ import { manifest } from '../shared/manifest.js';
 export default defineServerModule({ manifest });
 ```
 
-Then arrange the screen in **Settings → Tabs and blocks**: rename “Établissement”, and hide “Son entreprise”. Switch `find` off:
+Then arrange the screen in **Settings → Menu, tabs and blocks**: rename “Établissement”, and hide “Son entreprise”. Switch `find` off:
 it looks for companies.
 
 :::warning Calling consumers

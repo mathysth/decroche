@@ -6,5 +6,6 @@ export const manifest: ModuleManifest = {
   description: 'Ce que l’entreprise paie, mois par mois : abonnements, frais annuels et achats.',
   version: '1.0.0',
   author: 'Décroche',
+  category: 'manage',
   enabledByDefault: true,
 };

@@ -7,6 +7,7 @@ export default defineUiModule({
     {
       to: '/sales/expenses',
       label: tr('Dépenses'),
+      icon: 'wallet',
       hint: tr('Coût mensuel et sorties prévues'),
       adminOnly: true,
       component: ExpensesPage,

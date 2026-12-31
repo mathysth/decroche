@@ -43,6 +43,11 @@ export function modulesRouter(): Router {
           .filter(({ manifest }) => manifest.settings?.length)
           .map(({ manifest }) => [manifest.id, moduleSettings(manifest.id)]),
       ),
+      categories: Object.fromEntries(
+        activeModules().flatMap(({ manifest: { id, category } }) =>
+          category ? [[id, category]] : [],
+        ),
+      ),
       blocks: hasBlockProviders(),
       trade: activeTrade(),
     };

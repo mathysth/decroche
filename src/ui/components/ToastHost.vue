@@ -55,6 +55,11 @@ import Icon from './Icon.vue';
   pointer-events: none;
 }
 
+/* Le menu est ouvert à côté de la page */
+body:has(.menu > .panel:not(.over)) .toasts {
+  left: calc(var(--rail-w) + var(--panel-w) + 16px);
+}
+
 .toast {
   display: flex;
   align-items: center;

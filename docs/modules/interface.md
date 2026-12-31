@@ -36,12 +36,29 @@ show.
 
 ## Placement
 
-Tabs, blocks, menu entries, Sales pages and Settings pages choose where they start with `after`. For pages and menu entries it
-can be a list. The first one that exists wins, so your page finds its place even when its neighbour is off.
+The menu is made of spaces, each with its own pages. Name the subject of your module in its manifest and its pages go to the
+matching space, marked “New” until each person opens them once:
 
-An administrator can then move, rename or hide each of them in **Settings → Tabs and blocks**, for the whole team. Each person
-can arrange their own on top of it. The address or `key` is what gets stored, so it never changes. A Settings page joins the
-group of the page it follows and cannot be moved.
+| `category` | What the module is for              | Starting space |
+| ---------- | ----------------------------------- | -------------- |
+| `prospect` | Finding clients and contacting them | Prospecting    |
+| `follow`   | Looking after the ones you have     | Follow-up      |
+| `sell`     | Quotes, contracts, money            | Sales          |
+| `manage`   | Figures and running the business    | Overview       |
+
+A space with too few pages joins another one, so a small menu stays small. Without a `category`, a page in `navPages` is in
+**All**, and the menu offers to put it in a space. Pages in `salesPages` go to Sales. One page can name another space than its
+module with its own `category`.
+
+Tabs, blocks, menu pages and Settings pages choose where they start with `after`. For pages it can be a list. The first one
+that exists wins, so your page finds its place even when its neighbour is off.
+
+An administrator can then arrange all of it in **Settings → Menu, tabs and blocks**, for the whole team: create spaces, put a
+page in several of them, rename it, change its icon. Each person can arrange their own on top of it. The address or `key` is
+what gets stored, so it never changes. A Settings page joins the group of the page it follows and cannot be moved.
+
+A page outside every space keeps its address and stays in **All** and in the ⌘K search. A space kept for some people only
+tidies the menu: it is not an access right. Protect the page on the server, and use `shown` when it makes no sense for someone.
 
 ## Slots
 

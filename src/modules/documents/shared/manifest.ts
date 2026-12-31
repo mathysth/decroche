@@ -7,6 +7,7 @@ export const manifest: ModuleManifest = {
     'Tes flyers, propositions et tableaux au même endroit, et ceux de chaque client sur sa page.',
   version: '1.1.0',
   author: 'Décroche',
+  category: 'sell',
   enabledByDefault: true,
   env: [
     {
