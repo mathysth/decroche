@@ -2,6 +2,8 @@
 import {
   AppError,
   ConflictError,
+  countFiles,
+  eraseFilesOfModule,
   forgetModule,
   isModuleActive,
   isModuleIdFree,
@@ -197,9 +199,11 @@ export function acceptGrant(id: string): void {
   refreshApps();
 }
 
-export function deleteApp(id: string): void {
+export async function deleteApp(id: string): Promise<void> {
   if (isShipped(id))
     throw new ConflictError('Ce module est livré avec Décroche : éteins-le plutôt.');
+  // D'abord : si le stockage ne répond pas, le module reste et on peut réessayer
+  await eraseFilesOfModule(getApp(id).id);
   removeApp(id);
   forgetModule(id);
   compiled.delete(id);
@@ -218,6 +222,7 @@ export const summaries = (): AppSummary[] =>
       enabled: isModuleActive(app.id),
       changed: isChanged(app),
       records: countAll(app.id),
+      storedFiles: countFiles(app.id),
       shipped: shippedState(app),
     };
   });

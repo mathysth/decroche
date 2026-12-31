@@ -72,18 +72,23 @@ on: {
 
 ### Events from the core
 
-| Event                 | When                                            | `data`             |
-| --------------------- | ----------------------------------------------- | ------------------ |
-| `lead.created`        | A client is added                               | `source`           |
-| `lead.updated`        | Their record changes                            |                    |
-| `lead.status_changed` | They move to another status                     | `status`           |
-| `lead.trashed`        | They are deleted, and can come back for 30 days |                    |
-| `lead.restored`       | They come back                                  |                    |
-| `lead.deleted`        | They are erased for good                        |                    |
-| `call.logged`         | A call is written down                          | `outcome`          |
-| `email.sent`          | An email leaves                                 | `kind`, `subject`  |
-| `email.replied`       | A client answers                                |                    |
-| `sale.changed`        | A sale, payment, quote or contract changes      | `saleId`, `action` |
+| Event                 | When                                                              | `data`                                |
+| --------------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| `lead.created`        | A client is added                                                 | `source`                              |
+| `lead.updated`        | Their record changes                                              |                                       |
+| `lead.status_changed` | They move to another status                                       | `status`                              |
+| `lead.refused`        | They say no: after a call, by email, or as you put it             | `source`, `callId`, `eventId`, `note` |
+| `lead.unrefused`      | That was undone                                                   | `callId`, `eventId`                   |
+| `lead.trashed`        | They are deleted, and can come back for 30 days                   |                                       |
+| `lead.restored`       | They come back                                                    |                                       |
+| `lead.deleted`        | They are erased for good                                          |                                       |
+| `call.logged`         | A call is written down                                            | `outcome`                             |
+| `email.sent`          | An email leaves                                                   | `kind`, `subject`                     |
+| `email.replied`       | A client answers                                                  |                                       |
+| `sale.changed`        | A sale, a payment, a quote, or what a module keeps on it, changes | `saleId`, `action`                    |
+
+`note` is what you wrote down. It is `null` when there is none, or when the AI may not read it, and always for a
+[remote module](./remote.md).
 
 Forget what you know about a client only on `lead.deleted`, or in `lead.beforeDelete` for what is stored elsewhere.
 

@@ -3,15 +3,21 @@
  * droits ; écrire, essayer et mettre en ligne est réservé aux administrateurs.
  */
 import { setTimeout } from 'node:timers/promises';
-import type { Response } from 'express';
+import { raw, type Request, type Response } from 'express';
 
 import {
+  addFile,
   assertBudgetAvailable,
+  assertMayAdd,
   BadRequestError,
   claudeConfigured,
   createRouter,
+  FILE_BYTES,
   NotFoundError,
   parseBody,
+  parseId,
+  readAttachment,
+  readFile,
   requireAdmin,
   setModuleEnabled,
   z,
@@ -31,7 +37,7 @@ import {
 } from './apps.js';
 import { write } from './author.js';
 import { callerOf, codeOf, listen, liveApps, runningApp } from './engine.js';
-import { callApp } from './methods.js';
+import { callApp, type AppCaller } from './methods.js';
 import { fieldValues } from './records.js';
 import { shippedFiles } from './shipped.js';
 import { getApp, listVersions, readLogs, saveSecret, versionFiles } from './store.js';
@@ -65,6 +71,53 @@ function stream(res: Response) {
   };
 }
 
+/* ---- Les fichiers d'un module (`core.files`) : leur contenu passe par la page qui l'entoure, pas par son code ---- */
+
+const FileQuery = z.object({
+  name: z.string().min(1).max(1000),
+  clientId: z.coerce.number().int().positive().optional(),
+});
+const Whole = z.coerce.number().int().nonnegative();
+const AttachmentPlace = z.object({
+  boxId: Whole,
+  folder: z.enum(['inbox', 'sent']),
+  uid: Whole,
+  index: Whole,
+});
+const fileBody = raw({ type: 'application/octet-stream', limit: FILE_BYTES });
+/** `callerFor` : le module en ligne, ou le brouillon de l'éditeur, avec les mêmes fichiers */
+function fileRoutes(
+  router: ReturnType<typeof createRouter>,
+  path: string,
+  callerFor: (req: Request) => AppCaller | Promise<AppCaller>,
+): void {
+  router.post(`${path}/files`, async (req, res) => {
+    const { name, clientId = null } = parseBody(FileQuery, req.query);
+    const caller = await callerFor(req);
+    assertMayAdd(caller, clientId);
+    await new Promise<void>((resolve, reject) =>
+      fileBody(req, res, (error?: unknown) => (error ? reject(error as Error) : resolve())),
+    );
+    const content = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    res.json({ value: await addFile(caller, { name, clientId, content }) });
+  });
+  /** Toujours enregistré, jamais ouvert par le navigateur : un fichier peut contenir n'importe quoi */
+  const save = (res: Response, { name, content }: { name: string; content: Buffer }) =>
+    res
+      .attachment(name)
+      .type('application/octet-stream')
+      .set({ 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' })
+      .send(content);
+  router.get(`${path}/files/:file`, async (req, res) => {
+    save(res, await readFile(await callerFor(req), parseId(req.params.file)));
+  });
+  /** Une pièce jointe d'un e-mail (`mail.get`) : sa boîte, son dossier, son message, son rang */
+  router.get(`${path}/mail/:boxId/:folder/:uid/:index`, async (req, res) => {
+    const { index, ...place } = parseBody(AttachmentPlace, req.params);
+    save(res, await readAttachment(await callerFor(req), place, index));
+  });
+}
+
 /* ---- Un module en ligne ------------------------------------------------------------------------------------------- */
 
 const live = (id: string) => {
@@ -74,13 +127,15 @@ const live = (id: string) => {
 };
 routes.get('/live/:id', (req, res) => {
   const { version, built } = live(String(req.params.id));
-  res.json({ version, code: built.code });
+  // Un module mis en ligne avant que son code les porte n'a ses permissions que dans son manifeste
+  res.json({ version, code: { ...built.code, permissions: built.manifest.permissions } });
 });
 routes.post('/live/:id/call', async (req, res) => {
   const { method, input } = parseBody(Call, req.body);
   const caller = callerOf(codeOf(live(String(req.params.id))));
   res.json({ value: (await callApp(method, input, caller)) ?? null });
 });
+fileRoutes(routes, '/live/:id', (req) => callerOf(codeOf(live(String(req.params.id)))));
 /** Valeurs des filtres qu'ils ajoutent à la liste des clients */
 routes.get('/fields', (_req, res) => {
   res.json(
@@ -134,9 +189,9 @@ drafts.post('/import', async (req, res) => {
 drafts.get('/:id', async (req, res) => {
   res.json({ draft: await readDraft(req.params.id), turns: listTurns(req.params.id) });
 });
-drafts.delete('/:id', (req, res) => {
+drafts.delete('/:id', async (req, res) => {
   assertFree(req.params.id);
-  deleteApp(req.params.id);
+  await deleteApp(req.params.id);
   res.json(summaries());
 });
 drafts.get('/:id/export', async (req, res) => {
@@ -172,6 +227,7 @@ drafts.post('/:id/call', async (req, res) => {
   const caller = callerOf(await draftCode(req.params.id));
   res.json({ value: (await callApp(method, input, caller)) ?? null });
 });
+fileRoutes(drafts, '/:id', async (req) => callerOf(await draftCode(String(req.params.id))));
 drafts.post('/:id/grant', async (req, res) => {
   acceptGrant(req.params.id);
   res.json(await readDraft(req.params.id));

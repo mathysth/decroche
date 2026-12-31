@@ -1,5 +1,14 @@
 /** Gabarit commun à toute l'application : navigation, liste, contenu */
-import { computed, ref, shallowReactive, shallowRef, type InjectionKey } from 'vue';
+import {
+  computed,
+  onScopeDispose,
+  ref,
+  shallowReactive,
+  shallowRef,
+  watch,
+  type InjectionKey,
+  type Ref,
+} from 'vue';
 
 import { isAdmin } from '../session';
 
@@ -23,6 +32,21 @@ export const paneOpen = computed(() => panes.size > 0);
 export function setPane(id: symbol, open: boolean): void {
   if (open) panes.add(id);
   else panes.delete(id);
+}
+export function usePane(open: () => boolean): void {
+  const id = Symbol('pane');
+  watch(open, (value) => setPane(id, value), { immediate: true });
+  onScopeDispose(() => setPane(id, false));
+}
+
+/** La liste à gauche d'une page : sa largeur, et repliée ou non, gardées dans ce navigateur */
+export function useSplit(name: string): { width: Ref<number>; collapsed: Ref<boolean> } {
+  const key = `decroche.split.${name}`;
+  const width = ref(Number(localStorage.getItem(`${key}.width`)) || 320);
+  const collapsed = ref(localStorage.getItem(`${key}.collapsed`) === 'true');
+  watch(width, (value) => localStorage.setItem(`${key}.width`, String(value)));
+  watch(collapsed, (value) => localStorage.setItem(`${key}.collapsed`, String(value)));
+  return { width, collapsed };
 }
 
 /* ---- Sections : une liste de pages à gauche, la page à droite (Réglages) ------------------------------------- */

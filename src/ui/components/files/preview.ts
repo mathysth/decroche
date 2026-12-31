@@ -29,3 +29,14 @@ export function imageType(bytes: Uint8Array): string | null {
   if (ascii(bytes, 4, 12) === 'ftypavif') return 'image/avif';
   return null;
 }
+
+/* ---- En petit (thumb.ts la lit, <FileThumb> la montre) ---------------------------------------------------------------- */
+export type Thumb =
+  | { kind: 'image'; image: Blob }
+  | { kind: 'sheet'; rows: { text: string; bold: boolean }[][] }
+  | { kind: 'text'; text: string };
+export const THUMB_COLUMNS = 4;
+/** Au-delà, une vignette ne vaut pas ce qu'elle fait télécharger */
+const THUMB_BYTES = 12 * 1024 * 1024;
+export const hasThumb = ({ name, size }: { name: string; size: number }): boolean =>
+  size <= THUMB_BYTES && kindByName(name) !== null;

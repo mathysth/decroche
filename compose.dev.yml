@@ -1,4 +1,7 @@
-# File storage for the Documents module on your computer: docker compose -f compose.dev.yml up -d
+# An S3 on your computer, to try DOCUMENTS_S3_*: docker compose -f compose.dev.yml up -d
+# Without it, files go to DATA_DIR/files. To use it, set in .env: DOCUMENTS_S3_ENDPOINT=http://127.0.0.1:9034,
+# DOCUMENTS_S3_BUCKET=decroche-documents, DOCUMENTS_S3_ACCESS_KEY_ID=decroche-dev,
+# DOCUMENTS_S3_SECRET_ACCESS_KEY=decroche-dev-secret, DOCUMENTS_S3_FORCE_PATH_STYLE=true
 services:
   documents:
     image: cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5

@@ -214,6 +214,10 @@ function open(event: Event, row: Row): void {
   gap: var(--s4);
 }
 
+.tools [role='status'] {
+  white-space: nowrap;
+}
+
 .find {
   position: relative;
   flex: 0 1 320px;

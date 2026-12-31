@@ -8,8 +8,6 @@ export { default as EmptyState } from '../ui/components/EmptyState.vue';
 export { default as Face } from '../ui/brand/Face.vue';
 /** Un PDF, une image ou un texte en grand, sans l'enregistrer : `kindByName` (sdk/ui) dit si c'est possible */
 export { default as FileViewer } from '../ui/components/files/FileViewer.vue';
-/** La première page d'un fichier en petit, lue quand elle arrive à l'écran */
-export { default as FileThumb } from '../ui/components/files/FileThumb.vue';
 export { default as Fold } from '../ui/components/Fold.vue';
 export { default as FormDialog } from '../ui/components/FormDialog.vue';
 export { default as Icon } from '../ui/components/Icon.vue';
@@ -24,6 +22,8 @@ export { default as PhotoViewer } from '../ui/components/PhotoViewer.vue';
 /** Gabarit d'une page de Ventes, de Réglages ou à part */
 export { default as SectionPage } from '../ui/layout/SectionPage.vue';
 /** Une liste à gauche, ce qu'on ouvre à droite */
+/** Le bouton qui replie la liste, quand les deux colonnes sont dans une page isolée */
+export { default as SplitToggle } from '../ui/layout/SplitToggle.vue';
 export { default as SplitView } from '../ui/layout/SplitView.vue';
 export { default as Spinner } from '../ui/components/Spinner.vue';
 export { default as UiCheckbox } from '../ui/components/ui/UiCheckbox.vue';
@@ -41,7 +41,6 @@ export { default as StatusPill } from '../ui/components/StatusPill.vue';
 export { default as EditableText } from '../ui/sales/EditableText.vue';
 export { default as RichTextEditor } from '../ui/components/ui/RichTextEditor.vue';
 export { default as RichTextView } from '../ui/components/ui/RichTextView.vue';
-export { default as SignedPdf } from '../ui/components/sales/SignedPdf.vue';
 /** Noter une vente pour un client : ce qu'il achète, à quel prix */
 export { default as SaleDialog } from '../ui/components/sales/SaleDialog.vue';
 export { default as SellerDialog } from '../ui/components/sales/SellerDialog.vue';

@@ -547,8 +547,8 @@ export const settings: Record<string, string> = {
   'Les clients': 'Clients',
   'Un tableau pour Excel ou Numbers (CSV)': 'A spreadsheet for Excel or Numbers (CSV)',
   'Le même genre de tableau (CSV)': 'The same kind of spreadsheet (CSV)',
-  'Une sauvegarde se fait toute seule chaque jour. Les 14 dernières restent ici.':
-    'A backup is made automatically every day. The last 14 stay here.',
+  'Une sauvegarde se fait toute seule chaque jour. Les 14 dernières restent ici. Les fichiers déposés dans les modules n’en font pas partie.':
+    'A backup is made automatically every day. The last 14 stay here. Files added in modules are not part of it.',
   Sauvegardé: 'Backed up',
   'Sauvegarde…': 'Backing up…',
   'Faite à la main': 'Made by hand',
@@ -722,6 +722,7 @@ export const settings: Record<string, string> = {
   'Date de vente': 'Sale date',
   'Ce qui est vendu': 'What is sold',
   Paiements: 'Payments',
+  Échéancier: 'Payment schedule',
   '{number}, signé le {date}': '{number}, signed on {date}',
   'Client supprimé': 'Client deleted',
   'Client récupéré': 'Client restored',

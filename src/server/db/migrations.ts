@@ -1463,4 +1463,50 @@ export const MIGRATIONS: readonly Migration[] = [
       DROP TABLE renamed;
     `,
   },
+  {
+    // Échéancier convenu pour une vente, noté par un module. Éteint, le sien ne compte plus ; allumé, il revient.
+    version: 61,
+    name: 'sale-plans',
+    sql: `
+      CREATE TABLE sale_plans (
+        sale_id INTEGER NOT NULL REFERENCES sales (id) ON DELETE CASCADE,
+        module_id TEXT NOT NULL,
+        plan TEXT NOT NULL CHECK (json_valid(plan)),
+        PRIMARY KEY (sale_id, module_id)
+      ) WITHOUT ROWID;
+    `,
+  },
+  {
+    // Les fichiers des modules, sous le nom du leur. Leur contenu est ailleurs (services/files).
+    version: 63,
+    name: 'module-files',
+    sql: `
+      CREATE TABLE module_files (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        module_id TEXT NOT NULL,
+        lead_id INTEGER REFERENCES leads (id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        storage_key TEXT NOT NULL UNIQUE,
+        added_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
+        added_at TEXT NOT NULL
+      );
+      CREATE INDEX idx_module_files_module ON module_files (module_id, added_at);
+      CREATE INDEX idx_module_files_lead ON module_files (lead_id);
+      CREATE INDEX idx_module_files_author ON module_files (added_by);
+    `,
+  },
+  {
+    // Les expéditeurs dont chacun a choisi de voir les images : les autres restent bloquées
+    version: 62,
+    name: 'mail-images',
+    sql: `
+      CREATE TABLE mail_images (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        address TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, address)
+      ) WITHOUT ROWID;
+    `,
+  },
 ];

@@ -314,14 +314,14 @@ lit ces boîtes pour les réponses, les « stop » et les rebonds. Deux façons 
 4. Le **mode essai** est actif par défaut pour les séquences : tout se déroule (file, créneaux, journal) mais rien ne part. Le couper
    quand tout est prêt ; une séquence garde le mode qu'elle avait à sa validation.
 
-**Lire sa boîte** (module Boîte de réception, `/inbox`) : une boîte est à la personne qui l'ajoute
+**Lire sa boîte** (module Boîte de réception, `/m/inbox`) : une boîte est à la personne qui l'ajoute
 (`mailboxes.owner_user_id`), ses alias aussi. Elle seule peut la lire, même face à un autre administrateur ; les boîtes
 d'avant la version 54 vont au premier administrateur. Les messages sont lus chez l'hébergeur au moment où on les ouvre :
 rien n'est copié dans la base, et l'assistant n'y a pas accès. Un message ouvert est marqué comme lu dans la boîte. Une
 pièce jointe se voit sur place (PDF, image, texte ; `pdfjs-dist` ne se charge qu'à ce moment). Son HTML
-est nettoyé puis affiché dans un cadre sans script, images du web masquées tant qu'on ne les demande pas ; demandées une fois, elles s'affichent pour tous les messages de cette personne (`inbox_images`). Les messages reçus d'un même fil (`Message-ID`, `References`) font une seule ligne ; sous un
+est nettoyé puis affiché dans un cadre sans script, images du web masquées tant qu'on ne les demande pas ; demandées une fois, elles s'affichent pour tous les messages de cette personne (`mail_images`). Les messages reçus d'un même fil (`Message-ID`, `References`) font une seule ligne ; sous un
 message ouvert viennent le reste du fil, reçu et envoyé, puis les autres échanges avec cette personne. La réponse à un
-client part par sa conversation ; à quelqu'un d'autre, directement. « Écrire » (`/inbox/new`) suit la même règle, avec un
+client part par sa conversation ; à quelqu'un d'autre, directement. « Écrire » (`/m/inbox/new`) suit la même règle, avec un
 seul brouillon gardé dans le navigateur. « Rattacher à un client » (`services/outbox/attach.ts`) met un message reçu dans la
 conversation d'un client déjà connu, ajoute l'adresse à sa fiche (sauf « no-reply » : celle où répondre, sinon aucune) et
 arrête sa suite automatique. « Envoyés » lit le dossier de l'hébergeur et dit si
@@ -392,7 +392,12 @@ routes d'import. Code dans `src/server/services/outbox/` (migration 13 de la bas
   les 14 plus récentes sont gardées.
 - **Réglages, Sauvegardes et export** : exporter la base SQLite, les clients en CSV, la liste « ne plus contacter » en CSV,
   télécharger une sauvegarde, restaurer une base (vérifiée, la base actuelle est sauvegardée juste avant).
-- Copie régulièrement le dossier `backups` ailleurs que sur le serveur.
+- Les fichiers déposés dans les modules (Documents…) **ne sont pas dans ces sauvegardes** : la base n'en garde que le nom et la
+  clé. Leur contenu est dans `DATA_DIR/files`, ou dans le bucket de `DOCUMENTS_S3_*` s'il est réglé. Avec Docker, `DATA_DIR` est
+  le volume `/data`, et le bucket est le volume `documents` : les deux restent quand on met l'application à jour.
+- Brancher ou retirer le S3 ne déplace rien : chaque fichier reste lisible là où il a été déposé, tant que ce stockage existe.
+- Copie régulièrement `backups` et `files` (ou le bucket) ailleurs que sur le serveur. Une base restaurée retrouve les fichiers
+  encore là ; un fichier supprimé depuis reste dans la liste et dit qu'il n'est plus dans le stockage.
 
 ## Coûts
 

@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { EmptyState } from '../../../sdk/components';
 import { isAdmin, setPageTitle, tr, trServer } from '../../../sdk/ui';
 
-import { callLive, contextOf, editPageOf, findPage, liveApps } from './apps';
+import { contextOf, editPageOf, findPage, liveApps, liveUrl } from './apps';
 import { useLiveCode } from './code';
 import ModuleFrame from './ModuleFrame.vue';
 
@@ -28,14 +28,15 @@ const context = computed(() =>
   }),
 );
 watch(
-  () => place.value?.page.label,
-  (label) => label && setPageTitle(trServer(label)),
+  // Le routeur remet le titre de la zone à chaque adresse
+  () => [place.value?.page.label, route.path] as const,
+  ([label]) => label && setPageTitle(trServer(label)),
   { immediate: true, flush: 'post' },
 );
 
 /** Il s'est arrêté en route : on le dit au-dessus, sans cacher ce qui marche encore */
 const problem = ref('');
-watch([id, code], () => (problem.value = ''));
+watch([() => route.path, code], () => (problem.value = ''));
 </script>
 
 <template>
@@ -51,16 +52,21 @@ watch([id, code], () => (problem.value = ''));
       :title="tr('Ce module n’est pas allumé.')"
       :text="tr('Un administrateur l’allume dans Réglages, Modules.')"
     />
+    <EmptyState
+      v-else-if="!app.pages.length"
+      :title="tr('Cette page est réservée aux administrateurs.')"
+    />
     <EmptyState v-else-if="error" :title="tr('Ce module ne s’ouvre pas.')" :text="error">
       <button type="button" class="btn" @click="load">{{ tr('Réessayer') }}</button>
     </EmptyState>
     <ModuleFrame
       v-else-if="code"
       :id="id"
+      :key="id"
       :title="trServer(app.name)"
       :code="code"
       :context="context"
-      :call="callLive(id)"
+      :address="liveUrl(id)"
       @error="problem = $event.message"
     />
   </section>

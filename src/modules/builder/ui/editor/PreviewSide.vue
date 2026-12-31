@@ -11,7 +11,7 @@ import type { Editor } from './editor';
 import SecretsDialog from './SecretsDialog.vue';
 
 const props = defineProps<{ editor: Editor }>();
-const { id, draft, live, turns, ask, call, grant } = props.editor;
+const { id, draft, live, turns, ask, address, grant } = props.editor;
 
 const manifest = computed(() => draft.value?.manifest ?? null);
 /** Pendant une erreur de frappe, on garde le dernier qui marchait */
@@ -36,6 +36,8 @@ const found = computed(() =>
   findPage(manifest.value?.pages ?? [], place.value.split('?')[0]!.split('/').filter(Boolean)),
 );
 const onClient = computed(() => place.value === CLIENT && !!manifest.value?.client);
+/** Un onglet entier a la place d'une page */
+const onTab = computed(() => onClient.value && !!manifest.value?.client?.tab);
 const shownView = computed(() => (onClient.value ? CLIENT : (found.value?.page.path ?? '')));
 
 const clientId = ref<number | null>(leads.value[0]?.id ?? null);
@@ -51,6 +53,7 @@ const context = computed(() =>
     rest: onClient.value ? [] : (found.value?.rest ?? []),
     query: Object.fromEntries(new URLSearchParams(place.value.split('?')[1] ?? '')),
     client: onClient.value ? client.value : null,
+    tab: onTab.value,
     settings: draftSettings(id, manifest.value),
     editable: false,
   }),
@@ -132,16 +135,16 @@ const asking = ref(false);
       </button>
     </div>
 
-    <div class="screen" :class="{ card: onClient }">
+    <div class="screen" :class="{ card: onClient && !onTab }">
       <ModuleFrame
         v-if="code && (views.length || onClient)"
         :id="id"
         preview
-        :fit="onClient"
+        :fit="onClient && !onTab"
         :title="tr('Aperçu')"
         :code="code"
         :context="context"
-        :call="call"
+        :address="address"
         @go="place = $event"
         @error="problem = $event"
       />

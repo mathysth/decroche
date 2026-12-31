@@ -142,6 +142,55 @@ export interface SaleSchedule {
   dueCents: number;
   /** L'abonnement court en ce moment */
   active: boolean;
+  /** Échéance par échéance, quand elles sont connues */
+  payments?: TrackedPayment[];
+}
+
+/** Un paiement convenu */
+export interface PlannedPayment {
+  /** AAAA-MM-JJ */
+  dueOn: string;
+  amountCents: number;
+  /** Échéance d'un abonnement : seuls les paiements d'abonnement la règlent */
+  recurring: boolean;
+  label: string | null;
+}
+export interface TrackedPayment extends PlannedPayment {
+  paidCents: number;
+}
+/** Échéancier convenu avec le client. `startsOn`, `endsOn` (exclu) : quand court son abonnement ; null : sans limite. */
+export interface PaymentPlan {
+  startsOn: string | null;
+  endsOn: string | null;
+  payments: PlannedPayment[];
+}
+
+/** Ce qui est dû et payé à ce jour : un versement règle les échéances les plus anciennes de sa sorte */
+export function trackPlan(
+  { startsOn, endsOn, payments }: PaymentPlan,
+  received: readonly Pick<SalePayment, 'amountCents' | 'recurring' | 'paidOn'>[],
+  asOf: string,
+): Required<SaleSchedule> {
+  const left = (recurring: boolean) =>
+    received
+      .filter((payment) => payment.recurring === recurring && payment.paidOn <= asOf)
+      .reduce((sum, { amountCents }) => sum + amountCents, 0);
+  const pots = { once: left(false), recurring: left(true) };
+  const tracked = [...payments]
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+    .map((payment) => {
+      const pot = payment.recurring ? 'recurring' : 'once';
+      const paidCents = Math.min(payment.amountCents, pots[pot]);
+      pots[pot] -= paidCents;
+      return { ...payment, paidCents };
+    });
+  return {
+    dueCents: tracked
+      .filter(({ dueOn }) => dueOn <= asOf)
+      .reduce((sum, { amountCents, paidCents }) => sum + amountCents - paidCents, 0),
+    active: (!startsOn || startsOn <= asOf) && (!endsOn || endsOn > asOf),
+    payments: tracked,
+  };
 }
 
 export interface Sale {
@@ -158,7 +207,7 @@ export interface Sale {
   userName: string | null;
   payments: SalePayment[];
   quotes: SaleQuote[];
-  /** Échéancier fixé par un module ; sans lui, tout ce qui est vendu une fois est dû dès la vente */
+  /** Échéancier convenu ; sans lui, tout ce qui est vendu une fois est dû dès la vente */
   schedule?: SaleSchedule | null;
   /** Ce que chaque module allumé sait de cette vente */
   modules?: Record<string, unknown>;

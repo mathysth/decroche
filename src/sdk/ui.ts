@@ -29,8 +29,6 @@ export type {
   SaleSlotProps,
   SalesPage,
   SidePanel,
-  ThreadEndSlotProps,
-  ThreadEntrySlotProps,
   UiEmailToken,
   UiModule,
 } from '../ui/modules/types';
@@ -45,7 +43,17 @@ export {
 
 /* ---- Parler au serveur, à l'utilisateur ----------------------------------------------------------------------------- */
 export { api, ApiError, errorMessage, streamEvents } from '../ui/api';
-export { ask, confirmAction, copyContact, copyText, toast } from '../ui/feedback';
+export {
+  ask,
+  confirmAction,
+  copyContact,
+  copyText,
+  dismissToast,
+  toast,
+  toastWithUndo,
+} from '../ui/feedback';
+/** Le début d'un fichier en petit, à montrer dans une page isolée */
+export { thumbOf } from '../ui/components/files/thumb';
 export { useAction } from '../ui/settings/shared/action';
 /** Une fenêtre à soi : Échap, focus, clic à côté. `FormDialog` suffit presque toujours. */
 export { useModal } from '../ui/components/ui/modal';
@@ -55,18 +63,26 @@ export { currencySymbol } from '../ui/money';
 export { wholeNumber } from '../ui/settings/shared/numbers';
 export { useLoad } from '../ui/settings/shared/load';
 export { WHERE_KEYS_GO } from '../ui/settings/shared/server-keys';
-export { accountOptions, isAdmin, loadAccountOptions, me } from '../ui/session';
+export { accountOptions, isAdmin, KEPT_PREFIX, loadAccountOptions, me } from '../ui/session';
 /** Une valeur retenue sur cet appareil */
-export { kept, keptTexts } from '../ui/kept';
+export { kept } from '../ui/kept';
 export { PHONE_QUERY, TOUCH_QUERY, useMediaQuery } from '../ui/viewport';
 /** `openPanel('<id>')` ouvre le panneau de droite de ton module ; `setPane` cache la navigation d'un téléphone */
-export { openPanel, setPane } from '../ui/layout/layout';
+export { openPanel, setPane, usePane, useSplit } from '../ui/layout/layout';
 
 /* ---- Le client ouvert, les clients ------------------------------------------------------------------------------------ */
 /** Dans un écran d'un client : sa fiche, et `act` pour agir dessus */
 export { useLead } from '../ui/components/panel/context';
 export type { LeadContext } from '../ui/components/panel/context';
-export { details, leadName, leads, loadLeads, setLeadStatus, upsertLead } from '../ui/leads';
+export {
+  details,
+  leadName,
+  leads,
+  leadsLoaded,
+  loadLeads,
+  setLeadStatus,
+  upsertLead,
+} from '../ui/leads';
 export { statusLabel } from '../ui/statuses';
 export { views } from '../ui/lead-views';
 export { products } from '../ui/products';
@@ -75,7 +91,6 @@ export { createTag, loadTags, tags } from '../ui/tags';
 export { placeDraft } from '../ui/clients/mail';
 /** Un message commencé pour un client, pas envoyé ; et si un e-mail a été ouvert, en mots */
 export { unsentMail } from '../ui/clients/mail';
-export { aboutOpens, opensText } from '../ui/clients/opens';
 export { richTextExcerpt } from '../shared/rich-text';
 export { blockLead } from '../ui/clients/gestures';
 export { iconByName, kindByName, type FileKind } from '../ui/components/files/preview';
@@ -109,11 +124,10 @@ export { formatPrice } from '../ui/format';
 export { fold } from '../ui/components/ui/popover';
 export { hostOf } from '../ui/leads';
 export { providerName } from '../ui/providers';
-export { latestDay, totalsText } from '../ui/sales';
-export { quoteClientOf } from '../ui/sales/deals/quote-client';
 export { whereNext } from '../ui/clients/import/next';
 export { uid, usePopover } from '../ui/components/ui/popover';
-export { initialOf, pageLabel } from '../ui/leads';
+export { initialOf } from '../ui/format';
+export { pageLabel } from '../ui/leads';
 export { setPageTitle } from '../ui/router';
 export { moneyDisplay } from '../ui/money';
 export { blockedBy } from '../ui/clients/import/reasons';

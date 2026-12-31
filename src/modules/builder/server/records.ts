@@ -5,6 +5,7 @@ import {
   ConflictError,
   currentUserId,
   db,
+  getSale,
   NotFoundError,
   nowIso,
   salesScope,
@@ -19,13 +20,14 @@ interface Row {
   id: number;
   data: string;
   lead_id: number | null;
+  sale_id: number | null;
   created_by: number | null;
   author: string | null;
   created_at: string;
   updated_at: string;
 }
 
-const COLUMNS = `r.id, r.data, r.lead_id, r.created_by, users.name AS author, r.created_at, r.updated_at`;
+const COLUMNS = `r.id, r.data, r.lead_id, r.sale_id, r.created_by, users.name AS author, r.created_at, r.updated_at`;
 const FROM = 'FROM builder_records r LEFT JOIN users ON users.id = r.created_by';
 
 /** Ce que la base ajoute, jamais écrit par le module */
@@ -47,8 +49,10 @@ function visible(where: string[], params: Scalar[]): void {
   }
   where.push(
     '(r.lead_id IS NULL OR r.lead_id IN (SELECT id FROM live_leads WHERE assigned_user_id = ?))',
+    `(r.sale_id IS NULL OR r.sale_id IN (
+      SELECT sales.id FROM sales JOIN live_leads ON live_leads.id = lead_id WHERE assigned_user_id = ?))`,
   );
-  params.push(scope);
+  params.push(scope, scope);
 }
 
 /** Une clé de données n'entre jamais telle quelle dans une requête : son chemin est un paramètre */
@@ -214,8 +218,14 @@ function rowOf(appId: string, collection: string, id: number): Row {
 export const getRecord = (appId: string, collection: string, id: number) =>
   toRecord(rowOf(appId, collection, id));
 
-/** Le client à part, le reste en JSON */
-function split(data: Data): { leadId: number | null; text: string } {
+export const saleOf = (appId: string, collection: string, id: number): number | null =>
+  rowOf(appId, collection, id).sale_id;
+
+/** Le client à part, le reste en JSON. Une vente reste dans les deux : sa colonne fait partir la donnée avec elle. */
+function split(
+  data: Data,
+  before?: Row,
+): { leadId: number | null; saleId: number | null; text: string } {
   const { clientId, ...rest } = data;
   for (const key of OWN) delete rest[key];
   let leadId: number | null = null;
@@ -225,10 +235,12 @@ function split(data: Data): { leadId: number | null; text: string } {
     assertLeadAccess(clientId);
     leadId = clientId;
   }
+  const saleId = Number.isInteger(rest.saleId) ? Number(rest.saleId) : null;
+  if (saleId !== null && saleId !== before?.sale_id) getSale(saleId, salesScope());
   const text = JSON.stringify(rest);
   if (Buffer.byteLength(text) > LIMITS.recordBytes)
     throw new BadRequestError('Cette donnée est trop lourde.');
-  return { leadId, text };
+  return { leadId, saleId, text };
 }
 
 export function createRecords(appId: string, collection: string, items: readonly Data[]) {
@@ -237,26 +249,38 @@ export function createRecords(appId: string, collection: string, items: readonly
   const now = nowIso();
   return transaction(() =>
     items.map((item) => {
-      const { leadId, text } = split(item);
+      const { leadId, saleId, text } = split(item);
       const { lastInsertRowid } = db()
         .prepare(
-          `INSERT INTO builder_records (app_id, collection, lead_id, data, created_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO builder_records (app_id, collection, lead_id, sale_id, data, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(appId, collection, leadId, text, currentUserId(), now, now);
+        .run(appId, collection, leadId, saleId, text, currentUserId(), now, now);
       return getRecord(appId, collection, Number(lastInsertRowid));
     }),
   );
 }
 
-/** Ce qui n'est pas donné ne change pas ; null efface la valeur */
-export function updateRecord(appId: string, collection: string, id: number, changes: Data) {
+/** Ce qui n'est pas donné ne change pas ; null efface la valeur. `since` : son updatedAt, tel qu'on l'a lu. */
+export function updateRecord(
+  appId: string,
+  collection: string,
+  id: number,
+  changes: Data,
+  since?: string,
+) {
   return transaction(() => {
-    const before = toRecord(rowOf(appId, collection, id));
-    const { leadId, text } = split({ ...before, ...changes });
+    const row = rowOf(appId, collection, id);
+    if (since !== undefined && since !== row.updated_at)
+      throw new ConflictError(
+        'Quelqu’un vient de changer ça. Recharge la page pour repartir de là.',
+      );
+    const { leadId, saleId, text } = split({ ...toRecord(row), ...changes }, row);
     db()
-      .prepare('UPDATE builder_records SET data = ?, lead_id = ?, updated_at = ? WHERE id = ?')
-      .run(text, leadId, nowIso(), id);
+      .prepare(
+        'UPDATE builder_records SET data = ?, lead_id = ?, sale_id = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(text, leadId, saleId, nowIso(), id);
     return getRecord(appId, collection, id);
   });
 }
@@ -264,6 +288,14 @@ export function removeRecord(appId: string, collection: string, id: number): voi
   rowOf(appId, collection, id);
   db().prepare('DELETE FROM builder_records WHERE id = ?').run(id);
 }
+
+/** Ce qu'il garde sur une vente */
+export const saleData = (appId: string, saleId: number): Data[] =>
+  (
+    db()
+      .prepare('SELECT data FROM builder_records WHERE sale_id = ? AND app_id = ? ORDER BY id')
+      .all(saleId, appId) as { data: string }[]
+  ).map(({ data }) => JSON.parse(data) as Data);
 
 /** Toutes ses données, pour en garder une copie */
 export function exportRecords(appId: string): Record<string, unknown[]> {

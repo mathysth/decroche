@@ -366,7 +366,7 @@ async function print(): Promise<void> {
 <style>
 @media print {
   body:has(> .kit-print) > :not(.kit-print) {
-    display: none;
+    display: none !important;
   }
 
   html:has(.kit-print),
@@ -376,6 +376,7 @@ async function print(): Promise<void> {
   }
 
   .kit-print {
+    page: slides;
     display: block !important;
     print-color-adjust: exact;
   }
@@ -384,7 +385,7 @@ async function print(): Promise<void> {
     break-after: page;
   }
 
-  @page {
+  @page slides {
     size: 338mm 190mm;
     margin: 0;
   }

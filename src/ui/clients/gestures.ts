@@ -22,7 +22,7 @@ import {
   type Undo,
   type Undoable,
 } from '../leads';
-import { afterRefusal, moduleHint } from '../modules/registry';
+import { afterRefusal } from '../modules/registry';
 import { AI_MAY_READ } from './words';
 import { moveTo, type Step } from '../pipeline';
 import { roleOfKey, statuses, statusLabel } from '../statuses';
@@ -232,12 +232,7 @@ export function useGestures() {
         value: '',
         maxLength: STATUS_NOTE_MAX,
       },
-      checkbox: {
-        label: refused
-          ? (moduleHint('ai-refusal-note') ?? AI_MAY_READ)
-          : (moduleHint('ai-note') ?? AI_MAY_READ),
-        checked: true,
-      },
+      checkbox: { label: AI_MAY_READ, checked: true },
       confirmLabel: beside ? tr('Ajouter') : tr('Changer le statut'),
     });
     if (!answer) return false;
@@ -290,7 +285,7 @@ export function useGestures() {
         value: refused ? '' : tr('Jamais répondu à mon e-mail'),
         maxLength: STATUS_NOTE_MAX,
       },
-      checkbox: { label: moduleHint('ai-refusal-note') ?? AI_MAY_READ, checked: true },
+      checkbox: { label: AI_MAY_READ, checked: true },
       confirmLabel: tr('Fermer le dossier'),
     });
     if (!answer) return;

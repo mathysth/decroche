@@ -20,7 +20,6 @@ import UiSwitch from '../components/ui/UiSwitch.vue';
 import { copyContact, toast } from '../feedback';
 import { fromLocalInput } from '../format';
 import { leadName, upsertLead } from '../leads';
-import { moduleHint } from '../modules/registry';
 import { PHONE_QUERY, TOUCH_QUERY, useMediaQuery } from '../viewport';
 import {
   callWith,
@@ -318,11 +317,7 @@ function onFormKey(event: KeyboardEvent): void {
         :label="tr('Ce qu’il faut retenir')"
         :placeholder="tr('Ce qu’il faut retenir')"
       />
-      <UiCheckbox
-        v-model="form.includeInAi"
-        class="small"
-        :label="moduleHint('ai-note') ?? AI_MAY_READ"
-      />
+      <UiCheckbox v-model="form.includeInAi" class="small" :label="AI_MAY_READ" />
       <div class="chips" role="group" :aria-label="tr('Comment ça s’est passé')">
         <button
           v-for="(item, index) in OUTCOMES"

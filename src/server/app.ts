@@ -188,7 +188,10 @@ export function createApp(): express.Express {
     // La page où tourne un module écrit dans l'application : ses propres règles, plus serrées, et rien d'autre ne l'ouvre
     app.get(MODULE_FRAME, (req, res) => {
       res.removeHeader('X-Frame-Options');
-      res.set('Content-Security-Policy', moduleFramePolicy(req.headers.host ?? ''));
+      res.set(
+        'Content-Security-Policy',
+        moduleFramePolicy(req.headers.host ?? '', 'web' in req.query),
+      );
       res.set('Cache-Control', 'no-cache');
       res.sendFile('module-frame.html', { root: uiDir });
     });

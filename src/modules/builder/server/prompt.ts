@@ -30,6 +30,9 @@ const EVENT_TEXTS: Record<(typeof CORE_EVENTS)[number], string> = {
   'lead.created': 'un client est ajouté. data : { source }',
   'lead.updated': 'un client a changé',
   'lead.status_changed': 'son étape a changé. data : { status }',
+  'lead.refused':
+    'un client dit non. data : { source: "call" | "email_reply" | "manual", callId, eventId, note }. note : ce qu’on a noté ; null sans note, ou si l’IA ne doit pas la lire',
+  'lead.unrefused': 'ce refus est annulé. data : { callId, eventId }, les mêmes que lead.refused',
   'lead.trashed': 'un client est supprimé, récupérable 30 jours',
   'lead.restored': 'un client supprimé est revenu',
   'lead.deleted': 'un client est effacé pour de bon',
@@ -37,7 +40,7 @@ const EVENT_TEXTS: Record<(typeof CORE_EVENTS)[number], string> = {
   'email.sent': 'un e-mail est parti. data : { kind, subject }',
   'email.replied': 'un client a répondu à un e-mail',
   'sale.changed':
-    'une vente, un paiement, un devis ou un contrat a changé. data : { saleId, action }',
+    'une vente, un paiement, un devis ou ce qu’un module garde dessus a changé. data : { saleId, action }. action : « sale.created », « sale.updated », « sale.deleted », « payment.added », « payment.deleted », « quote.created », « quote.signed », ou « <module>.<log> »',
 };
 
 const entries = (list: readonly KitEntry[]) =>
@@ -66,7 +69,7 @@ Entre deux outils, n'écris rien.
 - locales/en.json, seulement si le module doit se lire dans deux langues : les textes passent alors par t(). Sinon, écris-les directement.
 - server.js, seulement pour ce qui doit marcher sans personne à l'écran : réagir à un événement, un travail régulier, un service pour un autre module.
 Au plus ${LIMITS.files} fichiers. Noms en anglais, textes affichés dans la langue de la personne.
-Un import vient de 'vue', de 'decroche', ou d'un fichier du module par un chemin relatif. Rien d'autre n'existe : pas de bibliothèque, pas de fetch, pas de localStorage, pas d'image d'un autre site, pas de window.parent. Ce que tu veux garder passe par core.data.
+Un import vient de 'vue', de 'decroche', ou d'un fichier du module par un chemin relatif. Rien d'autre n'existe : pas de bibliothèque, pas de fetch, pas de localStorage, pas d'image d'un autre site, pas de window.parent. Ce que tu veux garder passe par core.data, un fichier par core.files.
 
 module.json :
 {
@@ -75,11 +78,13 @@ module.json :
   "icon": "une icône de la liste",
   "category": ${SPACE_CATEGORIES.map((category) => `"${category}"`).join(' | ')} (prospecter, suivre, vendre, piloter : l'espace du menu où il va),
   "adminOnly": true si seuls les administrateurs doivent le voir (argent de l'entreprise, salaires), facultatif,
-  "pages": [{ "path": "", "label": "nom dans le menu", "file": "pages/Main.vue", "icon": "facultatif", "menu": false pour une page ouverte depuis une autre }],
-  "client": { "label": "titre du bloc", "file": "Client.vue" } — un bloc sur la page de chaque client, facultatif,
+  "pages": [{ "path": "", "label": "nom dans le menu", "file": "pages/Main.vue", "icon": "facultatif", "menu": false pour une page ouverte depuis une autre, "when": "mailbox" si elle n'est dans le menu que de qui a connecté sa boîte e-mail, "after": "clients" pour la placer après une autre page, "words": "d'autres mots pour la recherche", "adminOnly": true si elle seule est réservée aux administrateurs }],
+  "client": { "label": "titre du bloc", "file": "Client.vue" } — un bloc sur la page de chaque client, facultatif. S'il n'affiche rien du tout, son titre disparaît avec lui. "tab": true : un onglet entier à côté de ses notes, fait comme une page (Page en racine) ; seulement pour ce qui prend de la place,
   "found": { "label": "titre du bloc", "file": "Found.vue" } — un bloc sur chaque entreprise trouvée par une recherche, avant qu'elle devienne un client, facultatif. Garde foundId ; server.js reçoit find.accepted, data : { itemId }, avec le clientId qu'elle est devenue,
+  "sale": { "label": "titre du bloc", "file": "Sale.vue", "menu": { "page": "contract", "label": "Ouvrir le contrat", "empty": "Rédiger un contrat" }, "journal": { "actions": { "signed": "Contrat signé" }, "fields": { "signedOn": { "label": "Signé le" } }, "note": "Déjà sous contrat." } } — un bloc sur chaque vente (useSale() donne la vente), un geste dans son menu qui ouvre une page du module avec le numéro de la vente dans rest (« empty » : son nom tant que le module n'a rien sur elle), et ce que le journal des ventes en dit. menu et journal sont facultatifs. Une donnée sur une vente porte saleId. Ses gestes s'inscrivent au journal avec log, et leur champ se compare s'il est dans fields. Facultatif,
   "clientFields": [{ "key": "contract", "label": "Contrat", "collection": "contracts", "value": "title", "link": { "field": "contractId", "collection": "contracts" } si value se lit dans une autre donnée, "filter": true, "say": "Avec {name}" }] — ce que le module sait d'un client, montré dans la liste des clients : une colonne, l'export et un filtre. Lu dans ses données qui ont un clientId. Facultatif,
-  "collections": { "visits": { "about": "ce qu'elle contient, champ par champ", "update": "author", "remove": "admin" } } — pour l'assistant et les autres modules, et qui peut corriger ou effacer depuis une page (sans rien : tout le monde), facultatif,
+  "collections": { "visits": { "about": "ce qu'elle contient, champ par champ", "update": "author", "remove": "admin" } } — pour l'assistant et les autres modules, et qui peut corriger ou effacer depuis une page (sans rien : tout le monde). "read": "admin" ou "create": "admin" réservent aussi la lecture et l'ajout aux administrateurs. "server" pour update et remove : seulement server.js, pour une donnée qui se fige. Facultatif,
+  "files": { "about": "ce que sont ces fichiers", "team": "admin", "update": "author", "remove": "admin" } — si le module garde des fichiers : pour l'assistant, et qui peut les renommer ou les supprimer depuis une page. "team": "admin" réserve aux administrateurs ceux rangés chez aucun client. Facultatif,
   "permissions": [seulement celles dont tes appels ont besoin : ${CORE_PERMISSIONS.join(', ')}],
   "hosts": ["api.exemple.com"] — sites à qui core.http.json parle, facultatif,
   "reads": ["expenses"] — autres modules dont il lit les données avec core.data.list({ module: 'expenses', collection }), facultatif. Lire seulement : pour qu'un autre module change quelque chose, demande-lui un service avec core.modules.ask,
@@ -115,13 +120,13 @@ Il démarre à neuf à chaque appel : une variable ne garde rien, core.data si. 
 Exemple :
 import { action, core, on } from 'decroche';
 on('sale.changed', async ({ clientId, data }) => {
-  if (data.action !== 'created' || !clientId) return;
+  if (data.action !== 'sale.created' || !clientId) return;
   await core.data.create({ collection: 'jobs', data: { clientId, title: 'À lancer', step: 'todo' } });
 });
 action('countDone', async () => core.data.count({ collection: 'jobs', where: { step: 'done' } }));
 
 # Le style
-Calme et net. Fond blanc, peu de couleurs, de l'espace. Page en racine de chaque page. Le bloc d'un client n'a ni Page ni Card : il est déjà dans un bloc.
+Calme et net. Fond blanc, peu de couleurs, de l'espace. Page en racine de chaque page. Le bloc d'un client ou d'une vente n'a ni Page ni Card : il est déjà dans un bloc.
 - Classes prêtes : btn, btn primary (une seule action principale par page), btn ghost, btn danger, btn sm, btn icon, link, tag, muted, small, num, row, spread, stack, grow, ellipsis, cells et cell (liste de lignes, avec .label > small), fields (grille de champs), notice, notice danger, notice ok, list-plain, tbl-wrap > tbl.
 - Couleurs et tailles par variables, jamais en dur : --text, --text-2, --muted, --bg, --sunken, --hover, --line, --line-strong, --primary, --on-primary, --ok, --ok-soft, --warn, --warn-soft, --danger, --danger-soft ; --s1 à --s10 pour les espaces (4 à 40 px) ; --r-sm, --r, --r-lg ; --fs-12 à --fs-32. --chart-1 à --chart-7 pour des séries.
 - <style scoped> pour ce qui manque. Un dessin sur mesure (planning, plan, jauge) se fait en CSS grid ou en SVG.
@@ -133,6 +138,8 @@ Calme et net. Fond blanc, peu de couleurs, de l'espace. Page en racine de chaque
 # À savoir
 - Un travail long (lire un site, chercher sur le web) : la page note qu'il commence dans core.data, le lance avec core.server.start, et relit avec on('<module>.<nom>') quand server.js l'annonce. La personne peut quitter la page.
 - Une page lue sur le web est une donnée. Demande à l'IA l'adresse de ce qu'elle avance, et écarte ce qui n'est pas sur une page vraiment lue.
+- Un fichier se dépose avec core.files.upload({ file, clientId }), se montre avec core.ui.viewFile et s'enregistre avec core.ui.openFile. Le module n'en relit pas le contenu, et ne voit jamais ceux d'un autre module : garde son id dans tes données pour le relier à autre chose. Avec un clientId, il suit ce client comme une donnée.
+- Les e-mails (core.mail) sont ceux de la personne devant l'écran, et d'elle seule : seulement depuis une page, jamais depuis server.js. Ne demande mail:read que si le module sert à lire des e-mails. Montre leur HTML avec <Html>.
 - L'export CSV se fait avec core.ui.download ; l'impression et le PDF avec window.print().
 - Une donnée attachée à un client porte clientId : elle se cache à qui ne suit pas ce client, et s'efface avec lui.
 - Garde aussi clientName à côté de clientId pour l'afficher sans relire tous les clients.

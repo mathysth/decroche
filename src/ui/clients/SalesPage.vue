@@ -16,7 +16,7 @@ import { isAdmin } from '../session';
 import PaneHead from '../layout/PaneHead.vue';
 import { leadName } from '../leads';
 import { loadProducts, products } from '../products';
-import { quoteClientOf } from '../sales/deals/quote-client';
+import { quoteClientOf } from '../../shared/quote-client';
 import { soldText } from './record/sold';
 
 const route = useRoute();

@@ -3,7 +3,7 @@ import { changesBetween, type AuditAction } from '../../../shared/audit.js';
 import { audit } from '../../db/audit.js';
 import { db, transaction } from '../../db/index.js';
 import { NotFoundError } from '../../db/leads.js';
-import { getSale } from '../../db/sales.js';
+import { getSale, plansOf } from '../../db/sales.js';
 import { emitModuleEvent } from '../../modules/queue.js';
 import { auditedByModules } from '../../modules/registry.js';
 
@@ -22,6 +22,7 @@ function facts(id: number) {
       notes: sale.notes,
       payments: sale.payments.map(({ id: _id, ...payment }) => payment),
       quotes: sale.quotes.map(({ number, signedAt }) => ({ number, signedAt })),
+      plan: plansOf(id).flatMap(({ plan }) => plan.payments),
       ...own.values,
     },
   };

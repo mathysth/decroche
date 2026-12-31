@@ -2,6 +2,25 @@
 export const en: Record<string, string> = {
   'Ajoute « web » à permissions pour ouvrir un site.':
     'Add “web” to permissions to open a website.',
+  'Ajoute « clients:write » à permissions pour préparer un e-mail.':
+    'Add “clients:write” to permissions to prepare an email.',
+  'Ajoute « {right} » à permissions pour ouvrir cette fenêtre.':
+    'Add “{right}” to permissions to open this window.',
+  'Ce client ne veut plus être contacté.': 'This client doesn’t want to be contacted any more.',
+  'Cette page est réservée aux administrateurs.': 'This page is for administrators only.',
+  'Lire la boîte e-mail de chaque personne qui l’ouvre : ses messages et leurs pièces jointes':
+    'Read the mailbox of everyone who opens it: their messages and attachments',
+  'Écrire des e-mails au nom de la personne qui l’ouvre, en lui demandant avant chaque envoi, et ranger ses messages':
+    'Write emails on behalf of the person who opens it, asking them before each one is sent, and sort their messages',
+  'Envoyer cet e-mail de ta part ?': 'Send this email from you?',
+  'En réponse à {name}, « {subject} »': 'In reply to {name}, “{subject}”',
+  'À {name}': 'To {name}',
+  'Objet : {subject}': 'Subject: {subject}',
+  'Rien n’est parti.': 'Nothing was sent.',
+  'C’est trop long pour être gardé dans le navigateur.':
+    'This is too long to be kept in the browser.',
+  'Ajoute « mail:read » à permissions pour lire ces brouillons.':
+    'Add “mail:read” to permissions to read these drafts.',
   'Lire des pages publiques sur le web, et en ouvrir': 'Read public web pages, and open them',
   'Chercher sur le web': 'Searching the web',
   'Tout ce qui se cherche sur le web': 'Everything searched on the web',
@@ -32,6 +51,34 @@ export const en: Record<string, string> = {
   'Ou pars d’un exemple': 'Or start from an example',
   'Importer un module qu’on t’a envoyé': 'Import a module someone sent you',
   'Faire une simple liste, sans IA ni code': 'Make a simple list, without AI or code',
+  'Texte court': 'Short text',
+  'Texte long': 'Long text',
+  'Oui ou non': 'Yes or no',
+  'Choix dans une liste': 'Choice from a list',
+  'Un de tes clients': 'One of your clients',
+  'Quelqu’un de l’équipe': 'Someone on the team',
+  'À faire, En cours, Terminé': 'To do, In progress, Done',
+  'Une liste à remplir': 'A list to fill in',
+  'Dis ce que tu veux noter. Tu la vois avant de la mettre en ligne.':
+    'Say what you want to keep track of. You see it before you put it online.',
+  'Matériel prêté': 'Equipment on loan',
+  'Ce que tu notes': 'What you keep track of',
+  'Nom du champ': 'Field name',
+  'Sorte de champ': 'Field type',
+  'ce champ': 'this field',
+  'Les choix, séparés par des virgules': 'The choices, separated by commas',
+  'Ajouter un champ': 'Add a field',
+  'celle qu’on modifie, ou rien pour en ajouter une': 'the one being edited, or nothing to add one',
+  'écris un montant, comme 12,50.': 'enter an amount, like 12.50.',
+  'Le premier choix range aussi la liste en colonnes':
+    'The first choice also sorts the list into columns',
+  'Pas encore dit': 'Not set yet',
+  'Supprimer cette ligne ?': 'Delete this entry?',
+  'S’ouvre dans Excel': 'Opens in Excel',
+  'Un tableur lirait ces débuts comme une formule':
+    'A spreadsheet would read these first characters as a formula',
+  'Rien pour l’instant': 'Nothing yet',
+  'Ce qui la nomme, puis où elle en est': 'What names it, then where it stands',
   'Nouveau module': 'New module',
   'Modifier le module': 'Edit the module',
   // La liste
@@ -40,6 +87,10 @@ export const en: Record<string, string> = {
   'Exporter le module': 'Export the module',
   'Son code et ses {count:donnée|données} s’effacent. Rien ne les ramène.':
     'Its code and its {count:record|records} are erased. Nothing brings them back.',
+  'Son code, ses données et ses {count:fichier|fichiers} s’effacent. Rien ne les ramène.':
+    'Its code, its data and its {count:file|files} are erased. Nothing brings them back.',
+  'Ce fichier dépasse 25 Mo.': 'This file is over 25 MB.',
+  'core.files.upload attend un fichier (file).': 'core.files.upload expects a file (file).',
   'Son code et ses versions s’effacent.': 'Its code and its versions are erased.',
   '{name} est supprimé': '{name} is deleted',
   'Faits ici': 'Made here',
@@ -225,6 +276,17 @@ export const enServer: Record<string, string> = {
   'Claude n’a rien répondu. Repose ta demande.': 'Claude did not answer. Ask again.',
   'Module introuvable': 'Module not found',
   'Secret introuvable': 'Secret not found',
+  'Fichier introuvable': 'File not found',
+  'Ce fichier est vide.': 'This file is empty.',
+  'Ce fichier n’a pas de nom.': 'This file has no name.',
+  'Donne un nom à ce fichier.': 'Give this file a name.',
+  'Ce module garde déjà trop de fichiers. Supprimes-en d’abord.':
+    'This module already keeps too many files. Delete some first.',
+  'Ce fichier n’est plus dans le stockage.': 'This file is no longer in storage.',
+  'Le stockage des fichiers ne répond pas. Réessaie dans un instant.':
+    'File storage isn’t responding. Try again in a moment.',
+  'Le stockage des fichiers n’est pas branché : il manque des variables DOCUMENTS_S3_ sur le serveur.':
+    'File storage isn’t connected: DOCUMENTS_S3_ variables are missing on the server.',
   'Version introuvable': 'Version not found',
   'Demande introuvable': 'Request not found',
   'Un secret ne se met pas dans le nom du site.': 'A secret cannot go in the site’s name.',
@@ -259,4 +321,6 @@ export const enServer: Record<string, string> = {
   '« {name} » a mis trop longtemps à répondre.': '“{name}” took too long to answer.',
   '« {name} » n’existe pas dans ce module.': '“{name}” does not exist in this module.',
   '« {name} » n’est pas dans « decroche ».': '“{name}” is not in “decroche”.',
+  'core.{name} s’appelle depuis une page, pas depuis server.js.':
+    'core.{name} is called from a page, not from server.js.',
 };

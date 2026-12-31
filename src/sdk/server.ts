@@ -15,7 +15,6 @@ export { defineServerModule } from '../server/modules/types.js';
 export { keepEnabled } from '../server/modules/migrations.js';
 export type {
   AiStep,
-  Refusal,
   EmailImage,
   EmailToken,
   ModuleMigration,
@@ -68,6 +67,14 @@ export {
   type CoreCaller,
   type CoreMethod,
 } from '../server/core/index.js';
+/** Les fichiers des modules : ce que `core.files` ne porte pas, leur contenu et leur effacement avec le module */
+export {
+  addFile,
+  assertMayAdd,
+  countFiles,
+  eraseFilesOfModule,
+  readFile,
+} from '../server/services/files/index.js';
 /** Pour le module qui en fait naître d'autres : ils entrent dans le registre comme ceux de src/modules */
 export { setBuiltModules } from '../server/modules/registered.js';
 export { isModuleIdFree, setModuleEnabled } from '../server/modules/manage.js';
@@ -109,24 +116,9 @@ export { leadHistory } from '../server/services/leads/history.js';
 /** Un e-mail est déjà parti, ou une séquence est prête ou en cours */
 export { hasRealSends, openSequence } from '../server/services/outbox/store.js';
 
-/** Boîtes de la personne connectée, et d'elle seule : les lire, y répondre */
-export {
-  inOwnMailbox,
-  ownMailboxes,
-  sendOwnReply,
-  type OwnFolder,
-  type OwnMailbox,
-} from '../server/services/outbox/own-mail.js';
-/** Rattacher un message reçu à un client, revenir en arrière, et retrouver ceux qui l'ont été */
-export {
-  attachReceived,
-  detachReceived,
-  leadByMessageId,
-  type Attached,
-  type ReceivedMail,
-} from '../server/services/outbox/attach.js';
-/** Ouvertures d'e-mails partis d'ici, par Message-ID */
-export { openLog, opensByMessageId } from '../server/services/outbox/tracking.js';
+export { readAttachment } from '../server/core/mail.js';
+/** Boîtes de la personne connectée, et d'elle seule */
+export { ownMailboxes } from '../server/services/outbox/own-mail.js';
 
 /* ---- Erreurs dites à l'utilisateur telles quelles --------------------------------------------------------------------- */
 
@@ -177,7 +169,8 @@ export const claudeWritingModel = (): string => config.writingModel;
 /** Pour une réponse à format imposé, avec le modèle choisi dans les réglages ; budget compris */
 export { modelFor, structuredCall } from '../server/services/ai/index.js';
 export { MAX_RULES } from '../shared/ai-instructions.js';
-export { OTHER_THEME_SLUG, SEED_THEMES } from '../server/db/refusal-themes.js';
+/** Plus rien ne s'en sert ici : un module privé d'avant l'importe encore, et ne démarrerait plus sans lui */
+export { OTHER_THEME_SLUG } from '../server/db/refusal-themes.js';
 export { StateError } from '../server/lib/errors.js';
 export { insertLead } from '../server/db/leads.js';
 export { FetchError, UnsafeUrlError, fetchHtml } from '../server/services/scraper/fetcher.js';
@@ -213,19 +206,11 @@ export { costUsd } from '../server/services/budget/pricing.js';
 
 /* ---- Ventes et documents ------------------------------------------------------------------------------------------------ */
 
-export { getQuote, getSale, listSales, updateSale } from '../server/db/sales.js';
+export { getSale } from '../server/db/sales.js';
 /** Fait un geste sur une vente et l'écrit dans le journal, ensemble ou pas du tout */
 export { auditedSale } from '../server/services/sales/audited.js';
-export { sellerForQuote } from '../server/services/sales/seller.js';
-export { Day, OptionalText, QuoteClientBody, today } from '../server/routes/sale-fields.js';
-export { printed, sendPdf, signedPdf, signedPdfBody } from '../server/routes/pdf.js';
-/** HTML → PDF A4, sans réseau ni script */
-export { documentPdf } from '../server/services/sales/quote-pdf.js';
-/** Texte mis en forme à la main → HTML sûr */
-export { documentRichText } from '../server/services/sales/document-rich-text.js';
-export { escapeHtml, receivedText } from '../server/services/outbox/message.js';
-/** Un passage de document, proposé par l'IA */
-export { draftDocumentText } from '../server/services/sales/document-writing.js';
+export { Day, today } from '../server/routes/sale-fields.js';
+export { escapeHtml } from '../server/services/outbox/message.js';
 export {
   type DncRule,
   type KnownLead,

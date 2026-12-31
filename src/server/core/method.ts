@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import type { CoreMethodInfo, CorePermission } from '../../shared/core.js';
+import type { FileRules } from '../../shared/files.js';
 import { AppError } from '../lib/errors.js';
 
 /** Celui qui appelle. Les droits de la personne connectée s'ajoutent toujours : ils sont dans le compte en cours. */
@@ -9,12 +10,18 @@ export interface CoreCaller {
   /** Le module, pour dire qui a agi et compter ce qu'il dépense */
   moduleId: string;
   can: (permission: CorePermission) => boolean;
+  /** L'appel vient de son `server.js`, pas d'une page où quelqu'un vient de cliquer */
+  fromServer?: boolean;
+  /** Ce que le module réserve de ses fichiers, quand c'est une page qui appelle */
+  fileRules?: FileRules;
 }
 
 export interface CoreMethod<C extends CoreCaller = CoreCaller> {
   name: string;
   about: string;
   permission: CorePermission | null;
+  /** Il lui faut la personne devant l'écran : refusée à `server.js` */
+  pageOnly?: true;
   input: z.ZodType;
   /** Écrit comme en TypeScript */
   returns: string;
@@ -43,6 +50,8 @@ export async function callMethod<C extends CoreCaller>(
       `Ce module n’a pas le droit « ${method.permission} ». Ajoute-le à permissions dans module.json, puis accepte-le.`,
       403,
     );
+  if (method.pageOnly && caller.fromServer)
+    throw new AppError(`core.${name} s’appelle depuis une page, pas depuis server.js.`, 403);
   const parsed = method.input.safeParse(input ?? {});
   if (!parsed.success)
     throw new AppError(
@@ -113,9 +122,10 @@ export const methodInfo = <C extends CoreCaller>({
   permission,
   input,
   returns,
+  pageOnly,
 }: CoreMethod<C>): CoreMethodInfo => ({
   name,
-  about,
+  about: pageOnly ? `${about} Dans une page seulement.` : about,
   permission,
   input: typeText(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }) as JsonSchema),
   returns,

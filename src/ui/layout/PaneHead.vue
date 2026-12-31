@@ -8,7 +8,8 @@ import type { RouteLocationRaw } from 'vue-router';
 import Icon from '../components/Icon.vue';
 
 defineProps<{
-  back: RouteLocationRaw;
+  /** Une adresse, ou ce qu'il faut faire (dans la page isolée d'un module, sans adresse) */
+  back: RouteLocationRaw | (() => void);
   /** Où mène le retour : « Retour aux recherches » */
   backLabel: string;
   title?: string;
@@ -19,7 +20,19 @@ defineProps<{
 
 <template>
   <header class="pane-head">
+    <button
+      v-if="typeof back === 'function'"
+      type="button"
+      class="back"
+      :class="{ always }"
+      :aria-label="backLabel"
+      :title="backLabel"
+      @click="back"
+    >
+      <Icon name="chevronLeft" :size="22" />
+    </button>
     <RouterLink
+      v-else
       :to="back"
       class="back"
       :class="{ always }"
@@ -55,6 +68,11 @@ defineProps<{
   width: 44px;
   height: 44px;
   margin-left: -14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
   border-radius: var(--r);
 }
 

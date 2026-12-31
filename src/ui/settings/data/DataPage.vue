@@ -113,7 +113,11 @@ if (restored) void router.replace(PAGE);
 <template>
   <SectionPage
     :title="tr('Sauvegardes et export')"
-    :text="tr('Une sauvegarde se fait toute seule chaque jour. Les 14 dernières restent ici.')"
+    :text="
+      tr(
+        'Une sauvegarde se fait toute seule chaque jour. Les 14 dernières restent ici. Les fichiers déposés dans les modules n’en font pas partie.',
+      )
+    "
   >
     <template #actions>
       <button type="button" class="btn primary" :disabled="!!busy" @click="backUp">

@@ -1,7 +1,13 @@
 /** `module.json`, vérifié à chaque compilation. Les messages se lisent par la personne et par l'IA qui corrige. */
 import { CORE_PERMISSIONS, SPACE_CATEGORIES, z, type ModuleSetting } from '../../../sdk/server.js';
 
-import { isFilePath, type AppFiles, type AppManifest, type CodeError } from '../shared/app.js';
+import {
+  APP_CONDITIONS,
+  isFilePath,
+  type AppFiles,
+  type AppManifest,
+  type CodeError,
+} from '../shared/app.js';
 
 const Name = z.string().trim().min(1).max(60);
 const File = z.string().refine(isFilePath, 'ce chemin n’est pas valable');
@@ -61,13 +67,36 @@ export const ManifestSchema = z.strictObject({
         file: File,
         icon: z.string().max(30).optional(),
         menu: z.boolean().optional(),
+        when: z.enum(APP_CONDITIONS).optional(),
+        after: z.string().max(60).optional(),
+        words: z.string().trim().max(200).optional(),
+        adminOnly: z.boolean().optional(),
       }),
     )
     .max(20)
     .default([])
     .refine((pages) => unique(pages, ({ path }) => path), 'deux pages ont la même adresse'),
-  client: z.strictObject({ label: Label, file: File }).optional(),
+  client: z.strictObject({ label: Label, file: File, tab: z.boolean().optional() }).optional(),
   found: z.strictObject({ label: Label, file: File }).optional(),
+  sale: z
+    .strictObject({
+      label: Label,
+      file: File,
+      menu: z
+        .strictObject({ page: z.string().max(40), label: Label, empty: Label.optional() })
+        .optional(),
+      journal: z
+        .strictObject({
+          actions: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules'), Label),
+          fields: z.record(
+            z.string().trim().min(1).max(80),
+            z.strictObject({ label: Label, like: z.string().max(40).optional() }),
+          ),
+          note: z.string().trim().min(1).max(120).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
   clientFields: z
     .array(
       z.strictObject({
@@ -90,11 +119,21 @@ export const ManifestSchema = z.strictObject({
       CollectionName,
       z.strictObject({
         about: z.string().trim().max(600).optional(),
-        update: z.enum(['admin', 'author']).optional(),
-        remove: z.enum(['admin', 'author']).optional(),
+        read: z.literal('admin').optional(),
+        create: z.literal('admin').optional(),
+        update: z.enum(['admin', 'author', 'server']).optional(),
+        remove: z.enum(['admin', 'author', 'server']).optional(),
       }),
     )
     .default({}),
+  files: z
+    .strictObject({
+      about: z.string().trim().max(600).optional(),
+      team: z.literal('admin').optional(),
+      update: z.enum(['admin', 'author']).optional(),
+      remove: z.enum(['admin', 'author']).optional(),
+    })
+    .optional(),
   permissions: z
     .array(z.enum(CORE_PERMISSIONS))
     .default([])
@@ -179,9 +218,11 @@ export function readManifest(files: AppFiles): {
     ...parsed.data,
     settings: parsed.data.settings as ModuleSetting[],
   } as AppManifest;
-  const { pages, client, found } = manifest;
-  const views = [...pages, ...[client, found].filter((view) => view !== undefined)];
+  const { pages, client, found, sale } = manifest;
+  const views = [...pages, ...[client, found, sale].filter((view) => view !== undefined)];
   const absent = views.filter(({ file }) => files[file] === undefined);
+  if (sale?.menu && !pages.some(({ path }) => path === sale.menu!.page))
+    return refuse(`sale.menu ouvre « ${sale.menu.page} », qui n’est pas dans pages.`);
   return {
     manifest,
     errors: absent.map(({ file }) => ({

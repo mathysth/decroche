@@ -33,15 +33,23 @@ const publishDraft = (id: string, files: Record<string, string>) => {
 
 describe('modules livrés', () => {
   it('sont en ligne dès le premier lancement, sans leurs tests', () => {
-    for (const id of ['expenses', 'call-stats', 'competitors']) {
+    for (const id of [
+      'expenses',
+      'call-stats',
+      'competitors',
+      'contracts',
+      'documents',
+      'inbox',
+      'refusals',
+    ]) {
       expect(isShipped(id)).toBe(true);
       expect(runningApp(id)?.version).toBe(1);
     }
     expect(Object.keys(readFolder(join(FOLDER, 'expenses'))).join()).not.toContain('.spec.');
   });
 
-  it('ne se suppriment pas', () => {
-    expect(() => deleteApp('expenses')).toThrow();
+  it('ne se suppriment pas', async () => {
+    await expect(deleteApp('expenses')).rejects.toThrow();
   });
 
   it('gardent la version de l’équipe, puis reprennent l’originale', async () => {

@@ -64,15 +64,13 @@ tidies the menu: it is not an access right. Protect the page on the server, and 
 
 A slot is a place in an existing page where modules put a component.
 
-| Slot                          | Where                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------- |
-| `lead-nav`                    | After a client's tabs                                                       |
-| `record-top`                  | Top of the record (`RecordSlotProps`, `RecordSlotEmits`)                    |
-| `record-body`                 | Middle of the record, to edit it (`v-model` of the draft)                   |
-| `thread-entry`                | In a client's conversation, under a call or a note (`ThreadEntrySlotProps`) |
-| `thread-end`                  | At the end of the conversation (`ThreadEndSlotProps`)                       |
-| `sale-card`                   | On a sale, in the client's sales (`SaleSlotProps`, `SaleSlotEmits`)         |
-| `budget-cells`, `budget-more` | Settings → Models and budget, for one more limit (`BudgetSlotProps`)        |
+| Slot                          | Where                                                                |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `lead-nav`                    | After a client's tabs                                                |
+| `record-top`                  | Top of the record (`RecordSlotProps`, `RecordSlotEmits`)             |
+| `record-body`                 | Middle of the record, to edit it (`v-model` of the draft)            |
+| `sale-card`                   | On a sale, in the client's sales (`SaleSlotProps`, `SaleSlotEmits`)  |
+| `budget-cells`, `budget-more` | Settings → Models and budget, for one more limit (`BudgetSlotProps`) |
 
 A module can also [open slots in its own pages](./communication.md#slots) for others to fill.
 

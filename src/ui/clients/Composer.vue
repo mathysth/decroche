@@ -25,7 +25,7 @@ import { copyText, toast } from '../feedback';
 import { leadName } from '../leads';
 import { activeProducts } from '../products';
 import { isAdmin } from '../session';
-import { emailTokens, moduleHint } from '../modules/registry';
+import { emailTokens } from '../modules/registry';
 import MailPreview from './MailPreview.vue';
 import { notes, notesExcludedFromReview, useMail, type Written } from './mail';
 import { AI_MAY_READ, dayInText, firstName } from './words';
@@ -760,12 +760,7 @@ defineExpose({ write, note });
         class="note"
       />
 
-      <UiCheckbox
-        v-if="writesNote"
-        v-model="includeNoteInAi"
-        class="small"
-        :label="moduleHint('ai-note') ?? AI_MAY_READ"
-      />
+      <UiCheckbox v-if="writesNote" v-model="includeNoteInAi" class="small" :label="AI_MAY_READ" />
       <UiCheckbox
         v-else-if="draft && !writing && !isEmpty && mail.from.value && !mail.locked.value"
         v-model="track"

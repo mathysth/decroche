@@ -14,7 +14,6 @@ import { useLead } from '../components/panel/context';
 import RichTextView from '../components/ui/RichTextView.vue';
 import { toast } from '../feedback';
 import { hostOf, leadName } from '../leads';
-import ModuleSlot from '../modules/ModuleSlot.vue';
 import { photoMarks } from '../modules/registry';
 import { allLeadPhotos, viewerPhotos } from '../photos';
 import { threadOf, type ThreadEntry } from './thread';
@@ -53,10 +52,6 @@ const photos = computed(() => {
   return viewerPhotos(allLeadPhotos(record, collection), collection, photoMarks(lead.value));
 });
 const viewed = ref<number | null>(null);
-
-const shownKeys = computed(() =>
-  days.value.flatMap(({ entries }) => entries.map(({ key }) => key)),
-);
 
 /* ---- Un long e-mail ne prend pas toute la conversation ---- */
 const LONG = 420;
@@ -190,12 +185,10 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
           class="words"
           :class="{ left: isParagraph(entry.text) }"
         />
-        <ModuleSlot name="thread-entry" :entry="entry" />
       </div>
     </template>
   </template>
 
-  <ModuleSlot name="thread-end" :view="view" :keys="shownKeys" />
   <PhotoViewer v-model:index="viewed" :photos="photos" />
 </template>
 

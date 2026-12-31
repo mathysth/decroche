@@ -1,6 +1,10 @@
 import type { ModuleMigration } from '../../../sdk/server.js';
 
 import { competitorsToRecords } from './migrate-competitors.js';
+import { refusalsToRecords } from './migrate-refusals.js';
+import { contractsToRecords } from './migrate-contracts.js';
+import { documentsToFiles } from './migrate-documents.js';
+import { inboxToCore } from './migrate-inbox.js';
 
 /** Aucune table ne se crée à la demande : les données de tous les modules écrits ici sont dans `builder_records` */
 export const migrations: ModuleMigration[] = [
@@ -103,4 +107,13 @@ export const migrations: ModuleMigration[] = [
     WHERE key = 'layout' OR key LIKE 'layout.user.%';
   `,
   competitorsToRecords,
+  // Une donnée qui parle d'une vente s'efface avec elle, module éteint compris
+  `
+  ALTER TABLE builder_records ADD COLUMN sale_id INTEGER REFERENCES sales(id) ON DELETE CASCADE;
+  CREATE INDEX idx_builder_records_sale ON builder_records(sale_id);
+  `,
+  documentsToFiles,
+  contractsToRecords,
+  refusalsToRecords,
+  inboxToCore,
 ];

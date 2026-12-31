@@ -228,10 +228,6 @@ export function leadName(lead: Pick<LeadSummary, 'id' | 'name' | 'website' | 'em
   return lead.name || hostOf(lead.website) || lead.email || tr('Client {id}', { id: lead.id });
 }
 
-export function initialOf(name: string): string {
-  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();
-}
-
 /** Origine regroupée pour les filtres */
 export type SourceKind = 'recherche' | 'import' | 'manuel' | 'autre';
 

@@ -120,7 +120,7 @@ export interface SalesPage extends SectionEntry {
   icon?: IconName;
   /** L'espace où elle va, si ce n'est pas celui de son module */
   category?: SpaceCategory;
-  /** Place de départ : après cette page (deals, contracts, refusals…), la première qui existe ; à la fin sinon */
+  /** Place de départ : après cette page (deals, contracts…), la première qui existe ; à la fin sinon */
   after?: string | readonly string[];
   /** Pages ouvertes depuis elle : `path` part de son adresse. Un `:id(\\d+)` arrive en nombre. */
   children?: readonly {
@@ -250,8 +250,6 @@ export interface PhotoMark {
  * Endroits de l'interface où un module pose un composant. Sur un client, le composant lit sa fiche avec `useLead()`.
  * - `lead-nav` : au bout des onglets d'un client
  * - `record-top` : en haut de sa fiche, `RecordSlotProps` et `RecordSlotEmits`
- * - `thread-entry` : dans sa conversation, sous un appel ou une note : `ThreadEntrySlotProps`
- * - `thread-end` : au bout de sa conversation : `ThreadEndSlotProps`
  * - `budget-cells`, `budget-more` : dans Réglages → Modèles et budget, une limite de plus : `BudgetSlotProps`
  * - `sale-card` : sur une vente, dans la fiche du client : `SaleSlotProps` et `SaleSlotEmits`
  * - `modules-actions` : boutons en haut de Réglages → Modules
@@ -262,8 +260,6 @@ export type UiSlot =
   | 'lead-nav'
   | 'record-top'
   | 'record-body'
-  | 'thread-entry'
-  | 'thread-end'
   | 'budget-cells'
   | 'budget-more'
   | 'sale-card'
@@ -274,14 +270,7 @@ export type UiSlot =
   | `${string}.${string}`;
 
 /** Phrases d'aide que le noyau affiche à côté d'un champ, si un module a quelque chose à en dire */
-export type HintKey =
-  | 'phones'
-  | 'emails'
-  | 'room-prices'
-  | 'amenities'
-  /** Case à cocher sous une note, et sous la note d'un refus : à quoi l'IA s'en sert */
-  | 'ai-note'
-  | 'ai-refusal-note';
+export type HintKey = 'phones' | 'emails' | 'room-prices' | 'amenities';
 
 export interface UiModule {
   /** Le même que celui du manifeste et du dossier */
@@ -355,16 +344,6 @@ export interface RecordSlotEmits {
   show: [field: string];
   /** Enregistrer, puis aller à cette adresse */
   leave: [to: string];
-}
-
-export interface ThreadEntrySlotProps {
-  /** `key` : call-<id> ou event-<id> */
-  entry: { key: string; text: string | null };
-}
-export interface ThreadEndSlotProps {
-  view: 'history' | 'notes' | 'mail';
-  /** Lignes affichées au-dessus */
-  keys: readonly string[];
 }
 
 export interface SaleSlotProps {

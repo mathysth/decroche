@@ -71,16 +71,23 @@ const ACTIONS: MenuItem[] = [
   { key: 'export', label: tr('Exporter le module'), icon: 'download' },
   { key: 'delete', label: tr('Supprimer'), icon: 'trash', danger: true, separated: true },
 ];
-async function act(key: string, { id, name, records }: AppSummary): Promise<void> {
+async function act(key: string, { id, name, records, storedFiles }: AppSummary): Promise<void> {
   if (key === 'edit') return void router.push(editPageOf(id));
   if (key === 'export') return exportApp(id);
   const sure = await confirmAction({
     title: tr('Supprimer {name} ?', { name }),
-    message: records
-      ? tr('Son code et ses {count:donnée|données} s’effacent. Rien ne les ramène.', {
-          count: records,
-        })
-      : tr('Son code et ses versions s’effacent.'),
+    message: storedFiles
+      ? tr(
+          'Son code, ses données et ses {count:fichier|fichiers} s’effacent. Rien ne les ramène.',
+          {
+            count: storedFiles,
+          },
+        )
+      : records
+        ? tr('Son code et ses {count:donnée|données} s’effacent. Rien ne les ramène.', {
+            count: records,
+          })
+        : tr('Son code et ses versions s’effacent.'),
     confirmLabel: tr('Supprimer'),
     danger: true,
   });

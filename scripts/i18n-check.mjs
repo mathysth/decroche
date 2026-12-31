@@ -120,7 +120,9 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
   for (const name of readdirSync(folder, { recursive: true }).map(String)) {
     if (!/\.(vue|js|ts)$/.test(name) || /\.spec\./.test(name)) continue;
     const source = readFileSync(join(folder, name), 'utf8');
-    for (const match of source.matchAll(new RegExp(`(?<![\\w.$])t\\(\\s*(${STRING})`, 'g')))
+    // Les refus de server.js se lisent à l'écran aussi
+    const said = name === 'server.js' ? '(?<![\\w.$])t\\(|new Error\\(' : '(?<![\\w.$])t\\(';
+    for (const match of source.matchAll(new RegExp(`(?:${said})\\s*(${STRING})`, 'g')))
       used.set(unquote(match[1]), `../modules/${id}/${name}`);
   }
   const read = (file) => JSON.parse(readFileSync(join(folder, file), 'utf8'));
@@ -129,8 +131,14 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
     ...manifestTexts(card),
     card.client?.label,
     card.found?.label,
+    card.sale?.label,
+    card.sale?.menu?.label,
+    card.sale?.menu?.empty,
+    card.sale?.journal?.note,
+    ...Object.values(card.sale?.journal?.actions ?? {}),
+    ...Object.values(card.sale?.journal?.fields ?? {}).map(({ label }) => label),
     ...(card.clientFields ?? []).flatMap(({ label, say }) => [label, say]),
-    ...(card.pages ?? []).map(({ label }) => label),
+    ...(card.pages ?? []).flatMap(({ label, words }) => [label, words]),
   ].filter(Boolean);
   return { id, used, shown, en: read('locales/en.json'), enServer: {} };
 });

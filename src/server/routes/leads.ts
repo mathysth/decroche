@@ -83,8 +83,8 @@ import {
   moduleDetails,
   moduleDefaults,
   usableEmailLinks,
-  leadRefused,
 } from '../modules/registry.js';
+import { emitModuleEvent } from '../modules/queue.js';
 import { normalizeEmail, normalizePhone, normalizeUrl } from '../../shared/normalize.js';
 import { leadCostUsd } from '../services/budget/index.js';
 import { LeadRecordSchema } from '../services/extractor/schema.js';
@@ -295,7 +295,6 @@ const PatchSchema = z.object({
   /** Parcours */
   journey: z.enum(JOURNEYS).optional(),
   /** Raison du refus, avec le passage à « Pas intéressé » */
-  refusalNote: nullableText(STATUS_NOTE_MAX).optional(),
   statusNote: z
     .object({
       note: z.string().trim().min(1).max(STATUS_NOTE_MAX),
@@ -386,17 +385,14 @@ export function changeLead(id: number, changes: unknown): number | undefined {
     const eventId = note
       ? addEvent(id, 'status_note', JSON.stringify(note), undefined, note.includeInAi)
       : null;
-    const refusalNote = note ? (note.includeInAi ? note.note : null) : body.refusalNote;
-    const refused =
-      refusal && (note || roleOf(previousStatus) !== 'pas_interesse')
-        ? leadRefused({
-            leadId: id,
-            source: callId ? 'call' : 'manual',
-            callId: eventId ? null : callId,
-            eventId,
-            note: refusalNote,
-          })
-        : undefined;
+    const refused = refusal && (!!note || roleOf(previousStatus) !== 'pas_interesse');
+    if (refused)
+      emitModuleEvent('lead.refused', id, {
+        source: callId ? 'call' : 'manual',
+        callId,
+        eventId,
+        note: note?.includeInAi ? note.note : null,
+      });
     return {
       callIds: callId ? [callId] : [],
       eventIds: eventId ? [eventId] : [],
@@ -651,11 +647,14 @@ export function logCall(id: number, call: unknown): number {
       email_due_at: next.status === 'pas_interesse' ? null : (body.emailAt ?? undefined),
     });
     if (next.status === 'pas_interesse') stopOpenSequence(id, 'lead_closed');
-    // Les modules gardent la raison du refus (ne bloque jamais l'enregistrement)
-    const refused =
-      body.outcome === 'pas_interesse' && body.includeInAi
-        ? leadRefused({ leadId: id, source: 'call', callId, note: body.note })
-        : undefined;
+    const refused = body.outcome === 'pas_interesse';
+    if (refused)
+      emitModuleEvent('lead.refused', id, {
+        source: 'call',
+        callId,
+        eventId: null,
+        note: (body.includeInAi && body.note) || null,
+      });
     return { callIds: [callId], refused };
   });
 }
@@ -732,6 +731,7 @@ function recordMessage(
       ...(hasLink && !row.link_sent_at ? { link_sent_at: nowIso() } : {}),
     });
     if (['interesse', 'pas_interesse'].includes(roleOf(row.status))) markEmailed(row);
+    emitModuleEvent('email.sent', id, { kind: 'free', subject });
     return eventId;
   });
 }
@@ -744,40 +744,34 @@ leadsRouter.post('/:id/messages', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Envoyé d'ici, depuis une boîte connectée */
+interface DirectMessage {
+  mailboxId: number;
+  subject: string;
+  body: string;
+  to?: string[];
+  track: boolean;
+  /** `Message-ID` du fil auquel on répond */
+  thread?: string[];
+}
+/** Envoyé d'ici, depuis une boîte connectée : il reste dans la conversation */
+export async function sendToLead(id: number, message: DirectMessage): Promise<void> {
+  const { subject, body, to } = message;
+  const recipients = recipientsOf(getLeadRow(id), to);
+  await sendNow(
+    { ...message, leadId: id, kind: null, to: recipients, language: languageOf(body) },
+    () => recordMessage(id, { subject, body, recipients }),
+  );
+}
 leadsRouter.post('/:id/messages/send', async (req, res) => {
   const id = idParam(req);
-  const { subject, body, to, mailboxId, track, thread } = parseBody(
+  const message = parseBody(
     FreeMessage.extend({
       mailboxId: z.number().int().positive(),
       track: z.boolean().default(true),
-      thread: z
-        .array(
-          z
-            .string()
-            .max(998)
-            .regex(/^<[^<>\s]+>$/),
-        )
-        .max(100)
-        .optional(),
     }),
     req.body,
   );
-  const recipients = recipientsOf(getLeadRow(id), to);
-  await sendNow(
-    {
-      leadId: id,
-      mailboxId,
-      kind: null,
-      to: recipients,
-      subject,
-      body,
-      language: languageOf(body),
-      track,
-      thread,
-    },
-    () => recordMessage(id, { subject, body, recipients }),
-  );
+  await sendToLead(id, message);
   res.json(leadDetail(id));
 });
 
@@ -1025,11 +1019,11 @@ leadsRouter.post('/:id/follow-up/outcome', (req, res) => {
   const eventId = addEvent(id, body.outcome, body.note ?? null);
   // Réponse négative → raison du refus (la note, sinon le début de la réponse reçue par e-mail)
   if (body.outcome === 'reply_negative')
-    leadRefused({
-      leadId: id,
+    emitModuleEvent('lead.refused', id, {
       source: 'email_reply',
+      callId: null,
       eventId,
-      note: body.note || row.reply_excerpt,
+      note: body.note || row.reply_excerpt || null,
     });
   const sequence = leadFollowUp(row);
   const next = afterFollowUpOutcome(body.outcome, sequence.stage);

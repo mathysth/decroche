@@ -3,7 +3,7 @@
  *
  * Avant l'action, on photographie ce qu'elle peut changer : statut et date de rappel du prospect, séquence d'e-mails
  * ouverte et ses e-mails en attente, dernière ligne de la liste « ne plus contacter ». Après, on note ce qu'elle a
- * ajouté : appels, ce que les modules ont gardé du refus, lignes de la liste. Annuler supprime ces ajouts et remet le reste comme avant.
+ * ajouté : appels, notes, lignes de la liste. Annuler supprime ces ajouts, prévient les modules si c'était un refus, et remet le reste comme avant.
  *
  * On n'annule que la dernière action encore active d'un prospect, et seulement s'il n'a pas changé de statut depuis :
  * sinon on écraserait un changement fait après coup.
@@ -13,7 +13,7 @@ import { removeDnc } from '../../db/dnc.js';
 import { db, nowIso, transaction } from '../../db/index.js';
 import { addEvent, getLeadRow, NotFoundError, updateLead } from '../../db/leads.js';
 import { defaultStatus, isStatusKey } from '../../db/statuses.js';
-import { undoRefused } from '../../modules/registry.js';
+import { emitModuleEvent } from '../../modules/queue.js';
 import { currentUserId } from '../accounts/context.js';
 import { ConflictError } from '../../lib/errors.js';
 import { getSequenceRow, openSequence, updateSequence } from '../outbox/store.js';
@@ -37,8 +37,8 @@ interface Snapshot {
   afterStatus: string;
   callIds: number[];
   eventIds?: number[];
-  /** Ce que les modules ont noté du refus, par module */
-  refused?: Record<string, unknown>;
+  /** C'était un refus (avant : ce que les modules en gardaient) */
+  refused?: unknown;
   dncIds: number[];
   /** Séquence ouverte avant l'action, avec ses e-mails en attente (l'action a pu l'arrêter) */
   sequence: {
@@ -54,7 +54,8 @@ interface Snapshot {
 export interface UndoableResult {
   callIds?: number[];
   eventIds?: number[];
-  refused?: Record<string, unknown>;
+  /** C'est un refus : l'annuler le dit aux modules */
+  refused?: boolean;
 }
 
 interface UndoRow {
@@ -139,7 +140,11 @@ export function undoAction(leadId: number, undoId: number): void {
 
   transaction(() => {
     for (const id of snapshot.callIds) db().prepare('DELETE FROM call_logs WHERE id = ?').run(id);
-    undoRefused(snapshot.refused ?? {});
+    if (snapshot.refused)
+      emitModuleEvent('lead.unrefused', leadId, {
+        callId: snapshot.callIds[0] ?? null,
+        eventId: snapshot.eventIds?.[0] ?? null,
+      });
     for (const id of snapshot.eventIds ?? [])
       db()
         .prepare("DELETE FROM lead_events WHERE id = ? AND lead_id = ? AND kind = 'status_note'")

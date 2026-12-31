@@ -11,7 +11,15 @@ import {
 } from '../../../sdk/server.js';
 import type { BuilderStatus } from '../shared/app.js';
 import { manifest } from '../shared/manifest.js';
-import { broadcast, cardTexts, isWorking, liveApps, refreshApps, startClock } from './engine.js';
+import {
+  broadcast,
+  cardTexts,
+  isWorking,
+  journals,
+  liveApps,
+  refreshApps,
+  startClock,
+} from './engine.js';
 import { migrations } from './migrations.js';
 import { routes } from './routes.js';
 import { shippedIds, syncShipped } from './shipped.js';
@@ -38,6 +46,7 @@ export default defineServerModule({
   status: (): BuilderStatus => ({
     apps: liveApps(),
     texts: cardTexts(),
+    journals: journals(),
     shipped: [...shippedIds()],
     ai: claudeConfigured() && currentUser()?.role === 'admin',
   }),

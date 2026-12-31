@@ -64,11 +64,16 @@ for (const name of [...KIT_NAMES, ...SERVER_NAMES])
   if (!cited(`\`${name}\``))
     problems.push(`« ${name} » de « decroche » n’est cité dans aucune page`);
 const { UI_METHODS } = await import('../src/shared/module-frame.ts');
-const methods = ['src/server/core/methods.ts', 'src/modules/builder/server/methods.ts'].flatMap(
-  (file) =>
-    [...readFileSync(join(root, file), 'utf8').matchAll(/^ {4}name: '([a-z]+\.\w+)'/gm)].map(
-      ([, name]) => name,
-    ),
+const methods = [
+  'src/server/core/methods.ts',
+  'src/server/core/files.ts',
+  'src/server/core/mail.ts',
+  'src/server/core/sales.ts',
+  'src/modules/builder/server/methods.ts',
+].flatMap((file) =>
+  [...readFileSync(join(root, file), 'utf8').matchAll(/^ {4}name: '([a-z]+\.\w+)'/gm)].map(
+    ([, name]) => name,
+  ),
 );
 for (const name of [...methods, ...UI_METHODS.map((method) => method.name)])
   if (!cited(name)) problems.push(`core.${name} n’est cité dans aucune page`);

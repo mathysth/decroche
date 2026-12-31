@@ -19,6 +19,7 @@ import {
 import { trackActivity } from '../../lib/activity.js';
 import { beforeLeadDeleted } from '../../modules/registry.js';
 import { currentUserId } from '../accounts/context.js';
+import { eraseFilesOfLead } from '../files/index.js';
 import { stopOpenSequence } from '../outbox/sequences.js';
 
 const DAY_MS = 86_400_000;
@@ -67,6 +68,7 @@ export async function eraseExpired(
   for (const { id } of expired) {
     try {
       await beforeLeadDeleted(id);
+      await eraseFilesOfLead(id);
       transaction(() => {
         eraseLead(id);
         forgetClientInAudit(id);

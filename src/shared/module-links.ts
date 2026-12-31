@@ -18,6 +18,15 @@ declare global {
     'lead.created': { source: string };
     'lead.updated': Record<string, never>;
     'lead.status_changed': { status: string };
+    /** Il dit non : après un appel, par e-mail, ou d'après toi. `note` : ce qu'on a noté ; null sans note, ou si l'IA ne doit pas la lire */
+    'lead.refused': {
+      source: string;
+      callId: number | null;
+      eventId: number | null;
+      note: string | null;
+    };
+    /** On a annulé ce geste : l'appel et la note de `lead.refused` n'existent plus */
+    'lead.unrefused': { callId: number | null; eventId: number | null };
     /** Supprimé, récupérable 30 jours : garde ce que tu sais de lui */
     'lead.trashed': Record<string, never>;
     'lead.restored': Record<string, never>;
@@ -26,7 +35,7 @@ declare global {
     'call.logged': { outcome: string };
     'email.sent': { kind: string; subject: string | null };
     'email.replied': Record<string, never>;
-    /** Vente, paiement, devis ou contrat. `action` : la même que dans le journal */
+    /** Vente, paiement, devis, ou ce qu'un module y ajoute. `action` : la même que dans le journal */
     'sale.changed': { saleId: number; action: string };
   }
   /** Fonctions qu'un module prête aux autres côté serveur : `service('<module>.<nom>')` */
@@ -45,6 +54,8 @@ export const CORE_EVENTS = [
   'lead.created',
   'lead.updated',
   'lead.status_changed',
+  'lead.refused',
+  'lead.unrefused',
   'lead.trashed',
   'lead.restored',
   'lead.deleted',

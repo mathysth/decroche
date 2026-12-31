@@ -5,6 +5,7 @@
 import type {
   AppCode,
   CorePermission,
+  FileRules,
   LocaleTexts,
   ModuleSetting,
   SpaceCategory,
@@ -30,6 +31,8 @@ const PATH = new RegExp(
 export const isFilePath = (path: string): boolean =>
   path.length <= 120 && PATH.test(path) && !path.includes('..');
 
+/** Quand une page est dans le menu. « mailbox » : la personne a connecté sa boîte e-mail. */
+export const APP_CONDITIONS = ['mailbox'] as const;
 export interface AppPage {
   /** La fin de son adresse : « » pour la première, « stats » pour /m/<module>/stats */
   path: string;
@@ -38,6 +41,14 @@ export interface AppPage {
   icon?: string;
   /** Faux : elle s'ouvre depuis une autre page, pas depuis le menu */
   menu?: boolean;
+  /** Dans le menu seulement dans ce cas ; la page s'ouvre toujours par son adresse */
+  when?: (typeof APP_CONDITIONS)[number];
+  /** Sa place de départ dans le menu : après cette page (« clients », « agenda », « m.expenses »…) */
+  after?: string;
+  /** D'autres mots qui y mènent dans la recherche ⌘K */
+  words?: string;
+  /** Pour les administrateurs ; le bloc chez un client et les autres pages restent à tout le monde */
+  adminOnly?: boolean;
 }
 export interface AppEvent {
   /** Sans le nom du module : « signed » devient « <module>.signed » */
@@ -66,14 +77,42 @@ export interface AppClientField {
   /** Dans une recherche écrite : « Chez {name} » */
   say?: string;
 }
-/** Qui, depuis une page : tout le monde sans rien dire, un administrateur, ou celui qui l'a ajoutée (et un administrateur) */
-export type AppWho = 'admin' | 'author';
-/** Ce qu'on dit d'une sorte de donnée. `server.js` n'est pas tenu par `update` et `remove` : c'est lui qui vérifie. */
+/**
+ * Qui, depuis une page : tout le monde sans rien dire, un administrateur, ou celui qui l'a ajoutée (et un administrateur).
+ * `server` : personne, seulement `server.js`, pour une donnée qui se fige.
+ */
+export type AppWho = 'admin' | 'author' | 'server';
+/** Ce qu'on dit d'une sorte de donnée, et qui y touche depuis une page. `server.js` n'est pas tenu par ces droits : c'est lui qui vérifie. */
 export interface AppCollection {
   /** Pour l'assistant et l'IA qui écrit d'autres modules */
   about?: string;
+  read?: 'admin';
+  create?: 'admin';
   update?: AppWho;
   remove?: AppWho;
+}
+
+/** Ce qu'on dit des fichiers qu'il garde (`core.files`), avec les mêmes règles */
+export interface AppFileRules extends FileRules {
+  about?: string;
+}
+
+/** Ce que le journal des ventes dit d'un module. Lu même éteint : le passé reste lisible. */
+export interface AppJournal {
+  /** Les gestes de `log` (core.data.create et update) et leur nom : « Contrat validé » */
+  actions: Record<string, string>;
+  /** Les champs comparés, dans ses données qui ont un `saleId`. `like` : se lit comme ce champ d'une vente (« lines ») */
+  fields: Record<string, { label: string; like?: string }>;
+  /** À côté d'un geste sur une vente dont il gardait déjà quelque chose : « Déjà sous contrat. » */
+  note?: string;
+}
+/** Sur chaque vente : un bloc, un geste de plus dans son menu, et le journal */
+export interface AppSale {
+  label: string;
+  file: string;
+  /** Ouvre `page` avec le numéro de la vente. `empty` : le nom du geste tant qu'il ne garde rien sur elle */
+  menu?: { page: string; label: string; empty?: string };
+  journal?: AppJournal;
 }
 
 /** `module.json` */
@@ -85,12 +124,14 @@ export interface AppManifest {
   /** Ses pages, son bloc et ses données : pour les administrateurs seulement */
   adminOnly?: boolean;
   pages: AppPage[];
-  /** Un bloc sur la page de chaque client */
-  client?: { label: string; file: string };
+  /** Un bloc sur la page de chaque client ; `tab` : un onglet entier, à côté de ses notes */
+  client?: { label: string; file: string; tab?: boolean };
   /** Un bloc sur chaque entreprise trouvée par une recherche, avant qu'elle devienne un client */
   found?: { label: string; file: string };
   clientFields: AppClientField[];
   collections: Record<string, AppCollection>;
+  files?: AppFileRules;
+  sale?: AppSale;
   permissions: CorePermission[];
   /** Sites à qui core.http.json peut parler : « api.exemple.com » */
   hosts: string[];
@@ -130,18 +171,23 @@ export interface CodeError {
 export interface LiveApp {
   id: string;
   version: number;
+  /** Livré avec Décroche, et personne ne l'a changé */
+  original: boolean;
   name: string;
   icon: string;
   category: SpaceCategory | null;
   pages: AppPage[];
-  client: { label: string } | null;
+  client: { label: string; tab: boolean } | null;
   found: { label: string } | null;
+  sale: Pick<AppSale, 'label' | 'menu'> | null;
   clientFields: AppClientField[];
 }
 export interface BuilderStatus {
   apps: LiveApp[];
   /** Traductions de leurs noms, de leurs pages et de leurs réglages, éteints compris */
   texts: LocaleTexts;
+  /** Module → ce que le journal en dit, éteints compris */
+  journals: Record<string, AppJournal>;
   /** Ceux qui sont livrés avec Décroche */
   shipped: string[];
   /** L'IA peut écrire : la clé de Claude est en place, et la personne est administrateur */
@@ -163,6 +209,7 @@ export interface AppSummary {
   /** Le brouillon n'est plus ce qui est en ligne */
   changed: boolean;
   records: number;
+  storedFiles: number;
   /** Null : fait ici */
   shipped: ShippedState | null;
 }

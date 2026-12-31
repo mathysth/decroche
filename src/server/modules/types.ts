@@ -34,17 +34,6 @@ export interface AiFilter {
   options: (scope: number | null) => { id: number | string; name: string }[];
 }
 
-/** Il vient de dire non, au téléphone, par e-mail ou d'après toi */
-export interface Refusal {
-  leadId: number;
-  source: 'call' | 'email_reply' | 'manual';
-  /** L'appel ou la ligne du journal qui l'a appris */
-  callId?: number | null;
-  eventId?: number | null;
-  /** Ses raisons, si elles sont notées et qu'on peut les faire lire à l'IA */
-  note: string | null | undefined;
-}
-
 /** Une étape de l'IA propre au module, avec ses réglages dans « Instructions de l'IA ». Lue avec `systemPrompt(id)`. */
 export interface AiStep {
   /** Gardé avec tes consignes : il ne change plus */
@@ -111,9 +100,6 @@ export interface ServerModule {
     isWon?: (leadId: number) => boolean;
     /** Blocs affichés sur sa fiche sans écrire d'interface */
     blocks?: (leadId: number) => LeadBlock[] | Promise<LeadBlock[]>;
-    /** Il refuse. Ce qui est renvoyé (du JSON) revient à `unrefused` si le geste est annulé. Rien ici ne doit lever. */
-    refused?: (refusal: Refusal) => unknown;
-    unrefused?: (kept: unknown) => void;
     /** Sa note sur 100, pour la colonne « Score » et le tri. Appelé pour chaque client : une lecture indexée au plus. */
     score?: (leadId: number) => number | null;
     /** Bouton d'un de ces blocs */

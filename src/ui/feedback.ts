@@ -1,5 +1,5 @@
 /** Retours d'action partagés : messages courts (ToastHost) et questions (ConfirmDialog), jamais alert, confirm ni prompt */
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 
 import { tr } from '../shared/i18n';
 
@@ -18,12 +18,15 @@ export interface Toast {
 export const toasts = ref<Toast[]>([]);
 let nextId = 1;
 
-export function toast(
+export function toast(...said: Parameters<typeof show>): void {
+  show(...said);
+}
+function show(
   message: string,
   tone: ToastTone = 'ok',
   durationMs?: number,
   action?: ToastAction,
-): void {
+): number {
   const id = nextId++;
   // Le même message remplace le précédent, sauf s'il porte une action : chaque « Annuler » vaut pour un geste
   const others = toasts.value.filter((item) => item.action || item.message !== message);
@@ -31,6 +34,25 @@ export function toast(
   // Le temps de lire, et de cliquer s'il y a une action
   const fallback = tone === 'danger' ? 8000 : action ? 7000 : Math.max(3500, message.length * 65);
   window.setTimeout(expire, durationMs ?? fallback, id);
+  return id;
+}
+
+/** Un message avec « Annuler », ou un autre geste. La réponse arrive au clic, ou quand le message s'en va. */
+export function toastWithUndo(
+  message: string,
+  label = tr('Annuler'),
+): { id: number; answer: Promise<boolean> } {
+  let clicked = false;
+  const run = () => (clicked = true);
+  const id = show(message, 'ok', undefined, { label, run });
+  const answer = new Promise<boolean>((resolve) => {
+    const stop = watch(toasts, (all) => {
+      if (all.some((item) => item.id === id)) return;
+      stop();
+      resolve(clicked);
+    });
+  });
+  return { id, answer };
 }
 
 /** Rien ne s'efface sous la souris ou sous le focus */

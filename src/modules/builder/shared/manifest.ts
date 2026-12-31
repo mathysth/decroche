@@ -10,7 +10,7 @@ export const manifest: ModuleManifest = {
   category: 'manage',
   // Les modules livrés avec Décroche tournent sur lui
   always: true,
-  uses: ['custom', 'find'],
+  uses: ['find'],
   settings: [
     {
       key: 'maxCost',

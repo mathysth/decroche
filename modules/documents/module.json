@@ -1,0 +1,16 @@
+{
+  "name": "Documents",
+  "description": "Tes flyers, propositions et tableaux au même endroit, et ceux de chaque client sur sa page.",
+  "icon": "folder",
+  "category": "sell",
+  "pages": [{ "path": "", "label": "Documents", "file": "pages/Documents.vue" }],
+  "client": { "label": "Documents", "file": "Client.vue", "tab": true },
+  "permissions": ["clients:read"],
+  "files": {
+    "about": "flyers, propositions, plans et tableaux ; avec un client_id, rangés chez ce client",
+    "team": "admin"
+  },
+  "collections": {
+    "views": { "about": "vignettes ou lignes, le choix de chacun : rien à en dire" }
+  }
+}

@@ -22,4 +22,17 @@ export default tseslint.config(
       globals: { console: 'readonly', process: 'readonly', URL: 'readonly', Buffer: 'readonly' },
     },
   },
+  {
+    // Le code des pages d'un module tourne dans le navigateur
+    files: ['modules/**/*.js'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+      },
+    },
+  },
 );

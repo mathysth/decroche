@@ -149,8 +149,6 @@ export function useEditor(id: string) {
     if (done) await loadEnabledModules();
     return done;
   }
-  const call = async (method: string, input: unknown) =>
-    (await api.post<{ value: unknown }>(`${path}/call`, { method, input })).value;
 
   void load();
   return {
@@ -174,7 +172,7 @@ export function useEditor(id: string) {
     grant,
     saveSecret,
     publish,
-    call,
+    address: path,
   };
 }
 export type Editor = ReturnType<typeof useEditor>;

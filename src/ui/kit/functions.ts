@@ -1,11 +1,12 @@
 /** Les fonctions du kit : lire, écouter, savoir où l'on est, écrire un montant ou une date (liste dans shared/kit.ts) */
-import { computed, onScopeDispose, ref, shallowReadonly, type Ref } from 'vue';
+import { computed, effectScope, onScopeDispose, ref, shallowReadonly, watch, type Ref } from 'vue';
 
 import { DATE_STYLES, formatter, type DateStyle } from '../../shared/base';
-import { currentLocale, tr } from '../../shared/i18n';
+import { currentLocale, tr, trServer } from '../../shared/i18n';
 import { parseEuros } from '../../shared/sales';
 import { errorMessage } from '../api';
-import { context, kitHost, type KitEvent } from './host';
+import { formatBytes } from '../format';
+import { context, keptValues, kitHost, type KitEvent } from './host';
 
 type CoreCall = (input?: unknown) => Promise<unknown>;
 export type Core = CoreCall & { [name: string]: Core };
@@ -54,6 +55,8 @@ export function useAsync<T>(read: () => Promise<T>, start: T | null = null) {
 export const useClient = () => computed(() => context.value.client);
 /** Dans le bloc `found` : l'entreprise trouvée à l'écran, et le client qu'elle est devenue */
 export const useFound = () => computed(() => context.value.found);
+/** Dans le bloc `sale` : la vente à l'écran */
+export const useSale = () => computed(() => context.value.sale);
 export const useSettings = () => computed(() => context.value.settings);
 export const usePlace = () =>
   computed(() => ({
@@ -62,8 +65,49 @@ export const usePlace = () =>
     query: shallowReadonly(context.value.query),
   }));
 
+/** Quitter la page avec un texte pas enregistré : l'application demande avant */
+export function useUnsaved(dirty: () => boolean): void {
+  const tell = (on: boolean) => void kitHost().call('ui.unsaved', { on });
+  // Tout de suite : ce qui suit un enregistrement peut changer de page
+  watch(dirty, tell, { flush: 'sync', immediate: true });
+  onScopeDispose(() => tell(false));
+}
+
+const kepts = new Map<string, Ref<unknown>>();
+/** La même ref partout pour une clé : elle survit à la vue qui l'a demandée */
+export function kept<T>(key: string, start: T): Ref<T> {
+  const known = kepts.get(key);
+  if (known) return known as Ref<T>;
+  const value = ref(keptValues[key] ?? start) as Ref<T>;
+  kepts.set(key, value);
+  let saved = JSON.stringify(value.value);
+  effectScope(true).run(() => {
+    watch(
+      value,
+      (next) => {
+        const text = JSON.stringify(next);
+        if (text === saved) return;
+        saved = text;
+        void kitHost().call('ui.keep', { key, value: next });
+      },
+      { deep: true },
+    );
+    // Changé dans un autre onglet
+    watch(
+      () => keptValues[key],
+      (next) => {
+        saved = JSON.stringify(next);
+        value.value = next as T;
+      },
+    );
+  });
+  return value;
+}
+
 /** Le texte dans la langue de la personne, tiré de `locales/<langue>.json`, avec ses valeurs */
-export const t = (text: string, values?: Record<string, unknown>): string => tr(text, values);
+export const t = (text: string, values?: Record<string, unknown>): string =>
+  // Un message du serveur se reconnaît malgré ses valeurs ; en français, il n'y a rien à traduire
+  values || currentLocale() === 'fr' ? tr(text, values) : trServer(text);
 
 /* ---- Écrire ------------------------------------------------------------------------------------------------------- */
 
@@ -122,6 +166,28 @@ export function ago(value: Maybe<string | number | Date>): string {
     ? words.format(Math.round(days / 30.4), 'month')
     : words.format(Math.round(days / 365), 'year');
 }
+/** « hier à 14 h 30 », « lundi 28 décembre à 10 h » */
+export function moment(value: Maybe<string | number | Date>): string {
+  if (!has(value)) return '';
+  const at = new Date(value);
+  const days = Math.round((at.setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  if (Number.isNaN(days)) return String(value);
+  const when = new Date(value);
+  const thisYear = when.getFullYear() === new Date().getFullYear();
+  const day =
+    Math.abs(days) < 2
+      ? new Intl.RelativeTimeFormat(currentLocale(), { numeric: 'auto' }).format(days, 'day')
+      : date(when, thisYear || Math.abs(days) < 60 ? 'weekday' : 'long');
+  const [hours, minutes] = [when.getHours(), when.getMinutes()];
+  const hour =
+    currentLocale() === 'fr'
+      ? `${hours}\u00a0h${minutes ? `\u00a0${String(minutes).padStart(2, '0')}` : ''}`
+      : fmt().time(when);
+  return tr('{day} à {hour}', { day, hour });
+}
+/** Des octets en « 340 Ko » ou « 1,2 Mo » */
+export const fileSize = (bytes: Maybe<number>): string =>
+  has(bytes) ? formatBytes(Number(bytes)) : '';
 export const month = (value: Maybe<string>, style?: 'short'): string =>
   has(value) && /^\d{4}-\d{2}/.test(value)
     ? fmt().date(

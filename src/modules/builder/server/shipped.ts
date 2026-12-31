@@ -86,6 +86,11 @@ for (const id of names)
 export const isShipped = (id: string): boolean => shipped.has(id) && !!findApp(id)?.shippedHash;
 export const shippedFiles = (id: string): AppFiles | null =>
   isShipped(id) ? shipped.get(id)!.files : null;
+/** Celui qui tourne est exactement le nôtre */
+export const isOriginal = (id: string): boolean => {
+  const live = isShipped(id) ? findApp(id)!.liveVersion : null;
+  return live !== null && hashOf(versionFiles(id, live)) === shipped.get(id)!.hash;
+};
 export const shippedIds = (): ReadonlySet<string> => new Set([...shipped.keys()].filter(isShipped));
 
 /** Installe ceux qui manquent et met à jour ceux que personne n'a changés */

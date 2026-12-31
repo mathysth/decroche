@@ -14,13 +14,19 @@ export const CORE_PERMISSIONS = [
   'calls:read',
   'calls:write',
   'team:read',
+  'mail:read',
+  'mail:write',
   'web',
   'ai',
 ] as const;
 export type CorePermission = (typeof CORE_PERMISSIONS)[number];
 
-/** Lire ne change rien et ne fait rien sortir ; le reste s'accepte avant le premier essai */
-export const isReadOnly = (permission: CorePermission): boolean => permission.endsWith(':read');
+/**
+ * Lire ne change rien et ne fait rien sortir ; le reste s'accepte avant le premier essai. Une boîte e-mail est à une seule
+ * personne : la lire s'accepte aussi.
+ */
+export const isReadOnly = (permission: CorePermission): boolean =>
+  permission.endsWith(':read') && permission !== 'mail:read';
 
 /** Ce qu'il faut pouvoir lire pour entendre un événement ; null : un module en annonce, à lui de ne rien y mettre de privé */
 export function eventPermission(name: string): CorePermission | null {

@@ -4,6 +4,7 @@ import {
   assertLeadAccess,
   type CoreCaller,
   type CoreMethod,
+  auditedSale,
   CORE_METHODS,
   callMethod,
   currentUser,
@@ -24,6 +25,7 @@ import {
   getRecord,
   listRecords,
   removeRecord,
+  saleOf,
   updateRecord,
 } from './records.js';
 import { readSecret } from './store.js';
@@ -34,8 +36,8 @@ export interface AppCaller extends CoreCaller {
   hosts: readonly string[];
   /** Lire les données d'un autre module : demandé, et accepté par un administrateur */
   canRead: (module: string) => boolean;
-  /** Cet autre module est allumé, et pour cette personne aussi */
-  isOpen: (module: string) => boolean;
+  /** Null : cet autre module est éteint, ou pas pour cette personne */
+  manifestOf: (module: string) => AppManifest | null;
   /** Lance une action de son `server.js` */
   runAction: (name: string, input: unknown) => Promise<unknown>;
   /** La même, sans l'attendre */
@@ -61,34 +63,64 @@ const From = z
   .describe('un autre module, « expenses », à déclarer dans reads ; sans lui, celui-ci');
 
 /** De quel module on lit les données. Le sien, ou un autre, avec l'accord d'un administrateur et les droits de la personne. */
-function sourceOf(module: string | undefined, caller: AppCaller): string {
-  if (module === undefined || module === caller.moduleId) return caller.moduleId;
+function sourceOf(module: string | undefined, collection: string, caller: AppCaller): string {
+  if (module === undefined || module === caller.moduleId) {
+    assertMay('read', collection, caller);
+    return caller.moduleId;
+  }
   if (!caller.manifest.reads.includes(module))
     throw new AppError(`Ajoute « ${module} » à reads dans module.json pour lire ses données.`, 403);
   if (!caller.canRead(module))
     throw new AppError(`Accepte d’abord que ce module lise les données de « ${module} ».`, 403);
-  if (!caller.isOpen(module))
+  const manifest = caller.manifestOf(module);
+  if (!manifest)
     throw new AppError(`Le module « ${module} » est éteint, ou tu n’y as pas accès.`, 404);
+  if (manifest.collections[collection]?.read && salesScope() !== null)
+    throw new AppError(ADMIN, 403);
   return module;
 }
-/** `collections` de module.json : ce qu'une page ne fait pas à la donnée d'un autre. `server.js` vérifie lui-même. */
+const ADMIN = 'Seul un administrateur peut faire ça.';
+/** `collections` de module.json : ce qu'une page ne fait pas à la place d'un autre. `server.js` vérifie lui-même. */
 function assertMay(
-  what: 'update' | 'remove',
+  what: 'read' | 'create' | 'update' | 'remove',
   collection: string,
-  id: number,
   { manifest, moduleId, fromServer }: AppCaller,
+  id?: number,
 ): void {
   const who: AppWho | undefined = manifest.collections[collection]?.[what];
   const user = currentUser();
-  if (!who || fromServer || !user || user.role === 'admin') return;
-  if (who === 'author' && getRecord(moduleId, collection, id).createdBy?.id === user.id) return;
+  if (!who || fromServer) return;
+  if (who === 'server') throw new AppError('Seul server.js peut faire ça.', 403);
+  if (!user || user.role === 'admin') return;
+  if (who === 'author' && getRecord(moduleId, collection, id!).createdBy?.id === user.id) return;
   throw new AppError(
     who === 'admin'
-      ? 'Seul un administrateur peut faire ça.'
+      ? ADMIN
       : 'Seule la personne qui l’a ajouté peut faire ça, ou un administrateur.',
     403,
   );
 }
+/** Avec `log`, ce qui change dans ses données s'inscrit au journal des ventes, ou rien ne change */
+function logged<T>(
+  { moduleId, manifest, can }: AppCaller,
+  log: string | undefined,
+  saleId: unknown,
+  run: () => T,
+): T {
+  if (log === undefined) return run();
+  if (!manifest.sale?.journal?.actions[log])
+    throw new AppError(`Déclare « ${log} » dans sale.journal.actions de module.json.`);
+  if (!can('sales:write'))
+    throw new AppError('Ajoute « sales:write » à permissions pour écrire au journal.', 403);
+  if (typeof saleId !== 'number')
+    throw new AppError('Seule une donnée qui a un saleId s’inscrit au journal des ventes.');
+  return auditedSale(`${moduleId}.${log}`, saleId, run);
+}
+const Log = z
+  .string()
+  .max(40)
+  .optional()
+  .describe('l’inscrit au journal des ventes : un nom de sale.journal.actions');
 const Data = z.record(z.string().max(80), z.unknown());
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const Where = z
@@ -116,7 +148,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     }),
     returns: `(${RECORD})[]`,
     run: ({ module, ...listing }, caller: AppCaller) =>
-      listRecords(sourceOf(module, caller), listing),
+      listRecords(sourceOf(module, listing.collection, caller), listing),
   }),
   defineMethod({
     name: 'data.count',
@@ -130,7 +162,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     }),
     returns: 'number',
     run: ({ module, ...listing }, caller: AppCaller) =>
-      countRecords(sourceOf(module, caller), listing),
+      countRecords(sourceOf(module, listing.collection, caller), listing),
   }),
   defineMethod({
     name: 'data.get',
@@ -139,16 +171,24 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     input: z.object({ collection: Collection, module: From, id: Id }),
     returns: RECORD,
     run: ({ module, collection, id }, caller: AppCaller) =>
-      getRecord(sourceOf(module, caller), collection, id),
+      getRecord(sourceOf(module, collection, caller), collection, id),
   }),
   defineMethod({
     name: 'data.create',
-    about: 'Garde une donnée : n’importe quel objet JSON.',
+    about:
+      'Garde une donnée : n’importe quel objet JSON. Un champ saleId l’attache à une vente : elle s’efface avec elle.',
     permission: null,
-    input: z.object({ collection: Collection, data: Data }),
+    input: z.object({ collection: Collection, data: Data, log: Log }),
     returns: RECORD,
-    run: ({ collection, data }, { moduleId }: AppCaller) =>
-      createRecords(moduleId, collection, [data])[0],
+    run: ({ collection, data, log }, caller: AppCaller) => {
+      assertMay('create', collection, caller);
+      return logged(
+        caller,
+        log,
+        data.saleId,
+        () => createRecords(caller.moduleId, collection, [data])[0],
+      );
+    },
   }),
   defineMethod({
     name: 'data.createMany',
@@ -156,18 +196,33 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     permission: null,
     input: z.object({ collection: Collection, items: z.array(Data).min(1).max(2000) }),
     returns: `(${RECORD})[]`,
-    run: ({ collection, items }, { moduleId }: AppCaller) =>
-      createRecords(moduleId, collection, items),
+    run: ({ collection, items }, caller: AppCaller) => {
+      assertMay('create', collection, caller);
+      return createRecords(caller.moduleId, collection, items);
+    },
   }),
   defineMethod({
     name: 'data.update',
     about: 'Change des champs ; les autres restent.',
     permission: null,
-    input: z.object({ collection: Collection, id: Id, data: Data }),
+    input: z.object({
+      collection: Collection,
+      id: Id,
+      data: Data,
+      since: z
+        .string()
+        .max(40)
+        .optional()
+        .describe('son updatedAt, tel que tu l’as lu : refusé si elle a changé depuis'),
+      log: Log,
+    }),
     returns: RECORD,
-    run: ({ collection, id, data }, caller: AppCaller) => {
-      assertMay('update', collection, id, caller);
-      return updateRecord(caller.moduleId, collection, id, data);
+    run: ({ collection, id, data, since, log }, caller: AppCaller) => {
+      assertMay('update', collection, caller, id);
+      const saleId = log && saleOf(caller.moduleId, collection, id);
+      return logged(caller, log, saleId, () =>
+        updateRecord(caller.moduleId, collection, id, data, since),
+      );
     },
   }),
   defineMethod({
@@ -177,7 +232,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     input: z.object({ collection: Collection, id: Id }),
     returns: 'void',
     run: ({ collection, id }, caller: AppCaller) => {
-      assertMay('remove', collection, id, caller);
+      assertMay('remove', collection, caller, id);
       removeRecord(caller.moduleId, collection, id);
     },
   }),

@@ -16,7 +16,7 @@ import Icon, { type IconName } from '../components/Icon.vue';
 import Spinner from '../components/Spinner.vue';
 import UiMenu, { type MenuItem } from '../components/ui/UiMenu.vue';
 import { changeLocale, LOCALE_OPTIONS } from '../i18n';
-import { initialOf } from '../leads';
+import { initialOf } from '../format';
 import { sidePanels } from '../modules/registry';
 import { logout, me } from '../session';
 import { SETTINGS_ROOT } from '../settings/pages';

@@ -46,7 +46,7 @@ export function weekdayName(index: number): string {
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024)
-    return tr('{number} Ko', { number: fmt.number(Math.round(bytes / 1024)) });
+    return tr('{number} Ko', { number: fmt.number(Math.max(1, Math.round(bytes / 1024))) });
   return tr('{number} Mo', { number: fmt.number(Math.round((bytes / 1024 / 1024) * 10) / 10) });
 }
 
@@ -115,3 +115,7 @@ export const inWords = (words: readonly string[]): string =>
   words.length < 2
     ? words.join('')
     : tr('{list} et {last}', { list: words.slice(0, -1).join(', '), last: words.at(-1) });
+
+export function initialOf(name: string): string {
+  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();
+}

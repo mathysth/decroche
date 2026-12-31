@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FIELD_TYPES, fieldKeys, simpleList } from '../shared/simple-list.js';
 import { TEMPLATE_IDS, templates } from '../shared/templates.js';
 import { compile } from './compile.js';
 
@@ -21,6 +22,29 @@ describe('compile', () => {
       expect(errors).toEqual([]);
       expect(code?.js).toBeTruthy();
     }
+  });
+
+  it('compile une liste, avec ou sans client, quels que soient les mots', async () => {
+    const all = FIELD_TYPES.map((type) => ({
+      label: `L'été "${type}"`,
+      type,
+      ...(type === 'choice' ? { options: ["L'un", '"L’autre"'] } : {}),
+    }));
+    for (const fields of [all, all.slice(0, 1)]) {
+      const { errors, code } = await compile(simpleList((text) => text, `L'essai "1"`, fields));
+      expect(errors).toEqual([]);
+      expect(code?.js).toBeTruthy();
+    }
+  });
+
+  it('donne à chaque champ une clé à lui', () => {
+    expect(fieldKeys(['Date de visite', 'date de visite', '2e tour', '???', 'id'])).toEqual([
+      'dateDeVisite',
+      'dateDeVisite2',
+      'n2eTour',
+      'champ',
+      'id2',
+    ]);
   });
 
   it('refuse ce qui n’est pas à lui', async () => {

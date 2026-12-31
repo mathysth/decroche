@@ -184,7 +184,7 @@ describe('où on est', () => {
   it('lit la page dans l’adresse', () => {
     const pages = [{ to: '/sales' }, { to: '/sales/contracts' }, { to: '/clients' }];
     expect(pageAt(pages, '/sales/contracts/12')?.to).toBe('/sales/contracts');
-    expect(pageAt(pages, '/sales/refusals')?.to).toBe('/sales');
+    expect(pageAt(pages, '/sales/pricing')?.to).toBe('/sales');
     expect(pageAt(pages, '/clientsbis')).toBeNull();
     expect(pageKey('/sales/contracts')).toBe('sales.contracts');
   });

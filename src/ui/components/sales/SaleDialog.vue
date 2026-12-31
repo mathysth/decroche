@@ -13,7 +13,7 @@ import {
 } from '../../../shared/sales';
 import type { LeadDetail } from '../../../shared/types';
 import { api, errorMessage } from '../../api';
-import { quoteClientOf } from '../../sales/deals/quote-client';
+import { quoteClientOf } from '../../../shared/quote-client';
 import { isAdmin } from '../../session';
 import { products } from '../../products';
 import { localDay } from '../../sales';

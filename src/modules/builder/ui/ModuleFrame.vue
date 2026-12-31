@@ -3,25 +3,49 @@
  * La page isolée d'un module, et ce qui lui répond. Elle n'a ni session ni réseau : chaque demande arrive ici, part au core
  * avec les droits du module, ou se fait sur place (`ui.*`). Un nouveau code repart d'une page neuve.
  */
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { PickClientDialog, Spinner } from '../../../sdk/components';
+import { FileViewer, Spinner, SplitToggle } from '../../../sdk/components';
 import {
+  api,
   confirmAction,
   copyText,
+  dismissToast,
   errorMessage,
   leadName,
+  leads,
+  leadsLoaded,
+  loadLeads,
+  placeDraft,
+  richTextExcerpt,
+  thumbOf,
   toast,
+  toastWithUndo,
   tr,
+  unsentMail,
+  usePane,
+  useSplit,
+  useUnsaved,
   type AppCode,
   type FrameContext,
   type FromFrame,
+  type LeadDetail,
   type ToFrame,
 } from '../../../sdk/ui';
-import { eventPermission, safeUrl } from '../../../sdk/shared';
+import {
+  eventPermission,
+  FILE_BYTES,
+  safeUrl,
+  type MailLine,
+  type ModuleFile,
+} from '../../../sdk/shared';
 
-import { editPageOf, pageOf } from './apps';
+import { editPageOf, liveApps, pageOf } from './apps';
+import { askedBy, type Asked } from './asked';
+import AskedDialog from './AskedDialog.vue';
+import { layHtml } from './html';
+import { keep, keptBy } from './kept';
 import { useLiveEvents } from './live';
 
 const props = defineProps<{
@@ -29,7 +53,8 @@ const props = defineProps<{
   title: string;
   code: AppCode;
   context: FrameContext;
-  call: (method: string, input: unknown) => Promise<unknown>;
+  /** À qui il parle : lui en ligne (`liveUrl`), ou son brouillon dans l'éditeur */
+  address: string;
   /** Prend la hauteur de son contenu ; sinon toute la place */
   fit?: boolean;
   /** Dans l'éditeur : changer de page y reste */
@@ -45,10 +70,24 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
+/** Un site ne s'ouvre d'ici qu'avec la permission « web » */
+const opensSites = computed(() => props.code.permissions.includes('web'));
+const ALLOWED = 'allow-scripts allow-forms allow-modals allow-downloads';
+/** Une page ouverte peut mettre le curseur dans son premier champ ; un bloc ne le prend pas à la page autour */
+const CAN = 'fullscreen; clipboard-write';
 const box = ref<HTMLElement | null>(null);
 const frame = ref<HTMLIFrameElement | null>(null);
 const shown = ref(false);
 const height = ref(0);
+/** Un bloc sans rien à dire disparaît avec son titre (DetailsPanel). Un instant de grâce : il lit peut-être ses données. */
+const nothing = ref(false);
+let wait = 0;
+watch([shown, height], () => {
+  window.clearTimeout(wait);
+  if (props.fit && shown.value && !height.value)
+    wait = window.setTimeout(() => (nothing.value = true), 400);
+  else nothing.value = false;
+});
 /** Change avec le code : le navigateur jette la page d'avant et tout ce qui y tournait */
 const turn = ref(0);
 /** Les réponses d'une page jetée ne vont pas dans la suivante */
@@ -64,14 +103,35 @@ watch(
     turn.value += 1;
     over.value = false;
     current += 1;
+    leave();
     shown.value = false;
   },
 );
-watch(
-  () => props.context,
-  (context) => shown.value && send({ type: 'move', context: plain(context) }),
-  { deep: true },
-);
+/* ---- Une page à deux colonnes (<Split>) : la largeur de sa liste et le bouton qui la replie sont ici ---- */
+const columns = useSplit(props.id);
+const split = reactive({ on: false, open: false });
+usePane(() => split.open);
+
+const context = computed<FrameContext>(() => ({
+  ...props.context,
+  split: { width: columns.width.value, collapsed: columns.collapsed.value },
+}));
+watch(context, (next) => shown.value && send({ type: 'move', context: plain(next) }), {
+  deep: true,
+});
+
+/* ---- Ce qu'il garde dans ce navigateur ---- */
+const kept = keptBy(props.id);
+/** Venu de cette page : le lui renvoyer effacerait ce qu'on y tape pendant ce temps */
+const known = new Map<string, string>();
+watch(kept, (values) => {
+  for (const [key, value] of Object.entries(values)) {
+    const text = JSON.stringify(value);
+    if (known.get(key) === text) continue;
+    known.set(key, text);
+    if (shown.value) send({ type: 'kept', key, value: plain(value) });
+  }
+});
 useLiveEvents(({ name, clientId, data }) => {
   const wanted = eventPermission(name);
   if (!wanted || props.code.permissions.includes(wanted))
@@ -102,11 +162,25 @@ const sizes = new ResizeObserver(place);
 /* ---- Ce que fait l'application sans le serveur (UI_METHODS) ------------------------------------------------------------ */
 const text = (value: unknown, max = 2000): string =>
   (typeof value === 'string' || typeof value === 'number' ? String(value) : '').slice(0, max);
-const picking = ref<((client: { id: number; name: string } | null) => void) | null>(null);
-function picked(client: { id: number; name: string } | null): void {
-  picking.value?.(client);
-  picking.value = null;
+/** Une fenêtre de Décroche qu'il a ouverte */
+const asking = ref<{ asked: Asked; resolve: (answer: unknown) => void } | null>(null);
+function answered(value: unknown): void {
+  asking.value?.resolve(value);
+  asking.value = null;
 }
+async function ask(method: string, input: Record<string, unknown>): Promise<unknown> {
+  answered(null);
+  const wanted = method === 'ui.addClient' ? 'clients:write' : 'sales:write';
+  if (method !== 'ui.pickClient' && !props.code.permissions.includes(wanted))
+    throw new Error(
+      tr('Ajoute « {right} » à permissions pour ouvrir cette fenêtre.', { right: wanted }),
+    );
+  const asked = await askedBy(method, input);
+  return new Promise((resolve) => (asking.value = { asked, resolve }));
+}
+/** Il garde un texte pas encore enregistré */
+const unsaved = ref(false);
+useUnsaved(() => unsaved.value);
 
 function go(asked: string, replace: boolean): void {
   const { view, rest } = props.context;
@@ -129,10 +203,100 @@ function download(name: string, content: string, type: string): void {
   Object.assign(document.createElement('a'), { href: url, download: name || 'export.txt' }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+async function writeEmail(id: number, subject: string, body: string): Promise<void> {
+  if (!props.code.permissions.includes('clients:write'))
+    throw new Error(tr('Ajoute « clients:write » à permissions pour préparer un e-mail.'));
+  const { blockedBy, role } = await api.get<LeadDetail>(`/leads/${id}`);
+  if (blockedBy.length || role === 'ne_plus_contacter')
+    throw new Error(tr('Ce client ne veut plus être contacté.'));
+  placeDraft(id, { subject, body });
+  void router.push({ path: `/clients/${id}`, query: { write: 'mail' } });
+}
+
+/* Ses fichiers : leur contenu ne passe pas par son code */
+function fileUrl({ id, mail }: Record<string, unknown>): string {
+  if (!mail) return `/api${props.address}/files/${Number(id)}`;
+  const { boxId, folder, uid, index } = mail as Record<string, unknown>;
+  return `/api${props.address}/mail/${Number(boxId)}/${folder === 'sent' ? 'sent' : 'inbox'}/${Number(uid)}/${Number(index)}`;
+}
+const viewing = ref<{ file: { name: string; size: number }; url: string } | null>(null);
+const named = (input: Record<string, unknown>) => ({
+  name: text(input.name, 300),
+  size: Number(input.size) || 0,
+});
+async function upload({ file, name, clientId }: Record<string, unknown>): Promise<ModuleFile> {
+  if (!(file instanceof Blob)) throw new Error(tr('core.files.upload attend un fichier (file).'));
+  const called = text(name, 1000) || (file instanceof File ? file.name : '');
+  if (file.size > FILE_BYTES) throw new Error(tr('Ce fichier dépasse 25 Mo.'));
+  const query = new URLSearchParams({
+    name: called,
+    ...(clientId ? { clientId: String(clientId) } : {}),
+  });
+  return (await api.upload<{ value: ModuleFile }>(`${props.address}/files?${query}`, file)).value;
+}
+/** Ce qu'on a commencé d'écrire à ses clients, depuis leurs conversations */
+async function mailDrafts() {
+  if (!props.code.permissions.includes('mail:read'))
+    throw new Error(tr('Ajoute « mail:read » à permissions pour lire ces brouillons.'));
+  if (!leadsLoaded.value) await loadLeads();
+  return leads.value.flatMap((lead) => {
+    const found = unsentMail(lead.id);
+    return found
+      ? {
+          clientId: lead.id,
+          clientName: leadName(lead),
+          subject: found.subject.trim(),
+          text: richTextExcerpt(found.body),
+        }
+      : [];
+  });
+}
+/**
+ * Un e-mail part au nom de la personne : elle le confirme, sauf dans un module livré avec Décroche et resté tel quel, dont
+ * on connaît le bouton « Envoyer ».
+ */
+async function maySend(input: Record<string, unknown>): Promise<boolean> {
+  if (!props.preview && liveApps.value.find(({ id }) => id === props.id)?.original) return true;
+  const { replyTo } = input as { replyTo?: { boxId: number; uid: number } };
+  const [origin] = replyTo
+    ? ((await callCore('mail.lines', { boxId: replyTo.boxId, uids: [replyTo.uid] })) as MailLine[])
+    : [];
+  return confirmAction({
+    title: tr('Envoyer cet e-mail de ta part ?'),
+    message: [
+      origin
+        ? tr('En réponse à {name}, « {subject} »', {
+            name: origin.from.address,
+            subject: origin.subject,
+          })
+        : tr('À {name}', { name: text(input.to, 254) }),
+      tr('Objet : {subject}', { subject: text(input.subject, 300) }),
+      text(input.body, 600),
+    ].join('\n\n'),
+    confirmLabel: tr('Envoyer'),
+  });
+}
+/** Un « Annuler » agit dans la page du module : il part avec elle */
+const undoable = new Set<number>();
+async function undone(message: string, label?: string): Promise<boolean> {
+  const { id, answer } = toastWithUndo(message, label);
+  undoable.add(id);
+  return answer.finally(() => undoable.delete(id));
+}
+function leave(): void {
+  undoable.forEach(dismissToast);
+  answered(null);
+  unsaved.value = false;
+  viewing.value = null;
+  Object.assign(split, { on: false, open: false });
+}
+
 async function here(method: string, input: Record<string, unknown>): Promise<unknown> {
   switch (method) {
     case 'ui.toast':
-      return toast(text(input.text, 300), input.tone === 'danger' ? 'danger' : 'ok');
+      return input.undo === true || input.action
+        ? undone(text(input.text, 300), text(input.action, 60) || undefined)
+        : toast(text(input.text, 300), input.tone === 'danger' ? 'danger' : 'ok');
     case 'ui.confirm':
       return confirmAction({
         title: text(input.title, 200),
@@ -154,27 +318,74 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
     case 'ui.edit':
       return void router.push(editPageOf(props.id));
     case 'ui.pickClient':
-      picked(null);
-      return new Promise((resolve) => (picking.value = resolve));
+    case 'ui.addClient':
+    case 'ui.addSale':
+    case 'ui.addPayment':
+    case 'ui.editSeller':
+      return ask(method, input);
+    // Pour useUnsaved
+    case 'ui.unsaved':
+      return void (unsaved.value = input.on === true);
+    // Pour kept
+    case 'ui.keep': {
+      const key = text(input.key, 80);
+      known.set(key, JSON.stringify(input.value));
+      return keep(props.id, key, input.value);
+    }
+    // Pour <Split>
+    case 'ui.split':
+      if (typeof input.width === 'number') columns.width.value = input.width;
+      if (typeof input.on === 'boolean') split.on = input.on;
+      if (typeof input.open === 'boolean') split.open = input.open;
+      return;
+    // Pour <Html>
+    case 'ui.html':
+      return layHtml(
+        typeof input.html === 'string' ? input.html : '',
+        (input.images ?? {}) as Record<string, string>,
+        Math.max(1, Math.min(4000, Number(input.width) || 0)),
+      );
+    case 'ui.mailDrafts':
+      return mailDrafts();
+    case 'ui.writeEmail':
+      return writeEmail(Number(input.clientId), text(input.subject, 300), text(input.body, 20_000));
     case 'ui.download':
       return download(
         text(input.name, 200),
         typeof input.content === 'string' ? input.content : '',
         text(input.type, 100),
       );
+    case 'files.upload':
+      return upload(input);
+    case 'ui.openFile':
+      // Le serveur le fait enregistrer sous son nom, jamais ouvrir
+      return Object.assign(document.createElement('a'), {
+        href: fileUrl(input),
+        download: '',
+      }).click();
+    case 'ui.viewFile':
+      return void (viewing.value = { file: named(input), url: fileUrl(input) });
+    // Pour <FileThumb>
+    case 'ui.fileThumb':
+      return thumbOf(named(input).name, fileUrl(input));
     case 'ui.copy':
       return void (await copyText(text(input.text, 100_000), tr('Copié')));
     default:
       throw new Error(tr('« {name} » n’existe pas dans le core.', { name: method }));
   }
 }
+const callCore = async (method: string, input: unknown): Promise<unknown> =>
+  (await api.post<{ value: unknown }>(`${props.address}/call`, { method, input })).value;
 async function answer(id: number, method: string, input: unknown): Promise<void> {
   const mine = current;
   let message: ToFrame;
   try {
-    const value = method.startsWith('ui.')
-      ? await here(method, (input ?? {}) as Record<string, unknown>)
-      : await props.call(method, input);
+    const given = (input ?? {}) as Record<string, unknown>;
+    if (method === 'mail.send' && !(await maySend(given))) throw new Error(tr('Rien n’est parti.'));
+    const value =
+      method.startsWith('ui.') || method === 'files.upload'
+        ? await here(method, given)
+        : await callCore(method, input);
     message = { type: 'answer', id, ok: true, value: value ?? null };
   } catch (error) {
     message = { type: 'answer', id, ok: false, error: errorMessage(error) };
@@ -187,14 +398,20 @@ function onMessage({ source, data }: MessageEvent<FromFrame>): void {
   if (!frame.value || source !== frame.value.contentWindow) return;
   switch (data?.type) {
     case 'ready':
-      return void send({ type: 'start', code: plain(props.code), context: plain(props.context) });
+      for (const [key, value] of Object.entries(kept.value)) known.set(key, JSON.stringify(value));
+      return void send({
+        type: 'start',
+        code: plain(props.code),
+        context: plain(context.value),
+        kept: plain(kept.value),
+      });
     case 'over':
       return setOver(data.on === true);
     case 'shown':
       shown.value = true;
       place();
       // La personne a pu changer de page pendant le chargement
-      send({ type: 'move', context: plain(props.context) });
+      send({ type: 'move', context: plain(context.value) });
       return emit('shown');
     case 'height':
       height.value = Math.min(4000, Math.max(0, Number(data.height) || 0));
@@ -224,9 +441,10 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   sizes.disconnect();
+  window.clearTimeout(wait);
   window.removeEventListener('resize', place);
   window.removeEventListener('message', onMessage);
-  picked(null);
+  leave();
 });
 </script>
 
@@ -234,25 +452,22 @@ onBeforeUnmount(() => {
   <div
     ref="box"
     class="module-frame"
-    :class="{ fit }"
+    :class="{ fit, nothing }"
     :style="fit ? { height: `${height}px` } : undefined"
   >
     <iframe
       :key="turn"
       ref="frame"
-      src="/module-frame.html"
-      sandbox="allow-scripts allow-forms allow-modals allow-downloads"
-      allow="fullscreen; clipboard-write"
+      :src="opensSites ? '/module-frame.html?web' : '/module-frame.html'"
+      :sandbox="opensSites ? `${ALLOWED} allow-popups allow-popups-to-escape-sandbox` : ALLOWED"
+      :allow="fit ? CAN : `${CAN}; focus-without-user-activation`"
       :title="title"
       :class="{ waiting: !shown }"
     ></iframe>
     <div v-if="!shown" class="wait"><Spinner /></div>
-    <PickClientDialog
-      v-if="picking"
-      :title="tr('Quel client ?')"
-      @pick="picked({ id: $event.id, name: leadName($event) })"
-      @close="picked(null)"
-    />
+    <SplitToggle v-if="split.on" v-model="columns.collapsed.value" />
+    <AskedDialog v-if="asking" :asked="asking.asked" @done="answered" />
+    <FileViewer v-if="viewing" v-bind="viewing" @close="viewing = null" />
   </div>
 </template>
 
@@ -268,6 +483,8 @@ onBeforeUnmount(() => {
 .fit {
   flex: none;
   min-height: 44px;
+  /* Le bord de 3px gardé dans le cadre (voir frame.css) ne décale pas ce qu'on lit */
+  margin-inline: -3px;
   overflow: clip;
 }
 

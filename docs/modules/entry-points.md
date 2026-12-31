@@ -10,48 +10,48 @@ Pick the first line that does the job. The complete, commented lists are the typ
 
 ## Clients
 
-| I want to…                                               | Use                                                  | Where    |
-| -------------------------------------------------------- | ---------------------------------------------------- | -------- |
-| Add a field to every client, filled by the AI or by hand | [`recordFields`](./data.md#fields)                   | manifest |
-| Sell to another trade, or to people                      | `leadKinds`, `search`                                | manifest |
-| Show something on a client, with buttons                 | [`lead.blocks`, `lead.runAction`](./data.md#blocks)  | server   |
-| Add a tab on each client                                 | `leadPages`                                          | ui       |
-| Add a block with its own interface                       | `leadCards`                                          | ui       |
-| Add a column to the client list                          | `lead.facts`, then `columns`, and `sorts` for the AI | both     |
-| Add a filter to the client list                          | `filters`, and `ai.filters` for the written search   | both     |
-| Add a shortcut next to the filters                       | `listLinks`                                          | ui       |
-| Give each client a score                                 | `lead.score`, and `scores: true`                     | both     |
-| Bring in new clients                                     | `moreClients`, `origin`                              | ui       |
-| React when a client says no, and undo it                 | `lead.refused`, `lead.unrefused`, `onRefused`        | both     |
-| Say a client is won                                      | `lead.isWon`, `wonText`                              | both     |
-| Refresh something before a client opens                  | `lead.beforeOpen`                                    | server   |
-| Clean up before a client is erased                       | `lead.beforeDelete`, `deleteWarning`                 | both     |
-| Read more from a client's website                        | `record`, when `recordFields` is not enough          | server   |
-| Add columns to the export                                | `exportColumns`                                      | server   |
-| Write a line in the conversation                         | `thread`                                             | ui       |
-| Help on the phone                                        | `opening`, `mainPhoneHint`                           | ui       |
-| Mark photos                                              | `photoMark`                                          | ui       |
-| Reload the client while work runs                        | `isWorking`                                          | ui       |
+| I want to…                                               | Use                                                                                              | Where    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------- |
+| Add a field to every client, filled by the AI or by hand | [`recordFields`](./data.md#fields)                                                               | manifest |
+| Sell to another trade, or to people                      | `leadKinds`, `search`                                                                            | manifest |
+| Show something on a client, with buttons                 | [`lead.blocks`, `lead.runAction`](./data.md#blocks)                                              | server   |
+| Add a tab on each client                                 | `leadPages`                                                                                      | ui       |
+| Add a block with its own interface                       | `leadCards`                                                                                      | ui       |
+| Add a column to the client list                          | `lead.facts`, then `columns`, and `sorts` for the AI                                             | both     |
+| Add a filter to the client list                          | `filters`, and `ai.filters` for the written search                                               | both     |
+| Add a shortcut next to the filters                       | `listLinks`                                                                                      | ui       |
+| Give each client a score                                 | `lead.score`, and `scores: true`                                                                 | both     |
+| Bring in new clients                                     | `moreClients`, `origin`                                                                          | ui       |
+| React when a client says no, and undo it                 | [`lead.refused`, `lead.unrefused`](./communication.md#events-from-the-core) in `on`, `onRefused` | both     |
+| Say a client is won                                      | `lead.isWon`, `wonText`                                                                          | both     |
+| Refresh something before a client opens                  | `lead.beforeOpen`                                                                                | server   |
+| Clean up before a client is erased                       | `lead.beforeDelete`, `deleteWarning`                                                             | both     |
+| Read more from a client's website                        | `record`, when `recordFields` is not enough                                                      | server   |
+| Add columns to the export                                | `exportColumns`                                                                                  | server   |
+| Write a line in the conversation                         | `thread`                                                                                         | ui       |
+| Help on the phone                                        | `opening`, `mainPhoneHint`                                                                       | ui       |
+| Mark photos                                              | `photoMark`                                                                                      | ui       |
+| Reload the client while work runs                        | `isWorking`                                                                                      | ui       |
 
 ## Pages and interface
 
-| I want to…                                     | Use                                                            | Where    |
-| ---------------------------------------------- | -------------------------------------------------------------- | -------- |
-| Add an entry in the main menu                  | `navPages`, with its page in `routes`                          | ui       |
-| Choose the menu space of its pages             | [`category`](./interface.md#placement) in the manifest         | manifest |
-| Hide that entry from people it can’t help      | `shown` on a `navPages` entry                                  | ui       |
-| Put one page in another space than its module  | `category` on a `navPages` or `salesPages` entry               | ui       |
-| Add entries that people create themselves      | a `navPages` or `leadCards` getter, read again on each change  | ui       |
-| Read or answer from someone’s own mailbox      | `ownMailboxes`, `inOwnMailbox`, `sendOwnReply` in `sdk/server` | server   |
-| Add a page in Sales, in Settings, or anywhere  | `salesPages`, `settingsPages`, `routes`                        | ui       |
-| Open a panel next to any page, with a shortcut | `panel`                                                        | ui       |
-| Add lines to the ⌘K search                     | `commands`                                                     | ui       |
-| Put a component in an existing page            | [`slots`](./interface.md#slots)                                | ui       |
-| Add something to Settings → Modules            | slots `modules-actions` (its button) and `modules-top`         | ui       |
-| Add a help sentence next to a field            | `hints`                                                        | ui       |
-| Warn administrators at the top of the app      | `notices`                                                      | ui       |
-| Show that work is running                      | `busy` on a `navPages` entry, `refresh`                        | ui       |
-| Let people change how it works                 | [`settings`](./data.md#settings) in the manifest               | manifest |
+| I want to…                                     | Use                                                                       | Where    |
+| ---------------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| Add an entry in the main menu                  | `navPages`, with its page in `routes`                                     | ui       |
+| Choose the menu space of its pages             | [`category`](./interface.md#placement) in the manifest                    | manifest |
+| Hide that entry from people it can’t help      | `shown` on a `navPages` entry                                             | ui       |
+| Put one page in another space than its module  | `category` on a `navPages` or `salesPages` entry                          | ui       |
+| Add entries that people create themselves      | a `navPages` or `leadCards` getter, read again on each change             | ui       |
+| Read or answer from someone’s own mailbox      | [`core.mail`](./core.md#the-persons-mailbox), in a module made in the app | page     |
+| Add a page in Sales, in Settings, or anywhere  | `salesPages`, `settingsPages`, `routes`                                   | ui       |
+| Open a panel next to any page, with a shortcut | `panel`                                                                   | ui       |
+| Add lines to the ⌘K search                     | `commands`                                                                | ui       |
+| Put a component in an existing page            | [`slots`](./interface.md#slots)                                           | ui       |
+| Add something to Settings → Modules            | slots `modules-actions` (its button) and `modules-top`                    | ui       |
+| Add a help sentence next to a field            | `hints`                                                                   | ui       |
+| Warn administrators at the top of the app      | `notices`                                                                 | ui       |
+| Show that work is running                      | `busy` on a `navPages` entry, `refresh`                                   | ui       |
+| Let people change how it works                 | [`settings`](./data.md#settings) in the manifest                          | manifest |
 
 ## Sales
 

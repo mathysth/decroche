@@ -17,13 +17,13 @@ AI needs your Claude key. Writing the code yourself needs nothing.
 
 ## What’s in a module
 
-| File             | What it’s for                                                                   |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `module.json`    | Its name, its pages, and what it may use                                        |
-| `*.vue`          | Its pages, and the parts they share, in Vue 3                                   |
-| `*.js`, `*.ts`   | Code shared between pages. `.json`, `.css` and `.svg` work too                  |
-| `server.js`      | Work done with nobody on the page: events, scheduled jobs, services             |
-| `locales/*.json` | Its texts in another language: `{ "Building sites": "Chantiers" }` in `fr.json` |
+| File             | What it’s for                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `module.json`    | Its name, its pages, and what it may use                                                                               |
+| `*.vue`          | Its pages, and the parts they share, in Vue 3                                                                          |
+| `*.js`, `*.ts`   | Code shared between pages. `.json`, `.css` and `.svg` work too                                                         |
+| `server.js`      | Work done with nobody on the page: events, scheduled jobs, services                                                    |
+| `locales/*.json` | Its texts in another language: `{ "Building sites": "Chantiers" }` in `fr.json`, errors thrown by `server.js` included |
 
 An import comes from `vue`, from `decroche`, or from another file of the module. There is no npm package to install.
 
@@ -51,14 +51,47 @@ An import comes from `vue`, from `decroche`, or from another file of the module.
 ```
 
 Only `name` is required. `client` adds a block on each client’s page. `"adminOnly": true` hides the module, its data and its
-services from everyone but admins.
+services from everyone but admins; on a page, it hides only that page. A block with nothing to show goes away with its title.
 
 - `found` adds a block on each company a search finds, before it becomes a client.
+- On a page, `"when": "mailbox"` puts it in the menu only for people who connected their mailbox, `"after": "clients"` says where it
+  starts in the menu, and `words` helps the ⌘K search find it.
+- `sale` adds to every sale: [a block, a menu entry and its lines in the journal](#on-a-sale).
 - `clientFields` shows what the module knows in the client list: a column, the export and, with `filter`, a filter. It reads the
   entries that carry a `clientId`. With `"link": { "field": "siteId", "collection": "sites" }`, the value comes from the entry that
   number points to.
 - `collections` says what each kind of entry holds, for the assistant and for AI. `update` and `remove` keep a change from a page to
-  an `admin`, or to its `author` and admins. `server.js` checks by itself.
+  an `admin`, to its `author` and admins, or to `server.js` alone with `"server"`; `"read": "admin"` and `"create": "admin"` do the same for reading and adding.
+  `server.js` checks by itself.
+- `files` says what [the files it keeps](./core.md#files) are, and who changes them from a page: `update` and `remove` as above, and
+  `"team": "admin"` for the ones that belong to no client.
+- `"tab": true` in `client` makes it a whole tab on each client’s page, next to their notes, instead of a block. Its view starts with
+  `<Page>`, like a page.
+
+### On a sale
+
+```json
+"sale": {
+  "label": "Site visit",
+  "file": "Sale.vue",
+  "menu": { "page": "visit", "label": "Open the visit", "empty": "Plan a visit" },
+  "journal": {
+    "actions": { "planned": "Visit planned" },
+    "fields": { "visitOn": { "label": "Visit date" } },
+    "note": "Visit already planned."
+  }
+}
+```
+
+- The block shows on each sale of a client. `useSale()` gives that sale.
+- `menu` adds an entry to the menu of a sale. It opens the page `visit/<number of the sale>`, and says `empty` until the module keeps
+  something about it. `?from=client` or `?from=deals` tells where to go back.
+- `journal` names what the module writes in the sales journal. `core.data.update({ …, log: 'planned' })` writes a line, with the
+  `fields` that changed. `"like": "lines"` reads a field as that one of a sale. `note` goes next to anything done to a sale the module
+  already knew.
+
+Data about a sale carries its `saleId`: a salesperson only sees it on their own sales, and it’s erased with the sale. To say what a
+client owes and when, give the sale a `plan` with `core.sales.update`. It counts while the module is on.
 
 ## A page
 
@@ -98,34 +131,41 @@ async function add() {
 
 These have the look of the app and work with a keyboard and on a phone.
 
-| Component                                                      | What it is                                                                |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `Page`, `Grid`, `Card`, `Empty`                                | The page, its columns, a block, an empty screen                           |
-| `Stat`                                                         | One number that matters, and how it changed                               |
-| `DataTable`                                                    | A table you can sort, search and select in                                |
-| `Chart`                                                        | `bar`, `line`, `area`, `pie`, `donut`, with their legend and their values |
-| `Sheet`                                                        | A spreadsheet: formulas, copy and paste with Excel                        |
-| `Slides`                                                       | Slides edited in place, full screen, saved as PDF                         |
-| `Board`                                                        | Cards dragged between columns                                             |
-| `ClientLink`, `Status`                                         | A client’s name, which opens their page, and their step                   |
-| `Link`                                                         | A link to a page of the module, of the app, or to a website               |
-| `EditableText`                                                 | A long text you correct in place                                          |
-| `Company`                                                      | The company behind a name, from the French register                       |
-| `Chip`                                                         | A label you can take off                                                  |
-| `Dialog`, `Field`, `Select`, `Segmented`, `Switch`, `Checkbox` | Forms                                                                     |
-| `Fold`, `Menu`, `Icon`, `Spinner`                              | A part that opens on demand, and the rest                                 |
+| Component                                                      | What it is                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Page`, `Grid`, `Card`, `Empty`                                | The page, its columns, a block, an empty screen                              |
+| `Split`                                                        | A list on the left, what’s open on the right; one after the other on a phone |
+| `Stat`                                                         | One number that matters, and how it changed                                  |
+| `DataTable`                                                    | A table you can sort, search and select in                                   |
+| `Chart`                                                        | `bar`, `line`, `area`, `pie`, `donut`, with their legend and their values    |
+| `Sheet`                                                        | A spreadsheet: formulas, copy and paste with Excel                           |
+| `Slides`                                                       | Slides edited in place, full screen, saved as PDF                            |
+| `Board`                                                        | Cards dragged between columns                                                |
+| `ClientLink`, `Status`                                         | A client’s name, which opens their page, and their step                      |
+| `Link`                                                         | A link to a page of the module, of the app, or to a website                  |
+| `EditableText`, `RichText`                                     | A long text you correct in place, or only read                               |
+| `Paper`                                                        | A document in A4 pages: read it, print it, save it as PDF                    |
+| `Company`                                                      | The company behind a name, from the French register                          |
+| `Chip`                                                         | A label you can take off                                                     |
+| `Dialog`, `Field`, `Select`, `Segmented`, `Switch`, `Checkbox` | Forms                                                                        |
+| `Face`                                                         | A round with the first letter of a name                                      |
+| `Html`                                                         | HTML written by someone else, an email: cleaned, isolated, at its own height |
+| `FileThumb`                                                    | A file of the module, small                                                  |
+| `Fold`, `Menu`, `Icon`, `Spinner`                              | A part that opens on demand, and the rest                                    |
 
-| Function                                                                            | What it does                                              |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `core`                                                                              | Calls the app                                             |
-| `on`                                                                                | Runs when something happens, while the page is open       |
-| `useAsync`                                                                          | Reads data when the page opens: `data`, `error`, `reload` |
-| `useClient`, `useFound`                                                             | The client or the company on screen, in their block       |
-| `usePlace`                                                                          | The page and what follows it in the address               |
-| `useSettings`                                                                       | The settings declared in `module.json`                    |
-| `t`                                                                                 | A text, in the person’s language when `locales/` has it   |
-| `cents`                                                                             | An amount typed in a field, in whole cents                |
-| `money`, `number`, `percent`, `date`, `dateTime`, `ago`, `month`, `today`, `locale` | Show values in the person’s language                      |
+| Function                                                                                                  | What it does                                                        |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `core`                                                                                                    | Calls the app                                                       |
+| `on`                                                                                                      | Runs when something happens, while the page is open                 |
+| `useAsync`                                                                                                | Reads data when the page opens: `data`, `error`, `reload`           |
+| `useClient`, `useFound`, `useSale`                                                                        | The client, the company or the sale on screen, in its block         |
+| `useUnsaved`                                                                                              | Asks before leaving a page with unsaved text                        |
+| `kept`                                                                                                    | A value kept in the person’s browser: a draft, how they like a list |
+| `usePlace`                                                                                                | The page and what follows it in the address                         |
+| `useSettings`                                                                                             | The settings declared in `module.json`                              |
+| `t`                                                                                                       | A text, in the person’s language when `locales/` has it             |
+| `cents`                                                                                                   | An amount typed in a field, in whole cents                          |
+| `money`, `number`, `percent`, `date`, `dateTime`, `ago`, `month`, `today`, `moment`, `fileSize`, `locale` | Show values in the person’s language                                |
 
 Anything else is plain HTML, SVG and CSS. Use the colours of the app through its variables: `--text`, `--primary`, `--chart-1` to
 `--chart-7`.
@@ -136,7 +176,7 @@ Anything else is plain HTML, SVG and CSS. Use the colours of the app through its
 import { action, core, on, service, task } from 'decroche';
 
 on('sale.changed', async ({ clientId, data }) => {
-  if (data.action !== 'created' || !clientId) return;
+  if (data.action !== 'sale.created' || !clientId) return;
   await core.data.create({ collection: 'sites', data: { clientId, step: 'todo' } });
 });
 
@@ -222,7 +262,7 @@ To offer one to everyone, add a folder to `modules/` with the exported files.
 
 ## Limits
 
-60 files, 200 KB per file, 1 MB per module, 50,000 entries, 3 MB per entry.
+60 files, 200 KB per file, 1 MB per module, 50,000 entries, 3 MB per entry, 20,000 files, 25 MB per file.
 
 Just a list with fields? [Make it with a form](./no-code.md), without AI or code. Need your own tables, or a page inside the find screen? [Write a
 code module](./quick-start.md).

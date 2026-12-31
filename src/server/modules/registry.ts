@@ -15,7 +15,7 @@ import { NotFoundError } from '../lib/errors.js';
 import { provideSearchTargets } from '../services/search-targets.js';
 import { registeredModules } from './registered.js';
 import { moduleRows } from './state.js';
-import type { AiStep, EmailImage, EmailToken, PromptId, Refusal, ServerModule } from './types.js';
+import type { AiStep, EmailImage, EmailToken, PromptId, ServerModule } from './types.js';
 
 function chosen(module: ServerModule): boolean {
   if (module.manifest.always) return true;
@@ -87,22 +87,6 @@ export function isWonByModule(leadId: number): boolean {
   return activeModules().some(
     (module) => module.lead?.isWon && safely(module, () => module.lead!.isWon!(leadId), false),
   );
-}
-
-/** Il refuse : ce que chaque module a noté, à garder pour l'annuler */
-export function leadRefused(refusal: Refusal): Record<string, unknown> {
-  const kept: Record<string, unknown> = {};
-  for (const module of activeModules()) {
-    const own = module.lead?.refused && safely(module, () => module.lead!.refused!(refusal), null);
-    if (own !== null && own !== undefined) kept[module.manifest.id] = own;
-  }
-  return kept;
-}
-/** Même si le module a été éteint entre-temps */
-export function undoRefused(kept: Readonly<Record<string, unknown>>): void {
-  for (const module of registeredModules())
-    if (module.manifest.id in kept)
-      safely(module, () => module.lead?.unrefused?.(kept[module.manifest.id]), undefined);
 }
 
 export async function beforeLeadOpens(leadId: number): Promise<void> {

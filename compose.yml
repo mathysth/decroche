@@ -19,7 +19,7 @@ services:
     depends_on:
       - documents
 
-  # Private file storage for the Documents module, reachable only by the app
+  # Private storage for the files your team adds, reachable only by the app
   documents:
     image: cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
     command: ['server', '/data']

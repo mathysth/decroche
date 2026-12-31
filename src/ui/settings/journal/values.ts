@@ -4,6 +4,7 @@ import { tr } from '../../../shared/i18n';
 import {
   BILLING_LABELS,
   SALE_STATUS_LABELS,
+  type PlannedPayment,
   type SaleLine,
   type SalePayment,
   type SaleStatus,
@@ -19,6 +20,7 @@ const FIELDS: Record<string, string> = {
   notes: tr('Notes'),
   payments: tr('Paiements'),
   quotes: tr('Devis'),
+  plan: tr('Échéancier'),
 };
 export const fieldLabel = (field: string): string =>
   FIELDS[field] ?? moduleAuditField(field)?.label ?? field;
@@ -32,8 +34,17 @@ const line = ({ label, amountCents, billing, description }: SaleLine): string =>
     .join('\n');
 const payment = ({ amountCents, paidOn, note }: Omit<SalePayment, 'id'>): string =>
   [`${formatShortCents(amountCents)}, ${formatDate(paidOn)}`, note].filter(Boolean).join('\n');
+const planned = ({ amountCents, dueOn, label }: PlannedPayment): string =>
+  [`${formatShortCents(amountCents)}, ${formatDate(dueOn)}`, label].filter(Boolean).join(', ');
 const quote = ({ number, signedAt }: { number: string; signedAt: string | null }): string =>
   signedAt ? tr('{number}, signé le {date}', { number, date: formatDate(signedAt) }) : number;
+
+/** Une adresse, une liste : une ligne par valeur */
+const partsOf = (value: object): string =>
+  Object.values(value)
+    .filter((part) => part !== null && part !== '')
+    .map((part) => (typeof part === 'object' ? partsOf(part as object) : String(part)))
+    .join('\n');
 
 /** Vide : il n'y avait rien */
 export function valueText({ field }: Pick<AuditChange, 'field'>, value: unknown): string {
@@ -53,7 +64,9 @@ export function valueText({ field }: Pick<AuditChange, 'field'>, value: unknown)
       return (value as SalePayment[]).map(payment).join('\n');
     case 'quotes':
       return (value as { number: string; signedAt: string | null }[]).map(quote).join('\n');
+    case 'plan':
+      return (value as PlannedPayment[]).map(planned).join('\n');
     default:
-      return String(value);
+      return typeof value === 'object' ? partsOf(value) : String(value);
   }
 }

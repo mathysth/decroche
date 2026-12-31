@@ -70,16 +70,20 @@ export const ai: CoreMethod[] = [
       prompt: z.string().trim().min(1).max(60_000),
       system: z.string().max(10_000).optional(),
       business: Business,
+      light: z
+        .boolean()
+        .default(false)
+        .describe('avec le modèle le plus économique : trier, ou résumer en une phrase'),
       schema: z
         .record(z.string(), z.unknown())
         .describe('{ type: "object", properties: { … }, required: [ … ] }'),
       clientId: Id.optional(),
     }),
     returns: 'any /* un objet conforme au schéma */',
-    run: async ({ prompt, system, business, schema, clientId }, { moduleId }) => {
+    run: async ({ prompt, system, business, light, schema, clientId }, { moduleId }) => {
       if (clientId) assertLeadAccess(clientId);
       const { data } = await structuredCall({
-        ...modelFor('writing'),
+        ...modelFor(light ? 'extraction' : 'writing'),
         schema: objectSchema(schema, 'ai.extract'),
         system: withBusiness(
           system ?? 'Remplis la réponse demandée, dans la langue de la demande.',

@@ -17,7 +17,7 @@ import SaleDialog from '../../components/sales/SaleDialog.vue';
 import SellerDialog from '../../components/sales/SellerDialog.vue';
 import { toast } from '../../feedback';
 import type { SaleDialogKind } from './actions';
-import { quoteClientOf } from './quote-client';
+import { quoteClientOf } from '../../../shared/quote-client';
 
 const props = defineProps<{
   kind: SaleDialogKind;

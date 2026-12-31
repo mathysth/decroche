@@ -7,6 +7,7 @@ import {
   salesPlanText,
   saleTotals,
   salesSummary,
+  trackPlan,
   type Product,
   type Sale,
 } from './sales.js';
@@ -53,6 +54,46 @@ describe('saleTotals', () => {
       { id: 1, amountCents: 60_000, recurring: false, paidOn: '2026-12-11', note: null },
     ];
     expect(saleTotals(sale({ payments })).dueCents).toBe(0);
+  });
+});
+
+describe('trackPlan', () => {
+  const due = (dueOn: string, amountCents: number, recurring = false) => ({
+    dueOn,
+    amountCents,
+    recurring,
+    label: null,
+  });
+  const plan = {
+    startsOn: '2026-01-31',
+    endsOn: '2026-03-31',
+    payments: [
+      due('2026-03-15', 70_000),
+      due('2026-01-31', 30_000),
+      due('2026-01-31', 5_000, true),
+      due('2026-02-28', 5_000, true),
+    ],
+  };
+
+  it('règle d’abord l’échéance la plus ancienne de la même sorte', () => {
+    const paid = { amountCents: 40_000, recurring: false, paidOn: '2026-02-01' };
+    const later = { amountCents: 60_000, recurring: false, paidOn: '2026-02-20' };
+    const { payments, dueCents, active } = trackPlan(plan, [paid, later], '2026-02-10');
+    expect(payments.map(({ dueOn, paidCents }) => [dueOn, paidCents])).toEqual([
+      ['2026-01-31', 30_000],
+      ['2026-01-31', 0],
+      ['2026-02-28', 0],
+      ['2026-03-15', 10_000],
+    ]);
+    expect({ dueCents, active }).toEqual({ dueCents: 5_000, active: true });
+  });
+
+  it('ne court ni avant le début, ni à partir de la fin', () => {
+    expect(trackPlan(plan, [], '2026-01-30')).toMatchObject({ dueCents: 0, active: false });
+    expect(trackPlan(plan, [], '2026-03-31')).toMatchObject({ dueCents: 110_000, active: false });
+    expect(trackPlan({ ...plan, startsOn: null, endsOn: null }, [], '2030-01-01').active).toBe(
+      true,
+    );
   });
 });
 

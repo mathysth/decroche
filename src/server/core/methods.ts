@@ -4,38 +4,35 @@
  */
 import { z } from 'zod';
 
-import {
-  BILLINGS,
-  SALE_STATUS_LABELS,
-  SALE_STATUSES,
-  saleTotals,
-  type Sale,
-} from '../../shared/sales.js';
+import { quoteClientOf } from '../../shared/quote-client.js';
 import {
   CALL_OUTCOME_LABELS,
   CALL_OUTCOMES,
+  LEAD_STATUSES,
   type CallOutcome,
   type LeadSummary,
 } from '../../shared/types.js';
 import { kindsLabel, leadKinds } from '../../shared/trade.js';
 import { clockTime, dayKey, dayStart, STATS_TIME_ZONE } from '../../shared/zoned.js';
 import { db } from '../db/index.js';
-import { addEvent, getLeadRow, leadRecord, listLeads } from '../db/leads.js';
-import { listProducts } from '../db/products.js';
-import { getSale, listSales } from '../db/sales.js';
+import { blockingReasons } from '../db/dnc.js';
+import { addEvent, getLeadRow, leadIdentifiers, leadRecord, listLeads } from '../db/leads.js';
 import { listStatuses, statusLabel } from '../db/statuses.js';
 import { dotOf } from '../../shared/statuses.js';
 import { listTags } from '../db/tags.js';
 import { AppError } from '../lib/errors.js';
+import { isWonByModule } from '../modules/registry.js';
 import { changeLead, leadDetail, logCall } from '../routes/leads.js';
-import { addSale } from '../routes/sales.js';
 import { assertLeadAccess } from '../services/accounts/access.js';
 import { currentUser, salesScope } from '../services/accounts/context.js';
 import { accountOptions } from '../services/accounts/store.js';
 import { importRows } from '../services/leads/import.js';
 import { leadHistory } from '../services/leads/history.js';
 import { ai } from './ai.js';
+import { mail } from './mail.js';
 import { defineMethod, type CoreMethod } from './method.js';
+import { sales } from './sales.js';
+import { files } from './files.js';
 import { web } from './web.js';
 
 const Id = z.number().int().positive();
@@ -59,7 +56,7 @@ const slice = <T>(items: readonly T[], { limit, offset }: { limit: number; offse
 /* ---- Clients ----------------------------------------------------------------------------------------------------- */
 
 const CLIENT =
-  '{ id: number; name: string; city: string | null; website: string | null; email: string | null; phone: string | null; contactName: string | null; activity: string | null; status: string; statusLabel: string; statusColor: string; tags: string[]; assignedTo: { id: number; name: string } | null; nextActionAt: string | null; lastContactAt: string | null; updatedAt: string; source: string | null }';
+  '{ id: number; name: string; city: string | null; website: string | null; email: string | null; phone: string | null; contactName: string | null; activity: string | null; status: string; statusLabel: string; statusColor: string; role: string; tags: string[]; assignedTo: { id: number; name: string } | null; nextActionAt: string | null; emailDueAt: string | null; lastContactAt: string | null; updatedAt: string; source: string | null }';
 
 /** La couleur de son point, comme dans la liste des clients */
 function statusColor(key: string): string {
@@ -80,17 +77,25 @@ function clientOf(lead: LeadSummary, tags: ReadonlyMap<number, string>) {
     status: lead.status,
     statusLabel: statusLabel(lead.status),
     statusColor: statusColor(lead.status),
+    role: lead.role,
     tags: lead.tagIds.flatMap((id) => tags.get(id) ?? []),
     assignedTo:
       lead.assignedUserId && lead.assignedUserName
         ? { id: lead.assignedUserId, name: lead.assignedUserName }
         : null,
     nextActionAt: lead.nextActionAt,
+    emailDueAt: lead.emailDueAt,
     lastContactAt: lead.lastContactAt,
     updatedAt: lead.updatedAt,
     source: lead.source,
   };
 }
+/** Ni déjà client, ni opposé à tout contact */
+const isProspect = ({ id, role }: LeadSummary): boolean =>
+  role !== 'converti' &&
+  role !== 'ne_plus_contacter' &&
+  !isWonByModule(id) &&
+  !blockingReasons(leadIdentifiers(getLeadRow(id))).length;
 const tagNames = () => new Map(listTags().map(({ id, label }) => [id, label]));
 
 function fullClient(id: number) {
@@ -108,10 +113,11 @@ function fullClient(id: number) {
       contactName,
       note,
     })),
+    legal: quoteClientOf(detail),
     record: leadRecord(getLeadRow(id)),
   };
 }
-const FULL_CLIENT = `${CLIENT} & { emails: string[]; phones: string[]; notes: string | null; createdAt: string; meetings: { at: string; place: string | null; contactName: string | null; note: string | null }[]; record: object | null }`;
+const FULL_CLIENT = `${CLIENT} & { emails: string[]; phones: string[]; notes: string | null; createdAt: string; meetings: { at: string; place: string | null; contactName: string | null; note: string | null }[]; legal: { name: string; address: string | null; email: string | null; siret: string | null } /* ce qu’on imprime de lui sur un devis */; record: object | null }`;
 
 const Contact = {
   name: z.string().max(120).nullable().optional(),
@@ -125,23 +131,36 @@ const Contact = {
 const clients: CoreMethod[] = [
   defineMethod({
     name: 'clients.list',
-    about: 'Les clients que la personne peut voir, ceux à rappeler d’abord.',
+    about:
+      'Les clients que la personne peut voir, ceux à rappeler d’abord. L’équipe renomme et ajoute ses étapes (`status`) ; `role` dit ce que chacune veut dire, `libre` quand elle ne change rien. `nextActionAt` : quand le rappeler, `emailDueAt` : quand lui écrire.',
     permission: 'clients:read',
     input: z.object({
       search: z.string().max(200).optional().describe('nom, ville, e-mail, téléphone…'),
       status: z.string().max(40).optional().describe('clé donnée par clients.statuses'),
+      role: z.enum(LEAD_STATUSES).optional().describe('ce que veut dire son étape'),
+      prospects: z
+        .boolean()
+        .optional()
+        .describe(
+          'true : seulement ceux qu’on peut encore démarcher, ni clients ni opposés à tout contact',
+        ),
       tag: z.string().max(80).optional().describe('nom d’une étiquette'),
       ids: z.array(Id).max(2000).optional().describe('seulement ceux-là, s’il les voit encore'),
       ...page(2000, 500),
     }),
     returns: `(${CLIENT})[]`,
-    run: ({ search, status, tag, ids, ...range }) => {
+    run: ({ search, status, role, prospects, tag, ids, ...range }) => {
       const tags = tagNames();
       const scope = salesScope();
       const found = listLeads({ q: search, status, ...(scope !== null && { assignedTo: scope }) });
       const wanted = ids && new Set(ids);
       const all = found
-        .filter(({ id }) => !wanted || wanted.has(id))
+        .filter(
+          (lead) =>
+            (!wanted || wanted.has(lead.id)) &&
+            (!role || lead.role === role) &&
+            (!prospects || isProspect(lead)),
+        )
         .map((lead) => clientOf(lead, tags));
       return slice(tag ? all.filter((client) => client.tags.includes(tag)) : all, range);
     },
@@ -268,17 +287,18 @@ const calls: CoreMethod[] = [
   defineMethod({
     name: 'calls.list',
     about:
-      'Les appels notés, du plus récent au plus ancien. Un commercial a ceux de ses clients et ceux qu’il a passés. `day` et `time` : le jour et l’heure à Paris, comme `from` et `to`. `open` : faux quand le client est maintenant suivi par quelqu’un d’autre, sa page ne s’ouvre plus pour cette personne.',
+      'Les appels notés, du plus récent au plus ancien. Un commercial a ceux de ses clients et ceux qu’il a passés. `day` et `time` : le jour et l’heure à Paris, comme `from` et `to`. `open` : faux quand le client est maintenant suivi par quelqu’un d’autre, sa page ne s’ouvre plus pour cette personne. `aiMayRead` : faux quand la personne a demandé que l’IA ne lise pas cette note.',
     permission: 'calls:read',
     input: z.object({
       from: Day.optional().describe('AAAA-MM-JJ compris'),
       to: Day.optional().describe('AAAA-MM-JJ compris'),
       clientId: Id.optional(),
+      outcome: z.enum(CALL_OUTCOMES).optional(),
       ...page(5000, 1000),
     }),
     returns:
-      '{ id: number; at: string; day: string; time: string; outcome: string; outcomeLabel: string; note: string | null; clientId: number; clientName: string; city: string | null; open: boolean; userId: number | null; by: string | null }[]',
-    run: ({ from, to, clientId, limit, offset }) => {
+      '{ id: number; at: string; day: string; time: string; outcome: string; outcomeLabel: string; note: string | null; aiMayRead: boolean; clientId: number; clientName: string; city: string | null; open: boolean; userId: number | null; by: string | null }[]',
+    run: ({ from, to, clientId, outcome, limit, offset }) => {
       const scope = salesScope();
       const where = ['leads.deleted_at IS NULL'];
       const params: (string | number)[] = [];
@@ -289,11 +309,12 @@ const calls: CoreMethod[] = [
       if (scope !== null)
         add('(leads.assigned_user_id = ? OR call_logs.user_id = ?)', scope, scope);
       if (clientId !== undefined) add('call_logs.lead_id = ?', clientId);
+      if (outcome) add('call_logs.outcome = ?', outcome);
       if (from) add('call_logs.at >= ?', dayStart(from, STATS_TIME_ZONE));
       if (to) add('call_logs.at < ?', dayStart(nextDay(to), STATS_TIME_ZONE));
       const rows = db()
         .prepare(
-          `SELECT call_logs.id, call_logs.at, call_logs.outcome, call_logs.note, leads.id AS clientId,
+          `SELECT call_logs.id, call_logs.at, call_logs.outcome, call_logs.note, call_logs.include_in_ai AS aiMayRead, leads.id AS clientId,
              COALESCE(leads.name, leads.website, 'Client ' || leads.id) AS clientName, leads.city,
              leads.assigned_user_id AS owner, call_logs.user_id AS userId, users.name AS by
            FROM call_logs JOIN leads ON leads.id = call_logs.lead_id
@@ -303,6 +324,7 @@ const calls: CoreMethod[] = [
         .all(...params, limit, offset) as unknown as {
         at: string;
         outcome: CallOutcome;
+        aiMayRead: number;
         owner: number | null;
       }[];
       return rows.map(({ owner, ...row }) => ({
@@ -310,6 +332,7 @@ const calls: CoreMethod[] = [
         day: dayKey(new Date(row.at), STATS_TIME_ZONE),
         time: clockTime(new Date(row.at), STATS_TIME_ZONE),
         outcomeLabel: CALL_OUTCOME_LABELS[row.outcome] ?? row.outcome,
+        aiMayRead: row.aiMayRead === 1,
         open: scope === null || owner === scope,
       }));
     },
@@ -338,120 +361,6 @@ const calls: CoreMethod[] = [
       logCall(clientId, call);
       return fullClient(clientId);
     },
-  }),
-];
-
-/* ---- Ventes ------------------------------------------------------------------------------------------------------- */
-
-const SALE =
-  '{ id: number; clientId: number | null; clientName: string; status: string; statusLabel: string; soldOn: string | null; lines: { label: string; amountCents: number; billing: "once" | "monthly" | "yearly" }[]; onceCents: number; monthlyCents: number; yearlyCents: number; paidCents: number; dueCents: number; payments: { amountCents: number; paidOn: string }[]; by: string | null }';
-
-function saleOf(sale: Sale) {
-  const totals = saleTotals(sale);
-  return {
-    id: sale.id,
-    clientId: sale.leadId,
-    clientName: sale.clientName,
-    status: sale.status,
-    statusLabel: SALE_STATUS_LABELS[sale.status],
-    soldOn: sale.soldOn,
-    lines: sale.lines.map(({ label, amountCents, billing }) => ({ label, amountCents, billing })),
-    onceCents: totals.onceCents,
-    monthlyCents: totals.monthlyCents,
-    yearlyCents: totals.yearlyCents,
-    paidCents: totals.paidOnceCents + totals.paidRecurringCents,
-    dueCents: totals.dueCents,
-    payments: sale.payments.map(({ amountCents, paidOn }) => ({ amountCents, paidOn })),
-    by: sale.userName,
-  };
-}
-
-const sales: CoreMethod[] = [
-  defineMethod({
-    name: 'sales.list',
-    about: 'Les ventes, la plus récente d’abord. Tous les montants sont en centimes.',
-    permission: 'sales:read',
-    input: z.object({
-      clientId: Id.optional(),
-      status: z.enum(SALE_STATUSES).optional(),
-      from: z.string().max(10).optional().describe('vendu depuis ce jour, AAAA-MM-JJ'),
-      to: z.string().max(10).optional().describe('vendu jusqu’à ce jour, AAAA-MM-JJ'),
-      ...page(5000, 1000),
-    }),
-    returns: `(${SALE})[]`,
-    run: ({ clientId, status, from, to, ...range }) =>
-      slice(
-        listSales({ scope: salesScope(), leadId: clientId }).filter(
-          (sale) =>
-            (!status || sale.status === status) &&
-            (!from || (sale.soldOn ?? '') >= from) &&
-            (!to || (!!sale.soldOn && sale.soldOn <= to)),
-        ),
-        range,
-      ).map(saleOf),
-  }),
-  defineMethod({
-    name: 'sales.get',
-    about: 'Une vente.',
-    permission: 'sales:read',
-    input: z.object({ id: Id }),
-    returns: SALE,
-    run: ({ id }) => saleOf(getSale(id, salesScope())),
-  }),
-  defineMethod({
-    name: 'sales.products',
-    about: 'Ce que l’équipe vend, avec ses prix.',
-    permission: 'sales:read',
-    input: z.object({}),
-    returns:
-      '{ id: number; name: string; description: string | null; priceMinCents: number | null; priceMaxCents: number | null; billing: "once" | "monthly" | "yearly" }[]',
-    run: () =>
-      listProducts()
-        .filter(({ archived }) => !archived)
-        .map(({ id, name, description, priceMinCents, priceMaxCents, billing }) => ({
-          id,
-          name,
-          description,
-          priceMinCents,
-          priceMaxCents,
-          billing,
-        })),
-  }),
-  defineMethod({
-    name: 'sales.create',
-    about: 'Note une vente à un client.',
-    permission: 'sales:write',
-    input: z.object({
-      clientId: Id,
-      status: z.enum(SALE_STATUSES),
-      soldOn: z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}$/)
-        .nullable()
-        .default(null),
-      lines: z
-        .array(
-          z.object({
-            label: z.string().trim().min(1).max(500),
-            amountCents: z.number().int().min(0),
-            billing: z.enum(BILLINGS).default('once'),
-            productId: Id.nullable().default(null),
-          }),
-        )
-        .min(1)
-        .max(20),
-      notes: z.string().max(5000).nullable().default(null),
-    }),
-    returns: SALE,
-    run: ({ clientId, lines, ...sale }) =>
-      saleOf(
-        addSale({
-          ...sale,
-          leadId: clientId,
-          depositPercent: 0,
-          lines: lines.map((line) => ({ ...line, description: null })),
-        }),
-      ),
   }),
 ];
 
@@ -486,7 +395,9 @@ export const CORE_METHODS: readonly CoreMethod[] = [
   ...clients,
   ...calls,
   ...sales,
+  ...mail,
   ...others,
   ...ai,
   ...web,
+  ...files,
 ];

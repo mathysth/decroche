@@ -78,7 +78,8 @@ const oldRoutes: RouteRecordRaw[] = [
   ),
   moved('/ne-plus-contacter', '/settings/do-not-contact'),
   moved('/apprentissages', '/settings/learnings'),
-  moved('/refusals', '/sales/refusals'),
+  ...['/refusals', '/sales/refusals'].map((path) => moved(path, '/m/refusals')),
+  moved('/sales/refusals/synthesis', '/m/refusals/synthesis'),
   moved('/ai-instructions', '/settings/instructions'),
   moved('/sources', ({ hash }) =>
     hash === '#reglages'
@@ -91,6 +92,18 @@ const oldRoutes: RouteRecordRaw[] = [
     path: `/m/call-stats/person/${String(params.person)}`,
   })),
   moved('/sales/expenses', '/m/expenses'),
+  moved('/sales/contracts', '/m/contracts'),
+  moved('/sales/contracts/:sale(\\d+)', ({ params, query }) => ({
+    path: `/m/contracts/contract/${String(params.sale)}`,
+    query,
+  })),
+  moved('/documents/:client(\\d+)?', ({ params }) => ({
+    path: ['/m/documents', params.client].filter(Boolean).join('/'),
+  })),
+  // Un message garde son lien : /inbox/2/145, /inbox/sent/2/145
+  moved('/inbox/:rest(.*)*', ({ params }) => ({
+    path: ['/m/inbox', params.rest ?? []].flat().join('/'),
+  })),
   moved('/pricing', '/sales/pricing'),
   moved('/statuses', '/settings/statuses'),
   moved('/products', '/settings/products'),

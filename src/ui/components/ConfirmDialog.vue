@@ -68,6 +68,11 @@ useModal(root, { close: () => closeDialog(false), first });
 </template>
 
 <style scoped>
+#dialog-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .choice {
   display: flex;
   align-items: center;

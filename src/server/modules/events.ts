@@ -5,6 +5,10 @@ import { registeredModules } from './registered.js';
 import { setEventDelivery } from './queue.js';
 import { notifyRemotes } from './remote.js';
 
+/** Ce que tu notes d'un client ne sort jamais d'ici */
+const withoutNote = (event: ModuleEvent): ModuleEvent =>
+  'note' in event.data ? ({ ...event, data: { ...event.data, note: null } } as ModuleEvent) : event;
+
 /** Un module distant reçoit ce que le noyau annonce, et ce qu'un module a choisi de lui dire */
 const goesOutside = (name: string): boolean =>
   (CORE_EVENTS as readonly string[]).includes(name) ||
@@ -28,7 +32,7 @@ export function startModules(log: (message: string) => void): void {
             console.error(`[decroche] Module « ${module.manifest.id} », ${event.name}`, error),
           );
     }
-    if (goesOutside(event.name)) void notifyRemotes(event);
+    if (goesOutside(event.name)) void notifyRemotes(withoutNote(event));
   });
   for (const module of activeModules()) {
     try {

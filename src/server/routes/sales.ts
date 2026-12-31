@@ -15,6 +15,7 @@ import {
   saleTotals,
   type QuoteContent,
   type QuoteSeller,
+  type PaymentPlan,
   type QuoteTextField,
   type Sale,
   type SalesPlan,
@@ -37,6 +38,7 @@ import {
   getQuote,
   getSale,
   listSales,
+  savePlan,
   updateSale,
 } from '../db/sales.js';
 import { toCsv } from '../../shared/csv.js';
@@ -359,13 +361,23 @@ salesRouter.post('/with-quote', requireAdmin, (req, res) => {
   res.json(getSale(id, null));
 });
 
-salesRouter.put('/:id', (req, res) => {
-  const id = parseId(req.params.id);
+/** Corrige une vente que ce compte peut voir. `plan` : l'échéancier d'un module, null pour l'enlever. */
+export function changeSale(
+  id: number,
+  input: unknown,
+  { moduleId, plan }: { moduleId?: string; plan?: PaymentPlan | null } = {},
+): Sale {
   const scope = salesScope();
   getSale(id, scope);
-  const input = saleInput(parseBody(SaleBody, req.body));
-  auditedSale('sale.updated', id, () => updateSale(id, input));
-  res.json(getSale(id, scope));
+  const next = saleInput(parseBody(SaleBody, input));
+  auditedSale('sale.updated', id, () => {
+    updateSale(id, next);
+    if (moduleId && plan !== undefined) savePlan(id, moduleId, plan);
+  });
+  return getSale(id, scope);
+}
+salesRouter.put('/:id', (req, res) => {
+  res.json(changeSale(parseId(req.params.id), req.body));
 });
 
 salesRouter.post('/:id/accept-quote', (req, res) => {

@@ -140,7 +140,7 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=your-password node scripts/demo.mjs
 
 ## Your data
 
-Everything is in one SQLite file, with an automatic backup every day. Décroche contacts the services you use (your AI provider, your mailbox, the lead sources you switch on) and nothing else: no tracking, no usage statistics.
+Everything is in one SQLite file, with an automatic backup every day. Files your team adds are next to it, in the `files` folder, or in your S3 storage if you set one (Docker Compose does): copy them too, the automatic backup only holds the database. Décroche contacts the services you use (your AI provider, your mailbox, the lead sources you switch on) and nothing else: no tracking, no usage statistics.
 
 You are responsible for how you contact people. Rules on cold calls and cold emails depend on the country: check yours before you start. Décroche keeps a “Do not contact” list, and respects it in every search and every sequence.
 

@@ -7,6 +7,8 @@ import {
   currentUser,
   eventPermission,
   isModuleActive,
+  isReadOnly,
+  ownMailboxes,
   runAsTool,
   runAsUser,
   salesScope,
@@ -18,11 +20,11 @@ import {
   type ServerModule,
 } from '../../../sdk/server.js';
 
-import type { AppManifest, AppGrant, LiveApp } from '../shared/app.js';
+import type { AppGrant, AppJournal, AppManifest, AppPage, LiveApp } from '../shared/app.js';
 import { builtServices, callApp, type AppCaller, type BuiltService } from './methods.js';
 import { runJob, type Host, type Job } from './runtime.js';
-import { shippedIds } from './shipped.js';
-import { clientValues, fieldValues } from './records.js';
+import { isOriginal, shippedIds } from './shipped.js';
+import { clientValues, fieldValues, saleData } from './records.js';
 import { builtVersion, listApps, writeLog, type Built } from './store.js';
 
 export interface Running {
@@ -30,6 +32,7 @@ export interface Running {
   version: number;
   built: Built;
   granted: AppGrant;
+  original: boolean;
 }
 let running = new Map<string, Running>();
 /** `adminOnly` : comme s'il n'existait pas pour un commercial. Un travail sans personne connectée passe. */
@@ -63,13 +66,15 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
     manifest,
     draft,
     fromServer,
+    // Comme `collections` : ce fichier vérifie lui-même ce qu'il fait
+    fileRules: fromServer ? undefined : manifest.files,
     hosts: granted.hosts,
     can: (permission) =>
       manifest.permissions.includes(permission) &&
-      (granted.permissions.includes(permission) || (draft && permission.endsWith(':read'))),
+      (granted.permissions.includes(permission) || (draft && isReadOnly(permission))),
     canRead: (module) =>
       manifest.reads.includes(module) && (granted.reads.includes(module) || draft),
-    isOpen: (module) => runningApp(module) !== null,
+    manifestOf: (module) => runningApp(module)?.built.manifest ?? null,
     runAction: (name, input) => run(app, { kind: 'action', name, input }, depth + 1),
     startAction: (name, input) => {
       if (working.size >= MAX_WORKING)
@@ -122,6 +127,25 @@ export const toMessage = ({ name, leadId, at, data }: ModuleEvent): AppEventMess
   data,
 });
 
+/** Ce qu'il garde sur une vente : s'il y a quelque chose, et ce que le journal compare avant et après un geste */
+const saleHooks = (id: string, journal: AppJournal | undefined): ServerModule['sale'] => ({
+  detail: (saleId) => (saleData(id, saleId).length ? true : null),
+  audited: (saleId) => {
+    const kept = journal ? saleData(id, saleId) : [];
+    if (!kept.length) return null;
+    const read = (key: string) => {
+      const values = kept.map((data) => data[key] ?? null).filter((value) => value !== null);
+      return values.length > 1 ? values : (values[0] ?? null);
+    };
+    return {
+      values: Object.fromEntries(
+        Object.keys(journal!.fields).map((key) => [`${id}.${key}`, read(key)]),
+      ),
+      marks: { [id]: true },
+    };
+  },
+});
+
 function toModule(app: Running): ServerModule {
   const { id, version, built } = app;
   const { manifest, wiring } = built;
@@ -156,6 +180,7 @@ function toModule(app: Running): ServerModule {
           },
         }
       : undefined,
+    sale: manifest.sale && saleHooks(id, manifest.sale.journal),
     exportColumns: manifest.clientFields.map(({ key, label, ...field }) => ({
       header: label.toLowerCase(),
       value: (leadId) => clientValues(id, [{ key, label, ...field }], leadId)[key]!.join(', '),
@@ -190,49 +215,91 @@ export function refreshApps(): void {
   const next = new Map<string, Running>();
   for (const { id, liveVersion, granted } of listApps()) {
     const built = liveVersion === null ? null : builtVersion(id, liveVersion);
-    if (built) next.set(id, { id, version: liveVersion!, built, granted });
+    if (built)
+      next.set(id, { id, version: liveVersion!, built, granted, original: isOriginal(id) });
   }
   running = next;
   setBuiltModules([...next.values()].map(toModule), shippedIds());
 }
 
+const CONDITIONS: Record<NonNullable<AppPage['when']>, () => boolean> = {
+  mailbox: () => ownMailboxes().length > 0,
+};
+const inMenu = ({ when, menu }: AppPage): boolean =>
+  menu !== false && (!when || CONDITIONS[when]());
+
 export const liveApps = (): LiveApp[] =>
   [...running.values()]
     .filter(({ id, built }) => isModuleActive(id) && isOpen(built.manifest))
-    .map(({ id, version, built: { manifest } }) => ({
+    .map(({ id, version, original, built: { manifest } }) => ({
       id,
       version,
+      original,
       name: manifest.name,
       icon: manifest.icon,
       category: manifest.category ?? null,
-      pages: manifest.pages,
-      client: manifest.client ? { label: manifest.client.label } : null,
+      pages: manifest.pages
+        .filter(({ adminOnly }) => !adminOnly || salesScope() === null)
+        .map((page) => ({ ...page, menu: inMenu(page) })),
+      client: manifest.client
+        ? { label: manifest.client.label, tab: manifest.client.tab === true }
+        : null,
       found: manifest.found ? { label: manifest.found.label } : null,
+      sale: manifest.sale ? { label: manifest.sale.label, menu: manifest.sale.menu } : null,
       clientFields: manifest.clientFields,
     }));
 
-/** Ce que les modules allumés disent de leurs données : ceux de tout le monde, ou ceux des administrateurs */
+/** Ce que les modules allumés disent de leurs données : celles de tout le monde, ou celles des administrateurs */
 export const runningCollections = (adminOnly: boolean) =>
+  [...running.values()]
+    .filter(({ id }) => isModuleActive(id))
+    .flatMap(({ id, built: { manifest } }) =>
+      Object.entries(manifest.collections).flatMap(([collection, { about, read }]) =>
+        about && (!!manifest.adminOnly || read === 'admin') === adminOnly
+          ? [{ module: id, collection, about }]
+          : [],
+      ),
+    );
+/** Et de leurs fichiers */
+export const runningFiles = (adminOnly: boolean) =>
   [...running.values()]
     .filter(({ id, built }) => isModuleActive(id) && !!built.manifest.adminOnly === adminOnly)
     .flatMap(({ id, built }) =>
-      Object.entries(built.manifest.collections).flatMap(([collection, { about }]) =>
-        about ? [{ module: id, collection, about }] : [],
-      ),
+      built.manifest.files?.about ? [{ module: id, about: built.manifest.files.about }] : [],
     );
+
+/** Le passé d'un module éteint reste lisible */
+export const journals = (): Record<string, AppJournal> =>
+  Object.fromEntries(
+    [...running.values()].flatMap(({ id, built }) => {
+      const journal = built.manifest.sale?.journal;
+      return journal ? [[id, journal]] : [];
+    }),
+  );
+
+const saleTexts = (sale: AppManifest['sale']) => [
+  sale?.label,
+  sale?.menu?.label,
+  sale?.menu?.empty,
+  sale?.journal?.note,
+  ...Object.values(sale?.journal?.actions ?? {}),
+  ...Object.values(sale?.journal?.fields ?? {}).map(({ label }) => label),
+];
 
 /** Ce que l'application affiche d'un module sans ouvrir sa page : le reste de ses traductions part avec son code */
 export function cardTexts(): LocaleTexts {
   const texts: Record<'fr' | 'en', Record<string, string>> = { fr: {}, en: {} };
   for (const { built } of running.values()) {
-    const { name, description, pages, client, found, clientFields, settings } = built.manifest;
+    const { name, description, pages, client, found, sale, clientFields, settings } =
+      built.manifest;
     const shown = [
       name,
       description,
       client?.label,
       found?.label,
+      ...saleTexts(sale),
       ...clientFields.flatMap(({ label, say }) => [label, say]),
-      ...pages.map(({ label }) => label),
+      ...pages.flatMap(({ label, words }) => [label, words]),
       ...settings.flatMap((field) => [
         field.label,
         field.help,

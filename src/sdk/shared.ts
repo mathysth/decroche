@@ -2,6 +2,7 @@
 export * from '../shared/modules.js';
 /** Le core : ce que l'application sait faire, sous un nom, avec le droit que chaque méthode demande */
 export * from '../shared/core.js';
+export * from '../shared/files.js';
 export type { EventData, ModuleEvent, ModuleEventName } from '../shared/module-links.js';
 export { CORE_EVENTS, ownerOf } from '../shared/module-links.js';
 export * from '../shared/trade.js';
@@ -32,19 +33,14 @@ export { parseRichText, type RichBlock, type RichSpan } from '../shared/rich-tex
 export {
   BILLING_LABELS,
   BILLINGS,
-  depositCents,
-  lineTotals,
   parseEuros,
   SALE_STATUS_LABELS,
   SALE_STATUSES,
   salesPlanText,
   salesPlanValuesText,
-  type QuoteClient,
-  type QuoteContent,
   type QuoteSeller,
   type Sale,
   type SalePayment,
-  type SaleQuote,
   type SaleSchedule,
 } from '../shared/sales.js';
 /** Étape d'un client et prochaine chose à faire */
@@ -77,5 +73,6 @@ export { STATUS_PALETTE } from '../shared/statuses.js';
 /** Minuscules, sans accent ni ponctuation : pour comparer des noms */
 export { simplifyText } from '../shared/normalize.js';
 /** Le kit des modules écrits dans l'application, et ce que se disent leur page isolée et la page autour */
+export type { MailLine } from '../shared/mail.js';
 export * from '../shared/kit.js';
 export * from '../shared/module-frame.js';

@@ -1,0 +1,17 @@
+{
+  "name": "Boîte de réception",
+  "description": "Tes e-mails reçus et envoyés, à lire et à traiter sans quitter Décroche. Toi seul les vois.",
+  "icon": "mail",
+  "category": "follow",
+  "pages": [
+    {
+      "path": "",
+      "label": "E-mails",
+      "file": "pages/Inbox.vue",
+      "when": "mailbox",
+      "after": "clients",
+      "words": "messages reçus envoyés brouillons mail courrier"
+    }
+  ],
+  "permissions": ["mail:read", "mail:write", "clients:write", "web"]
+}

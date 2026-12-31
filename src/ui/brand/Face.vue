@@ -3,7 +3,7 @@
 import { ref, watch } from 'vue';
 
 import { safeUrl } from '../../shared/safe-url';
-import { initialOf } from '../leads';
+import { initialOf } from '../format';
 
 const props = withDefaults(defineProps<{ src?: string | null; name: string; size?: number }>(), {
   src: null,

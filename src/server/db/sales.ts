@@ -1,18 +1,20 @@
 /** Ventes, paiements reçus et devis, suivis à la main */
-import type {
-  QuoteContent,
-  Sale,
-  SaleLine,
-  SalePayment,
-  SaleQuote,
-  SaleStatus,
+import {
+  trackPlan,
+  type PaymentPlan,
+  type QuoteContent,
+  type Sale,
+  type SaleLine,
+  type SalePayment,
+  type SaleQuote,
+  type SaleStatus,
 } from '../../shared/sales.js';
 import { STATS_TIME_ZONE } from '../../shared/zoned.js';
 import { dayKey } from '../services/outbox/schedule.js';
 import { currentUserId } from '../services/accounts/context.js';
 import { db, nowIso, transaction } from './index.js';
 import { NotFoundError } from './leads.js';
-import { saleModules } from '../modules/registry.js';
+import { isModuleActive, saleModules } from '../modules/registry.js';
 
 interface SaleRow {
   id: number;
@@ -46,25 +48,47 @@ const toLine = (line: SaleLine): SaleLine => ({
   ...(line.price ? { price: line.price } : {}),
 });
 
-const toSale = (
-  row: SaleRow,
-  payments: SalePayment[],
-  quotes: SaleQuote[],
-  asOf: string,
-): Sale => ({
-  id: row.id,
-  leadId: row.live_lead_id,
-  clientName: row.client_name,
-  status: row.status,
-  soldOn: row.sold_on,
-  depositPercent: row.deposit_percent,
-  lines: (JSON.parse(row.lines) as SaleLine[]).map(toLine),
-  notes: row.notes,
-  userName: row.user_name,
-  payments,
-  quotes,
-  ...saleModules(row.id, payments, asOf),
-});
+const toSale = (row: SaleRow, payments: SalePayment[], quotes: SaleQuote[], asOf: string): Sale => {
+  const { modules, schedule } = saleModules(row.id, payments, asOf);
+  const agreed = plansOf(row.id).find(({ moduleId }) => isModuleActive(moduleId));
+  return {
+    id: row.id,
+    leadId: row.live_lead_id,
+    clientName: row.client_name,
+    status: row.status,
+    soldOn: row.sold_on,
+    depositPercent: row.deposit_percent,
+    lines: (JSON.parse(row.lines) as SaleLine[]).map(toLine),
+    notes: row.notes,
+    userName: row.user_name,
+    payments,
+    quotes,
+    modules,
+    schedule: agreed ? trackPlan(agreed.plan, payments, asOf) : schedule,
+  };
+};
+
+/** Les échéanciers notés pour cette vente, ceux des modules éteints compris */
+export function plansOf(saleId: number): { moduleId: string; plan: PaymentPlan }[] {
+  const rows = db()
+    .prepare('SELECT module_id, plan FROM sale_plans WHERE sale_id = ?')
+    .all(saleId) as { module_id: string; plan: string }[];
+  return rows.map(({ module_id: moduleId, plan }) => ({
+    moduleId,
+    plan: JSON.parse(plan) as PaymentPlan,
+  }));
+}
+/** Null : la vente redevient due en entier dès qu'elle est conclue */
+export function savePlan(saleId: number, moduleId: string, plan: PaymentPlan | null): void {
+  if (plan)
+    db()
+      .prepare('INSERT OR REPLACE INTO sale_plans (sale_id, module_id, plan) VALUES (?, ?, ?)')
+      .run(saleId, moduleId, JSON.stringify(plan));
+  else
+    db()
+      .prepare('DELETE FROM sale_plans WHERE sale_id = ? AND module_id = ?')
+      .run(saleId, moduleId);
+}
 
 function paymentsOf(saleId: number): SalePayment[] {
   const rows = db()

@@ -5,14 +5,14 @@ html body {
 }
 
 #app,
-.module-root[data-view^='page:'] {
+.module-root.full {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
 
-.module-root[data-view^='page:'] {
+.module-root.full {
   overflow-y: auto;
 }
 
@@ -33,11 +33,15 @@ html.block .module-root {
   padding: 3px;
 }
 
+html.block .module-root:empty {
+  padding: 0;
+}
+
 @media print {
   html,
   body,
   #app,
-  .module-root[data-view],
+  .module-root.full,
   .module-root .scroll {
     display: block;
     height: auto;

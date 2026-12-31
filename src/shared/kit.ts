@@ -17,6 +17,12 @@ export const KIT_COMPONENTS = [
       'Le cadre d’une page : titre, une phrase (text, ou un slot #text), boutons à droite, puis le contenu. Une par vue. `v-model:title` : le titre se corrige sur place. `back` : page du module où revenir.',
   },
   {
+    name: 'Split',
+    use: '<Split label="Messages" :open="!!opened" title="…" back=""> <template #side> la liste </template> <template #actions/> le contenu </Split>',
+    about:
+      'Une liste à gauche, un contenu à droite, à la place de Page. Sur téléphone, l’une puis l’autre : `open` dit que le contenu est ouvert, `back` la page du module où revenir. Sans `title`, le contenu n’a pas d’en-tête. La liste défile dans class="scroll".',
+  },
+  {
     name: 'Grid',
     use: '<Grid :columns="3" :min="260"> … </Grid>',
     about:
@@ -78,10 +84,32 @@ export const KIT_COMPONENTS = [
     about: 'L’étape d’un client rendu par core.clients : son point de couleur et son nom.',
   },
   {
+    name: 'Face',
+    use: '<Face :name="client.name" :size="42" />',
+    about: 'Un rond avec l’initiale d’un nom.',
+  },
+  {
+    name: 'Html',
+    use: '<Html :html="mail.html" title="Son message" :images="images" @remote="(urls) => …" />',
+    about:
+      'Du HTML écrit par quelqu’un d’autre, un e-mail : nettoyé, isolé, à sa hauteur. Rien ne s’y exécute, rien ne vient du web. `remote` donne les adresses des images qui manquent ; `images` : { adresse: "data:…" }, ce que rend core.mail.images. Avec la permission « web », ses liens s’ouvrent.',
+  },
+  {
     name: 'EditableText',
     use: '<EditableText title="Notes" placeholder="…" :value="text" @save="(text) => …" />',
     about:
       'Un long texte sous son titre, mis en forme (**gras**, listes) : il se lit comme une page, se corrige en cliquant dedans et s’enregistre en sortant. `level` : 2 ou 3.',
+  },
+  {
+    name: 'RichText',
+    use: '<RichText :value="text" />',
+    about: 'Le même texte mis en forme, à lire seulement.',
+  },
+  {
+    name: 'Paper',
+    use: '<Paper ref="paper" title="Contrat Alma"> le document </Paper>, puis paper.value.print()',
+    about:
+      'Un document en pages A4 : il se lit à l’écran, et `print()` n’imprime que lui, ou l’enregistre en PDF. `title` : le nom du fichier. class="keep" sur ce qui ne se coupe pas entre deux pages.',
   },
   {
     name: 'Company',
@@ -129,6 +157,12 @@ export const KIT_COMPONENTS = [
     about: 'Un menu d’actions. `danger: true` sur ce qui supprime.',
   },
   {
+    name: 'FileThumb',
+    use: '<FileThumb :file="file" class="thumb" />',
+    about:
+      'La vignette d’un fichier de core.files : la première page d’un PDF, l’image, le haut d’un tableau ; une icône sinon. Donne-lui une hauteur.',
+  },
+  {
     name: 'Icon',
     use: '<Icon name="plus" :size="17" />',
     about: 'Une icône de l’application.',
@@ -172,6 +206,23 @@ export const KIT_FUNCTIONS = [
       'Dans la vue `found` : ref de { id, clientId }, l’entreprise trouvée à l’écran ; clientId reste null tant qu’elle n’est pas gardée.',
   },
   {
+    name: 'useSale',
+    use: 'const sale = useSale()',
+    about:
+      'Dans la vue `sale` : ref de { id, clientId, clientName }, la vente à l’écran. Le reste avec core.sales.get.',
+  },
+  {
+    name: 'useUnsaved',
+    use: 'useUnsaved(() => JSON.stringify(form) !== saved.value)',
+    about: 'Vrai : quitter la page demande d’abord si on perd ce qui est écrit.',
+  },
+  {
+    name: 'kept',
+    use: "const draft = kept('draft', { subject: '', body: '' })",
+    about:
+      'ref gardée dans le navigateur de la personne, d’une visite à l’autre : un brouillon, un choix d’affichage. Le deuxième argument est sa valeur de départ. Ce qui compte vraiment va dans core.data.',
+  },
+  {
     name: 'usePlace',
     use: 'const place = usePlace()',
     about:
@@ -207,6 +258,12 @@ export const KIT_FUNCTIONS = [
     use: 'ago(iso) → « il y a 3 jours »',
     about: 'Depuis combien de temps, ou dans combien.',
   },
+  {
+    name: 'moment',
+    use: 'moment(iso) → « hier à 14 h 30 »',
+    about: 'Un moment dans une phrase : aujourd’hui, hier, demain, ou le jour, et l’heure.',
+  },
+  { name: 'fileSize', use: 'fileSize(file.size) → « 1,2 Mo »', about: 'Le poids d’un fichier.' },
   { name: 'dateTime', use: 'dateTime(iso)', about: 'Une date et son heure.' },
   {
     name: 'month',
@@ -290,6 +347,8 @@ export const ICONS = [
   'more',
   'undo',
   'home',
+  'eyeOff',
+  'chevronDown',
   'message',
   'euro',
   'board',

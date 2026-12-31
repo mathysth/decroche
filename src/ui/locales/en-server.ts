@@ -350,38 +350,6 @@ export const enServer: Readonly<Record<string, string>> = {
   'Téléphone valide ({e164})': 'Valid phone ({e164})',
   'Téléphone invalide : {detail}': 'Invalid phone: {detail}',
   'Score {score} sous le seuil ({threshold})': 'Score {score} below the threshold ({threshold})',
-  'période : {refusalPeriod}': 'period: {refusalPeriod}',
-  'Tu as déjà une raison « {label} » : fusionne-les plutôt.':
-    'You already have a reason called “{label}”: merge them instead.',
-  'Déjà équipé d’un autre outil': 'Already uses another tool',
-  'Utilise déjà un logiciel de réservation, un agenda partagé ou une plateforme (y compris un outil maison) et ne veut pas changer.':
-    'Already uses booking software, a shared calendar or a platform (including an in-house tool) and doesn’t want to change.',
-  'Ne veut pas de réservation en ligne': 'Doesn’t want online booking',
-  'Préfère valider chaque réservation lui-même, veut connaître ses clients avant, ou refuse le principe de la réservation en libre-service.':
-    'Prefers to approve each booking personally, wants to know customers first, or refuses the idea of self-service booking.',
-  'Paiement en ligne ou commission': 'Online payment or commission',
-  'Refuse le paiement en ligne, Stripe, les frais bancaires ou le principe d’une commission sur les réservations.':
-    'Refuses online payment, Stripe, bank fees or the idea of a commission on bookings.',
-  'Prix, budget': 'Price, budget',
-  'Trouve l’offre trop chère, n’a pas de budget, ne veut pas d’abonnement.':
-    'Finds the offer too expensive, has no budget, doesn’t want a subscription.',
-  'Trop petit, peu de volume': 'Too small, low volume',
-  'Trop peu de réservations, une seule salle, activité d’appoint : l’outil ne lui semble pas utile.':
-    'Too few bookings, a single room, a side activity: the tool doesn’t seem useful to them.',
-  'Habitudes : téléphone, bouche-à-oreille': 'Habits: phone, word of mouth',
-  'Ses clients réservent par téléphone, SMS, réseaux sociaux ou en passant ; ce sont des habitués et ça marche comme ça.':
-    'Their customers book by phone, text, social media or by dropping in; they are regulars and it works that way.',
-  'Pas le décideur': 'Not the decision-maker',
-  'La personne jointe ne décide pas (salarié, associé absent, mairie, association, propriétaire).':
-    'The person reached doesn’t decide (employee, absent partner, town hall, association, owner).',
-  'Fermeture ou changement d’activité': 'Closing or changing activity',
-  'Ferme, vend, déménage, arrête la location des salles ou change d’activité.':
-    'Is closing, selling, moving, no longer rents rooms or is changing activity.',
-  'Pas le moment': 'Not the right time',
-  'Pas le temps, période chargée, travaux, rappeler plus tard : le refus porte sur le moment, pas sur l’outil.':
-    'No time, busy period, building work, call back later: the refusal is about the timing, not the tool.',
-  'Raison qui n’entre dans aucun autre thème, ou note trop vague pour la classer.':
-    'A reason that fits nowhere else, or a note too vague to file.',
   'Fichier trop lourd ({declared} octets)': 'File too large ({declared} bytes)',
   'Fichier trop lourd (plus de {maxBytes} octets)': 'File too large (over {maxBytes} bytes)',
   'Délai dépassé ({fetchTimeoutMs} s) : {href}': 'Timed out ({fetchTimeoutMs} s): {href}',
@@ -588,4 +556,17 @@ export const enServer: Readonly<Record<string, string>> = {
   '{host} met trop de temps à répondre.': '{host} takes too long to answer.',
   '{host} ne répond pas.': '{host} doesn’t answer.',
   'Trop de redirections.': 'Too many redirects.',
+  'Ce message n’est plus dans ta boîte.': 'This message is no longer in your mailbox.',
+  'Pièce jointe introuvable': 'Attachment not found',
+  'Quelqu’un d’autre suit déjà ce client.': 'Someone else already follows this client.',
+  'Ce message n’a pas d’adresse à qui répondre.': 'This message has no address to reply to.',
+  'Choisis une de tes adresses en service pour écrire.':
+    'Choose one of your active addresses to write from.',
+  'Il me faut l’adresse à qui écrire.': 'I need the address to write to.',
+  'Il manque l’objet de ton e-mail.': 'Your email needs a subject.',
+  'Les images de cet expéditeur sont masquées.': 'This sender’s images are hidden.',
+  'Ajoute « clients:write » à permissions pour rattacher un e-mail.':
+    'Add “clients:write” to permissions to link an email.',
+  'Ajoute « mail:read » à permissions pour ouvrir une pièce jointe.':
+    'Add “mail:read” to permissions to open an attachment.',
 };

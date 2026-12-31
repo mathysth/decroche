@@ -10,16 +10,16 @@ point that does not exist yet.
 ## Adding a feature
 
 Start with a module in `modules/<id>/`, the format people use in the app: `module.json`, `.vue` pages, `server.js`, everything
-through `core` and the kit from `decroche`. Copy `modules/expenses`, or `modules/competitors` for one that uses AI and the web, and read [docs/modules/builder.md](docs/modules/builder.md)
+through `core` and the kit from `decroche`. Copy `modules/expenses`, `modules/competitors` for one that uses AI and the web, or `modules/documents` for one that keeps files, and read [docs/modules/builder.md](docs/modules/builder.md)
 and [docs/modules/core.md](docs/modules/core.md). When the core lacks something any module could use, add the method to
 `src/server/core/`. Its English goes in `locales/en.json`.
 
-Write a code module only when it needs its own tables, files, a mailbox or a place inside another screen:
+Write a code module only when it needs its own tables or a place inside another screen:
 
 1. Run `pnpm module:new <id> "<Nom>" "<Une phrase qui dit ce que ça apporte.>"`. The folder is discovered by itself:
    there is nothing to register.
 2. Pick the smallest entry point that does the job in [docs/modules/entry-points.md](docs/modules/entry-points.md). A field or a block
-   needs no interface code. `places` has no interface code, `contracts` adds to a sale, `find` uses nearly every entry point.
+   needs no interface code. `places` has no interface code, `find` uses nearly every entry point.
 3. Import the core only through `src/sdk/` (`server`, `ui`, `components`, `shared`). If something is missing there, export
    it from the SDK: do not reach around it.
 4. To work with another module, use an event, a service, a hook or a slot, never an import:

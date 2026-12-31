@@ -1,5 +1,5 @@
 /** Qui répond au kit : la page isolée d'un module (ui/frame), ou l'application elle-même */
-import { ref } from 'vue';
+import { ref, shallowReactive } from 'vue';
 
 import type { FrameContext } from '../../shared/module-frame';
 
@@ -29,8 +29,13 @@ export const context = ref<FrameContext>({
   query: {},
   client: null,
   found: null,
+  sale: null,
   settings: {},
   editable: false,
 });
+/** Combien de <Split> sont montés : leur liste reste en place quand ce qui suit change dans l'adresse */
+export const splits = { mounted: 0 };
+/** Ce qu'il garde dans ce navigateur (`kept`), tel que l'application l'a donné */
+export const keptValues = shallowReactive<Record<string, unknown>>({});
 export const go = (to: string): void => void kitHost().call('ui.go', { to });
 export const editModule = (): void => void kitHost().call('ui.edit', {});

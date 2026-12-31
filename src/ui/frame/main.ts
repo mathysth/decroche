@@ -26,7 +26,7 @@ async function start(message: Start): Promise<void> {
     // Le kit lit ses libellés en se chargeant : la langue passe avant
     await setupLocale(message.context.locale);
     const { show } = await import('./show');
-    show(message.code, message.context);
+    show(message);
   } catch (error) {
     send({
       type: 'error',

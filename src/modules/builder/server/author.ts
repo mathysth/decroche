@@ -154,6 +154,10 @@ export async function write({
       case 'read_core': {
         const { method, input: asked } = INPUTS.read_core.parse(input);
         if (!LOOKS.test(method)) throw new AppError('Seules les lectures sont possibles ici.');
+        if (method.startsWith('mail.'))
+          throw new AppError(
+            'Les e-mails de quelqu’un ne se lisent pas d’ici, même pour un essai.',
+          );
         step(`read:${method}`);
         const caller = callerOf(await draftCode(id));
         return clipped(JSON.stringify((await callApp(method, asked, caller)) ?? null));

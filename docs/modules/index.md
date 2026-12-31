@@ -35,16 +35,12 @@ if you trust its author. A [remote module](./remote.md) fits when the work alrea
 
 ## Small modules to copy
 
-`modules/expenses`, `modules/call-stats` and `modules/competitors` are written [like the ones people build in the app](./builder.md): start there. These
+`modules/expenses`, `modules/call-stats`, `modules/competitors`, `modules/refusals`, `modules/documents`, `modules/contracts` and `modules/inbox` are written [like the ones people build in the app](./builder.md): start there. These
 are code modules, in `src/modules`:
 
-| Module      | Shows how to                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| `places`    | Describe another trade, with no interface code                                              |
-| `inbox`     | Read the signed-in person’s own mailbox, and hide a menu entry that makes no sense for them |
-| `refusals`  | React to a refusal, add AI steps with their instructions                                    |
-| `contracts` | Add something to a sale                                                                     |
-| `custom`    | Add menu entries and client blocks that people create themselves                            |
-| `find`      | Organise a large module, and let others plug into it                                        |
+| Module   | Shows how to                                         |
+| -------- | ---------------------------------------------------- |
+| `places` | Describe another trade, with no interface code       |
+| `find`   | Organise a large module, and let others plug into it |
 
 Ready? [Build one in the app](./builder.md), or [write your first code module](./quick-start.md).

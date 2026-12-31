@@ -617,6 +617,12 @@ watch(
   border-radius: var(--r-lg);
 }
 
+/* Le bloc d'un module qui n'a rien à montrer. Il continue de tourner : il peut revenir. */
+.summary-card:has(> .nothing) {
+  position: absolute;
+  visibility: hidden;
+}
+
 .summary-card h2,
 .detail-block h2 {
   font-size: var(--fs-18);

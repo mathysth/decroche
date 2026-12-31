@@ -61,6 +61,13 @@ const EnvSchema = z.object({
   ENCRYPTION_KEY: optionalString,
   /** Ancien nom de ENCRYPTION_KEY */
   MAILBOX_ENCRYPTION_KEY: optionalString,
+  /** Où va le contenu des fichiers déposés ; sans elles, dans un dossier à côté de la base (services/files) */
+  DOCUMENTS_S3_ENDPOINT: optionalString,
+  DOCUMENTS_S3_REGION: optionalString,
+  DOCUMENTS_S3_BUCKET: optionalString,
+  DOCUMENTS_S3_ACCESS_KEY_ID: optionalString,
+  DOCUMENTS_S3_SECRET_ACCESS_KEY: optionalString,
+  DOCUMENTS_S3_FORCE_PATH_STYLE: optionalString,
 });
 
 export interface AppConfig {
@@ -96,6 +103,17 @@ export interface AppConfig {
   chromiumPath: string | undefined;
   /** Clé de chiffrement des secrets gardés dans la base ; sans variable, celle créée à côté de la base */
   mailboxEncryptionKey: string | undefined;
+  /** Le S3 des fichiers déposés ; undefined : ils sont dans `dataDir` */
+  filesS3: S3Config | undefined;
+}
+export interface S3Config {
+  /** Vide : AWS */
+  endpoint: string | undefined;
+  region: string;
+  bucket: string;
+  accessKeyId: string | undefined;
+  secretAccessKey: string | undefined;
+  forcePathStyle: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -137,6 +155,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     production: e.NODE_ENV === 'production',
     chromiumPath: e.CHROMIUM_PATH,
     mailboxEncryptionKey: e.ENCRYPTION_KEY ?? e.MAILBOX_ENCRYPTION_KEY,
+    filesS3: e.DOCUMENTS_S3_BUCKET
+      ? {
+          endpoint: e.DOCUMENTS_S3_ENDPOINT,
+          region: e.DOCUMENTS_S3_REGION ?? 'auto',
+          bucket: e.DOCUMENTS_S3_BUCKET,
+          accessKeyId: e.DOCUMENTS_S3_ACCESS_KEY_ID,
+          secretAccessKey: e.DOCUMENTS_S3_SECRET_ACCESS_KEY,
+          forcePathStyle: e.DOCUMENTS_S3_FORCE_PATH_STYLE === 'true',
+        }
+      : undefined,
   };
 }
 

@@ -1,34 +1,23 @@
 /** Le début d'un fichier en petit, comme sur la vignette d'un dossier. Gardé tant que l'onglet est ouvert. */
 import { currentLocale } from '../../../shared/i18n';
 import { openPdf } from './pdf';
-import { imageType, kindByName } from './preview';
+import { imageType, kindByName, THUMB_COLUMNS, type Thumb } from './preview';
 import { readWorkbook } from './workbook';
 
-export type Thumb =
-  | { kind: 'image'; url: string }
-  | { kind: 'sheet'; rows: { text: string; bold: boolean }[][] }
-  | { kind: 'text'; text: string };
-
-/** Au-delà, une vignette ne vaut pas ce qu'elle fait télécharger */
-const MAX_BYTES = 12 * 1024 * 1024;
 const WIDTH = 560;
 const ROWS = 9;
-export const COLUMNS = 4;
 
-export const hasThumb = ({ name, size }: { name: string; size: number }): boolean =>
-  size <= MAX_BYTES && kindByName(name) !== null;
-
-function picture(canvas: HTMLCanvasElement): Promise<string> {
+function picture(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
-      (blob) => (blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('canvas'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error('canvas'))),
       'image/webp',
       0.85,
     ),
   );
 }
 
-async function firstPage(bytes: Uint8Array): Promise<string> {
+async function firstPage(bytes: Uint8Array): Promise<Blob> {
   const task = await openPdf(bytes);
   try {
     const page = await (await task.promise).getPage(1);
@@ -43,7 +32,7 @@ async function firstPage(bytes: Uint8Array): Promise<string> {
   }
 }
 
-async function smaller(bytes: Uint8Array<ArrayBuffer>, type: string): Promise<string> {
+async function smaller(bytes: Uint8Array<ArrayBuffer>, type: string): Promise<Blob> {
   const image = await createImageBitmap(new Blob([bytes], { type }));
   const canvas = document.createElement('canvas');
   canvas.width = Math.min(WIDTH, image.width);
@@ -58,17 +47,17 @@ async function read(name: string, url: string): Promise<Thumb | null> {
   if (!response.ok) throw new Error(String(response.status));
   const bytes = new Uint8Array(await response.arrayBuffer());
   const kind = kindByName(name);
-  if (kind === 'pdf') return { kind: 'image', url: await firstPage(bytes) };
+  if (kind === 'pdf') return { kind: 'image', image: await firstPage(bytes) };
   if (kind === 'image') {
     const type = imageType(bytes);
-    return type ? { kind: 'image', url: await smaller(bytes, type) } : null;
+    return type ? { kind: 'image', image: await smaller(bytes, type) } : null;
   }
   if (kind === 'sheet') {
     const rows = (await readWorkbook(bytes, currentLocale()))[0]?.rows ?? [];
     return {
       kind: 'sheet',
       rows: rows.slice(0, ROWS).map((cells) =>
-        Array.from({ length: Math.min(COLUMNS, cells.length || 1) }, (_, at) => ({
+        Array.from({ length: Math.min(THUMB_COLUMNS, cells.length || 1) }, (_, at) => ({
           text: cells[at]?.text ?? '',
           bold: cells[at]?.bold ?? false,
         })),

@@ -16,6 +16,7 @@ import {
   type LeadColumn,
   type LeadFilter,
   type LeadSummary,
+  type ModuleJournal,
   type ModuleSettingValues,
 } from '../../../sdk/ui';
 
@@ -24,6 +25,7 @@ import type { AppManifest, AppPage, BuilderStatus, LiveApp } from '../shared/app
 export const API = '/modules/builder';
 export const LIST_PAGE = '/settings/modules';
 export const NEW_PAGE = '/modules/new';
+export const NEW_LIST_PAGE = '/modules/new/list';
 /** « detail/12 », ou « ?month=2026-03 » pour la première page */
 export const pageOf = (id: string, path = ''): string =>
   `/m/${id}${path && !path.startsWith('?') ? '/' : ''}${path}`;
@@ -75,6 +77,26 @@ export const fieldFilters = computed<LeadFilter[]>(() =>
     })),
 );
 
+/* ---- Le journal des ventes : ce qu'ils y inscrivent, éteints compris ---------------------------------------------------- */
+export const journal = computed<ModuleJournal>(() => {
+  const all = Object.entries(status.value?.journals ?? {});
+  const named = <T, R>(id: string, list: Record<string, T>, read: (value: T) => R) =>
+    Object.entries(list).map(([key, value]) => [`${id}.${key}`, read(value)] as const);
+  return {
+    actions: Object.fromEntries(
+      all.flatMap(([id, { actions }]) => named(id, actions, (label) => trServer(label))),
+    ),
+    fields: Object.fromEntries(
+      all.flatMap(([id, { fields }]) =>
+        named(id, fields, ({ label, like }) => ({ label: trServer(label), like })),
+      ),
+    ),
+    note: ({ marks }) =>
+      all.flatMap(([id, { note }]) => (note && marks[id] ? [trServer(note)] : [])).join(' ') ||
+      null,
+  };
+});
+
 export const isShippedApp = (id: string): boolean => !!status.value?.shipped.includes(id);
 export const exportApp = (id: string): void =>
   Object.assign(document.createElement('a'), {
@@ -106,6 +128,7 @@ export function contextOf(id: string, part: Partial<FrameContext>): FrameContext
     query: {},
     client: null,
     found: null,
+    sale: null,
     settings: moduleSettings<ModuleSettingValues>(id) ?? {},
     editable: isAdmin.value,
     ...part,
@@ -119,8 +142,8 @@ export const draftSettings = (id: string, manifest: AppManifest | null): ModuleS
   ...moduleSettings<ModuleSettingValues>(id),
 });
 
-export const callLive = (id: string) => async (method: string, input: unknown) =>
-  (await api.post<{ value: unknown }>(`${API}/live/${id}/call`, { method, input })).value;
+/** Où parle un module en ligne */
+export const liveUrl = (id: string): string => `${API}/live/${id}`;
 
 const PERMISSIONS: Record<CorePermission, string> = {
   'clients:read': tr('Lire tes clients'),
@@ -130,6 +153,12 @@ const PERMISSIONS: Record<CorePermission, string> = {
   'calls:read': tr('Lire tes appels'),
   'calls:write': tr('Noter des appels'),
   'team:read': tr('Voir qui est dans l’équipe'),
+  'mail:read': tr(
+    'Lire la boîte e-mail de chaque personne qui l’ouvre : ses messages et leurs pièces jointes',
+  ),
+  'mail:write': tr(
+    'Écrire des e-mails au nom de la personne qui l’ouvre, en lui demandant avant chaque envoi, et ranger ses messages',
+  ),
   web: tr('Lire des pages publiques sur le web, et en ouvrir'),
   ai: tr('Se servir de l’IA, dans ton budget du mois'),
 };

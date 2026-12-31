@@ -4,11 +4,20 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { Icon, SectionPage, Spinner } from '../../../sdk/components';
-import { api, decodeFile, isModuleOn, loadEnabledModules, tr, useAction } from '../../../sdk/ui';
+import { api, decodeFile, loadEnabledModules, tr, useAction } from '../../../sdk/ui';
 
 import { LIMITS, type AppDraft, type AppFiles } from '../shared/app';
 import { templates } from '../shared/templates';
-import { aiReady, API, editPageOf, iconOf, LIST_PAGE, nameFrom, pendingRequest } from './apps';
+import {
+  aiReady,
+  API,
+  editPageOf,
+  iconOf,
+  LIST_PAGE,
+  nameFrom,
+  NEW_LIST_PAGE,
+  pendingRequest,
+} from './apps';
 
 const router = useRouter();
 const { busy, run } = useAction();
@@ -112,7 +121,7 @@ async function receive(event: Event): Promise<void> {
         <span class="link">{{ tr('Importer un module qu’on t’a envoyé') }}</span>
         <input type="file" class="sr-only" accept=".json,application/json" @change="receive" />
       </label>
-      <RouterLink v-if="isModuleOn('custom')" to="/custom/new" class="link">{{
+      <RouterLink :to="NEW_LIST_PAGE" class="link">{{
         tr('Faire une simple liste, sans IA ni code')
       }}</RouterLink>
     </div>
