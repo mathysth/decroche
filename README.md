@@ -31,6 +31,9 @@ Lead databases and CRMs are usually two subscriptions, billed per person, and th
 - **Search in your own words**  
   “Bakeries in Nantes with an old website.” It works out the criteria, looks in Sirene (the French company register), OpenStreetMap, Overture Maps, Foursquare and on the web, then removes duplicates and people you already know.
 
+- **Add your own sources**  
+  Paste the address of any API, try it out, then click on the fields that matter: it becomes a source like the others. A service you wrote can supply leads too, and a CSV file works as well.
+
 - **Checked, with evidence**  
   Each lead gets a score and the reasons behind it. A phone number or an email address comes with the page it was read on.
 
