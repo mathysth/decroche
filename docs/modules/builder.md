@@ -146,7 +146,19 @@ Each run starts fresh: keep anything you need in `core.data`. A run gets one sec
 
 ## Modules together
 
-A module never touches another one’s code or data. It announces an event, or it answers a service:
+Each module keeps its own data, and only it can change or delete that data. Delete a module and the others lose nothing.
+
+To **read** another module’s data, name it in `reads`. An admin accepts it once, and a person still sees only what they may see:
+
+```json
+{ "name": "Budget", "reads": ["expenses"] }
+```
+
+```js
+const expenses = await core.data.list({ module: 'expenses', collection: 'expenses' });
+```
+
+To have it **do** something, listen to its events or ask for a service:
 
 ```js
 // In “billing”
@@ -155,14 +167,15 @@ on('sites.done', async ({ clientId }) => {
 });
 ```
 
-`sites` is the module’s identifier, the last part of its address. AI knows the events and services of your other modules.
+`sites` is the module’s identifier, the last part of its address. AI knows the data, events and
+services of your other modules.
 
 ## What a module can’t do
 
 Pages run in a closed frame, and `server.js` in its own small engine. A module can’t read the session, the database, the disk or
 your keys. It has only `core`, with the rights of the person using it: a salesperson sees their clients, never the others.
 
-- It lists what it needs in `permissions` and `hosts`. An admin accepts the list before anything changes or leaves the app.
+- It lists what it needs in `permissions`, `hosts` and `reads`. An admin accepts the list before anything changes or leaves the app.
 - An update that asks for more waits for a new yes.
 - You type the values of its `secrets`. Its code never sees them: `core.http.json` puts them in the request, and only from
   `server.js`. A page asks for an `action`, so nobody can use your key for anything else.

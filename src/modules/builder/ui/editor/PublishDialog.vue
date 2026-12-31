@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import { FormDialog } from '../../../../sdk/components';
 import { tr } from '../../../../sdk/ui';
 
-import { permissionText } from '../apps';
+import { liveApps, permissionText } from '../apps';
 import type { Editor } from './editor';
 
 const props = defineProps<{ editor: Editor }>();
@@ -14,6 +14,11 @@ const { draft, publish } = props.editor;
 const rights = computed(() => [
   ...(draft.value?.missing.permissions ?? []).map(permissionText),
   ...(draft.value?.missing.hosts ?? []).map((host) => tr('Parler au site {host}', { host })),
+  ...(draft.value?.missing.reads ?? []).map((id) =>
+    tr('Lire les données de « {name} », sans pouvoir y toucher', {
+      name: tr(liveApps.value.find((app) => app.id === id)?.name ?? id),
+    }),
+  ),
 ]);
 async function submit(): Promise<void> {
   if (await publish(true)) emit('done');

@@ -24,6 +24,7 @@ import {
 import { exampleFiles } from '../shared/templates.js';
 import { liveApps, runningApp } from './engine.js';
 import { APP_METHODS } from './methods.js';
+import { shapesOf } from './records.js';
 
 const EVENT_TEXTS: Record<(typeof CORE_EVENTS)[number], string> = {
   'lead.created': 'un client est ajouté. data : { source }',
@@ -78,6 +79,7 @@ module.json :
   "client": { "label": "titre du bloc", "file": "Client.vue" } — un bloc sur la page de chaque client, facultatif,
   "permissions": [seulement celles dont tes appels ont besoin : ${CORE_PERMISSIONS.join(', ')}],
   "hosts": ["api.exemple.com"] — sites à qui core.http.json parle, facultatif,
+  "reads": ["expenses"] — autres modules dont il lit les données avec core.data.list({ module: 'expenses', collection }), facultatif. Lire seulement : pour qu'un autre module change quelque chose, demande-lui un service avec core.modules.ask,
   "secrets": [{ "name": "CLE_API", "label": "Clé de …" }] — la personne les tape elle-même, facultatif,
   "events": [{ "name": "done", "about": "ce qui vient de se passer" }] — ce que ce module annonce, facultatif,
   "settings": [{ "key": "goal", "type": "text | longtext | number | boolean | choice", "label": "…", "help": "…", "default": …, "min", "max", "unit", "choices": [{ "value", "label" }] }] — facultatif
@@ -165,7 +167,8 @@ export function requestText(
               ({ name, about }) => `${app.id}.${name} (${about})`,
             );
             const services = built?.wiring?.service.map((name) => `${app.id}.${name}`);
-            return `- ${app.id} : ${app.name}${events?.length ? `. Événements : ${events.join(', ')}` : ''}${services?.length ? `. Services : ${services.join(', ')}` : ''}`;
+            const kept = shapesOf(app.id);
+            return `- ${app.id} : ${app.name}${kept.length ? `. Données : ${kept.join(' ; ')}` : ''}${events?.length ? `. Événements : ${events.join(', ')}` : ''}${services?.length ? `. Services : ${services.join(', ')}` : ''}`;
           })
           .join('\n')}`
       : '',

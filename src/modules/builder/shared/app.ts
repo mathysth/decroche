@@ -64,6 +64,8 @@ export interface AppManifest {
   permissions: CorePermission[];
   /** Sites à qui core.http.json peut parler : « api.exemple.com » */
   hosts: string[];
+  /** Autres modules dont il lit les données, sans pouvoir y toucher : leur nom d'adresse, « expenses » */
+  reads: string[];
   secrets: AppSecret[];
   events: AppEvent[];
   settings: ModuleSetting[];
@@ -73,15 +75,20 @@ export interface AppManifest {
 export interface AppGrant {
   permissions: CorePermission[];
   hosts: string[];
+  reads: string[];
 }
-export const NOTHING: AppGrant = { permissions: [], hosts: [] };
+export const NOTHING: AppGrant = { permissions: [], hosts: [], reads: [] };
 /** Ce qui manque encore ; vide : tout est accepté */
-export const missingGrant = ({ permissions, hosts }: AppGrant, granted: AppGrant): AppGrant => ({
+export const missingGrant = (
+  { permissions, hosts, reads }: AppGrant,
+  granted: AppGrant,
+): AppGrant => ({
   permissions: permissions.filter((permission) => !granted.permissions.includes(permission)),
   hosts: hosts.filter((host) => !granted.hosts.includes(host)),
+  reads: reads.filter((id) => !granted.reads.includes(id)),
 });
-export const isEmptyGrant = ({ permissions, hosts }: AppGrant): boolean =>
-  !permissions.length && !hosts.length;
+export const isEmptyGrant = ({ permissions, hosts, reads }: AppGrant): boolean =>
+  !permissions.length && !hosts.length && !reads.length;
 
 export interface CodeError {
   file: string;

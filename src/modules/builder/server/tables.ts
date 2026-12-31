@@ -2,12 +2,14 @@ import type { AssistantTable } from '../../../sdk/server.js';
 
 const ABOUT =
   'collection : la sorte de donnée (« jobs »). data : JSON, à lire avec json_extract ; les montants y sont en général en centimes (cents), les jours en AAAA-MM-JJ. client_id : le client concerné, ou NULL.';
-const CARD = `json_extract(a.files, '$."module.json"')`;
+/** La version en ligne, jamais le brouillon : c'est elle qui dit qui a le droit de voir */
+const CARD = `json_extract(v.files, '$."module.json"')`;
 const records = (admin: 0 | 1) => `SELECT r.id, r.app_id AS module,
     COALESCE(json_extract(${CARD}, '$.name'), a.id) AS module_name,
     r.collection, r.lead_id AS client_id, r.data, r.created_at, r.updated_at
   FROM app.builder_records r JOIN app.builder_apps a ON a.id = r.app_id
-  WHERE a.live_version IS NOT NULL AND json_valid(${CARD})
+    JOIN app.builder_versions v ON v.app_id = a.id AND v.version = a.live_version
+  WHERE json_valid(${CARD})
     AND COALESCE(json_extract(${CARD}, '$.adminOnly'), 0) = ${admin}
     AND length(r.data) < 20000
     AND (r.lead_id IS NULL OR $MINE(r.lead_id))`;

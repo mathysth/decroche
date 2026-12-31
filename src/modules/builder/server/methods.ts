@@ -30,6 +30,10 @@ export interface AppCaller extends CoreCaller {
   manifest: AppManifest;
   /** Sites acceptés */
   hosts: readonly string[];
+  /** Lire les données d'un autre module : demandé, et accepté par un administrateur */
+  canRead: (module: string) => boolean;
+  /** Cet autre module est allumé, et pour cette personne aussi */
+  isOpen: (module: string) => boolean;
   /** Lance une action de son `server.js` */
   runAction: (name: string, input: unknown) => Promise<unknown>;
   /**
@@ -49,6 +53,23 @@ const Collection = z
   .regex(/^[a-z][A-Za-z0-9_-]{0,39}$/, 'un nom en lettres, « visites »')
   .describe('nom libre, créé au premier ajout : « visites »');
 const Id = z.number().int().positive();
+const From = z
+  .string()
+  .max(40)
+  .optional()
+  .describe('un autre module, « expenses », à déclarer dans reads ; sans lui, celui-ci');
+
+/** De quel module on lit les données. Le sien, ou un autre, avec l'accord d'un administrateur et les droits de la personne. */
+function sourceOf(module: string | undefined, caller: AppCaller): string {
+  if (module === undefined || module === caller.moduleId) return caller.moduleId;
+  if (!caller.manifest.reads.includes(module))
+    throw new AppError(`Ajoute « ${module} » à reads dans module.json pour lire ses données.`, 403);
+  if (!caller.canRead(module))
+    throw new AppError(`Accepte d’abord que ce module lise les données de « ${module} ».`, 403);
+  if (!caller.isOpen(module))
+    throw new AppError(`Le module « ${module} » est éteint, ou tu n’y as pas accès.`, 404);
+  return module;
+}
 const Data = z.record(z.string().max(80), z.unknown());
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const Where = z
@@ -62,10 +83,11 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'data.list',
     about:
-      'Les données gardées par ce module. Un champ clientId les attache à un client : un commercial ne voit alors que celles de ses clients.',
+      'Les données gardées par ce module. Un champ clientId les attache à un client : un commercial ne voit alors que celles de ses clients. Avec module, celles d’un autre module, en lecture seule.',
     permission: null,
     input: z.object({
       collection: Collection,
+      module: From,
       clientId: Id.optional(),
       where: Where,
       sort: z.string().max(80).optional().describe('un de tes champs, ou createdAt, updatedAt'),
@@ -74,23 +96,31 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
       offset: z.number().int().min(0).default(0),
     }),
     returns: `(${RECORD})[]`,
-    run: (listing, { moduleId }: AppCaller) => listRecords(moduleId, listing),
+    run: ({ module, ...listing }, caller: AppCaller) =>
+      listRecords(sourceOf(module, caller), listing),
   }),
   defineMethod({
     name: 'data.count',
     about: 'Combien de données.',
     permission: null,
-    input: z.object({ collection: Collection, clientId: Id.optional(), where: Where }),
+    input: z.object({
+      collection: Collection,
+      module: From,
+      clientId: Id.optional(),
+      where: Where,
+    }),
     returns: 'number',
-    run: (listing, { moduleId }: AppCaller) => countRecords(moduleId, listing),
+    run: ({ module, ...listing }, caller: AppCaller) =>
+      countRecords(sourceOf(module, caller), listing),
   }),
   defineMethod({
     name: 'data.get',
     about: 'Une donnée.',
     permission: null,
-    input: z.object({ collection: Collection, id: Id }),
+    input: z.object({ collection: Collection, module: From, id: Id }),
     returns: RECORD,
-    run: ({ collection, id }, { moduleId }: AppCaller) => getRecord(moduleId, collection, id),
+    run: ({ module, collection, id }, caller: AppCaller) =>
+      getRecord(sourceOf(module, caller), collection, id),
   }),
   defineMethod({
     name: 'data.create',
@@ -242,5 +272,14 @@ export const APP_METHODS: readonly CoreMethod<AppCaller>[] = [
   ...(CORE_METHODS as readonly CoreMethod<AppCaller>[]),
 ];
 const byName = new Map(APP_METHODS.map((method) => [method.name, method]));
-export const callApp = (name: string, input: unknown, caller: AppCaller): Promise<unknown> =>
-  callMethod(byName, name, input, caller);
+const WRITES = new Set(['data.create', 'data.createMany', 'data.update', 'data.remove']);
+export async function callApp(name: string, input: unknown, caller: AppCaller): Promise<unknown> {
+  // Écrire ne vise jamais que ses propres données. Le dire vaut mieux que de les confondre.
+  const module = WRITES.has(name) ? (input as { module?: unknown } | null)?.module : undefined;
+  if (module !== undefined && module !== caller.moduleId)
+    throw new AppError(
+      'Un module lit les données d’un autre, il ne les change pas. Demande-lui avec core.modules.ask.',
+      403,
+    );
+  return callMethod(byName, name, input, caller);
+}

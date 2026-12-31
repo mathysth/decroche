@@ -61,6 +61,9 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
     can: (permission) =>
       manifest.permissions.includes(permission) &&
       (granted.permissions.includes(permission) || (draft && permission.endsWith(':read'))),
+    canRead: (module) =>
+      manifest.reads.includes(module) && (granted.reads.includes(module) || draft),
+    isOpen: (module) => runningApp(module) !== null,
     runAction: (name, input) => run(app, { kind: 'action', name, input }, depth + 1),
   };
 }

@@ -11,7 +11,14 @@ import {
   type AppCode,
 } from '../../../sdk/server.js';
 
-import type { AppFiles, AppGrant, AppManifest, AppVersion, LogLine } from '../shared/app.js';
+import {
+  NOTHING,
+  type AppFiles,
+  type AppGrant,
+  type AppManifest,
+  type AppVersion,
+  type LogLine,
+} from '../shared/app.js';
 import type { Wiring } from './runtime.js';
 
 /** Ce qu'une mise en ligne garde, prêt à servir */
@@ -43,7 +50,7 @@ const toApp = (row: RawRow): AppRow => ({
   files: JSON.parse(row.files) as AppFiles,
   revision: row.revision,
   liveVersion: row.live_version,
-  granted: JSON.parse(row.granted) as AppGrant,
+  granted: { ...NOTHING, ...(JSON.parse(row.granted) as Partial<AppGrant>) },
   shippedHash: row.shipped_hash,
 });
 
@@ -96,7 +103,16 @@ export function saveShippedHash(id: string, hash: string): void {
 
 export function removeApp(id: string): void {
   getApp(id);
-  db().prepare('DELETE FROM builder_apps WHERE id = ?').run(id);
+  transaction(() => {
+    db().prepare('DELETE FROM builder_apps WHERE id = ?').run(id);
+    // Un autre module du même nom, plus tard, ne reçoit pas l'accord donné à celui-ci
+    for (const other of listApps())
+      if (other.granted.reads.includes(id))
+        saveGrant(other.id, {
+          ...other.granted,
+          reads: other.granted.reads.filter((read) => read !== id),
+        });
+  });
 }
 
 /* ---- Versions ------------------------------------------------------------------------------------------------------- */
@@ -139,7 +155,11 @@ const versionRow = (id: string, version: number) =>
 
 export function builtVersion(id: string, version: number): Built | null {
   const row = versionRow(id, version);
-  return row ? (JSON.parse(row.built) as Built) : null;
+  if (!row) return null;
+  const built = JSON.parse(row.built) as Built;
+  // Mis en ligne avant qu'un module puisse lire les données d'un autre
+  built.manifest.reads ??= [];
+  return built;
 }
 export function versionFiles(id: string, version: number): AppFiles {
   const row = versionRow(id, version);

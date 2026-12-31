@@ -94,7 +94,8 @@ export function syncShipped(): void {
     if (!findApp(id)) insertApp(id, files);
     const app = findApp(id)!;
     const install = () => {
-      saveGrant(id, { permissions: built.manifest.permissions, hosts: built.manifest.hosts });
+      const { permissions, hosts, reads } = built.manifest;
+      saveGrant(id, { permissions, hosts, reads });
       publish(id, files, built, 'Décroche');
       saveShippedHash(id, hash);
     };

@@ -48,6 +48,8 @@ export const en: Record<string, string> = {
   'Voir qui est dans l’équipe': 'See who is on the team',
   'Se servir de l’IA, dans ton budget du mois': 'Use the AI, within your monthly budget',
   'Parler au site {host}': 'Talk to the site {host}',
+  'Lire les données de « {name} », sans pouvoir y toucher':
+    'Read the data of “{name}”, without changing it',
   // Avec l'IA
   'Dis ce que tu veux voir ou suivre. Le module se construit à côté.':
     'Say what you want to see or track. The module takes shape beside it.',
@@ -235,6 +237,14 @@ export const enServer: Record<string, string> = {
   'Ce module n’a pas le droit « {name} ». Ajoute-le à permissions dans module.json, puis accepte-le.':
     'This module does not have the “{name}” permission. Add it to permissions in module.json, then accept it.',
   'Accepte d’abord que ce module parle à « {host} ».': 'First let this module talk to “{host}”.',
+  'Ajoute « {module} » à reads dans module.json pour lire ses données.':
+    'Add “{module}” to reads in module.json to read its data.',
+  'Accepte d’abord que ce module lise les données de « {module} ».':
+    'First allow this module to read the data of “{module}”.',
+  'Le module « {module} » est éteint, ou tu n’y as pas accès.':
+    'The module “{module}” is off, or you don’t have access to it.',
+  'Un module lit les données d’un autre, il ne les change pas. Demande-lui avec core.modules.ask.':
+    'A module reads another one’s data, it doesn’t change it. Ask it with core.modules.ask.',
   'Ajoute « {host} » à hosts dans module.json pour lui parler.':
     'Add “{host}” to hosts in module.json to talk to it.',
   'Donne d’abord le secret {name} de ce module.': 'First enter this module’s secret {name}.',

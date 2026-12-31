@@ -116,6 +116,26 @@ export const countAll = (appId: string): number =>
     }
   ).n;
 
+/** Ce que garde un module, sans une seule valeur : « jobs : { title: string, step: string } » */
+export function shapesOf(appId: string): string[] {
+  const rows = db()
+    .prepare(
+      `SELECT collection, data FROM builder_records WHERE id IN (
+         SELECT MAX(id) FROM builder_records WHERE app_id = ? GROUP BY collection)
+       ORDER BY collection LIMIT 20`,
+    )
+    .all(appId) as { collection: string; data: string }[];
+  return rows.map(({ collection, data }) => {
+    const fields = Object.entries(JSON.parse(data) as Data)
+      .slice(0, 40)
+      .map(
+        ([key, value]) =>
+          `${key}: ${Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value}`,
+      );
+    return `${collection} : { ${fields.join(', ')} }`;
+  });
+}
+
 function rowOf(appId: string, collection: string, id: number): Row {
   const where = ['r.app_id = ?', 'r.collection = ?', 'r.id = ?'];
   const params: Scalar[] = [appId, collection, id];

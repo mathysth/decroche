@@ -35,7 +35,7 @@ The editor shows what each method takes and returns.
 | `team.me`                                                      | none            | The person signed in                                                   |
 | `team.list`                                                    | `team:read`     | Everyone on the team                                                   |
 | `ai.write`, `ai.extract`                                       | `ai`            | A text, or an object in the shape you give. Counts in the budget       |
-| `data.list`, `data.count`, `data.get`                          | none            | What this module keeps                                                 |
+| `data.list`, `data.count`, `data.get`                          | none            | What this module keeps, or another one it `reads`                      |
 | `data.create`, `data.createMany`, `data.update`, `data.remove` | none            | Keep, change, erase                                                    |
 | `settings.get`                                                 | none            | The module’s settings                                                  |
 | `http.json`                                                    | its `hosts`     | Talk to another service. In `server.js`, `{{API_KEY}}` puts the secret |

@@ -11,7 +11,7 @@ vi.hoisted(() => {
 
 import type { CurrentUser } from '../../../sdk/server.js';
 import { runAsUser, startApp } from '../../../testing/app.js';
-import { deleteApp, publishApp } from './apps.js';
+import { createApp, deleteApp, publishApp } from './apps.js';
 import { callerOf, codeOf, refreshApps, runningApp } from './engine.js';
 import builder from './index.js';
 import { callApp } from './methods.js';
@@ -55,6 +55,45 @@ describe('modules livrés', () => {
     await runAsUser(admin, () => publishDraft('call-stats', original));
     syncShipped();
     expect(getApp('call-stats').liveVersion).toBe(liveVersion! + 1);
+  });
+});
+
+describe('lire un autre module', () => {
+  const files = (more: object) => ({
+    'module.json': JSON.stringify({
+      name: 'Budget',
+      pages: [{ label: 'Budget', file: 'Main.vue' }],
+      ...more,
+    }),
+    'Main.vue': '<template><p>ok</p></template>',
+  });
+  const call = (id: string, method: string, input: object) =>
+    callApp(method, input, callerOf(codeOf(runningApp(id)!)));
+  const list = { module: 'expenses', collection: 'expenses' };
+
+  it('demande l’accord, lit, et ne change rien', async () => {
+    await runAsUser(admin, async () => {
+      const { id } = await createApp('Budget', files({}));
+      await publishApp(id, { revision: getApp(id).revision, note: '', accept: true });
+      await expect(call(id, 'data.list', list)).rejects.toThrow('reads');
+
+      saveFiles(id, files({ reads: ['expenses'] }), getApp(id).revision);
+      const { revision } = getApp(id);
+      await expect(publishApp(id, { revision, note: '', accept: false })).rejects.toThrow(
+        'Accepte',
+      );
+      await publishApp(id, { revision, note: '', accept: true });
+      expect(await call(id, 'data.list', list)).toEqual([]);
+      for (const method of ['data.create', 'data.update', 'data.remove'])
+        await expect(call(id, method, { ...list, id: 1, data: {} })).rejects.toThrow(
+          'ne les change',
+        );
+    });
+  });
+
+  it('ne donne pas à un commercial ce qui est réservé aux administrateurs', async () => {
+    const { user } = await signIn('sales');
+    await runAsUser(user, () => expect(call('budget', 'data.list', list)).rejects.toThrow('accès'));
   });
 });
 

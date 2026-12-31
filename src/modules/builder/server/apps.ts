@@ -13,6 +13,7 @@ import {
   isEmptyGrant,
   isFilePath,
   missingGrant,
+  NOTHING,
   type AppDraft,
   type AppFiles,
   type AppSummary,
@@ -97,7 +98,7 @@ export async function readDraft(id: string): Promise<AppDraft> {
     manifest,
     code: wiringErrors.length ? null : code,
     errors: [...errors, ...wiringErrors],
-    missing: manifest ? missingGrant(manifest, app.granted) : { permissions: [], hosts: [] },
+    missing: manifest ? missingGrant(manifest, app.granted) : NOTHING,
     secrets: (manifest?.secrets ?? []).map((secret) => ({
       ...secret,
       set: known.has(secret.name),
@@ -191,6 +192,7 @@ export function acceptGrant(id: string): void {
   saveGrant(id, {
     permissions: union(manifest.permissions, app.granted.permissions, live?.manifest?.permissions),
     hosts: union(manifest.hosts, app.granted.hosts, live?.manifest?.hosts),
+    reads: union(manifest.reads, app.granted.reads, live?.manifest?.reads),
   });
   refreshApps();
 }

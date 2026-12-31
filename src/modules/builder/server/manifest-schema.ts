@@ -81,6 +81,15 @@ export const ManifestSchema = z.strictObject({
     .max(10)
     .default([])
     .transform((hosts) => [...new Set(hosts)]),
+  reads: z
+    .array(
+      z
+        .string()
+        .regex(/^[a-z][a-z0-9-]{0,39}$/, 'le nom d’un module dans son adresse, « expenses »'),
+    )
+    .max(20)
+    .default([])
+    .transform((ids) => [...new Set(ids)]),
   secrets: z
     .array(
       z.strictObject({
