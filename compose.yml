@@ -1,0 +1,36 @@
+services:
+  decroche:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${PORT:-4310}:4310'
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4310
+      DATA_DIR: /data
+      DOCUMENTS_S3_ENDPOINT: http://documents:9000
+      DOCUMENTS_S3_BUCKET: decroche-documents
+      DOCUMENTS_S3_ACCESS_KEY_ID: decroche
+      DOCUMENTS_S3_SECRET_ACCESS_KEY: ${DOCUMENTS_PASSWORD:?Set DOCUMENTS_PASSWORD in .env}
+      DOCUMENTS_S3_FORCE_PATH_STYLE: 'true'
+    volumes:
+      - data:/data
+    depends_on:
+      - documents
+
+  # Private file storage for the Documents module, reachable only by the app
+  documents:
+    image: cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
+    command: ['server', '/data']
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: decroche
+      MINIO_ROOT_PASSWORD: ${DOCUMENTS_PASSWORD:?Set DOCUMENTS_PASSWORD in .env}
+      MINIO_BROWSER: 'off'
+    volumes:
+      - documents:/data
+
+volumes:
+  data:
+  documents:

@@ -1,0 +1,156 @@
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: min(560px, 74vh);
+  overflow: hidden;
+  background: var(--call);
+  color: var(--on-call);
+}
+
+.hero img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  mask-image: linear-gradient(to right, transparent, black 30%);
+}
+
+.hero > div {
+  position: relative;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 56px 28px 110px;
+}
+
+.hero h1 {
+  max-width: 9ch;
+  margin: 0 0 18px;
+  color: inherit;
+  font-size: clamp(44px, 6.4vw, 84px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.hero p {
+  max-width: 43ch;
+  margin: 0 0 28px;
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.button {
+  display: inline-block;
+  padding: 14px 24px;
+  border-radius: 26px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 17px;
+  font-weight: 550;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.button:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+  text-decoration: none;
+}
+
+.main {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 88px 28px 104px;
+}
+
+.main > section + section {
+  margin-top: 104px;
+}
+
+.main h2 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 3.2vw, 40px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.main a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-control);
+  text-underline-offset: 3px;
+}
+
+.lead {
+  max-width: 62ch;
+  margin: 0 0 36px;
+  color: var(--text-2);
+  font-size: 18px;
+}
+
+.talk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+}
+
+.wants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--s10);
+  margin: 26px 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.wants li {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.wants a {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.wants p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+}
+
+@media (max-width: 860px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .hero img {
+    position: static;
+    order: 1;
+    align-self: flex-end;
+    width: 125%;
+    height: auto;
+    margin-top: -90px;
+    mask-image: none;
+  }
+
+  .hero > div {
+    padding: 44px 18px 0;
+  }
+
+  .main {
+    padding: 60px 18px 72px;
+  }
+
+  .main > section + section {
+    margin-top: 72px;
+  }
+
+  .talk,
+  .wants {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,187 @@
+/** L'assistant : ses conversations, propres à chaque compte, et ses réponses envoyées au fil de l'écriture */
+import { setTimeout } from 'node:timers/promises';
+
+import {
+  createRouter,
+  z,
+  assertBudgetAvailable,
+  assertLeadAccess,
+  assertLeadsAccess,
+  BadRequestError,
+  createView,
+  currentUser,
+  dayKey,
+  EMPTY_FILTERS,
+  getLeadRow,
+  idParam,
+  listViews,
+  nowIso,
+  parseBody,
+  salesScope,
+  toSummary,
+  UnauthorizedError,
+} from '../../../sdk/server.js';
+
+import { ACTION_STATES, QUESTION_MAX, type AssistantEvent } from '../shared/assistant.js';
+import {
+  createConversation,
+  deleteConversation,
+  getConversation,
+  listConversations,
+  settleAction,
+  startTurn,
+} from './store.js';
+import { answer } from './answer.js';
+
+export const routes = createRouter();
+
+function account() {
+  const user = currentUser();
+  if (!user) throw new UnauthorizedError();
+  return user;
+}
+
+const Question = z.string().trim().min(1, 'Écris ta question.').max(QUESTION_MAX);
+const TimeZone = z
+  .string()
+  .max(60)
+  .refine((zone) => {
+    try {
+      dayKey(new Date(), zone);
+      return true;
+    } catch {
+      return false;
+    }
+  }, 'Fuseau horaire inconnu');
+
+routes.get('/conversations', (_req, res) => {
+  res.json(listConversations(account().id));
+});
+
+routes.post('/conversations', (req, res) => {
+  const { question } = parseBody(z.object({ question: Question }), req.body);
+  res.json(createConversation(account().id, question));
+});
+
+routes.get('/conversations/:id', (req, res) => {
+  res.json(getConversation(account().id, idParam(req)));
+});
+
+routes.delete('/conversations/:id', (req, res) => {
+  deleteConversation(account().id, idParam(req));
+  res.json(listConversations(account().id));
+});
+
+/** Comptes à qui l'assistant répond : une question à la fois */
+const busy = new Set<number>();
+
+routes.post('/conversations/:id/ask', async (req, res) => {
+  const user = account();
+  const body = parseBody(
+    z.object({
+      question: Question,
+      leadId: z.number().int().positive().nullable(),
+      language: z.enum(['fr', 'en']),
+      timeZone: TimeZone,
+    }),
+    req.body,
+  );
+  const { id: conversationId, turns } = getConversation(user.id, idParam(req));
+  let client: { id: number; name: string } | null = null;
+  if (body.leadId !== null) {
+    assertLeadAccess(body.leadId);
+    const { id, name, website } = toSummary(getLeadRow(body.leadId));
+    client = { id, name: name ?? website ?? `Client ${id}` };
+  }
+  assertBudgetAvailable();
+  // Celle qu'on vient d'arrêter met un instant à finir
+  for (let wait = 0; busy.has(user.id) && wait < 20; wait += 1) await setTimeout(100);
+  if (busy.has(user.id))
+    throw new BadRequestError('Je réponds déjà à une question. Attends la fin, ou arrête-la.');
+
+  busy.add(user.id);
+  const stop = new AbortController();
+  // Onglet fermé ou bouton « Arrêter » : on ne paie pas la suite
+  res.on('close', () => stop.abort());
+  res.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-accel-buffering': 'no',
+  });
+  const send = (event: AssistantEvent) => {
+    if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(event)}\n\n`);
+  };
+  // Pendant qu'il réfléchit, rien ne s'écrit : sans signe de vie, un relais pourrait couper
+  const alive = setInterval(() => res.write(': ok\n\n'), 15_000);
+  try {
+    const turnId = startTurn(conversationId, body.question);
+    send({ type: 'start', turnId });
+    await answer({
+      turnId,
+      question: body.question,
+      past: turns,
+      context: {
+        user,
+        scope: salesScope(),
+        client,
+        language: body.language,
+        timeZone: body.timeZone,
+      },
+      signal: stop.signal,
+      send,
+    });
+  } catch (error) {
+    // La réponse a commencé : il n'y a plus de statut HTTP à donner. L'interface relit la conversation.
+    console.error('[assistant]', error);
+  } finally {
+    clearInterval(alive);
+    busy.delete(user.id);
+    res.end();
+  }
+});
+
+routes.patch('/turns/:id/actions/:index', (req, res) => {
+  const { index } = parseBody(
+    z.object({ index: z.coerce.number().int().min(0).max(50) }),
+    req.params,
+  );
+  const result = parseBody(
+    z.object({
+      state: z.enum(ACTION_STATES),
+      outcome: z.string().max(1000).optional(),
+      to: z.string().max(200).startsWith('/').optional(),
+    }),
+    req.body,
+  );
+  settleAction(account().id, idParam(req), index, result);
+  res.json({ ok: true });
+});
+
+/** « Garder la liste » : ces clients-là, comme une recherche dans les fiches */
+routes.post('/lists', (req, res) => {
+  const { name, clients } = parseBody(
+    z.object({
+      name: z.string().trim().min(1).max(60),
+      clients: z
+        .array(z.object({ id: z.number().int().positive(), reason: z.string().max(250) }))
+        .min(1)
+        .max(500),
+    }),
+    req.body,
+  );
+  assertLeadsAccess(clients.map(({ id }) => id));
+  const user = account();
+  const view = createView(user.id, {
+    name,
+    filters: EMPTY_FILTERS,
+    ai: {
+      query: name,
+      mode: 'records',
+      at: nowIso(),
+      matches: clients,
+      reviewed: clients.length,
+      available: clients.length,
+    },
+  });
+  res.json({ view, views: listViews(user.id) });
+});

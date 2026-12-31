@@ -1,0 +1,267 @@
+/*
+ * Feuille d'un devis : même mise en page que la page reçue par le client (voir quote-html.ts).
+ * Les champs se fondent dans la page ; un champ vide est teinté, un champ rempli se signale au survol.
+ */
+.qs-desk {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.qs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.qs-bar p,
+.qsheet p {
+  margin: 0;
+}
+.qs-hint {
+  color: var(--mute);
+  font-size: 0.88rem;
+}
+.qsheet {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  padding: clamp(18px, 6cqi, 52px);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.5;
+  box-shadow: 0 8px 30px #13293d14;
+}
+.qsheet > section,
+.qs-part {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.qsheet h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.qs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 22px;
+  border-bottom: 2px solid var(--ink);
+}
+.qs-venue {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.qs-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.qs-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+.qs-facts dt,
+.qsheet .field,
+.qsheet .field > label {
+  color: var(--mute);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.qs-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.qs-facts .is-blank {
+  color: var(--mute);
+  font-weight: 400;
+  font-style: italic;
+}
+.qs-wide {
+  grid-column: 1 / -1;
+}
+
+.qsheet :is(input:not([type='checkbox'], [type='radio'], .qdf-input), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: var(--accent-soft);
+  color: var(--ink);
+  font: 400 1rem/1.4 var(--font);
+}
+.qsheet .field :is(input:not([type='checkbox'], [type='radio']), select) {
+  font-weight: 600;
+}
+.qsheet select {
+  padding-right: 36px;
+}
+.qsheet
+  :is(input, select, textarea):not(
+    :placeholder-shown,
+    :invalid,
+    [type='checkbox'],
+    [type='radio'],
+    .qdf-input
+  ) {
+  background-color: transparent;
+}
+.qsheet
+  :is(.field, section)
+  > :is(input, select, textarea):not(
+    :placeholder-shown,
+    :invalid,
+    [type='checkbox'],
+    [type='radio']
+  ) {
+  border-bottom: 1px dashed var(--line);
+}
+.qsheet :is(input:not([type='checkbox'], [type='radio']), select, textarea):hover {
+  border: 1px solid var(--baltic);
+}
+.qsheet :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+/* Texte aligné sur celui de la page, comme sur la feuille du client */
+.qsheet.qsheet .qs-line > input:first-child:not([type='checkbox']),
+.qsheet.qsheet section > textarea:not(.qdf-input) {
+  width: calc(100% + 10px);
+  margin-left: -10px;
+}
+.qsheet textarea {
+  min-height: 5.5em;
+  field-sizing: content;
+  resize: vertical;
+}
+
+.qs-lines {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* Colonnes fixes : montants, « % » et « × » alignés d'une ligne à l'autre, qu'une ligne ait une remise ou non */
+.qs-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px 28px 28px;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.qs-line:has(+ .qdf) {
+  border-bottom: 0;
+}
+.qs-lines > .qdf {
+  margin-bottom: 8px;
+}
+.qs-line > .qs-percent {
+  grid-column: 3;
+}
+.qs-line > .qs-remove {
+  grid-column: 4;
+}
+.qs-money {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.qsheet .qs-money > input:not([type='checkbox'], [type='radio']) {
+  padding-right: 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Symbole de plus d'un caractère (« CHF », « $CA ») */
+.qsheet .qs-money > input.is-wide:not([type='checkbox'], [type='radio']) {
+  padding-right: 46px;
+}
+.qs-money > span {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mute);
+  pointer-events: none;
+}
+.qs-icon {
+  justify-self: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--mute);
+  font: 500 1rem/1 var(--font);
+  cursor: pointer;
+}
+.qs-icon:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+.qs-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+}
+.qs-row,
+.qs-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.qs-row {
+  color: var(--mute);
+  font-size: 0.92rem;
+}
+.qs-total {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.qs-total strong {
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+.qs-note {
+  color: var(--mute);
+  font-size: 0.92rem;
+}
+.qs-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Écran étroit : le libellé sur sa propre ligne, au-dessus du montant et des boutons de la ligne */
+@container (max-width: 520px) {
+  .qs-line {
+    grid-template-columns: minmax(0, 1fr) 28px 28px;
+  }
+  .qs-line > :first-child {
+    grid-column: 1 / -1;
+  }
+  .qs-line > .qs-percent {
+    grid-column: 2;
+  }
+  .qs-line > .qs-remove {
+    grid-column: 3;
+  }
+}

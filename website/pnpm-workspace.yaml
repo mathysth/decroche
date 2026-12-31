@@ -1,0 +1,3 @@
+# Un projet à part : ses paquets ne se mélangent pas à ceux de l'application
+packages:
+  - .

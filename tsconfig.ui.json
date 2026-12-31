@@ -1,0 +1,27 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "noEmit": true,
+    "declaration": false,
+    "sourceMap": false,
+    "verbatimModuleSyntax": true,
+    "types": ["vite/client"]
+  },
+  "include": [
+    "src/ui/**/*.ts",
+    "src/ui/**/*.vue",
+    "src/shared/**/*.ts",
+    "src/sdk/shared.ts",
+    "src/sdk/ui.ts",
+    "src/sdk/components.ts",
+    "src/modules/*/shared/**/*.ts",
+    "src/modules/*/ui/**/*.ts",
+    "src/modules/*/ui/**/*.vue",
+    "vite.config.ts"
+  ],
+  "exclude": ["src/**/*.spec.ts"]
+}

@@ -1,0 +1,68 @@
+/** Trouver : recherches, candidats, import */
+export const find: Record<string, string> = {
+  'Retour aux clients': 'Back to clients',
+  'Appeler les nouveaux': 'Call the new ones',
+  'Leur écrire': 'Write to them',
+  '{list} et {last}': '{list} and {last}',
+  'le nom': 'the name',
+  'le site': 'the website',
+  'l’e-mail': 'the email',
+  'le téléphone': 'the phone number',
+  'la ville': 'the city',
+  'les notes': 'the notes',
+  '{name} est trop lourd pour moi. Coupe-le en deux.': '{name} is too big for me. Split it in two.',
+  'Je ne sais pas lire {name}. Enregistre-le en CSV, ou copie ses cases et colle-les ici.':
+    'I can’t read {name}. Save it as CSV, or copy its cells and paste them here.',
+  'Je vois {what}.': 'I can see {what}.',
+  'Je vois {what}, avec {fields}.': 'I can see {what}, with {fields}.',
+  'Personne de nouveau dans cette liste.': 'No one new in this list.',
+  'C’est fait, {clients}.': 'Done, {clients}.',
+  'Je lis leurs sites, leurs fiches se remplissent toutes seules.':
+    'I’m reading their websites, their profiles will fill in on their own.',
+  'Importer autre chose': 'Import something else',
+  'Donne-moi ta liste : un fichier CSV, des adresses de sites ou un tableau copié. Je laisse de côté ceux que tu as déjà et ceux qu’on ne contacte plus.':
+    'Give me your list: a CSV file, website addresses or a copied table. I’ll skip the ones you already have and the ones we no longer contact.',
+  'Ta liste': 'Your list',
+  'Colle ta liste ici, un client par ligne': 'Paste your list here, one client per line',
+  'Choisir un autre fichier': 'Choose another file',
+  'Choisir un fichier': 'Choose a file',
+  'ou dépose-le ici': 'or drop it here',
+  'La première ligne : {first}.': 'The first line: {first}.',
+  'Je prends les {max} premières, redonne-moi les autres ensuite.':
+    'I’ll take the first {max}, give me the rest afterwards.',
+  'Je ne vois ni nom, ni site, ni e-mail, ni téléphone. Écris-le en haut de chaque colonne et redonne-moi la liste.':
+    'I can’t see a name, website, email or phone number. Write it at the top of each column and give me the list again.',
+  'Je ne vois que les titres des colonnes, il manque les lignes.':
+    'I can only see the column headings, the lines are missing.',
+  'Lire leurs sites tout de suite': 'Read their websites straight away',
+  'Je remplis leurs fiches. Ça compte dans le budget IA du mois.':
+    'I fill in their profiles. It counts towards this month’s AI budget.',
+  'J’importe…': 'Importing…',
+  'Importer {what}': 'Import {what}',
+  'Un seul client ?': 'Just one client?',
+  'Ajoute-le à la main': 'Add them by hand',
+  'adresse de site': 'website address',
+  'adresses de sites': 'website addresses',
+  ligne: 'line',
+  lignes: 'lines',
+  'client ajouté': 'client added',
+  'clients ajoutés': 'clients added',
+  'Voir les {count} autres': 'See the other {count}',
+  'Il n’y avait rien à importer.': 'There was nothing to import.',
+  'déjà là': 'already here',
+  'bloqué, à ne plus contacter': 'blocked, do not contact',
+  'bloqués, à ne plus contacter': 'blocked, do not contact',
+  'ligne illisible': 'line I couldn’t read',
+  'lignes illisibles': 'lines I couldn’t read',
+  'Tu les appelles, puis tu leur écris.': 'You call them, then write to them.',
+  'Tu leur écris. Sans réponse, ils passent dans tes appels.':
+    'You write to them. No reply, and they move to your calls.',
+  'Tu leur écris par le formulaire de leur site, puis tu les relances par e-mail.':
+    'You write through the form on their website, then follow up by email.',
+  Avancement: 'Progress',
+  téléphone: 'phone',
+  Oui: 'Yes',
+  Non: 'No',
+  site: 'website',
+  'e-mail': 'email',
+};

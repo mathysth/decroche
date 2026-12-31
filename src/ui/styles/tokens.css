@@ -1,0 +1,151 @@
+/*
+ * Jetons de Décroche. Une seule source : couleurs, police, espacements, rayons, ombres, mouvement. Les
+ * composants n'écrivent jamais de valeur en dur. La charte complète est dans docs/design-notes.md et sur la page /brand.
+ *
+ * Six couleurs ont un nom. Vert : on peut appeler, et rien d'autre. Forêt : le texte sur le vert. Encre : le texte et les
+ * boutons. Brume : ce qu'on reçoit, les champs. Menthe : ce qu'on envoie. Brique : en retard, ou qui ne se rattrape pas.
+ */
+@font-face {
+  /*
+   * Onest, licence SIL Open Font 1.1. Une seule retouche : le crénage mangeait l'espace devant et derrière V et W, et
+   * collait les mots (« Domaine de Valombre »). À refaire si on remplace le fichier.
+   */
+  font-family: 'Onest';
+  src: url('../assets/fonts/onest-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Fonds : blanc partout, Brume pour ce qui est posé dessus */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --sunken: #f1f5f2; /* Brume : champs, cartes, ligne ouverte */
+  --hover: #f7faf8; /* survol d'une ligne */
+  --raised: #e5ece7; /* bouton survolé, bouton posé sur Brume */
+  --raised-hover: #d9e3dc; /* bouton posé sur Brume, survolé */
+  --face: #dfe8e2; /* rond d'un client sans photo */
+  --line: #e4eae6;
+  --line-soft: #edf1ee;
+  --line-on-soft: #dde5e0; /* la même séparation, posée sur Brume */
+  --line-strong: #ccd8d0; /* ce qui est prévu : contour sans fond */
+  --line-control: #788a7f; /* contour d'une case à cocher, interrupteur éteint, souligné d'un lien : 3 pour 1 partout */
+  --text: #12241a; /* Encre */
+  --text-2: #45564c;
+  --muted: #5b6a61; /* se lit sur tous les fonds clairs, jusqu'à --face */
+
+  /* Boutons principaux : Encre */
+  --primary: #12241a;
+  --primary-hover: #24382d;
+  --on-primary: #ffffff;
+
+  /* Vert : un seul bouton par écran, celui qui appelle. Texte en Forêt, jamais en blanc (2 pour 1) */
+  --call: #3ed052;
+  --call-hover: #33c648;
+  --on-call: #0a3314; /* Forêt */
+  --sent: #dcf6df; /* Menthe : ce qu'on envoie */
+
+  --ring: rgb(18 36 26 / 14%); /* halo de ce qu'on tient au clavier */
+  --selection: #b9f0c0;
+
+  /* Sens */
+  --ok: #17662b;
+  --ok-soft: #dcf6df;
+  --warn: #7d5200;
+  --warn-soft: #fbf0d6;
+  --danger: #c4351c; /* Brique */
+  --danger-soft: #fbe9e4;
+  --danger-strong: #b02d15; /* Brique sur son propre fond clair, et bouton Brique survolé */
+  --danger-bright: #ff9d86; /* Brique sur Encre */
+
+  /* Statuts d'origine : un point de couleur, jamais un aplat. Ceux de l'admin gardent leurs couleurs. */
+  --st-a_appeler: #6f8a7a;
+  --st-pas_de_reponse: #93a399;
+  --st-rappeler: #c98a12;
+  --st-interesse: #2ba843;
+  --st-lien_envoye: #14804a;
+  --st-compte_repris: #0a3314;
+  --st-pas_interesse: #a3aea7;
+  --st-ne_plus_contacter: #c4351c;
+
+  /* Police : Onest, ses chiffres sont tous différents. Un nom à 650, un numéro à 600, un bouton à 550, le texte à 400. */
+  --font: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-12: 12.5px;
+  --fs-13: 13.5px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+  --fs-title: 30px;
+  --lh-tight: 1.2;
+  --lh: 1.5;
+
+  /* Espacements : grille de 4 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+
+  /* Rayons : contrôles 13, blocs 20, bulles 21 avec un coin à 7, pastilles et bouton d'appel ronds */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r: 13px;
+  --r-lg: 20px;
+  --r-bubble: 21px;
+  --r-tail: 7px;
+  --r-xl: 26px;
+
+  /* Ombres : seulement ce qui flotte au-dessus de la page */
+  --shadow-sm: 0 1px 3px rgb(18 36 26 / 16%);
+  --shadow-pop: 0 0 0 1px rgb(18 36 26 / 7%), 0 18px 50px rgb(18 36 26 / 16%);
+  --shadow-panel: -16px 0 40px rgb(18 36 26 / 10%);
+  --scrim: rgb(18 36 26 / 36%);
+
+  /* Gabarit : navigation, liste, contenu */
+  --rail-w: 82px;
+  --side-w: 372px;
+  --head-h: 71px;
+  --row-h: 48px;
+  --control-h: 40px;
+  --control-h-sm: 34px;
+
+  /* Mouvement : une courbe douce, une courbe qui rebondit pour le combiné, trois durées */
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --spring: cubic-bezier(0.2, 1.9, 0.4, 1);
+  --t-fast: 150ms;
+  --t-mid: 200ms;
+  --t-slow: 350ms;
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --rail-w: 74px;
+    --side-w: 320px;
+  }
+}
+
+@media (max-width: 860px) {
+  :root {
+    --head-h: 60px;
+    --control-h: 44px;
+    --control-h-sm: 38px;
+    --row-h: 52px;
+    --fs-title: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-mid: 0ms;
+    --t-slow: 0ms;
+  }
+}

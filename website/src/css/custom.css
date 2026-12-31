@@ -1,0 +1,207 @@
+/* La charte de l'application, puis ce qui la porte dans Docusaurus. Aucune couleur écrite ici. */
+@import '../../../src/ui/styles/tokens.css';
+
+:root {
+  --ifm-color-primary: var(--text);
+  --ifm-color-primary-dark: var(--text);
+  --ifm-color-primary-darker: var(--text);
+  --ifm-color-primary-darkest: var(--text);
+  --ifm-color-primary-light: var(--primary-hover);
+  --ifm-color-primary-lighter: var(--primary-hover);
+  --ifm-color-primary-lightest: var(--primary-hover);
+  --ifm-font-color-base: var(--text);
+  --ifm-heading-color: var(--text);
+  --ifm-background-color: var(--bg);
+  --ifm-font-family-base: var(--font);
+  --ifm-heading-font-weight: 650;
+  --ifm-font-weight-semibold: 600;
+  --ifm-font-weight-bold: 650;
+  --ifm-font-size-base: 16px;
+  --ifm-line-height-base: 1.6;
+  --ifm-h1-font-size: 40px;
+  --ifm-h2-font-size: 26px;
+  --ifm-h3-font-size: 19px;
+  --ifm-code-font-size: 88%;
+  --ifm-code-background: var(--sunken);
+  --ifm-code-border-radius: var(--r-xs);
+  --ifm-pre-background: var(--sunken);
+  --ifm-pre-border-radius: var(--r);
+  --ifm-pre-padding: 18px 20px;
+  --ifm-global-radius: var(--r);
+  --ifm-navbar-height: 68px;
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-padding-horizontal: 28px;
+  --ifm-toc-border-color: transparent;
+  --ifm-table-border-color: var(--line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-font-weight: 550;
+  --ifm-table-head-color: var(--muted);
+  --ifm-table-cell-padding: 11px 20px 11px 0;
+  --ifm-menu-color: var(--text-2);
+  --ifm-menu-color-active: var(--text);
+  --ifm-menu-color-background-active: var(--raised);
+  --ifm-menu-color-background-hover: var(--sunken);
+  --ifm-link-color: var(--text);
+  --ifm-link-hover-color: var(--text);
+  --docusaurus-highlighted-code-line-bg: var(--raised);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--line);
+}
+
+.navbar__logo {
+  height: 25px;
+}
+
+.navbar__link {
+  font-weight: 500;
+}
+
+.navbar__link--active {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+.menu__link {
+  border-radius: var(--r-sm);
+  font-size: 15px;
+}
+
+.menu__link--active {
+  font-weight: 550;
+}
+
+/* Un groupe de pages : son nom, pas un lien */
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list {
+  padding-left: 0;
+}
+
+.theme-doc-sidebar-container {
+  border-right-color: var(--line) !important;
+}
+
+.markdown {
+  --ifm-h1-vertical-rhythm-bottom: 1;
+}
+
+.markdown > p,
+.markdown > ul,
+.markdown > ol {
+  max-width: 70ch;
+}
+
+.markdown a:not([class]),
+.table-of-contents__link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--line-control);
+  text-underline-offset: 3px;
+}
+
+.markdown a:not([class]):hover {
+  text-decoration-color: currentColor;
+}
+
+.markdown code {
+  border: 0;
+}
+
+/* Le premier mot d'un tableau se lit comme une phrase, pas comme une grille */
+.markdown table {
+  display: table;
+  width: 100%;
+  font-size: 15px;
+}
+
+.markdown table :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown table thead tr {
+  border: 0;
+}
+
+.markdown table code {
+  white-space: nowrap;
+}
+
+.theme-code-block {
+  box-shadow: none !important;
+}
+
+.theme-code-block > div:first-child:not(:last-child) {
+  border-bottom-color: var(--line-on-soft);
+  color: var(--text-2);
+}
+
+.theme-admonition {
+  border: 0;
+  box-shadow: none;
+}
+
+.theme-admonition-warning {
+  --ifm-alert-background-color: var(--warn-soft);
+  --ifm-alert-foreground-color: var(--text);
+}
+
+.pagination-nav__link {
+  border-color: var(--line);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--line-control);
+}
+
+@media (max-width: 996px) {
+  :root {
+    --ifm-h1-font-size: 32px;
+    --ifm-navbar-padding-horizontal: 18px;
+  }
+
+  /* Un tableau large défile seul, la page ne bouge pas */
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .markdown table td {
+    min-width: 96px;
+  }
+}
+
+@media (min-width: 997px) {
+  .theme-doc-sidebar-menu.menu__list {
+    padding-right: var(--s2);
+  }
+}

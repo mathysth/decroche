@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": { "noEmit": true, "types": ["node"] },
+  "include": [
+    "src/server/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/sdk/shared.ts",
+    "src/sdk/server.ts",
+    "src/modules/*/shared/**/*.ts",
+    "src/modules/*/server/**/*.ts"
+  ],
+  "exclude": []
+}

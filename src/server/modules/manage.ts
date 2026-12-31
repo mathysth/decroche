@@ -1,0 +1,138 @@
+/** Page Réglages → Modules : ce qui est installé, allumer, éteindre */
+import type { LeadBlocksResponse, ModuleInfo } from '../../shared/modules.js';
+import { ConflictError, NotFoundError } from '../lib/errors.js';
+import { missingPermissions } from './remote-schema.js';
+import { dependentsOf, neededBy } from './order.js';
+import { moduleFailures, registeredModules } from './registered.js';
+import { activeModules, isModuleActive } from './registry.js';
+import { blockProviders, remoteBlocks, remoteModules, runRemoteAction } from './remote.js';
+import { moduleSettings } from './settings.js';
+import { saveEnabled } from './state.js';
+
+export function listModules(): ModuleInfo[] {
+  const modules = registeredModules();
+  const base = {
+    author: null,
+    error: null,
+    url: null,
+    permissions: [],
+    pendingPermissions: [],
+    settings: [],
+    values: {},
+    uses: [],
+  };
+  return [
+    ...modules.map(({ manifest }) => ({
+      ...base,
+      id: manifest.id,
+      name: manifest.name,
+      description: manifest.description,
+      version: manifest.version,
+      author: manifest.author ?? null,
+      source: 'code' as const,
+      enabled: isModuleActive(manifest.id),
+      requires: neededBy(manifest.id, modules),
+      requiredBy: dependentsOf(manifest.id, modules).filter(isModuleActive),
+      uses: (manifest.uses ?? []).filter((id) => modules.some((other) => other.manifest.id === id)),
+      missingEnv: (manifest.env ?? []).filter(
+        ({ name, required }) => required && !process.env[name],
+      ),
+      settings: [...(manifest.settings ?? [])],
+      values: moduleSettings(manifest.id),
+    })),
+    ...[...moduleFailures()].map(([id, error]) => ({
+      ...base,
+      id,
+      name: id,
+      description: '',
+      version: '',
+      source: 'code' as const,
+      enabled: false,
+      requires: [],
+      requiredBy: [],
+      missingEnv: [],
+      error,
+    })),
+    ...remoteModules().map(({ row, manifest, permissions }) => ({
+      ...base,
+      id: row.id,
+      name: manifest.name,
+      description: manifest.description,
+      version: manifest.version,
+      author: manifest.author ?? null,
+      source: 'remote' as const,
+      enabled: row.enabled === 1,
+      requires: [],
+      requiredBy: [],
+      missingEnv: [],
+      url: row.url,
+      permissions,
+      pendingPermissions: missingPermissions(manifest, permissions),
+    })),
+  ];
+}
+
+/**
+ * Allumer un module allume ceux dont il a besoin. L'éteindre demande d'éteindre d'abord ceux qui s'appuient dessus : on
+ * n'arrête jamais autre chose que ce qui est demandé.
+ */
+export function setModuleEnabled(id: string, enabled: boolean, log: (text: string) => void): void {
+  if (remoteModules().some(({ row }) => row.id === id)) {
+    saveEnabled(id, enabled);
+    return;
+  }
+  const modules = registeredModules();
+  if (!modules.some(({ manifest }) => manifest.id === id))
+    throw new NotFoundError('Module introuvable');
+  if (!enabled) {
+    const [dependent] = dependentsOf(id, modules).filter(isModuleActive);
+    if (dependent) {
+      const { name } = modules.find(({ manifest }) => manifest.id === dependent)!.manifest;
+      throw new ConflictError(`« ${name} » a besoin de ce module : éteins-le d’abord.`);
+    }
+    saveEnabled(id, false);
+    return;
+  }
+  const before = new Set(activeModules().map(({ manifest }) => manifest.id));
+  for (const needed of [...neededBy(id, modules), id]) saveEnabled(needed, true);
+  for (const module of activeModules()) if (!before.has(module.manifest.id)) module.start?.(log);
+}
+
+export const hasBlockProviders = (): boolean =>
+  blockProviders().length > 0 || activeModules().some(({ lead }) => lead?.blocks);
+
+export async function leadBlocks(leadId: number): Promise<LeadBlocksResponse> {
+  const providers = [
+    ...activeModules().flatMap(({ manifest, lead }) =>
+      lead?.blocks
+        ? [{ moduleId: manifest.id, name: manifest.name, read: async () => lead.blocks!(leadId) }]
+        : [],
+    ),
+    ...blockProviders().map((module) => ({
+      moduleId: module.row.id,
+      name: module.manifest.name,
+      read: () => remoteBlocks(module, leadId),
+    })),
+  ];
+  const response: LeadBlocksResponse = { blocks: [], errors: [] };
+  const answers = await Promise.allSettled(providers.map(({ read }) => read()));
+  for (const [index, answer] of answers.entries()) {
+    const { moduleId, name } = providers[index]!;
+    if (answer.status === 'fulfilled')
+      response.blocks.push(...answer.value.map((block) => ({ ...block, moduleId })));
+    else
+      response.errors.push({
+        moduleId,
+        name,
+        message: answer.reason instanceof Error ? answer.reason.message : String(answer.reason),
+      });
+  }
+  return response;
+}
+
+export async function runBlockAction(id: string, leadId: number, action: string): Promise<void> {
+  const module = activeModules().find(({ manifest }) => manifest.id === id);
+  if (!module) return runRemoteAction(id, leadId, action);
+  if (!module.lead?.runAction) throw new NotFoundError('Action introuvable');
+  await module.lead.runAction(leadId, action);
+}
