@@ -273,6 +273,7 @@ export const enServer: Readonly<Record<string, string>> = {
   'Envoi interrompu par un redémarrage : vérifie dans « Messages envoyés » de la boîte s’il est parti, sinon « Réessayer ».':
     'Sending interrupted by a restart: check in the mailbox’s “Sent” folder whether it went out, otherwise “Try again”.',
   'Il est à l’étape « {statusLabel} ».': 'They are at the step “{statusLabel}”.',
+  'C’est déjà un client.': 'They’re already a client.',
   'Dans « Ne plus contacter » : {blocked}.': 'On the “Do not contact” list: {blocked}.',
   'Ses e-mails sont déjà prêts ou en train de partir.':
     'Their emails are already queued or going out.',

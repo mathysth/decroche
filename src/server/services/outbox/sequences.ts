@@ -88,6 +88,7 @@ export function sendingBlocker(row: LeadRow): { reason: StopReason; message: str
       reason: role === 'ne_plus_contacter' ? 'do_not_contact' : 'lead_closed',
       message: `Il est à l’étape « ${statusLabel(row.status)} ».`,
     };
+  if (isWonByModule(row.id)) return { reason: 'lead_closed', message: 'C’est déjà un client.' };
   const blocked = blockingReasons(leadIdentifiers(row));
   if (blocked.length > 0)
     return {
