@@ -1,3 +1,4 @@
+/* global fetch */
 /**
  * Fills an empty instance with made-up clients, for screenshots or to look around:
  *   ADMIN_EMAIL=… ADMIN_PASSWORD=… node scripts/demo.mjs [http://localhost:4310] [--fr]
