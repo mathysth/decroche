@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "c50dfef9-7184-44ca-9fe1-93d925902eac",
+  "id": "b436a80c-4e81-4ced-bed7-4aaafd1a9380",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -7992,6 +7992,16 @@
       "entityType": "uniques"
     },
     {
+      "table": "do_not_contact",
+      "name": "do_not_contact_kind_value_unique",
+      "columns": [
+        "kind",
+        "value"
+      ],
+      "nameExplicit": true,
+      "entityType": "uniques"
+    },
+    {
       "table": "lead_tags",
       "name": "lead_tags_label_unique",
       "columns": [
@@ -8001,10 +8011,31 @@
       "entityType": "uniques"
     },
     {
+      "table": "inbound_emails",
+      "name": "inbound_emails_message_unique",
+      "columns": [
+        "mailbox_id",
+        "uid_validity",
+        "uid"
+      ],
+      "nameExplicit": true,
+      "entityType": "uniques"
+    },
+    {
       "table": "mailboxes",
       "name": "mailboxes_address_unique",
       "columns": [
         "address"
+      ],
+      "nameExplicit": true,
+      "entityType": "uniques"
+    },
+    {
+      "table": "outgoing_emails",
+      "name": "outgoing_emails_sequence_step_unique",
+      "columns": [
+        "sequence_id",
+        "step"
       ],
       "nameExplicit": true,
       "entityType": "uniques"
@@ -8059,6 +8090,16 @@
       "name": "module_files_storage_key_unique",
       "columns": [
         "storage_key"
+      ],
+      "nameExplicit": true,
+      "entityType": "uniques"
+    },
+    {
+      "table": "source_records",
+      "name": "source_records_source_external_unique",
+      "columns": [
+        "source",
+        "external_id"
       ],
       "nameExplicit": true,
       "entityType": "uniques"

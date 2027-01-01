@@ -1,8 +1,9 @@
 /** Sources added from Settings → Sources: find_own_sources table. A deleted source only keeps its name. */
-import type { DatabaseSync } from 'node:sqlite';
+import { eq } from 'drizzle-orm';
 
 import {
   BadRequestError,
+  type Database,
   db,
   NotFoundError,
   nowIso,
@@ -12,6 +13,7 @@ import {
   transaction,
 } from '../../../../../sdk/server.js';
 import type { OwnSource, OwnSourceConfig, OwnSourceInput } from '../../../shared/own-sources.js';
+import { findOwnSources, sourceQueries, sourceRecords } from '../../schema.js';
 import {
   OK,
   OWN_RANK,
@@ -38,15 +40,6 @@ export const OWN_SOURCES_TABLE = `
 `;
 const MAX_SOURCES = 30;
 
-interface Row {
-  id: number;
-  name: string;
-  config_json: string;
-  key_enc: string | null;
-  key_hint: string;
-  updated_at: string;
-  deleted_at: string | null;
-}
 interface Kept extends OwnSource {
   key: string | null;
   revision: string;
@@ -57,14 +50,12 @@ const idOf = (row: number): string => `own-${row}`;
 const rowOf = (id: string): number => Number(/^own-(\d{1,15})$/.exec(id)?.[1] ?? 0);
 
 /** Reread on every merge: kept in memory as long as the database does not change */
-const cache = new WeakMap<DatabaseSync, Kept[]>();
+const cache = new WeakMap<Database, Kept[]>();
 function all(): Kept[] {
   const database = db();
   let sources = cache.get(database);
   if (!sources) {
-    const rows = database
-      .prepare('SELECT * FROM find_own_sources ORDER BY id')
-      .all() as unknown as Row[];
+    const rows = database.select().from(findOwnSources).orderBy(findOwnSources.id).all();
     sources = rows.map((row) => {
       const key = row.key_enc ? openSecret(row.key_enc) : null;
       return {
@@ -133,27 +124,25 @@ export function saveOwn(input: OwnSourceInput, id?: string): OwnSource {
   const same = (one: Kept) => one.name.toLowerCase() === input.name.toLowerCase() && one.id !== id;
   if (live().some(same)) throw new BadRequestError('A source already has this name.');
   const key = keyFor(input.config, input.key, id);
-  const sealed = key ? sealSecret(key) : null;
-  const hint = key ? secretHint(key) : '';
-  const config = JSON.stringify(input.config);
+  const key_enc = key ? sealSecret(key) : null;
   const now = nowIso();
+  const columns = {
+    name: input.name,
+    config_json: JSON.stringify(input.config),
+    key_enc,
+    key_hint: key ? secretHint(key) : '',
+    updated_at: now,
+  };
   let row = id ? rowOf(find(id).id) : 0;
-  if (row)
-    db()
-      .prepare(
-        'UPDATE find_own_sources SET name = ?, config_json = ?, key_enc = ?, key_hint = ?, updated_at = ? WHERE id = ?',
-      )
-      .run(input.name, config, sealed, hint, now, row);
+  if (row) db().update(findOwnSources).set(columns).where(eq(findOwnSources.id, row)).run();
   else {
     if (live().length >= MAX_SOURCES)
       throw new BadRequestError(`${MAX_SOURCES} sources at most: delete one.`);
-    row = Number(
-      db()
-        .prepare(
-          'INSERT INTO find_own_sources (name, config_json, key_enc, key_hint, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-        )
-        .run(input.name, config, sealed, hint, now, now).lastInsertRowid,
-    );
+    row = db()
+      .insert(findOwnSources)
+      .values({ ...columns, created_at: now })
+      .returning({ id: findOwnSources.id })
+      .get().id;
   }
   cache.delete(db());
   return getOwn(idOf(row));
@@ -164,12 +153,12 @@ export function deleteOwn(id: string): void {
   const row = rowOf(find(id).id);
   transaction(() => {
     db()
-      .prepare(
-        "UPDATE find_own_sources SET config_json = '{}', key_enc = NULL, key_hint = '', deleted_at = ? WHERE id = ?",
-      )
-      .run(nowIso(), row);
-    db().prepare('DELETE FROM source_queries WHERE source = ?').run(id);
-    db().prepare('DELETE FROM source_records WHERE source = ?').run(id);
+      .update(findOwnSources)
+      .set({ config_json: '{}', key_enc: null, key_hint: '', deleted_at: nowIso() })
+      .where(eq(findOwnSources.id, row))
+      .run();
+    db().delete(sourceQueries).where(eq(sourceQueries.source, id)).run();
+    db().delete(sourceRecords).where(eq(sourceRecords.source, id)).run();
   });
   cache.delete(db());
 }

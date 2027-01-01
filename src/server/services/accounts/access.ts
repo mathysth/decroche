@@ -6,10 +6,12 @@
  *   queue). Another account's lead returns 404, as if it did not exist. A module protects what
  *   belongs to it the same way (`salesScope`).
  */
+import { and, count, eq, inArray } from 'drizzle-orm';
 import type { NextFunction, Request, Response } from 'express';
 
 import { db } from '../../db/index.js';
 import { isLiveLead, NotFoundError } from '../../db/leads.js';
+import { emailSequences, liveLeads, outgoingEmails } from '../../db/schema/index.js';
 import { ForbiddenError, parseId, UnauthorizedError } from '../../routes/http.js';
 import { currentUser, salesScope } from './context.js';
 
@@ -30,27 +32,17 @@ export function adminForWrites(req: Request, res: Response, next: NextFunction):
   requireAdmin(req, res, next);
 }
 
-/** How many of these rows belong to this account; `$IDS`: their identifiers */
-export function scopedCount(sql: string, ids: readonly number[], scope: number): number {
-  if (ids.length === 0) return 0;
-  return (
-    db()
-      .prepare(sql.replace('$IDS', ids.map(() => '?').join(', ')))
-      .get(...ids, scope) as { n: number }
-  ).n;
-}
-
 /** Leads the current account can access; otherwise 404 */
 export function assertLeadsAccess(ids: readonly number[]): void {
   const scope = salesScope();
   if (scope === null) return;
   const unique = [...new Set(ids)];
-  const allowed = scopedCount(
-    'SELECT COUNT(*) AS n FROM live_leads AS leads WHERE id IN ($IDS) AND assigned_user_id = ?',
-    unique,
-    scope,
-  );
-  if (allowed !== unique.length) throw new NotFoundError();
+  const allowed = db()
+    .select({ n: count() })
+    .from(liveLeads)
+    .where(and(inArray(liveLeads.id, unique), eq(liveLeads.assigned_user_id, scope)))
+    .get()!;
+  if (allowed.n !== unique.length) throw new NotFoundError();
 }
 
 /** A deleted client returns 404 to everyone, admin included: it is recovered from “Deleted clients” */
@@ -64,25 +56,25 @@ export function assertOutgoingAccess(ids: readonly number[]): void {
   const scope = salesScope();
   if (scope === null) return;
   const unique = [...new Set(ids)];
-  const allowed = scopedCount(
-    `SELECT COUNT(*) AS n FROM outgoing_emails JOIN live_leads AS leads ON leads.id = outgoing_emails.lead_id
-     WHERE outgoing_emails.id IN ($IDS) AND leads.assigned_user_id = ?`,
-    unique,
-    scope,
-  );
-  if (allowed !== unique.length) throw new NotFoundError('Email not found');
+  const allowed = db()
+    .select({ n: count() })
+    .from(outgoingEmails)
+    .innerJoin(liveLeads, eq(liveLeads.id, outgoingEmails.lead_id))
+    .where(and(inArray(outgoingEmails.id, unique), eq(liveLeads.assigned_user_id, scope)))
+    .get()!;
+  if (allowed.n !== unique.length) throw new NotFoundError('Email not found');
 }
 
 export function assertSequenceAccess(id: number): void {
   const scope = salesScope();
   if (scope === null) return;
-  const allowed = scopedCount(
-    `SELECT COUNT(*) AS n FROM email_sequences JOIN live_leads AS leads ON leads.id = email_sequences.lead_id
-     WHERE email_sequences.id IN ($IDS) AND leads.assigned_user_id = ?`,
-    [id],
-    scope,
-  );
-  if (allowed !== 1) throw new NotFoundError('Emails not found');
+  const allowed = db()
+    .select({ n: count() })
+    .from(emailSequences)
+    .innerJoin(liveLeads, eq(liveLeads.id, emailSequences.lead_id))
+    .where(and(eq(emailSequences.id, id), eq(liveLeads.assigned_user_id, scope)))
+    .get()!;
+  if (allowed.n !== 1) throw new NotFoundError('Emails not found');
 }
 
 /** Duplicate of another account's client: neither its number nor its name */

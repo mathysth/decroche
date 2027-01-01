@@ -1,5 +1,6 @@
 /** Searches, what they found, what was learned from them, and what the sources answered. */
 import {
+  unique,
   sqliteTable,
   index,
   foreignKey,
@@ -44,18 +45,25 @@ export const discoverySearches = sqliteTable(
     created_at: text().notNull(),
     updated_at: text().notNull(),
     queries_run_json: text().default('[]').notNull(),
+    /** Spend in dollars */
     cost_usd: real().default(0).notNull(),
+    /** The search's own cap, in dollars; null = default cap */
     max_usd: real(),
     sources_json: text(),
     source_stats_json: text(),
+    /** Provider for discovery and verification */
     provider: text().$type<AiProvider>().default('claude').notNull(),
     verify_provider: text().$type<AiProvider>().default('claude').notNull(),
+    /** Original search when this one replays it with the other provider */
     replay_of: integer(),
+    /** Learned instructions frozen on the search (JSON [{ id, text }]) and their fingerprint */
     rules_json: text(),
     rules_hash: text(),
+    /** Journey given to kept leads */
     journey: text().$type<Journey>().default('call_first').notNull(),
     user_id: integer().references(() => users.id, { onDelete: 'set null' }),
     title: text(),
+    /** The trade in the words of the free databases; null for a search from before */
     terms_json: text(),
   },
   (table) => [
@@ -113,9 +121,12 @@ export const discoveryItems = sqliteTable(
     address: text(),
     latitude: real(),
     longitude: real(),
+    /** Reason for rejection */
     reject_code: text().$type<RejectReasonCode>(),
     reject_note: text(),
+    /** What we plan to sell them, JSON */
     sales_plan: text(),
+    /** Other sites, JSON array of addresses */
     other_websites: text(),
   },
   (table) => [
@@ -190,7 +201,10 @@ export const sourceRecords = sqliteTable(
     license: text(),
     fetched_at: text().notNull(),
   },
-  (table) => [index('source_records_geo').on(table.latitude, table.longitude)],
+  (table) => [
+    unique('source_records_source_external_unique').on(table.source, table.external_id),
+    index('source_records_geo').on(table.latitude, table.longitude),
+  ],
 );
 
 export const sourceQueries = sqliteTable('source_queries', {

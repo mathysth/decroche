@@ -2,6 +2,7 @@
  * Automatic sending: “To send” page (queue to approve, scheduled e-mails, latest sends), sending settings, sending
  * mailboxes (add, test, test e-mail), sequences (stopping) and mailbox checking.
  */
+import { and, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -37,7 +38,7 @@ import { sendTestEmail } from '../services/outbox/test-email.js';
 import { opensByMessageId } from '../services/outbox/tracking.js';
 import { NotFoundError } from '../db/leads.js';
 import { db } from '../db/index.js';
-import type { SequenceRow } from '../services/outbox/store.js';
+import { emailSequences } from '../db/schema/index.js';
 import { leadDetail } from './leads.js';
 import {
   assertLeadAccess,
@@ -216,10 +217,15 @@ outboxRouter.delete('/mailboxes/:id', (req, res) => {
   const id = idParam(req);
   if (!getMailboxRow(id)) throw new NotFoundError('Mailbox not found');
   const sequences = db()
-    .prepare(
-      "SELECT * FROM email_sequences WHERE mailbox_id = ? AND status IN ('pending_approval', 'active')",
+    .select()
+    .from(emailSequences)
+    .where(
+      and(
+        eq(emailSequences.mailbox_id, id),
+        inArray(emailSequences.status, ['pending_approval', 'active']),
+      ),
     )
-    .all(id) as unknown as SequenceRow[];
+    .all();
   for (const sequence of sequences) stopSequence(sequence, 'mailbox_removed');
   deleteMailbox(id);
   res.json(scopedOutbox());

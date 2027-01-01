@@ -43,8 +43,10 @@ export const mailboxes = sqliteTable(
     created_at: text().notNull(),
     updated_at: text().notNull(),
     provider: text().$type<MailboxProvider>().default('google').notNull(),
+    /** Login address when `address` is an alias; null: the same one */
     login: text(),
     signature_html: text(),
+    /** The only person who can read its messages; null: nobody */
     owner_user_id: integer().references((): AnySQLiteColumn => users.id, { onDelete: 'set null' }),
   },
   (table) => [unique('mailboxes_address_unique').on(table.address)],
@@ -68,7 +70,9 @@ export const emailSequences = sqliteTable(
     stop_reason: text().$type<StopReason>(),
     created_at: text().notNull(),
     updated_at: text().notNull(),
+    /** Account that approved the sending */
     approved_by_user_id: integer().references(() => users.id, { onDelete: 'set null' }),
+    /** Know whether they open the emails of this sequence */
     track_opens: integer().default(1).notNull(),
   },
   (table) => [
@@ -106,6 +110,7 @@ export const outgoingEmails = sqliteTable(
     updated_at: text().notNull(),
   },
   (table) => [
+    unique('outgoing_emails_sequence_step_unique').on(table.sequence_id, table.step),
     index('outgoing_emails_to').on(table.to_address),
     index('outgoing_emails_message_id').on(table.message_id),
     index('outgoing_emails_lead').on(table.lead_id),
@@ -114,32 +119,42 @@ export const outgoingEmails = sqliteTable(
   ],
 );
 
-export const inboundEmails = sqliteTable('inbound_emails', {
-  id: integer().primaryKey({ autoIncrement: true }),
-  mailbox_id: integer()
-    .notNull()
-    .references(() => mailboxes.id, { onDelete: 'cascade' }),
-  uid: integer().notNull(),
-  uid_validity: text().notNull(),
-  message_id: text(),
-  kind: text().notNull(),
-  from_address: text(),
-  subject: text(),
-  excerpt: text(),
-  lead_id: integer().references(() => leads.id, { onDelete: 'set null' }),
-  sequence_id: integer().references(() => emailSequences.id, { onDelete: 'set null' }),
-  received_at: text(),
-  created_at: text().notNull(),
-});
+export const inboundEmails = sqliteTable(
+  'inbound_emails',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    mailbox_id: integer()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+    uid: integer().notNull(),
+    uid_validity: text().notNull(),
+    message_id: text(),
+    kind: text().notNull(),
+    from_address: text(),
+    subject: text(),
+    excerpt: text(),
+    lead_id: integer().references(() => leads.id, { onDelete: 'set null' }),
+    sequence_id: integer().references(() => emailSequences.id, { onDelete: 'set null' }),
+    received_at: text(),
+    created_at: text().notNull(),
+  },
+  (table) => [
+    unique('inbound_emails_message_unique').on(table.mailbox_id, table.uid_validity, table.uid),
+  ],
+);
 
 export const sentEmails = sqliteTable(
   'sent_emails',
   {
     id: integer().primaryKey({ autoIncrement: true }),
+    /** null: a reply to someone who is not a client */
     lead_id: integer().references(() => leads.id, { onDelete: 'cascade' }),
     mailbox_id: integer().references(() => mailboxes.id, { onDelete: 'set null' }),
+    /** Email of the automatic sequence; null for a click send */
     outgoing_id: integer().references(() => outgoingEmails.id, { onDelete: 'cascade' }),
+    /** Line of the conversation; null until it has gone out */
     event_id: integer().references(() => leadEvents.id, { onDelete: 'set null' }),
+    /** Several addresses: comma-separated */
     to_address: text().notNull(),
     message_id: text().notNull(),
     token: text().notNull(),
@@ -149,6 +164,7 @@ export const sentEmails = sqliteTable(
     last_opened_at: text(),
     opens: integer().default(0).notNull(),
     maybe_opened_at: text(),
+    /** 0: sent without an image, we won't know whether they open it */
     tracked: integer().default(1).notNull(),
   },
   (table) => [

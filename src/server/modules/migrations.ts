@@ -1,6 +1,6 @@
 /**
- * Module tables: run after the core's, when the database opens and after a restore. A turned-off module keeps its
- * tables up to date, to turn back on without surprises.
+ * Steps of modules, when the database opens and after a restore. A turned-off module keeps its tables up to date, to turn
+ * back on without surprises.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -24,18 +24,22 @@ export const keepEnabled =
       .run(id, new Date().toISOString());
   };
 
-export function migrateModules(database: DatabaseSync): void {
+/**
+ * Twice per opening: what modules did before Drizzle builds tables that the generated migrations start from; their other
+ * steps come last, and find the tables described in their `schema.ts`.
+ */
+export function migrateModules(database: DatabaseSync, when: 'before' | 'after'): void {
   const applied = database.prepare(
     'SELECT COALESCE(MAX(version), 0) AS version FROM module_migrations WHERE module_id = ?',
   );
   const save = database.prepare(
     'INSERT INTO module_migrations (module_id, version, applied_at) VALUES (?, ?, ?)',
   );
-  for (const { manifest, migrations = [] } of registeredModules()) {
+  for (const { manifest, migrations = [], stepsBeforeDrizzle = 0 } of registeredModules()) {
     const { version: done } = applied.get(manifest.id) as { version: number };
     for (const [index, migration] of migrations.entries()) {
       const version = index + 1;
-      if (version <= done) continue;
+      if (version <= done || (when === 'before') !== version <= stepsBeforeDrizzle) continue;
       database.exec('BEGIN');
       try {
         if (typeof migration === 'string') database.exec(migration);

@@ -129,13 +129,10 @@ import {
   withdrawFeedback,
 } from '../learning/index.js';
 import { parseRulesSnapshot, withLearnedRules } from '../learning/logic.js';
+import { errorText } from '../../../../sdk/database.js';
 
 /** Verifications run in parallel during a search */
 const VERIFY_CONCURRENCY = 3;
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /** One search at a time, alongside the collection queue (which keeps its two slots for sites) */
 export const discoveryQueue = new TaskQueue(1, (key, error) => {

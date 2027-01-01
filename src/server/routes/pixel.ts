@@ -3,6 +3,7 @@
  */
 import type { Request, Response } from 'express';
 
+import { errorText } from '../db/functions.js';
 import { recordOpen } from '../services/outbox/tracking.js';
 
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
@@ -12,7 +13,7 @@ export function pixel(req: Request, res: Response): void {
     if (req.method === 'GET') recordOpen(String(req.params.token), req.get('user-agent'));
   } catch (error) {
     // Database busy…: one open fewer, never a broken image on the client's side
-    console.log(`[decroche] open not recorded: ${error instanceof Error ? error.message : error}`);
+    console.log(`[decroche] open not recorded: ${errorText(error)}`);
   }
   res
     .set({

@@ -1,6 +1,7 @@
 /** The tool's accounts: sign-in, sessions, account management by the admin, bootstrapping the first admin. */
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { AccountPasswordResult, CurrentUser, UserRole } from '../../../shared/accounts.js';
@@ -16,6 +17,7 @@ import {
 } from '../../auth.js';
 import { isExposed, type AppConfig } from '../../config.js';
 import { db, transaction } from '../../db/index.js';
+import { users } from '../../db/schema/index.js';
 import { ConflictError } from '../../lib/errors.js';
 import { BadRequestError, TooManyAttemptsError, UnauthorizedError } from '../../routes/http.js';
 import { AttemptLimiter, Slots } from './attempts.js';
@@ -296,8 +298,7 @@ export async function changeOwnPassword(
 
 /** Active account that can receive leads */
 export function assertAssignableUser(id: number): void {
-  const row = db().prepare('SELECT active FROM users WHERE id = ?').get(id) as
-    { active: number } | undefined;
+  const row = db().select({ active: users.active }).from(users).where(eq(users.id, id)).get();
   if (!row) throw new BadRequestError('Unknown account.');
   if (row.active !== 1) throw new BadRequestError('This account is deactivated.');
 }

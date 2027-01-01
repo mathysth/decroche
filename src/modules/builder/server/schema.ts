@@ -10,7 +10,7 @@ import {
   real,
 } from 'drizzle-orm/sqlite-core';
 
-import type { TurnState } from '../shared/app.js';
+import type { LogLine, TurnState } from '../shared/app.js';
 import { leads, sales, users } from '../../../sdk/database.js';
 
 export const builderApps = sqliteTable(
@@ -29,7 +29,7 @@ export const builderApps = sqliteTable(
     updated_at: text().notNull(),
     shipped_hash: text(),
   },
-  (table) => [
+  () => [
     check('builder_apps_files', sql`json_valid(files)`),
     check('builder_apps_granted', sql`json_valid(granted)`),
   ],
@@ -132,7 +132,7 @@ export const builderLogs = sqliteTable(
       .notNull()
       .references(() => builderApps.id, { onDelete: 'cascade' }),
     at: text().notNull(),
-    level: text().notNull(),
+    level: text().$type<LogLine['level']>().notNull(),
     text: text().notNull(),
   },
   (table) => [index('idx_builder_logs_app').on(table.app_id, table.id)],

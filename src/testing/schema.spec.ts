@@ -21,6 +21,24 @@ const tables = Object.values({ ...core, ...assistant, ...builder, ...find })
   .filter((value): value is SQLiteTable => is(value, SQLiteTable))
   .map((table) => ({ table, name: getTableConfig(table).name }));
 
+const columnsOf = (query: string, name: string): string =>
+  (db().$client.prepare(`PRAGMA ${query}(${name})`).all() as unknown as { name: string }[])
+    .map((column) => column.name)
+    .join();
+
+/** Columns that cannot hold the same values twice, apart from the primary key */
+const uniqueIn = (name: string): string[] =>
+  (
+    db().$client.prepare(`PRAGMA index_list(${name})`).all() as unknown as {
+      name: string;
+      unique: number;
+      origin: string;
+    }[]
+  )
+    .filter((index) => index.unique === 1 && index.origin !== 'pk')
+    .map((index) => columnsOf('index_info', index.name))
+    .sort();
+
 describe('Tables described for Drizzle', () => {
   beforeAll(() => loadModules());
 
@@ -45,5 +63,13 @@ describe('Tables described for Drizzle', () => {
     }));
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
     expect(described.sort(byName)).toEqual(real.sort(byName));
+
+    // Without them, a migration that copies the table would lose them, and `onConflict…` would fail
+    const { uniqueConstraints, indexes } = getTableConfig(table);
+    const unique = [
+      ...uniqueConstraints.map((one) => one.columns),
+      ...indexes.filter((one) => one.config.unique).map((one) => one.config.columns),
+    ].map((columns) => columns.map((column) => ('name' in column ? column.name : '')).join());
+    expect(unique.sort()).toEqual(uniqueIn(name));
   });
 });

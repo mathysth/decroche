@@ -3,6 +3,8 @@
  * their record, and the automatic sequence stops as for a reply. It does not show up in “To call today”: we have just
  * read it.
  */
+import { and, eq, inArray, or } from 'drizzle-orm';
+
 import { db, transaction } from '../../db/index.js';
 import {
   addEvent,
@@ -12,6 +14,7 @@ import {
   NotFoundError,
   updateLead,
 } from '../../db/leads.js';
+import { inboundEmails, leadEvents, liveLeads } from '../../db/schema/index.js';
 import { MAX_EMAILS } from '../../lib/emails.js';
 import { ConflictError } from '../../lib/errors.js';
 import { replyText } from './inbound.js';
@@ -39,20 +42,32 @@ export interface Attached {
 }
 
 /** The trace of this message: picked up by the mailbox or by one of its aliases, it is the same one */
-const SAME =
-  '((message_id IS NOT NULL AND message_id = ?) OR (mailbox_id = ? AND uid_validity = ? AND uid = ?))';
-const sameAs = ({ messageId, mailboxId, uidValidity, uid }: ReceivedMail) =>
-  [messageId, mailboxId, uidValidity, uid] as const;
+const sameAs = ({
+  messageId,
+  mailboxId,
+  uidValidity,
+  uid,
+}: Pick<ReceivedMail, 'mailboxId' | 'uidValidity' | 'uid' | 'messageId'>) =>
+  or(
+    messageId === null ? undefined : eq(inboundEmails.message_id, messageId),
+    and(
+      eq(inboundEmails.mailbox_id, mailboxId),
+      eq(inboundEmails.uid_validity, uidValidity),
+      eq(inboundEmails.uid, uid),
+    ),
+  );
 
 /** `email`: the address to remember for them; null when nobody reads the one it comes from (“no-reply”) */
 export function attachReceived(leadId: number, mail: ReceivedMail, email: string | null): Attached {
   return transaction(() => {
     const row = getLeadRow(leadId);
     const taken = db()
-      .prepare(
-        `SELECT 1 FROM inbound_emails JOIN live_leads AS leads ON leads.id = inbound_emails.lead_id WHERE ${SAME} LIMIT 1`,
-      )
-      .get(...sameAs(mail));
+      .select({ id: inboundEmails.id })
+      .from(inboundEmails)
+      .innerJoin(liveLeads, eq(liveLeads.id, inboundEmails.lead_id))
+      .where(sameAs(mail))
+      .limit(1)
+      .get();
     if (taken) throw new ConflictError('This message is already linked to a client.');
 
     const known = leadEmails(row);
@@ -76,8 +91,10 @@ export function attachReceived(leadId: number, mail: ReceivedMail, email: string
       receivedAt: mail.at,
     });
     db()
-      .prepare(`UPDATE inbound_emails SET lead_id = ?, kind = 'reply', subject = ? WHERE ${SAME}`)
-      .run(leadId, mail.subject || null, ...sameAs(mail));
+      .update(inboundEmails)
+      .set({ lead_id: leadId, kind: 'reply', subject: mail.subject || null })
+      .where(sameAs(mail))
+      .run();
 
     if (row.awaiting_since && row.awaiting_since < mail.at)
       updateLead(leadId, { awaiting_since: null });
@@ -95,14 +112,21 @@ export function detachReceived(
 ): void {
   transaction(() => {
     const { changes } = db()
-      .prepare(
-        `UPDATE inbound_emails SET lead_id = NULL, kind = 'unmatched_reply', subject = NULL WHERE lead_id = ? AND ${SAME}`,
-      )
-      .run(leadId, mail.messageId, mail.mailboxId, mail.uidValidity, mail.uid);
+      .update(inboundEmails)
+      .set({ lead_id: null, kind: 'unmatched_reply', subject: null })
+      .where(and(eq(inboundEmails.lead_id, leadId), sameAs(mail)))
+      .run();
     if (!changes) throw new NotFoundError('This message is no longer linked to this client.');
     db()
-      .prepare("DELETE FROM lead_events WHERE id = ? AND lead_id = ? AND kind = 'email_reply'")
-      .run(eventId, leadId);
+      .delete(leadEvents)
+      .where(
+        and(
+          eq(leadEvents.id, eventId),
+          eq(leadEvents.lead_id, leadId),
+          eq(leadEvents.kind, 'email_reply'),
+        ),
+      )
+      .run();
     if (addedEmail) changeLeadEmails(getLeadRow(leadId), { remove: addedEmail });
   });
 }
@@ -111,10 +135,10 @@ export function detachReceived(
 export function leadByMessageId(ids: readonly string[]): Map<string, number> {
   if (!ids.length) return new Map();
   const rows = db()
-    .prepare(
-      `SELECT message_id AS id, lead_id AS leadId FROM inbound_emails JOIN live_leads AS leads ON leads.id = lead_id
-       WHERE message_id IN (${ids.map(() => '?').join(', ')})`,
-    )
-    .all(...ids) as { id: string; leadId: number }[];
-  return new Map(rows.map(({ id, leadId }) => [id, leadId]));
+    .select({ id: inboundEmails.message_id, leadId: liveLeads.id })
+    .from(inboundEmails)
+    .innerJoin(liveLeads, eq(liveLeads.id, inboundEmails.lead_id))
+    .where(inArray(inboundEmails.message_id, [...ids]))
+    .all();
+  return new Map(rows.map(({ id, leadId }) => [id!, leadId]));
 }

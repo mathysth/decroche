@@ -2,20 +2,16 @@
  * API keys. The one typed into the app (encrypted in the database) takes priority over the server's (environment
  * variable). A saved key never comes back out: we only show its end.
  */
-import type { DatabaseSync } from 'node:sqlite';
+import { eq } from 'drizzle-orm';
 
 import { CORE_KEYS, type KeyState } from '../../../shared/keys.js';
 import { config } from '../../config.js';
-import { db, nowIso } from '../../db/index.js';
+import { excludedExcept } from '../../db/functions.js';
+import { db, nowIso, type Database } from '../../db/index.js';
+import { apiKeys } from '../../db/schema/index.js';
 import { registeredModules } from '../../modules/registered.js';
 import { currentUserId } from '../accounts/context.js';
 import { decryptSecret, encryptSecret, parseEncryptionKey } from '../outbox/crypto.js';
-
-interface Row {
-  name: string;
-  value_enc: string;
-  hint: string;
-}
 
 const masterKey = (): Buffer => parseEncryptionKey(config.mailboxEncryptionKey);
 /** Encrypts a secret that a module keeps in its own tables */
@@ -32,14 +28,14 @@ export function openSecret(stored: string): string | null {
 export const secretHint = (plain: string): string => (plain.length >= 16 ? plain.slice(-4) : '');
 
 /** A restore opens another database: what was read from the old one no longer holds */
-const cache = new WeakMap<DatabaseSync, Map<string, { value: string; hint: string }>>();
+const cache = new WeakMap<Database, Map<string, { value: string; hint: string }>>();
 
 function stored(): Map<string, { value: string; hint: string }> {
   const database = db();
   let keys = cache.get(database);
   if (!keys) {
     keys = new Map();
-    for (const row of database.prepare('SELECT * FROM api_keys').all() as unknown as Row[]) {
+    for (const row of database.select().from(apiKeys).all()) {
       const value = openSecret(row.value_enc);
       if (value !== null) keys.set(row.name, { value, hint: row.hint });
       else console.error(`[decroche] ${row.name}: the saved key can’t be read, enter it again.`);
@@ -73,16 +69,20 @@ export const keyStates = (): KeyState[] =>
 
 export function saveApiKey(name: string, value: string): void {
   db()
-    .prepare(
-      `INSERT INTO api_keys (name, value_enc, hint, updated_at, user_id) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (name) DO UPDATE SET value_enc = excluded.value_enc, hint = excluded.hint,
-         updated_at = excluded.updated_at, user_id = excluded.user_id`,
-    )
-    .run(name, sealSecret(value), secretHint(value), nowIso(), currentUserId());
+    .insert(apiKeys)
+    .values({
+      name,
+      value_enc: sealSecret(value),
+      hint: secretHint(value),
+      updated_at: nowIso(),
+      user_id: currentUserId(),
+    })
+    .onConflictDoUpdate({ target: apiKeys.name, set: excludedExcept(apiKeys, 'name') })
+    .run();
   cache.delete(db());
 }
 
 export function deleteApiKey(name: string): void {
-  db().prepare('DELETE FROM api_keys WHERE name = ?').run(name);
+  db().delete(apiKeys).where(eq(apiKeys.name, name)).run();
   cache.delete(db());
 }

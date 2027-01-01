@@ -2,6 +2,7 @@
  * What the application can do, method by method. Each goes through the same functions as the screens: same checks, same
  * permissions (a salesperson only sees their clients), same log, same events.
  */
+import { and, desc, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { quoteClientOf } from '../../shared/quote-client.js';
@@ -9,14 +10,15 @@ import {
   CALL_OUTCOME_LABELS,
   CALL_OUTCOMES,
   LEAD_STATUSES,
-  type CallOutcome,
   type LeadSummary,
 } from '../../shared/types.js';
 import { kindsLabel, leadKinds } from '../../shared/trade.js';
 import { clockTime, dayKey, dayStart, STATS_TIME_ZONE } from '../../shared/zoned.js';
+import { coalesce } from '../db/functions.js';
 import { db } from '../db/index.js';
 import { blockingReasons } from '../db/dnc.js';
 import { addEvent, getLeadRow, leadIdentifiers, leadRecord, listLeads } from '../db/leads.js';
+import { callLogs, leads, users } from '../db/schema/index.js';
 import { listStatuses, statusLabel } from '../db/statuses.js';
 import { dotOf } from '../../shared/statuses.js';
 import { listTags } from '../db/tags.js';
@@ -306,33 +308,39 @@ const calls: CoreMethod[] = [
       '{ id: number; at: string; day: string; time: string; outcome: string; outcomeLabel: string; note: string | null; aiMayRead: boolean; clientId: number; clientName: string; city: string | null; open: boolean; userId: number | null; by: string | null }[]',
     run: ({ from, to, clientId, outcome, limit, offset }) => {
       const scope = salesScope();
-      const where = ['leads.deleted_at IS NULL'];
-      const params: (string | number)[] = [];
-      const add = (sql: string, ...values: (string | number)[]) => {
-        where.push(sql);
-        params.push(...values);
-      };
-      if (scope !== null)
-        add('(leads.assigned_user_id = ? OR call_logs.user_id = ?)', scope, scope);
-      if (clientId !== undefined) add('call_logs.lead_id = ?', clientId);
-      if (outcome) add('call_logs.outcome = ?', outcome);
-      if (from) add('call_logs.at >= ?', dayStart(from, STATS_TIME_ZONE));
-      if (to) add('call_logs.at < ?', dayStart(nextDay(to), STATS_TIME_ZONE));
       const rows = db()
-        .prepare(
-          `SELECT call_logs.id, call_logs.at, call_logs.outcome, call_logs.note, call_logs.include_in_ai AS aiMayRead, leads.id AS clientId,
-             COALESCE(leads.name, leads.website, 'Client ' || leads.id) AS clientName, leads.city,
-             leads.assigned_user_id AS owner, call_logs.user_id AS userId, users.name AS by
-           FROM call_logs JOIN leads ON leads.id = call_logs.lead_id
-           LEFT JOIN users ON users.id = call_logs.user_id
-           WHERE ${where.join(' AND ')} ORDER BY call_logs.at DESC, call_logs.id DESC LIMIT ? OFFSET ?`,
+        .select({
+          id: callLogs.id,
+          at: callLogs.at,
+          outcome: callLogs.outcome,
+          note: callLogs.note,
+          aiMayRead: callLogs.include_in_ai,
+          clientId: leads.id,
+          clientName: coalesce<string>(leads.name, leads.website, sql`'Client ' || ${leads.id}`),
+          city: leads.city,
+          owner: leads.assigned_user_id,
+          userId: callLogs.user_id,
+          by: users.name,
+        })
+        .from(callLogs)
+        .innerJoin(leads, eq(leads.id, callLogs.lead_id))
+        .leftJoin(users, eq(users.id, callLogs.user_id))
+        .where(
+          and(
+            isNull(leads.deleted_at),
+            scope === null
+              ? undefined
+              : or(eq(leads.assigned_user_id, scope), eq(callLogs.user_id, scope)),
+            clientId === undefined ? undefined : eq(callLogs.lead_id, clientId),
+            outcome && eq(callLogs.outcome, outcome),
+            from ? gte(callLogs.at, dayStart(from, STATS_TIME_ZONE)) : undefined,
+            to ? lt(callLogs.at, dayStart(nextDay(to), STATS_TIME_ZONE)) : undefined,
+          ),
         )
-        .all(...params, limit, offset) as unknown as {
-        at: string;
-        outcome: CallOutcome;
-        aiMayRead: number;
-        owner: number | null;
-      }[];
+        .orderBy(desc(callLogs.at), desc(callLogs.id))
+        .limit(limit)
+        .offset(offset)
+        .all();
       return rows.map(({ owner, ...row }) => ({
         ...row,
         day: dayKey(new Date(row.at), STATS_TIME_ZONE),

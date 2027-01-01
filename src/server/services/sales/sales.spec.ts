@@ -1,3 +1,4 @@
+import { asc } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import type { ProductField, QuoteContent, SaleLine, SalesPlan } from '../../../shared/sales.js';
@@ -12,6 +13,7 @@ import {
   listSales,
   nextQuoteNumber,
 } from '../../db/sales.js';
+import { saleQuotes } from '../../db/schema/index.js';
 import { parseSalesPlan } from '../../routes/sales.js';
 import { buildQuoteHtml } from './quote-html.js';
 
@@ -87,7 +89,11 @@ describe('ventes', () => {
     deleteSale(first);
     const second = createSale(leadId, 'Other', input);
     createQuote(second, dates, content);
-    const numbers = db().prepare('SELECT number FROM sale_quotes ORDER BY id').all();
+    const numbers = db()
+      .select({ number: saleQuotes.number })
+      .from(saleQuotes)
+      .orderBy(asc(saleQuotes.id))
+      .all();
     expect(numbers).toEqual([{ number: 'D-2026-001' }, { number: 'D-2026-002' }]);
   });
 

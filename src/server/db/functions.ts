@@ -63,3 +63,9 @@ export const jsonObjectOf = (key: SQLWrapper, value: SQLWrapper): SQL<string> =>
 /** SQLite's error behind a failed query: its `message` and `errcode` say which constraint refused */
 export const sqliteError = (error: unknown): unknown =>
   error instanceof DrizzleQueryError ? (error.cause ?? error) : error;
+
+/** What a failure says, to show or log it: SQLite's own words rather than the whole query */
+export function errorText(error: unknown): string {
+  const cause = sqliteError(error);
+  return cause instanceof Error ? cause.message : String(cause);
+}

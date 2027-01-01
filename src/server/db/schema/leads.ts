@@ -11,14 +11,16 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 import type { EmailContext, Journey } from '../../../shared/outbox.js';
+import type { StatusRole } from '../../../shared/statuses.js';
 import type {
   CallOutcome,
   DncKind,
+  EmailKind,
   EmailVariant,
   FollowUpOutcome,
   JobState,
   LeadEventKind,
-  LeadStatus,
+  MeetingStatus,
   TextKind,
   TextLanguage,
 } from '../../../shared/types.js';
@@ -38,6 +40,7 @@ export const leads = sqliteTable(
     city: text(),
     notes: text(),
     source: text(),
+    /** Status key (admin statuses); its behavior: roleOf(status) */
     status: text().$type<StatusKey>().notNull(),
     next_action_at: text(),
     job_state: text().$type<JobState>().default('idle').notNull(),
@@ -51,20 +54,32 @@ export const leads = sqliteTable(
     follow_up_stopped_at: text(),
     follow_up_outcome: text().$type<FollowUpOutcome>(),
     journey: text().$type<Journey>().default('call_first').notNull(),
+    /** Reply received by email not yet handled */
     reply_at: text(),
     reply_excerpt: text(),
+    /** Account the lead is assigned to */
     assigned_user_id: integer().references(() => users.id, { onDelete: 'set null' }),
+    /** What we expect to sell them, JSON */
     sales_plan: text(),
+    /** Other websites, JSON array of addresses */
     other_websites: text(),
     company_json: text(),
+    /** Email to send, planned by hand */
     email_due_at: text(),
+    /** Other emails added by hand, JSON array of addresses */
     other_emails: text(),
+    /** Deleted and still recoverable; always null outside “Deleted clients” */
     deleted_at: text(),
     deleted_by: integer().references(() => users.id, { onDelete: 'set null' }),
+    /** They received the link, interested or not */
     link_sent_at: text(),
+    /** Who each number or address belongs to, JSON { key: name } */
     contact_names: text(),
+    /** Its other statuses, JSON array of keys */
     also_statuses: text(),
+    /** We wrote to them, waiting for their reply since */
     awaiting_since: text(),
+    /** Converted by a payment: its previous statuses (JSON), the main one first */
     converted_from: text(),
   },
   (table) => [
@@ -162,13 +177,13 @@ export const textVariants = sqliteTable(
     lead_id: integer()
       .notNull()
       .references(() => leads.id, { onDelete: 'cascade' }),
-    kind: text().$type<TextKind>().notNull(),
+    kind: text().$type<EmailKind>().notNull(),
     variant: text().$type<EmailVariant>().notNull(),
     subject: text().notNull(),
     body: text().notNull(),
     language: text().$type<TextLanguage>().notNull(),
     generated_at: text().notNull(),
-    context: text(),
+    context: text().$type<EmailContext>(),
   },
   (table) => [
     primaryKey({ columns: [table.lead_id, table.kind, table.variant], name: 'text_variants_pk' }),
@@ -186,7 +201,7 @@ export const meetings = sqliteTable(
     place: text(),
     contact_name: text(),
     note: text(),
-    status: text().$type<'planned' | 'done' | 'canceled'>().default('planned').notNull(),
+    status: text().$type<MeetingStatus>().default('planned').notNull(),
     user_id: integer().references(() => users.id, { onDelete: 'set null' }),
     created_at: text().notNull(),
     updated_at: text().notNull(),
@@ -194,20 +209,24 @@ export const meetings = sqliteTable(
   (table) => [index('meetings_lead').on(table.lead_id, table.at)],
 );
 
-export const doNotContact = sqliteTable('do_not_contact', {
-  id: integer().primaryKey({ autoIncrement: true }),
-  kind: text().$type<DncKind>().notNull(),
-  value: text().notNull(),
-  reason: text(),
-  created_at: text().notNull(),
-});
+export const doNotContact = sqliteTable(
+  'do_not_contact',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    kind: text().$type<DncKind>().notNull(),
+    value: text().notNull(),
+    reason: text(),
+    created_at: text().notNull(),
+  },
+  (table) => [unique('do_not_contact_kind_value_unique').on(table.kind, table.value)],
+);
 
 export const leadStatuses = sqliteTable('lead_statuses', {
   key: text().primaryKey(),
   label: text().notNull(),
   color: text().notNull(),
   background: text().notNull(),
-  role: text().$type<LeadStatus>().notNull(),
+  role: text().$type<StatusRole>().notNull(),
   automatic: integer().default(0).notNull(),
   is_default: integer().default(0).notNull(),
   position: integer().notNull(),

@@ -1,3 +1,4 @@
+import { and, asc, eq, gte } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -26,6 +27,7 @@ import { safeUrl } from '../../shared/safe-url.js';
 import { config } from '../config.js';
 import { db, nowIso, transaction } from '../db/index.js';
 import { listProducts } from '../db/products.js';
+import { callLogs, pages } from '../db/schema/index.js';
 import { setLeadTags } from '../db/tags.js';
 import { keepAiSearch, listViews } from '../db/views.js';
 import {
@@ -320,8 +322,11 @@ function callFromStatus(leadId: number, role: string): number | null {
   if (!CALL_RESULT_ROLES.includes(role)) return null;
   const since = new Date(Date.now() - CALL_DEDUP_MS).toISOString();
   const recent = db()
-    .prepare('SELECT 1 FROM call_logs WHERE lead_id = ? AND at >= ? LIMIT 1')
-    .get(leadId, since);
+    .select({ id: callLogs.id })
+    .from(callLogs)
+    .where(and(eq(callLogs.lead_id, leadId), gte(callLogs.at, since)))
+    .limit(1)
+    .get();
   if (recent) return null;
   return addCall(leadId, role as CallOutcome, null);
 }
@@ -951,10 +956,13 @@ function isContactFormStep(id: number, kind: string): boolean {
 
 /** Form page: a “contact” page seen during collection, otherwise the website */
 function contactFormUrl(id: number): string | null {
-  const pages = db().prepare('SELECT url FROM pages WHERE lead_id = ? ORDER BY id').all(id) as {
-    url: string;
-  }[];
-  const contact = pages.find((page) => /contact|joindre|devis|booking|reserv/i.test(page.url));
+  const read = db()
+    .select({ url: pages.url })
+    .from(pages)
+    .where(eq(pages.lead_id, id))
+    .orderBy(asc(pages.id))
+    .all();
+  const contact = read.find((page) => /contact|joindre|devis|booking|reserv/i.test(page.url));
   return contact?.url ?? getLeadRow(id).website ?? null;
 }
 

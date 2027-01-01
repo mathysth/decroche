@@ -1,9 +1,12 @@
 /** An action on a sale and its audit log line, together or not at all */
+import { eq } from 'drizzle-orm';
+
 import { changesBetween, type AuditAction } from '../../../shared/audit.js';
 import { audit } from '../../db/audit.js';
 import { db, transaction } from '../../db/index.js';
 import { NotFoundError } from '../../db/leads.js';
 import { getSale, plansOf } from '../../db/sales.js';
+import { saleQuotes } from '../../db/schema/index.js';
 import { emitModuleEvent } from '../../modules/queue.js';
 import { auditedByModules } from '../../modules/registry.js';
 
@@ -54,8 +57,11 @@ export function auditedSale<T>(action: AuditAction, saleId: number | null, run: 
 }
 
 export function saleOfQuote(quoteId: number): number | null {
-  const row = db().prepare('SELECT sale_id FROM sale_quotes WHERE id = ?').get(quoteId) as
-    { sale_id: number | null } | undefined;
+  const row = db()
+    .select({ sale_id: saleQuotes.sale_id })
+    .from(saleQuotes)
+    .where(eq(saleQuotes.id, quoteId))
+    .get();
   if (!row) throw new NotFoundError('Quote not found');
   return row.sale_id;
 }

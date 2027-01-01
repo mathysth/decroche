@@ -1,4 +1,6 @@
 /** Conversations with the assistant: each account sees only its own */
+import { and, desc, eq, exists, inArray } from 'drizzle-orm';
+
 import { db, NotFoundError, nowIso, transaction } from '../../../sdk/server.js';
 import type {
   AssistantAction,
@@ -8,18 +10,7 @@ import type {
   ProposedAction,
   TurnState,
 } from '../shared/assistant.js';
-
-interface TurnRow {
-  id: number;
-  question: string;
-  answer: string;
-  steps_json: string;
-  actions_json: string;
-  state: TurnState;
-  error: string | null;
-  cost_usd: number;
-  created_at: string;
-}
+import { assistantConversations, assistantTurns } from './schema.js';
 
 /** Answers in progress in this program: any other one left “in progress” was cut off by a restart */
 const running = new Set<number>();
@@ -61,7 +52,7 @@ const actionsOf = (json: string): ProposedAction[] =>
     };
   });
 
-const toTurn = (row: TurnRow): AssistantTurn => ({
+const toTurn = (row: typeof assistantTurns.$inferSelect): AssistantTurn => ({
   id: row.id,
   question: row.question,
   answer: row.answer,
@@ -73,21 +64,32 @@ const toTurn = (row: TurnRow): AssistantTurn => ({
   createdAt: row.created_at,
 });
 
-const SELECT = 'SELECT id, title, updated_at AS updatedAt FROM assistant_conversations';
+const CONVERSATION = {
+  id: assistantConversations.id,
+  title: assistantConversations.title,
+  updatedAt: assistantConversations.updated_at,
+};
 
 export function listConversations(userId: number): AssistantConversation[] {
+  const turns = db()
+    .select({ id: assistantTurns.id })
+    .from(assistantTurns)
+    .where(eq(assistantTurns.conversation_id, assistantConversations.id));
   return db()
-    .prepare(
-      `${SELECT} WHERE user_id = ? AND EXISTS
-        (SELECT 1 FROM assistant_turns WHERE conversation_id = assistant_conversations.id)
-        ORDER BY updated_at DESC, id DESC LIMIT 200`,
-    )
-    .all(userId) as unknown as AssistantConversation[];
+    .select(CONVERSATION)
+    .from(assistantConversations)
+    .where(and(eq(assistantConversations.user_id, userId), exists(turns)))
+    .orderBy(desc(assistantConversations.updated_at), desc(assistantConversations.id))
+    .limit(200)
+    .all();
 }
 
 function ownConversation(userId: number, id: number): AssistantConversation {
-  const row = db().prepare(`${SELECT} WHERE id = ? AND user_id = ?`).get(id, userId) as
-    AssistantConversation | undefined;
+  const row = db()
+    .select(CONVERSATION)
+    .from(assistantConversations)
+    .where(and(eq(assistantConversations.id, id), eq(assistantConversations.user_id, userId)))
+    .get();
   if (!row) throw new NotFoundError('Conversation not found');
   return row;
 }
@@ -95,8 +97,11 @@ function ownConversation(userId: number, id: number): AssistantConversation {
 export function getConversation(userId: number, id: number): AssistantConversationDetail {
   const conversation = ownConversation(userId, id);
   const turns = db()
-    .prepare('SELECT * FROM assistant_turns WHERE conversation_id = ? ORDER BY id')
-    .all(id) as unknown as TurnRow[];
+    .select()
+    .from(assistantTurns)
+    .where(eq(assistantTurns.conversation_id, id))
+    .orderBy(assistantTurns.id)
+    .all();
   return { ...conversation, turns: turns.map(toTurn) };
 }
 
@@ -105,38 +110,35 @@ export function createConversation(userId: number, question: string): AssistantC
   const line = question.replace(/\s+/g, ' ').trim();
   const title = line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…` : line;
   const now = nowIso();
-  const { lastInsertRowid } = db()
-    .prepare(
-      'INSERT INTO assistant_conversations (user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?)',
-    )
-    .run(userId, title, now, now);
-  return ownConversation(userId, Number(lastInsertRowid));
+  return db()
+    .insert(assistantConversations)
+    .values({ user_id: userId, title, created_at: now, updated_at: now })
+    .returning(CONVERSATION)
+    .get();
 }
 
 export function deleteConversation(userId: number, id: number): void {
   ownConversation(userId, id);
-  db().prepare('DELETE FROM assistant_conversations WHERE id = ?').run(id);
+  db().delete(assistantConversations).where(eq(assistantConversations.id, id)).run();
 }
 
 export function startTurn(conversationId: number, question: string): number {
   return transaction(() => {
     const now = nowIso();
-    const { lastInsertRowid } = db()
-      .prepare(
-        "INSERT INTO assistant_turns (conversation_id, question, state, created_at) VALUES (?, ?, 'running', ?)",
-      )
-      .run(conversationId, question, now);
+    const { id } = db()
+      .insert(assistantTurns)
+      .values({ conversation_id: conversationId, question, state: 'running', created_at: now })
+      .returning({ id: assistantTurns.id })
+      .get();
     db()
-      .prepare('UPDATE assistant_conversations SET updated_at = ? WHERE id = ?')
-      .run(now, conversationId);
-    const id = Number(lastInsertRowid);
+      .update(assistantConversations)
+      .set({ updated_at: now })
+      .where(eq(assistantConversations.id, conversationId))
+      .run();
     running.add(id);
     return id;
   });
 }
-
-const readTurn = (id: number) =>
-  db().prepare('SELECT * FROM assistant_turns WHERE id = ?').get(id) as TurnRow | undefined;
 
 /** Null: the conversation was deleted during the answer */
 export function finishTurn(
@@ -146,21 +148,19 @@ export function finishTurn(
   },
 ): AssistantTurn | null {
   running.delete(id);
-  db()
-    .prepare(
-      `UPDATE assistant_turns SET answer = ?, steps_json = ?, actions_json = ?, state = ?, error = ?, cost_usd = ?
-       WHERE id = ?`,
-    )
-    .run(
-      end.answer,
-      JSON.stringify(end.steps),
-      JSON.stringify(end.actions),
-      end.state,
-      end.error,
-      end.costUsd,
-      id,
-    );
-  const row = readTurn(id);
+  const row = db()
+    .update(assistantTurns)
+    .set({
+      answer: end.answer,
+      steps_json: JSON.stringify(end.steps),
+      actions_json: JSON.stringify(end.actions),
+      state: end.state,
+      error: end.error,
+      cost_usd: end.costUsd,
+    })
+    .where(eq(assistantTurns.id, id))
+    .returning()
+    .get();
   return row ? toTurn(row) : null;
 }
 
@@ -171,17 +171,22 @@ export function settleAction(
   index: number,
   result: Pick<ProposedAction, 'state' | 'outcome' | 'to'>,
 ): void {
+  const theirs = db()
+    .select({ id: assistantConversations.id })
+    .from(assistantConversations)
+    .where(eq(assistantConversations.user_id, userId));
   const row = db()
-    .prepare(
-      `SELECT actions_json FROM assistant_turns WHERE id = ? AND conversation_id IN
-        (SELECT id FROM assistant_conversations WHERE user_id = ?)`,
-    )
-    .get(turnId, userId) as { actions_json: string } | undefined;
+    .select({ actions_json: assistantTurns.actions_json })
+    .from(assistantTurns)
+    .where(and(eq(assistantTurns.id, turnId), inArray(assistantTurns.conversation_id, theirs)))
+    .get();
   const actions = row ? actionsOf(row.actions_json) : [];
   const current = actions[index];
   if (!current) throw new NotFoundError('Action not found');
   actions[index] = { action: current.action, ...result };
   db()
-    .prepare('UPDATE assistant_turns SET actions_json = ? WHERE id = ?')
-    .run(JSON.stringify(actions), turnId);
+    .update(assistantTurns)
+    .set({ actions_json: JSON.stringify(actions) })
+    .where(eq(assistantTurns.id, turnId))
+    .run();
 }

@@ -72,23 +72,69 @@ If a module throws, its block is replaced by the error message. The others still
 
 ## Tables
 
+Describe the table in `server/schema.ts`. The core's tables, to point to a client or an account, come from `sdk/database`.
+
 ```ts
-migrations: [
-  `CREATE TABLE visits_log (
-     id INTEGER PRIMARY KEY,
-     lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
-     visited_at TEXT NOT NULL
-   )`,
-],
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+import { leads } from '../../../sdk/database.js';
+
+export const visitsLog = sqliteTable('visits_log', {
+  id: integer().primaryKey(),
+  lead_id: integer()
+    .notNull()
+    .references(() => leads.id, { onDelete: 'cascade' }),
+  visited_at: text().notNull(),
+});
 ```
 
-- Prefix each table with the module id.
-- Each step runs once per database, in order, in a transaction. Once published, a step never changes: add another.
-- Steps run even while the module is off, and after a backup is restored.
-- A module that used to be on by default stays on where it is already used with `keepEnabled('<id>')` as a step.
-- Read clients from `live_leads`, never from `leads`: that table also holds deleted clients.
+Then let the migration be written for you, and do it again each time you change the table:
 
-Use `db()`, `transaction()` and `nowIso()` from the SDK. For one simple value, `readSetting` and `writeSetting` are enough.
+```bash
+pnpm db:generate --name add-visits-log
+```
+
+Read the file it adds in `drizzle/`, then commit it with your change.
+
+- Prefix each table with the module id.
+- Each migration runs once per database, in order. Once published, it never changes: change the table and generate another.
+- Migrations run even while the module is off, and after a backup is restored.
+
+### Queries
+
+Queries are written with [Drizzle](https://orm.drizzle.team), never in SQL. `db()`, `transaction()` and `nowIso()` come from
+`sdk/server`, operators such as `eq` and `and` from `drizzle-orm`.
+
+```ts
+const visits = db()
+  .select({ id: visitsLog.id, visited_at: visitsLog.visited_at })
+  .from(visitsLog)
+  .where(eq(visitsLog.lead_id, leadId))
+  .orderBy(desc(visitsLog.visited_at))
+  .all();
+
+db().insert(visitsLog).values({ lead_id: leadId, visited_at: nowIso() }).run();
+```
+
+- End each query with `.all()`, `.get()` or `.run()`. Without it, nothing runs.
+- Read clients from `liveLeads`, never from `leads`: that table also holds deleted clients.
+- To change several things together, call `transaction()`, and `db()` inside it.
+- `sdk/database` also has the functions Drizzle does not name, such as `total`, `coalesce` or `jsonValue`.
+
+For one simple value, `readSetting` and `writeSetting` are enough.
+
+### Steps written by hand
+
+`migrations`, in `server/index.ts`, is for two cases:
+
+- **A step on the data**, as a function. A module that used to be on by default stays on where it is already used with
+  `keepEnabled('<id>')`.
+- **A module kept outside this repository.** Its migrations are not in `drizzle/`, so it creates its tables there, one
+  `CREATE TABLE` per step. It still describes them in `schema.ts` for its queries.
+
+Each step runs once per database, in order, in a transaction. Once published, a step never changes: add another. Steps run
+after the migrations in `drizzle/`, so they find the tables of `schema.ts`. `stepsBeforeDrizzle` is only for the modules that
+had tables before Drizzle: leave it out.
 
 ## Routes
 

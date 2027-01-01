@@ -9,6 +9,7 @@ vi.hoisted(() => {
 
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { db } from '../../db/index.js';
+import { inboundEmails, mailboxes, sentEmails, users } from '../../db/schema/index.js';
 import { runAsUser } from '../accounts/context.js';
 import { createAccount } from '../accounts/index.js';
 import { SmtpSender } from '../senders/smtp.js';
@@ -34,9 +35,7 @@ let other: CurrentUser;
 let box: number;
 let alias: number;
 beforeEach(async () => {
-  db().exec(
-    'DELETE FROM inbound_emails; DELETE FROM sent_emails; DELETE FROM mailboxes; DELETE FROM users;',
-  );
+  for (const table of [inboundEmails, sentEmails, mailboxes, users]) db().delete(table).run();
   owner = await account('moi@exemple.fr');
   other = await account('other@exemple.fr');
   box = runAsUser(owner, () =>
@@ -108,7 +107,7 @@ describe('your own mailbox', () => {
     const source = `From: lea@atelier.fr\r\nIn-Reply-To: ${email.messageId}\r\n\r\nOui\r\n`;
     const { kind } = await handleMessage(getMailboxRow(box)!, '1', 1, Buffer.from(source));
     expect(kind).toBe('ignored');
-    db().exec("UPDATE inbound_emails SET created_at = '2027-01-12T10:00:00.000Z'");
+    db().update(inboundEmails).set({ created_at: '2027-01-12T10:00:00.000Z' }).run();
     recordOpen(token, 'Mozilla/5.0 (Macintosh)', new Date('2027-01-12T11:00:00Z'));
     expect(opens()).toMatchObject({ opens: 1 });
   });
@@ -116,7 +115,7 @@ describe('your own mailbox', () => {
   it('refused by the server: nothing is tracked', async () => {
     send.mockRejectedValueOnce(Object.assign(new Error('refused'), { responseCode: 550 }));
     await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('didn’t go out');
-    expect(db().prepare('SELECT COUNT(*) AS n FROM sent_emails').get()).toEqual({ n: 0 });
+    expect(db().select().from(sentEmails).all()).toEqual([]);
   });
 
   it('paused: can still be read, no longer writes', async () => {

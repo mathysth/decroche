@@ -1,4 +1,6 @@
 /** Saved views of the Prospects page, specific to each account */
+import { and, eq, isNull, max } from 'drizzle-orm';
+
 import {
   AiSearchSchema,
   defaultViews,
@@ -11,17 +13,10 @@ import {
 } from '../../shared/views.js';
 import { db, nowIso, transaction } from './index.js';
 import { NotFoundError } from './leads.js';
+import { leadViews, leadViewsSeeded } from './schema/index.js';
 import { listStatuses } from './statuses.js';
 
-interface ViewRow {
-  id: number;
-  user_id: number;
-  name: string;
-  filters_json: string;
-  position: number;
-  is_default: number;
-  ai_json: string | null;
-}
+type ViewRow = typeof leadViews.$inferSelect;
 
 function toView(row: ViewRow): LeadView {
   const parsed = ViewFiltersSchema.safeParse(JSON.parse(row.filters_json));
@@ -38,47 +33,54 @@ function toView(row: ViewRow): LeadView {
 
 /** Starting views, created only once per account (if deleted afterwards, they do not come back) */
 function seedViews(userId: number): void {
-  const seeded = db().prepare('SELECT 1 FROM lead_views_seeded WHERE user_id = ?').get(userId);
+  const seeded = db()
+    .select()
+    .from(leadViewsSeeded)
+    .where(eq(leadViewsSeeded.user_id, userId))
+    .get();
   if (seeded) return;
   transaction(() => {
-    const insert = db().prepare(
-      `INSERT INTO lead_views (user_id, name, filters_json, position, is_default, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    );
     const now = nowIso();
     defaultViews(listStatuses()).forEach((view, index) =>
-      insert.run(
-        userId,
-        view.name,
-        JSON.stringify(ViewFiltersSchema.parse(view.filters)),
-        index,
-        0,
-        now,
-        now,
-      ),
+      db()
+        .insert(leadViews)
+        .values({
+          user_id: userId,
+          name: view.name,
+          filters_json: JSON.stringify(ViewFiltersSchema.parse(view.filters)),
+          position: index,
+          created_at: now,
+          updated_at: now,
+        })
+        .run(),
     );
-    db().prepare('INSERT INTO lead_views_seeded (user_id) VALUES (?)').run(userId);
+    db().insert(leadViewsSeeded).values({ user_id: userId }).run();
   });
 }
 
 export function listViews(userId: number): LeadView[] {
   seedViews(userId);
   const rows = db()
-    .prepare('SELECT * FROM lead_views WHERE user_id = ? ORDER BY position, id')
-    .all(userId) as unknown as ViewRow[];
+    .select()
+    .from(leadViews)
+    .where(eq(leadViews.user_id, userId))
+    .orderBy(leadViews.position, leadViews.id)
+    .all();
   return rows.map(toView);
 }
 
 function ownRow(userId: number, id: number): ViewRow {
   const row = db()
-    .prepare('SELECT * FROM lead_views WHERE id = ? AND user_id = ?')
-    .get(id, userId) as ViewRow | undefined;
+    .select()
+    .from(leadViews)
+    .where(and(eq(leadViews.id, id), eq(leadViews.user_id, userId)))
+    .get();
   if (!row) throw new NotFoundError('View not found');
   return row;
 }
 
 function clearDefault(userId: number): void {
-  db().prepare('UPDATE lead_views SET is_default = 0 WHERE user_id = ?').run(userId);
+  db().update(leadViews).set({ is_default: 0 }).where(eq(leadViews.user_id, userId)).run();
 }
 
 export function createView(
@@ -89,25 +91,26 @@ export function createView(
   return transaction(() => {
     if (input.isDefault) clearDefault(userId);
     const last = db()
-      .prepare('SELECT COALESCE(MAX(position), -1) AS position FROM lead_views WHERE user_id = ?')
-      .get(userId) as { position: number };
+      .select({ position: max(leadViews.position) })
+      .from(leadViews)
+      .where(eq(leadViews.user_id, userId))
+      .get();
     const now = nowIso();
-    const result = db()
-      .prepare(
-        `INSERT INTO lead_views (user_id, name, filters_json, position, is_default, ai_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        userId,
-        input.name,
-        JSON.stringify(input.filters),
-        last.position + 1,
-        input.isDefault ? 1 : 0,
-        input.ai ? JSON.stringify(input.ai) : null,
-        now,
-        now,
-      );
-    return toView(ownRow(userId, Number(result.lastInsertRowid)));
+    const { id } = db()
+      .insert(leadViews)
+      .values({
+        user_id: userId,
+        name: input.name,
+        filters_json: JSON.stringify(input.filters),
+        position: (last?.position ?? -1) + 1,
+        is_default: input.isDefault ? 1 : 0,
+        ai_json: input.ai ? JSON.stringify(input.ai) : null,
+        created_at: now,
+        updated_at: now,
+      })
+      .returning({ id: leadViews.id })
+      .get();
+    return toView(ownRow(userId, id));
   });
 }
 
@@ -119,17 +122,19 @@ export function updateView(
   ownRow(userId, id);
   return transaction(() => {
     if (input.isDefault) clearDefault(userId);
-    const fields: [string, string | number][] = [];
-    if (input.name !== undefined) fields.push(['name', input.name]);
-    if (input.filters !== undefined) fields.push(['filters_json', JSON.stringify(input.filters)]);
-    if (input.isDefault !== undefined) fields.push(['is_default', input.isDefault ? 1 : 0]);
-    if (input.ai !== undefined) fields.push(['ai_json', JSON.stringify(input.ai)]);
-    fields.push(['updated_at', nowIso()]);
+    const { name, filters, isDefault, ai } = input;
+    // A field left undefined is not touched
     db()
-      .prepare(
-        `UPDATE lead_views SET ${fields.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`,
-      )
-      .run(...fields.map(([, value]) => value), id);
+      .update(leadViews)
+      .set({
+        name,
+        filters_json: filters && JSON.stringify(filters),
+        is_default: isDefault === undefined ? undefined : Number(isDefault),
+        ai_json: ai && JSON.stringify(ai),
+        updated_at: nowIso(),
+      })
+      .where(eq(leadViews.id, id))
+      .run();
     return toView(ownRow(userId, id));
   });
 }
@@ -159,17 +164,20 @@ export function keepAiSearch(
 
 export function deleteView(userId: number, id: number): void {
   ownRow(userId, id);
-  db().prepare('DELETE FROM lead_views WHERE id = ?').run(id);
+  db().delete(leadViews).where(eq(leadViews.id, id)).run();
 }
 
 /** New tab order: views missing from the list keep their place after these */
 export function reorderViews(userId: number, ids: number[]): void {
   const own = new Set(listViews(userId).map((view) => view.id));
   transaction(() => {
-    const update = db().prepare('UPDATE lead_views SET position = ? WHERE id = ?');
-    let position = 0;
-    for (const id of ids) if (own.has(id)) update.run(position++, id);
-    for (const id of own) if (!ids.includes(id)) update.run(position++, id);
+    const order = [
+      ...ids.filter((id) => own.has(id)),
+      ...[...own].filter((id) => !ids.includes(id)),
+    ];
+    order.forEach((id, position) =>
+      db().update(leadViews).set({ position }).where(eq(leadViews.id, id)).run(),
+    );
   });
 }
 
@@ -177,9 +185,7 @@ export function reorderViews(userId: number, ids: number[]): void {
 
 /** New status: its view appears for every account that already has its views, before “Email to send” */
 export function addStatusView(key: string, label: string): void {
-  const users = db().prepare('SELECT user_id FROM lead_views_seeded').all() as {
-    user_id: number;
-  }[];
+  const users = db().select().from(leadViewsSeeded).all();
   for (const { user_id: userId } of users) {
     const views = listViews(userId);
     const anchor = views.find((view) => view.filters.segment === 'to_email');
@@ -194,21 +200,28 @@ export function addStatusView(key: string, label: string): void {
   }
 }
 
+/** Views with this name, except those of an AI search */
+const viewsNamed = (name: string): ViewRow[] =>
+  db()
+    .select()
+    .from(leadViews)
+    .where(and(eq(leadViews.name, name), isNull(leadViews.ai_json)))
+    .all();
+
 /** Renamed status: its view (same name, this status only) follows */
 export function renameStatusViews(key: string, oldLabel: string, newLabel: string): void {
-  const rows = db()
-    .prepare('SELECT * FROM lead_views WHERE name = ? AND ai_json IS NULL')
-    .all(oldLabel) as unknown as ViewRow[];
-  const rename = db().prepare('UPDATE lead_views SET name = ?, updated_at = ? WHERE id = ?');
-  for (const row of rows)
-    if (isStatusView(toView(row).filters, key)) rename.run(newLabel, nowIso(), row.id);
+  for (const row of viewsNamed(oldLabel))
+    if (isStatusView(toView(row).filters, key))
+      db()
+        .update(leadViews)
+        .set({ name: newLabel, updated_at: nowIso() })
+        .where(eq(leadViews.id, row.id))
+        .run();
 }
 
 /** Deleted status: its view disappears (other views that filtered on it move to the replacement) */
 export function removeStatusViews(key: string, label: string): void {
-  const rows = db()
-    .prepare('SELECT * FROM lead_views WHERE name = ? AND ai_json IS NULL')
-    .all(label) as unknown as ViewRow[];
-  const remove = db().prepare('DELETE FROM lead_views WHERE id = ?');
-  for (const row of rows) if (isStatusView(toView(row).filters, key)) remove.run(row.id);
+  for (const row of viewsNamed(label))
+    if (isStatusView(toView(row).filters, key))
+      db().delete(leadViews).where(eq(leadViews.id, row.id)).run();
 }

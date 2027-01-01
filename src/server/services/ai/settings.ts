@@ -2,6 +2,8 @@
  * Reading and writing the models per task, in the settings table (keys “model.<tâche>”). Read on every call: a change
  * applies right away, without restarting.
  */
+import { like } from 'drizzle-orm';
+
 import {
   AI_TASKS,
   type AiProvider,
@@ -11,7 +13,9 @@ import {
 } from '../../../shared/types.js';
 import { config } from '../../config.js';
 import { apiKey } from '../secrets/index.js';
-import { db, nowIso, transaction } from '../../db/index.js';
+import { db, transaction } from '../../db/index.js';
+import { settings } from '../../db/schema/index.js';
+import { writeSetting } from '../../db/settings.js';
 import { webSearchUsd } from '../budget/pricing.js';
 import { claudeDefaults, modelCatalog, OPENAI_SUGGESTED } from './catalog.js';
 import {
@@ -28,8 +32,10 @@ export function providerAvailability(): Record<AiProvider, boolean> {
 
 function storedModelRows(): Record<string, string> {
   const rows = db()
-    .prepare('SELECT key, value FROM settings WHERE key LIKE ?')
-    .all(`${MODEL_SETTING_PREFIX}%`) as { key: string; value: string }[];
+    .select({ key: settings.key, value: settings.value })
+    .from(settings)
+    .where(like(settings.key, `${MODEL_SETTING_PREFIX}%`))
+    .all();
   return Object.fromEntries(rows.map((row) => [row.key, row.value]));
 }
 
@@ -65,14 +71,7 @@ export function saveModelChoices(update: Partial<Record<AiTask, ModelChoice | nu
     for (const task of AI_TASKS) {
       const value = update[task];
       if (value === undefined) continue;
-      if (value === null)
-        db().prepare('DELETE FROM settings WHERE key = ?').run(modelSettingKey(task));
-      else
-        db()
-          .prepare(
-            'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-          )
-          .run(modelSettingKey(task), encodeModelChoice(value), nowIso());
+      writeSetting(modelSettingKey(task), value === null ? null : encodeModelChoice(value));
     }
   });
 }

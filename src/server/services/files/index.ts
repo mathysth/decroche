@@ -1,4 +1,6 @@
 /** The files that modules keep. A file stored under a client follows its rights, like their data. */
+import { and, count, desc, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+
 import {
   fileName,
   FILES_PER_MODULE,
@@ -7,24 +9,27 @@ import {
   type ModuleFile,
 } from '../../../shared/files.js';
 import { db, nowIso } from '../../db/index.js';
+import { liveLeads, moduleFiles, users } from '../../db/schema/index.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
 import { assertLeadAccess } from '../accounts/access.js';
 import { currentUser, currentUserId, salesScope } from '../accounts/context.js';
 import { putContent, readContent, removeContent } from './content.js';
 
-interface Row {
-  id: number;
-  name: string;
-  size: number;
-  clientId: number | null;
-  authorId: number | null;
-  author: string | null;
-  addedAt: string;
-  key: string;
-}
-const SELECT = `SELECT f.id, f.name, f.size, f.lead_id AS clientId, users.id AS authorId, users.name AS author,
-    f.added_at AS addedAt, f.storage_key AS key
-  FROM module_files f LEFT JOIN users ON users.id = f.added_by`;
+const selectFiles = () =>
+  db()
+    .select({
+      id: moduleFiles.id,
+      name: moduleFiles.name,
+      size: moduleFiles.size,
+      clientId: moduleFiles.lead_id,
+      authorId: users.id,
+      author: users.name,
+      addedAt: moduleFiles.added_at,
+      key: moduleFiles.storage_key,
+    })
+    .from(moduleFiles)
+    .leftJoin(users, eq(users.id, moduleFiles.added_by));
+type Row = ReturnType<ReturnType<typeof selectFiles>['all']>[number];
 const toFile = ({ authorId, author, key: _key, ...file }: Row): ModuleFile => ({
   ...file,
   addedBy: authorId === null ? null : { id: authorId, name: author ?? '' },
@@ -32,22 +37,29 @@ const toFile = ({ authorId, author, key: _key, ...file }: Row): ModuleFile => ({
 
 /** Most recent first; without a client, all those this account can see */
 export function listFiles(moduleId: string, clientId?: number): ModuleFile[] {
-  const rows = db()
-    .prepare(
-      `${SELECT} WHERE f.module_id = :module AND (:client IS NULL OR f.lead_id = :client)
-         AND (f.lead_id IS NULL OR f.lead_id IN (
-           SELECT id FROM live_leads WHERE :scope IS NULL OR assigned_user_id = :scope))
-       ORDER BY f.added_at DESC, f.id DESC`,
+  const scope = salesScope();
+  const visibleLeads = db()
+    .select({ id: liveLeads.id })
+    .from(liveLeads)
+    .where(scope === null ? undefined : eq(liveLeads.assigned_user_id, scope));
+  return selectFiles()
+    .where(
+      and(
+        eq(moduleFiles.module_id, moduleId),
+        clientId === undefined ? undefined : eq(moduleFiles.lead_id, clientId),
+        or(isNull(moduleFiles.lead_id), inArray(moduleFiles.lead_id, visibleLeads)),
+      ),
     )
-    .all({ module: moduleId, client: clientId ?? null, scope: salesScope() });
-  return (rows as unknown as Row[]).map(toFile);
+    .orderBy(desc(moduleFiles.added_at), desc(moduleFiles.id))
+    .all()
+    .map(toFile);
 }
 
 /** One belonging to another module, or to a client we don't follow, does not exist */
 function findFile(moduleId: string, id: number): Row {
-  const row = db()
-    .prepare(`${SELECT} WHERE f.module_id = ? AND f.id = ?`)
-    .get(moduleId, id) as unknown as Row | undefined;
+  const row = selectFiles()
+    .where(and(eq(moduleFiles.module_id, moduleId), eq(moduleFiles.id, id)))
+    .get();
   if (!row) throw new NotFoundError('File not found');
   if (row.clientId !== null) assertLeadAccess(row.clientId);
   return row;
@@ -86,20 +98,24 @@ export async function addFile(
   assertMayAdd(asker, clientId);
   if (!name) throw new AppError('This file has no name.');
   if (!content.length) throw new AppError('This file is empty.');
-  const { n } = db()
-    .prepare('SELECT COUNT(*) AS n FROM module_files WHERE module_id = ?')
-    .get(asker.moduleId) as { n: number };
-  if (n >= FILES_PER_MODULE)
+  if (countFiles(asker.moduleId) >= FILES_PER_MODULE)
     throw new AppError('This module already keeps too many files. Delete some first.', 409);
   const key = await putContent(content);
   try {
-    const { lastInsertRowid } = db()
-      .prepare(
-        `INSERT INTO module_files (module_id, lead_id, name, size, storage_key, added_by, added_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(asker.moduleId, clientId, name, content.length, key, currentUserId(), nowIso());
-    return toFile(findFile(asker.moduleId, Number(lastInsertRowid)));
+    const { id } = db()
+      .insert(moduleFiles)
+      .values({
+        module_id: asker.moduleId,
+        lead_id: clientId,
+        name,
+        size: content.length,
+        storage_key: key,
+        added_by: currentUserId(),
+        added_at: nowIso(),
+      })
+      .returning({ id: moduleFiles.id })
+      .get();
+    return toFile(findFile(asker.moduleId, id));
   } catch (error) {
     // Client erased during the upload: no content that nobody would ever find
     await removeContent(key).catch(() => undefined);
@@ -118,8 +134,10 @@ export function updateFile(
   const wanted = name === undefined ? file.name : renamedFile(file.name, name);
   if (!wanted) throw new AppError('Give this file a name.');
   db()
-    .prepare('UPDATE module_files SET name = ?, lead_id = ? WHERE id = ?')
-    .run(wanted, clientId === undefined ? file.clientId : clientId, id);
+    .update(moduleFiles)
+    .set({ name: wanted, lead_id: clientId === undefined ? file.clientId : clientId })
+    .where(eq(moduleFiles.id, id))
+    .run();
   return toFile(findFile(asker.moduleId, id));
 }
 
@@ -134,7 +152,7 @@ export async function readFile(
 /** The content first: if it resists, the file stays in the list and we can try again */
 async function erase({ id, key }: Pick<Row, 'id' | 'key'>): Promise<void> {
   await removeContent(key);
-  db().prepare('DELETE FROM module_files WHERE id = ?').run(id);
+  db().delete(moduleFiles).where(eq(moduleFiles.id, id)).run();
 }
 export async function removeFile(asker: Asker, id: number): Promise<void> {
   const file = findFile(asker.moduleId, id);
@@ -142,20 +160,19 @@ export async function removeFile(asker: Asker, id: number): Promise<void> {
   await erase(file);
 }
 
-async function eraseWhere(column: 'lead_id' | 'module_id', value: number | string): Promise<void> {
+async function eraseWhere(condition: SQL): Promise<void> {
   const files = db()
-    .prepare(`SELECT id, storage_key AS key FROM module_files WHERE ${column} = ?`)
-    .all(value) as unknown as Pick<Row, 'id' | 'key'>[];
+    .select({ id: moduleFiles.id, key: moduleFiles.storage_key })
+    .from(moduleFiles)
+    .where(condition)
+    .all();
   for (const file of files) await erase(file);
 }
 /** Before erasing a client for good: those of all modules */
-export const eraseFilesOfLead = (leadId: number): Promise<void> => eraseWhere('lead_id', leadId);
+export const eraseFilesOfLead = (leadId: number): Promise<void> =>
+  eraseWhere(eq(moduleFiles.lead_id, leadId));
 /** Before uninstalling a module */
 export const eraseFilesOfModule = (moduleId: string): Promise<void> =>
-  eraseWhere('module_id', moduleId);
+  eraseWhere(eq(moduleFiles.module_id, moduleId));
 export const countFiles = (moduleId: string): number =>
-  (
-    db().prepare('SELECT COUNT(*) AS n FROM module_files WHERE module_id = ?').get(moduleId) as {
-      n: number;
-    }
-  ).n;
+  db().select({ n: count() }).from(moduleFiles).where(eq(moduleFiles.module_id, moduleId)).get()!.n;

@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
+import { eq, like, or } from 'drizzle-orm';
+
 import { normalizeEmail } from '../../../shared/normalize.js';
 import { db, nowIso } from '../../db/index.js';
 import { NotFoundError } from '../../db/leads.js';
+import { liveLeads } from '../../db/schema/index.js';
 import { ConflictError } from '../../lib/errors.js';
 import { deliver } from './deliver.js';
 import { deliveryUnknown } from './delivery.js';
@@ -21,8 +24,11 @@ export async function sendTestEmail(id: number, to: string): Promise<{ messageId
   const address = normalizeEmail(to);
   if (!address) throw new ConflictError('Invalid test address.');
   const known = db()
-    .prepare('SELECT 1 FROM live_leads AS leads WHERE email = ? OR record_json LIKE ? LIMIT 1')
-    .get(address, `%"${address}"%`);
+    .select({ id: liveLeads.id })
+    .from(liveLeads)
+    .where(or(eq(liveLeads.email, address), like(liveLeads.record_json, `%"${address}"%`)))
+    .limit(1)
+    .get();
   if (known)
     throw new ConflictError(
       'This address belongs to a client: the test only goes to an address of yours.',

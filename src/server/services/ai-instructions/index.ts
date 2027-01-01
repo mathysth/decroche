@@ -2,6 +2,8 @@
  * AI instructions: your instructions and the replaced base text of each prompt, kept in the settings table (key
  * “aiInstructions.<id>”, JSON value). Read on every call: a change applies right away.
  */
+import { eq } from 'drizzle-orm';
+
 import {
   AI_PROMPT_IDS,
   assemblePrompt,
@@ -10,7 +12,9 @@ import {
   type AiInstructionsResponse,
   type AiPromptId,
 } from '../../../shared/ai-instructions.js';
-import { db, nowIso } from '../../db/index.js';
+import { db } from '../../db/index.js';
+import { settings } from '../../db/schema/index.js';
+import { writeSetting } from '../../db/settings.js';
 import { businessBlock } from '../../../shared/business-profile.js';
 import {
   learnedRules as moduleRules,
@@ -50,8 +54,10 @@ export function parseStoredInstruction(value: string | undefined): {
 
 function stored(id: string): StoredInstruction {
   const row = db()
-    .prepare('SELECT value, updated_at FROM settings WHERE key = ?')
-    .get(settingKey(id)) as { value: string; updated_at: string } | undefined;
+    .select({ value: settings.value, updated_at: settings.updated_at })
+    .from(settings)
+    .where(eq(settings.key, settingKey(id)))
+    .get();
   return { ...parseStoredInstruction(row?.value), updatedAt: row?.updated_at ?? null };
 }
 
@@ -112,14 +118,7 @@ export function saveInstruction(
   // A replacement identical to the base text is not one
   const rawOverride = normalizeInstruction(input.override);
   const override = rawOverride === baseOf(definitionOf(id)).trim() ? null : rawOverride;
-  if (extra === null && override === null) {
-    db().prepare('DELETE FROM settings WHERE key = ?').run(settingKey(id));
-  } else {
-    db()
-      .prepare(
-        'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-      )
-      .run(settingKey(id), JSON.stringify({ extra, override }), nowIso());
-  }
+  const empty = extra === null && override === null;
+  writeSetting(settingKey(id), empty ? null : JSON.stringify({ extra, override }));
   return instruction(id);
 }

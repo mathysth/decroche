@@ -8,6 +8,7 @@ import { simpleParser } from 'mailparser';
 
 import type { PollReport } from '../../../shared/outbox.js';
 import { config } from '../../config.js';
+import { errorText, sqliteError } from '../../db/functions.js';
 import { nowIso, transaction } from '../../db/index.js';
 import { trackActivity } from '../../lib/activity.js';
 import { encryptionKeyReady } from './crypto.js';
@@ -154,8 +155,9 @@ const MESSAGE_SQLITE_ERRORS = [18, 19, 20];
 
 /** Database busy, full, closed…: the message is not to blame, it will have to be read again */
 export function isDatabaseOutage(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const { code, errcode } = error as { code?: unknown; errcode?: unknown };
+  const cause = sqliteError(error);
+  if (!cause || typeof cause !== 'object') return false;
+  const { code, errcode } = cause as { code?: unknown; errcode?: unknown };
   if (code === 'ERR_INVALID_STATE') return true;
   return (
     code === 'ERR_SQLITE_ERROR' &&
@@ -179,9 +181,7 @@ export async function handleMessage(
   } catch (error) {
     if (isDatabaseOutage(error)) throw error;
     const from = read.message.from;
-    log(
-      `${mailbox.address}: message ${uid} unreadable, skipped · ${error instanceof Error ? error.message : error}`,
-    );
+    log(`${mailbox.address}: message ${uid} unreadable, skipped · ${errorText(error)}`);
     insertInbound({
       mailboxId: mailbox.id,
       uid,
@@ -282,9 +282,7 @@ export function pollMailboxes(): Promise<PollReport> {
       try {
         await pollMailbox(mailbox, report);
       } catch (error) {
-        report.errors.push(
-          `${mailbox.address}: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        report.errors.push(`${mailbox.address}: ${errorText(error)}`);
       }
     }
     return report;

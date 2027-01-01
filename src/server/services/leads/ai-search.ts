@@ -1,3 +1,4 @@
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
@@ -6,9 +7,11 @@ import {
   VIEW_SORT_KEYS,
   productFieldKey,
 } from '../../../shared/views.js';
+import { jsonValue } from '../../db/functions.js';
 import { db } from '../../db/index.js';
 import { listLeads } from '../../db/leads.js';
 import { listProducts } from '../../db/products.js';
+import { liveLeads } from '../../db/schema/index.js';
 import { listStatuses } from '../../db/statuses.js';
 import { listTags } from '../../db/tags.js';
 import { moduleAiFilters, moduleSorts } from '../../modules/registry.js';
@@ -123,24 +126,25 @@ const MATCHES = z.object({
 });
 const focus = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** Start of a text of the collected profile; null when the profile can't be read */
+const fromRecord = (path: string, length: number) =>
+  sql<string | null>`CASE WHEN json_valid(${liveLeads.record_json})
+    THEN substr(${jsonValue(liveLeads.record_json, path)}, 1, ${length}) END`;
+
 export async function searchClientRecords(query: string, scope: number | null) {
   const leads = listLeads({ assignedTo: scope ?? undefined });
   if (!leads.length) return { matches: [], reviewed: 0, available: 0 };
   const notes = db()
-    .prepare(
-      `
-    SELECT id, substr(notes, 1, 600) AS pinned,
-      CASE WHEN json_valid(record_json) THEN substr(json_extract(record_json, '$.description'), 1, 950) END AS description,
-      CASE WHEN json_valid(record_json) THEN substr(json_extract(record_json, '$.amenities'), 1, 300) END AS amenities
-    FROM live_leads AS leads WHERE id IN (SELECT value FROM json_each(?))
-  `,
-    )
-    .all(JSON.stringify(leads.map(({ id }) => id))) as {
-    id: number;
-    pinned: string | null;
-    description: string | null;
-    amenities: string | null;
-  }[];
+    .select({
+      id: liveLeads.id,
+      pinned: sql<string | null>`substr(${liveLeads.notes}, 1, 600)`,
+      description: fromRecord('$.description', 950),
+      amenities: fromRecord('$.amenities', 300),
+    })
+    .from(liveLeads)
+    // The same clients as `leads`: naming them one by one would exceed what a query accepts
+    .where(scope === null ? undefined : eq(liveLeads.assigned_user_id, scope))
+    .all();
   const byId = new Map(notes.map(({ id, ...text }) => [id, text]));
   const candidates = leads.map((lead) => ({
     id: lead.id,

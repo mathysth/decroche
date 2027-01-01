@@ -20,6 +20,7 @@ import { encryptionKeyReady } from './crypto.js';
 import { deliveryUnknown } from './delivery.js';
 import { connectionError, mailboxAccount, sentFolder, withImap } from './mailboxes.js';
 import { composeEmail, domainOf, withPixel } from './message.js';
+import { errorText } from '../../db/functions.js';
 import { getMailboxRow, type MailboxRow } from './store.js';
 import { forgetTracked, markTrackedSent, pixelUrl, threadIds, trackEmail } from './tracking.js';
 
@@ -134,9 +135,7 @@ export async function sendNow(
     try {
       transaction(() => markTrackedSent(tracked.id, sentAt, record(mailbox, sentAt)));
     } catch (error) {
-      log(
-        `sent but not recorded properly · client ${leadId} · ${error instanceof Error ? error.message : error}`,
-      );
+      log(`sent but not recorded properly · client ${leadId} · ${errorText(error)}`);
       markTrackedSent(tracked.id, sentAt, null);
       throw new ConflictError(
         'The email went out, but I couldn’t add it to the conversation: don’t send it again.',

@@ -37,46 +37,58 @@ declare global {
 export {};
 ```
 
-It has a table, a block on each client, and a button in that block.
+It has a table, described in its own file.
+
+```ts title="src/modules/visits/server/schema.ts"
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+import { leads } from '../../../sdk/database.js';
+
+export const visitsLog = sqliteTable(
+  'visits_log',
+  {
+    id: integer().primaryKey(),
+    lead_id: integer()
+      .notNull()
+      .references(() => leads.id, { onDelete: 'cascade' }),
+    visited_at: text().notNull(),
+  },
+  (table) => [index('visits_log_lead').on(table.lead_id)],
+);
+```
+
+Run `pnpm db:generate --name add-visits`. It writes the migration in `drizzle/`, to commit with the module.
+
+On each client, it has a block, and a button in that block.
 
 ```ts title="src/modules/visits/server/index.ts"
+import { count, eq } from 'drizzle-orm';
+
 import { db, defineServerModule, emit, nowIso, transaction } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';
+import { visitsLog } from './schema.js';
 
-const count = (leadId: number): number =>
-  (
-    db().prepare('SELECT COUNT(*) AS total FROM visits_log WHERE lead_id = ?').get(leadId) as {
-      total: number;
-    }
-  ).total;
+const countVisits = (leadId: number): number =>
+  db().select({ total: count() }).from(visitsLog).where(eq(visitsLog.lead_id, leadId)).get()
+    ?.total ?? 0;
 
 function add(leadId: number): void {
   const visitedAt = nowIso();
   transaction(() => {
-    db()
-      .prepare('INSERT INTO visits_log (lead_id, visited_at) VALUES (?, ?)')
-      .run(leadId, visitedAt);
+    db().insert(visitsLog).values({ lead_id: leadId, visited_at: visitedAt }).run();
     emit('visits.added', { leadId, data: { visitedAt } });
   });
 }
 
 export default defineServerModule({
   manifest,
-  migrations: [
-    `CREATE TABLE visits_log (
-       id INTEGER PRIMARY KEY,
-       lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
-       visited_at TEXT NOT NULL
-     );
-     CREATE INDEX visits_log_lead ON visits_log(lead_id)`,
-  ],
-  services: { 'visits.count': count },
+  services: { 'visits.count': countVisits },
   lead: {
     blocks: (leadId) => [
       {
         id: 'visits',
         title: 'Visits',
-        items: [{ type: 'field', label: 'Done so far', value: String(count(leadId)) }],
+        items: [{ type: 'field', label: 'Done so far', value: String(countVisits(leadId)) }],
         actions: [{ id: 'add', label: 'Log a visit' }],
       },
     ],
@@ -128,32 +140,45 @@ declare global {
 export {};
 ```
 
-It writes down the day a client becomes a regular, and shows it.
+It writes down the day a client becomes a regular.
+
+```ts title="src/modules/loyalty/server/schema.ts"
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+import { leads } from '../../../sdk/database.js';
+
+export const loyaltyRegulars = sqliteTable('loyalty_regulars', {
+  lead_id: integer()
+    .primaryKey()
+    .references(() => leads.id, { onDelete: 'cascade' }),
+  since: text().notNull(),
+});
+```
+
+Run `pnpm db:generate --name add-loyalty` for this table too. Then it listens to the visits, and shows a badge.
 
 ```ts title="src/modules/loyalty/server/index.ts"
+import { eq } from 'drizzle-orm';
+
 import { db, defineServerModule, moduleSettings, service } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';
+import { loyaltyRegulars } from './schema.js';
 
 const regularSince = (leadId: number) =>
-  db().prepare('SELECT since FROM loyalty_regulars WHERE lead_id = ?').get(leadId) as
-    { since: string } | undefined;
+  db().select().from(loyaltyRegulars).where(eq(loyaltyRegulars.lead_id, leadId)).get();
 
 export default defineServerModule({
   manifest,
-  migrations: [
-    `CREATE TABLE loyalty_regulars (
-       lead_id INTEGER PRIMARY KEY REFERENCES leads(id) ON DELETE CASCADE,
-       since TEXT NOT NULL
-     )`,
-  ],
   on: {
     'visits.added': ({ leadId, data }) => {
       if (!leadId) return;
       const { regularAfter } = moduleSettings<{ regularAfter: number }>('loyalty');
       if ((service('visits.count')?.(leadId) ?? 0) < regularAfter) return;
       db()
-        .prepare('INSERT OR IGNORE INTO loyalty_regulars (lead_id, since) VALUES (?, ?)')
-        .run(leadId, data.visitedAt);
+        .insert(loyaltyRegulars)
+        .values({ lead_id: leadId, since: data.visitedAt })
+        .onConflictDoNothing()
+        .run();
     },
   },
   lead: {

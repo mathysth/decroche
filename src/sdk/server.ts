@@ -231,11 +231,7 @@ export { checkSiret, registryStatus, searchCompanyByName } from '../server/servi
 export { HttpError, fetchJson, throttled, withRetry } from '../server/lib/http-client.js';
 export { probeUrl } from '../server/services/scraper/fetcher.js';
 export { changeWebsites, parseWebsites } from '../server/lib/websites.js';
-export {
-  FOLLOWED_BY_TEAM,
-  type ParamGuard,
-  scopedCount,
-} from '../server/services/accounts/access.js';
+export { FOLLOWED_BY_TEAM, type ParamGuard } from '../server/services/accounts/access.js';
 export { modelSettingsResponse, providerAvailability } from '../server/services/ai/settings.js';
 export { isLiveLead, knownLeadPlaces, knownLeads, leadsByEmail } from '../server/db/leads.js';
 export { excludedReason, searchTargets } from '../server/services/search-targets.js';

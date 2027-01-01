@@ -1,21 +1,25 @@
 /** What the AI was asked for each module, and the files from before, to go back */
+import { and, eq } from 'drizzle-orm';
+
 import { currentUserId, db, NotFoundError, nowIso } from '../../../sdk/server.js';
 
-import type { AppFiles, AppQuestion, AppTurn, TurnState } from '../shared/app.js';
+import type { AppFiles, AppQuestion, AppTurn } from '../shared/app.js';
+import { builderTurns } from './schema.js';
 
-interface TurnRow {
-  id: number;
-  request: string;
-  repair: number;
-  answer: string;
-  steps: string;
-  questions: string;
-  state: TurnState;
-  error: string | null;
-  cost_usd: number;
-  created_at: string;
-}
-const COLUMNS = 'id, request, repair, answer, steps, questions, state, error, cost_usd, created_at';
+/** Without `before`: every file of the module, read only to go back */
+const COLUMNS = {
+  id: builderTurns.id,
+  request: builderTurns.request,
+  repair: builderTurns.repair,
+  answer: builderTurns.answer,
+  steps: builderTurns.steps,
+  questions: builderTurns.questions,
+  state: builderTurns.state,
+  error: builderTurns.error,
+  cost_usd: builderTurns.cost_usd,
+  created_at: builderTurns.created_at,
+};
+type TurnRow = Pick<typeof builderTurns.$inferSelect, keyof typeof COLUMNS>;
 
 /** Requests in progress in this program: any other one left “in progress” was cut off by a restart */
 const running = new Set<number>();
@@ -33,22 +37,30 @@ const toTurn = (row: TurnRow): AppTurn => ({
 });
 
 export const listTurns = (appId: string): AppTurn[] =>
-  (
-    db()
-      .prepare(`SELECT ${COLUMNS} FROM builder_turns WHERE app_id = ? ORDER BY id`)
-      .all(appId) as unknown as TurnRow[]
-  ).map(toTurn);
+  db()
+    .select(COLUMNS)
+    .from(builderTurns)
+    .where(eq(builderTurns.app_id, appId))
+    .orderBy(builderTurns.id)
+    .all()
+    .map(toTurn);
 
 export function startTurn(
   appId: string,
   { request, repair, before }: { request: string; repair: boolean; before: AppFiles },
 ): number {
-  const { lastInsertRowid } = db()
-    .prepare(
-      'INSERT INTO builder_turns (app_id, request, repair, before, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    .run(appId, request, Number(repair), JSON.stringify(before), currentUserId(), nowIso());
-  const id = Number(lastInsertRowid);
+  const { id } = db()
+    .insert(builderTurns)
+    .values({
+      app_id: appId,
+      request,
+      repair: Number(repair),
+      before: JSON.stringify(before),
+      user_id: currentUserId(),
+      created_at: nowIso(),
+    })
+    .returning({ id: builderTurns.id })
+    .get();
   running.add(id);
   return id;
 }
@@ -59,28 +71,29 @@ export function finishTurn(
   end: Pick<AppTurn, 'answer' | 'steps' | 'questions' | 'state' | 'error' | 'costUsd'>,
 ): AppTurn | null {
   running.delete(id);
-  db()
-    .prepare(
-      'UPDATE builder_turns SET answer = ?, steps = ?, questions = ?, state = ?, error = ?, cost_usd = ? WHERE id = ?',
-    )
-    .run(
-      end.answer,
-      JSON.stringify(end.steps),
-      JSON.stringify(end.questions),
-      end.state,
-      end.error,
-      end.costUsd,
-      id,
-    );
-  const row = db().prepare(`SELECT ${COLUMNS} FROM builder_turns WHERE id = ?`).get(id);
-  return row ? toTurn(row as unknown as TurnRow) : null;
+  const row = db()
+    .update(builderTurns)
+    .set({
+      answer: end.answer,
+      steps: JSON.stringify(end.steps),
+      questions: JSON.stringify(end.questions),
+      state: end.state,
+      error: end.error,
+      cost_usd: end.costUsd,
+    })
+    .where(eq(builderTurns.id, id))
+    .returning(COLUMNS)
+    .get();
+  return row ? toTurn(row) : null;
 }
 
 /** The files as they were before this request */
 export function filesBefore(appId: string, turnId: number): AppFiles {
   const row = db()
-    .prepare('SELECT before FROM builder_turns WHERE id = ? AND app_id = ?')
-    .get(turnId, appId) as { before: string } | undefined;
+    .select({ before: builderTurns.before })
+    .from(builderTurns)
+    .where(and(eq(builderTurns.id, turnId), eq(builderTurns.app_id, appId)))
+    .get();
   if (!row) throw new NotFoundError('Request not found');
   return JSON.parse(row.before) as AppFiles;
 }

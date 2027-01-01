@@ -5,7 +5,9 @@
 import { DEFAULT_FOLLOW_UP_DELAYS } from '../../../shared/follow-up.js';
 import type { AppSettings, SettingsResponse } from '../../../shared/types.js';
 import { config } from '../../config.js';
-import { db, nowIso, transaction } from '../../db/index.js';
+import { db, transaction } from '../../db/index.js';
+import { settings } from '../../db/schema/index.js';
+import { writeSetting } from '../../db/settings.js';
 import {
   DEFAULT_QUALIFICATION_THRESHOLD,
   LEGACY_EUR_KEYS,
@@ -26,10 +28,7 @@ export function defaultSettings(): AppSettings {
 }
 
 function storedRows(): Record<string, string> {
-  const rows = db().prepare('SELECT key, value FROM settings').all() as {
-    key: string;
-    value: string;
-  }[];
+  const rows = db().select({ key: settings.key, value: settings.value }).from(settings).all();
   return Object.fromEntries(rows.map((row) => [row.key, row.value]));
 }
 
@@ -54,14 +53,8 @@ export function saveSettings(update: SettingsUpdate): void {
       if (value === undefined) continue;
       // The old key in euros must no longer take over after a change
       for (const [legacy, current] of Object.entries(LEGACY_EUR_KEYS))
-        if (current === key) db().prepare('DELETE FROM settings WHERE key = ?').run(legacy);
-      if (value === null) db().prepare('DELETE FROM settings WHERE key = ?').run(key);
-      else
-        db()
-          .prepare(
-            'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-          )
-          .run(key, String(value), nowIso());
+        if (current === key) writeSetting(legacy, null);
+      writeSetting(key, value === null ? null : String(value));
     }
   });
 }

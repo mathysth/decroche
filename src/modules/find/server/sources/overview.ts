@@ -8,6 +8,23 @@
  * then attached to open records.
  */
 import {
+  and,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  max,
+  notLike,
+  or,
+  sql,
+} from 'drizzle-orm';
+
+import { claudeUsage, countIf, jsonValue, total } from '../../../../sdk/database.js';
+import {
   claudeConfigured,
   currentSettings,
   db,
@@ -21,6 +38,7 @@ import {
   type SourceOverviewSearch,
   type SourcesOverviewResponse,
 } from '../../shared/types.js';
+import { discoveryItems, discoverySearches, sourceQueries, sourceRecords } from '../schema.js';
 import { GOOGLE_FREE_TIER } from './config.js';
 import { allSources, OK, sourceInfo } from './registry.js';
 import { sourcesAvailability, sourcesConfig } from './index.js';
@@ -31,8 +49,14 @@ import { currentMonth, quotaUsed } from './store.js';
  * (candidates from open sources have a “Open data: …” note, merge.ts discoveryNoteOf). Same rule as the
  * interface (ui/components/search/attribution.ts webFound).
  */
-const WEB_FOUND_SQL = `(origins_json IS NULL OR origins_json = '' OR origins_json = '[]'
-  OR (discovery_note IS NOT NULL AND discovery_note NOT LIKE 'Open data%'))`;
+const webFound = or(
+  isNull(discoveryItems.origins_json),
+  inArray(discoveryItems.origins_json, ['', '[]']),
+  and(
+    isNotNull(discoveryItems.discovery_note),
+    notLike(discoveryItems.discovery_note, 'Open data%'),
+  ),
+);
 
 interface CountRow {
   source: string;
@@ -43,24 +67,28 @@ interface CountRow {
 
 /** Candidates per connector and per search (all searches) */
 function countsBySearch(): CountRow[] {
+  const { id, search_id, status, origins_json } = discoveryItems;
+  // One line per origin of each candidate
+  const origins = sql`json_each(CASE WHEN json_valid(${origins_json}) THEN ${origins_json} ELSE '[]' END) AS origin`;
+  const source = jsonValue<string>(sql`origin.value`, '$.source').as('source');
   const open = db()
-    .prepare(
-      `SELECT json_extract(j.value, '$.source') AS source, i.search_id AS search_id,
-        COUNT(DISTINCT i.id) AS total,
-        COUNT(DISTINCT CASE WHEN i.status = 'accepted' THEN i.id END) AS accepted
-       FROM discovery_items i, json_each(CASE WHEN json_valid(i.origins_json) THEN i.origins_json ELSE '[]' END) j
-       GROUP BY 1, 2`,
-    )
-    .all() as unknown as CountRow[];
+    .select({
+      source,
+      search_id,
+      total: countDistinct(id),
+      accepted: countDistinct(sql`CASE WHEN ${status} = 'accepted' THEN ${id} END`),
+    })
+    .from(discoveryItems)
+    .crossJoin(origins)
+    .groupBy(source, search_id)
+    .all();
   const web = db()
-    .prepare(
-      `SELECT 'claude' AS source, search_id, COUNT(*) AS total,
-        COALESCE(SUM(status = 'accepted'), 0) AS accepted
-       FROM discovery_items
-       WHERE ${WEB_FOUND_SQL}
-       GROUP BY search_id`,
-    )
-    .all() as unknown as CountRow[];
+    .select({ search_id, total: count(), accepted: countIf(eq(status, 'accepted')) })
+    .from(discoveryItems)
+    .where(webFound)
+    .groupBy(search_id)
+    .all()
+    .map((row) => ({ source: 'claude', ...row }));
   return [...open, ...web];
 }
 
@@ -82,26 +110,30 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
   }
 
   const records = new Map(
-    (
-      db()
-        .prepare(
-          'SELECT source, COUNT(*) AS n, MAX(fetched_at) AS last FROM source_records GROUP BY source',
-        )
-        .all() as { source: string; n: number; last: string | null }[]
-    ).map((row) => [row.source, row]),
+    db()
+      .select({
+        source: sourceRecords.source,
+        n: count(),
+        last: max(sourceRecords.fetched_at),
+      })
+      .from(sourceRecords)
+      .groupBy(sourceRecords.source)
+      .all()
+      .map((row) => [row.source, row]),
   );
   const lastQuery = new Map(
-    (
-      db()
-        .prepare('SELECT source, MAX(fetched_at) AS last FROM source_queries GROUP BY source')
-        .all() as { source: string; last: string | null }[]
-    ).map((row) => [row.source, row.last]),
+    db()
+      .select({ source: sourceQueries.source, last: max(sourceQueries.fetched_at) })
+      .from(sourceQueries)
+      .groupBy(sourceQueries.source)
+      .all()
+      .map((row) => [row.source, row.last]),
   );
   const aiLast = db()
-    .prepare(
-      `SELECT MAX(created_at) AS last FROM claude_usage WHERE purpose IN ('search: discovery', 'search: verification')`,
-    )
-    .get() as { last: string | null };
+    .select({ last: max(claudeUsage.created_at) })
+    .from(claudeUsage)
+    .where(inArray(claudeUsage.purpose, ['search: discovery', 'search: verification']))
+    .get();
 
   const known = allSources();
   const sources: SourceOverviewEntry[] = known.map((definition) => {
@@ -140,17 +172,25 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
       candidates: totals.get(source)?.total ?? 0,
       accepted: totals.get(source)?.accepted ?? 0,
       records: source === 'claude' ? null : Number(record?.n ?? 0),
-      lastUsedAt: source === 'claude' ? aiLast.last : (lasts.sort().at(-1) ?? null),
+      lastUsedAt: source === 'claude' ? (aiLast?.last ?? null) : (lasts.sort().at(-1) ?? null),
     };
   });
 
   const recentRows = db()
-    .prepare(
-      `SELECT s.id, s.prompt, s.created_at AS createdAt,
-        (SELECT COUNT(*) FROM discovery_items i WHERE i.search_id = s.id) AS total
-       FROM discovery_searches s ORDER BY s.id DESC LIMIT 5`,
-    )
-    .all() as { id: number; prompt: string; createdAt: string; total: number }[];
+    .select({
+      id: discoverySearches.id,
+      prompt: discoverySearches.prompt,
+      createdAt: discoverySearches.created_at,
+      total: db()
+        .select({ n: count().as('n') })
+        .from(discoveryItems)
+        .where(eq(discoveryItems.search_id, discoverySearches.id))
+        .as('total'),
+    })
+    .from(discoverySearches)
+    .orderBy(desc(discoverySearches.id))
+    .limit(5)
+    .all();
   const recentSearches: SourceOverviewSearch[] = recentRows.map((row) => {
     const bySource: Record<DiscoverySourceId, number> = Object.fromEntries(
       known.map(({ id }) => [id, 0]),
@@ -162,18 +202,24 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
   });
 
   const ai = db()
-    .prepare(
-      `SELECT COALESCE(SUM(cost_usd), 0) AS costUsd, COUNT(*) AS calls,
-        COALESCE(SUM(web_search_requests), 0) AS webSearches
-       FROM claude_usage WHERE purpose LIKE 'search:%' AND substr(created_at, 1, 7) = ?`,
+    .select({
+      costUsd: total(claudeUsage.cost_usd),
+      calls: count(),
+      webSearches: total(claudeUsage.web_search_requests),
+    })
+    .from(claudeUsage)
+    .where(
+      and(
+        like(claudeUsage.purpose, 'search:%'),
+        eq(sql`substr(${claudeUsage.created_at}, 1, 7)`, month),
+      ),
     )
-    .get(month) as { costUsd: number; calls: number; webSearches: number };
+    .get();
   const enriched = db()
-    .prepare(
-      `SELECT COALESCE(SUM(json_extract(source_stats_json, '$.googleEnriched')), 0) AS n
-       FROM discovery_searches WHERE json_valid(source_stats_json)`,
-    )
-    .get() as { n: number };
+    .select({ n: total(jsonValue(discoverySearches.source_stats_json, '$.googleEnriched')) })
+    .from(discoverySearches)
+    .where(sql`json_valid(${discoverySearches.source_stats_json})`)
+    .get();
 
   return {
     sources,
@@ -184,9 +230,9 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
       anthropicConfigured: claudeConfigured(),
       openaiConfigured: providers.openai,
       month,
-      costUsd: Number(ai.costUsd),
-      calls: Number(ai.calls),
-      webSearches: Number(ai.webSearches),
+      costUsd: ai?.costUsd ?? 0,
+      calls: ai?.calls ?? 0,
+      webSearches: ai?.webSearches ?? 0,
       budgetUsd: currentSettings().monthlyBudgetUsd,
       webSearchUsd: { claude: webSearchUsd('claude'), openai: webSearchUsd('openai') },
     },
@@ -195,7 +241,7 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
       used: quotaUsed('google'),
       cap: config.google.monthlyCap,
       freeTier: GOOGLE_FREE_TIER,
-      enriched: Number(enriched.n),
+      enriched: enriched?.n ?? 0,
     },
     cacheDays: config.cacheDays,
     maxAreaDegrees: config.maxAreaDegrees,

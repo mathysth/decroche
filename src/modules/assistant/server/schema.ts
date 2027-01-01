@@ -1,14 +1,6 @@
 /** Conversations with the assistant. */
 import { sql } from 'drizzle-orm';
-import {
-  sqliteTable,
-  index,
-  primaryKey,
-  check,
-  integer,
-  text,
-  real,
-} from 'drizzle-orm/sqlite-core';
+import { sqliteTable, index, check, integer, text, real } from 'drizzle-orm/sqlite-core';
 
 import type { TurnState } from '../shared/assistant.js';
 import { users } from '../../../sdk/database.js';

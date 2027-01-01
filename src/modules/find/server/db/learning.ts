@@ -1,4 +1,6 @@
 /** Access to explained rejections (reject_feedback) and learned instructions (learned_rules). */
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+
 import { db, NotFoundError, nowIso, readSetting, writeSetting } from '../../../../sdk/server.js';
 import type {
   LearnedRule,
@@ -8,29 +10,10 @@ import type {
   RejectReasonCode,
   RuleProposal,
 } from '../../shared/types.js';
+import { learnedRules, rejectFeedback } from '../schema.js';
 
-interface FeedbackRow {
-  id: number;
-  item_id: number | null;
-  search_id: number | null;
-  search_prompt: string;
-  reason: RejectReasonCode | null;
-  note: string | null;
-  candidate_json: string;
-  withdrawn_at: string | null;
-  processed_at: string | null;
-  created_at: string;
-}
-
-interface RuleRow {
-  id: number;
-  text: string;
-  enabled: number;
-  origin: 'ai' | 'manual';
-  feedback_ids_json: string;
-  created_at: string;
-  updated_at: string;
-}
+type FeedbackRow = typeof rejectFeedback.$inferSelect;
+type RuleRow = typeof learnedRules.$inferSelect;
 
 function toFeedback(row: FeedbackRow): RejectFeedback {
   return {
@@ -70,82 +53,83 @@ export function insertFeedback(input: {
   note: string | null;
   candidate: RejectCandidateSnapshot;
 }): number {
-  const result = db()
-    .prepare(
-      `INSERT INTO reject_feedback (item_id, search_id, search_prompt, reason, note, candidate_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      input.itemId,
-      input.searchId,
-      input.searchPrompt,
-      input.code,
-      input.note,
-      JSON.stringify(input.candidate),
-      nowIso(),
-    );
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(rejectFeedback)
+    .values({
+      item_id: input.itemId,
+      search_id: input.searchId,
+      search_prompt: input.searchPrompt,
+      reason: input.code,
+      note: input.note,
+      candidate_json: JSON.stringify(input.candidate),
+      created_at: nowIso(),
+    })
+    .returning({ id: rejectFeedback.id })
+    .get().id;
 }
 
 /** Candidate put back for validation or kept: its still valid rejections no longer count */
 export function withdrawFeedback(itemId: number): void {
   db()
-    .prepare(
-      'UPDATE reject_feedback SET withdrawn_at = ? WHERE item_id = ? AND withdrawn_at IS NULL',
-    )
-    .run(nowIso(), itemId);
+    .update(rejectFeedback)
+    .set({ withdrawn_at: nowIso() })
+    .where(and(eq(rejectFeedback.item_id, itemId), isNull(rejectFeedback.withdrawn_at)))
+    .run();
 }
 
 /** History, from newest to oldest */
 export function listFeedback(limit = 500): RejectFeedback[] {
   const rows = db()
-    .prepare('SELECT * FROM reject_feedback ORDER BY created_at DESC, id DESC LIMIT ?')
-    .all(limit) as unknown as FeedbackRow[];
+    .select()
+    .from(rejectFeedback)
+    .orderBy(desc(rejectFeedback.created_at), desc(rejectFeedback.id))
+    .limit(limit)
+    .all();
   return rows.map(toFeedback);
 }
+
+/** Explained, neither removed nor sent to the AI */
+const isUnprocessed = and(
+  isNotNull(rejectFeedback.reason),
+  isNull(rejectFeedback.withdrawn_at),
+  isNull(rejectFeedback.processed_at),
+);
 
 /** Explained rejections, not yet sent to the AI or removed, from newest to oldest */
 export function unprocessedFeedback(limit: number): RejectFeedback[] {
   const rows = db()
-    .prepare(
-      `SELECT * FROM reject_feedback WHERE reason IS NOT NULL AND withdrawn_at IS NULL AND processed_at IS NULL
-       ORDER BY created_at DESC, id DESC LIMIT ?`,
-    )
-    .all(limit) as unknown as FeedbackRow[];
+    .select()
+    .from(rejectFeedback)
+    .where(isUnprocessed)
+    .orderBy(desc(rejectFeedback.created_at), desc(rejectFeedback.id))
+    .limit(limit)
+    .all();
   return rows.map(toFeedback);
 }
 
 export function unprocessedCount(): number {
-  const row = db()
-    .prepare(
-      'SELECT COUNT(*) AS n FROM reject_feedback WHERE reason IS NOT NULL AND withdrawn_at IS NULL AND processed_at IS NULL',
-    )
-    .get() as { n: number };
-  return row.n;
+  const row = db().select({ n: count() }).from(rejectFeedback).where(isUnprocessed).get();
+  return row?.n ?? 0;
 }
 
 export function markFeedbackProcessed(ids: readonly number[]): void {
   if (ids.length === 0) return;
   db()
-    .prepare(
-      `UPDATE reject_feedback SET processed_at = ? WHERE processed_at IS NULL AND id IN (${ids.map(() => '?').join(',')})`,
-    )
-    .run(nowIso(), ...ids);
+    .update(rejectFeedback)
+    .set({ processed_at: nowIso() })
+    .where(and(isNull(rejectFeedback.processed_at), inArray(rejectFeedback.id, [...ids])))
+    .run();
 }
 
 // --- Instructions
 // --------------------------------------------------------------------------------------------------------
 
 export function listRules(): LearnedRule[] {
-  const rows = db()
-    .prepare('SELECT * FROM learned_rules ORDER BY id ASC')
-    .all() as unknown as RuleRow[];
-  return rows.map(toRule);
+  return db().select().from(learnedRules).orderBy(asc(learnedRules.id)).all().map(toRule);
 }
 
 export function getRule(id: number): LearnedRule {
-  const row = db().prepare('SELECT * FROM learned_rules WHERE id = ?').get(id) as
-    RuleRow | undefined;
+  const row = db().select().from(learnedRules).where(eq(learnedRules.id, id)).get();
   if (!row) throw new NotFoundError('Instruction not found');
   return toRule(row);
 }
@@ -163,12 +147,18 @@ export function insertRule(input: {
   feedbackIds: readonly number[];
 }): number {
   const now = nowIso();
-  const result = db()
-    .prepare(
-      'INSERT INTO learned_rules (text, enabled, origin, feedback_ids_json, created_at, updated_at) VALUES (?, 1, ?, ?, ?, ?)',
-    )
-    .run(input.text, input.origin, JSON.stringify([...input.feedbackIds]), now, now);
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(learnedRules)
+    .values({
+      text: input.text,
+      enabled: 1,
+      origin: input.origin,
+      feedback_ids_json: JSON.stringify(input.feedbackIds),
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: learnedRules.id })
+    .get().id;
 }
 
 export function updateRule(
@@ -176,22 +166,23 @@ export function updateRule(
   fields: Partial<{ text: string; enabled: boolean; feedbackIds: readonly number[] }>,
 ): void {
   getRule(id);
-  const entries: [string, string | number][] = [];
-  if (fields.text !== undefined) entries.push(['text', fields.text]);
-  if (fields.enabled !== undefined) entries.push(['enabled', fields.enabled ? 1 : 0]);
-  if (fields.feedbackIds !== undefined)
-    entries.push(['feedback_ids_json', JSON.stringify([...fields.feedbackIds])]);
-  entries.push(['updated_at', nowIso()]);
+  const { text, enabled, feedbackIds } = fields;
+  // A field left undefined is not touched
   db()
-    .prepare(
-      `UPDATE learned_rules SET ${entries.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`,
-    )
-    .run(...entries.map(([, value]) => value), id);
+    .update(learnedRules)
+    .set({
+      text,
+      enabled: enabled === undefined ? undefined : enabled ? 1 : 0,
+      feedback_ids_json: feedbackIds && JSON.stringify(feedbackIds),
+      updated_at: nowIso(),
+    })
+    .where(eq(learnedRules.id, id))
+    .run();
 }
 
 export function deleteRule(id: number): void {
   getRule(id);
-  db().prepare('DELETE FROM learned_rules WHERE id = ?').run(id);
+  db().delete(learnedRules).where(eq(learnedRules.id, id)).run();
 }
 
 // --- Page settings (settings table) -----------------------------------------------------------------------------

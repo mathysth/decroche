@@ -16,6 +16,9 @@ It refuses:
 - a module talking to another one it does not name in `requires` or `uses`;
 - `ui/` importing `server/`, or the reverse.
 
+`server/` imports `sdk/server`, `sdk/database` and `sdk/shared`; `ui/` imports `sdk/ui`, `sdk/components` and `sdk/shared`; `shared/`
+imports only `sdk/shared`.
+
 If the SDK lacks something, export it there: do not reach around it.
 
 ## What never changes
@@ -24,7 +27,7 @@ Once a module is published, people have it in their databases. These stay as the
 
 - its id, and the keys of its fields, settings, filters and pages;
 - the names of its events, services, hooks and slots. Add a new one rather than changing what one means;
-- each step in `migrations`. Add another step.
+- each migration in `drizzle/`, and each step in `migrations`. Add another one.
 
 ## Before you share it
 

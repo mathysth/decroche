@@ -89,7 +89,7 @@ export const modules = sqliteTable(
     permissions_json: text(),
     updated_at: text().notNull(),
   },
-  (table) => [
+  () => [
     check('modules_source', sql`source IN ('code', 'remote')`),
     check('modules_enabled', sql`enabled IN (0, 1)`),
     check(

@@ -2,8 +2,12 @@
  * Automatic sending of prospecting e-mails: starting background tasks and view of the “To send” page. Details in
  * sequences.ts (queue and approval), scheduler.ts (sending), poller.ts (mailbox reading).
  */
+import { and, desc, eq, inArray } from 'drizzle-orm';
+
 import type { AutoSequenceView, OutboxResponse } from '../../../shared/outbox.js';
 import { config } from '../../config.js';
+import { errorText } from '../../db/functions.js';
+import { liveLeads, outgoingEmails } from '../../db/schema/index.js';
 import { currentUserId } from '../accounts/context.js';
 import { encryptionKeyReady } from './crypto.js';
 import { pollMailboxes } from './poller.js';
@@ -26,9 +30,7 @@ let started = false;
 export function startOutbox(log: (message: string) => void): void {
   /** An error (database busy…) waits for the next pass instead of stopping the server */
   const runTask = (name: string, task: () => Promise<unknown>): void => {
-    task().catch((error: unknown) =>
-      log(`${name} : ${error instanceof Error ? error.message : String(error)}`),
-    );
+    task().catch((error: unknown) => log(`${name} : ${errorText(error)}`));
   };
   if (started) return;
   started = true;
@@ -48,27 +50,23 @@ export function startOutbox(log: (message: string) => void): void {
 /** “To send” page; `scope`: only the leads of this account (salesperson) */
 export function outboxResponse(scope: number | null = null): OutboxResponse {
   const settings = sendingSettings();
-  const mine = scope === null ? '' : ' AND leads.assigned_user_id = ?';
-  const params = scope === null ? [] : [scope];
+  const mine = scope === null ? undefined : eq(liveLeads.assigned_user_id, scope);
   const preferred = preferredMailboxId(currentUserId());
   return {
     settings,
     encryptionReady: encryptionKeyReady(config.mailboxEncryptionKey),
     mailboxes: listMailboxRows().map((row) => toMailboxView(row, settings, preferred)),
     pending: outgoingViews(
-      `outgoing_emails.status = 'pending_approval'${mine}`,
-      params,
-      'outgoing_emails.created_at',
+      and(eq(outgoingEmails.status, 'pending_approval'), mine),
+      outgoingEmails.created_at,
     ),
     scheduled: outgoingViews(
-      `outgoing_emails.status IN ('scheduled', 'sending')${mine}`,
-      params,
-      'outgoing_emails.scheduled_for',
+      and(inArray(outgoingEmails.status, ['scheduled', 'sending']), mine),
+      outgoingEmails.scheduled_for,
     ),
     recent: outgoingViews(
-      `outgoing_emails.status IN ('sent', 'failed', 'canceled')${mine}`,
-      params,
-      'outgoing_emails.updated_at DESC',
+      and(inArray(outgoingEmails.status, ['sent', 'failed', 'canceled']), mine),
+      desc(outgoingEmails.updated_at),
       50,
     ),
   };

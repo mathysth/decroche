@@ -4,6 +4,7 @@
  */
 import type Anthropic from '@anthropic-ai/sdk';
 
+import { errorText } from '../../../sdk/database.js';
 import {
   anthropic,
   assertBudgetAvailable,
@@ -186,7 +187,7 @@ export async function answer({
             type: 'tool_result',
             tool_use_id: call.id,
             is_error: true,
-            content: failure instanceof Error ? failure.message : String(failure),
+            content: errorText(failure),
           });
         }
       }
@@ -202,7 +203,7 @@ export async function answer({
     else {
       state = 'failed';
       const known = toClaudeError(failure);
-      error = known instanceof Error ? known.message : String(known);
+      error = errorText(known);
       if (!(known instanceof ClaudeError)) console.error('[assistant]', failure);
     }
   } finally {

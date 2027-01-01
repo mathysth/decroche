@@ -6,19 +6,29 @@ import { currentSettings, db, insertLead } from '../../../sdk/server.js';
 import { runAsUser, startApp } from '../../../testing/app.js';
 import { leadScore } from './db/searches.js';
 import find from './index.js';
+import { discoverySearches } from './schema.js';
 import { assertSearchAccess, duplicateVisibility } from './search/access.js';
 
 const { base, signIn } = startApp([find]);
 const now = new Date().toISOString();
 const addSearch = (userId: number): number =>
-  Number(
-    db()
-      .prepare(
-        `INSERT INTO discovery_searches (prompt, entity_type, criteria_json, enrichments_json, queries_json, target_count,
-          model, verify_model, user_id, created_at, updated_at) VALUES ('p', 'studio', '[]', '[]', '[]', 10, 'm', 'm', ?, ?, ?)`,
-      )
-      .run(userId, now, now).lastInsertRowid,
-  );
+  db()
+    .insert(discoverySearches)
+    .values({
+      prompt: 'p',
+      entity_type: 'studio',
+      criteria_json: '[]',
+      enrichments_json: '[]',
+      queries_json: '[]',
+      target_count: 10,
+      model: 'm',
+      verify_model: 'm',
+      user_id: userId,
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: discoverySearches.id })
+    .get().id;
 const addLead = (name: string): number =>
   insertLead({
     name,

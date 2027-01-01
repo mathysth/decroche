@@ -9,13 +9,20 @@ vi.hoisted(() => {
 
 import { db } from '../../db/index.js';
 import { addEvent, getEvents, getLeadRow, insertLead, toSummary } from '../../db/leads.js';
+import {
+  doNotContact,
+  inboundEmails,
+  leads,
+  mailboxes,
+  sentEmails,
+} from '../../db/schema/index.js';
 import { SmtpSender } from '../senders/smtp.js';
 import { sendNow } from './deliver.js';
 import { addMailbox, cleanPassword, mailboxAccount } from './mailboxes.js';
 import { handleMessage } from './poller.js';
 import { getMailboxRow, sentCountOnDay } from './store.js';
 import { sendTestEmail } from './test-email.js';
-import { opensByMessageId, publicOrigin, recordOpen, type SentEmailRow } from './tracking.js';
+import { opensByMessageId, publicOrigin, recordOpen } from './tracking.js';
 
 const send = vi.spyOn(SmtpSender.prototype, 'send');
 const NOW = new Date('2027-01-12T09:00:00.000Z');
@@ -26,7 +33,7 @@ afterAll(() => vi.useRealTimers());
 
 let leadId: number;
 let mailboxId: number;
-const tracked = () => db().prepare('SELECT * FROM sent_emails').get() as unknown as SentEmailRow;
+const tracked = () => db().select().from(sentEmails).get()!;
 const write = (extra: Partial<Parameters<typeof sendNow>[0]> = {}) =>
   sendNow(
     {
@@ -44,9 +51,8 @@ const write = (extra: Partial<Parameters<typeof sendNow>[0]> = {}) =>
   );
 
 beforeEach(() => {
-  db().exec(
-    'DELETE FROM inbound_emails; DELETE FROM sent_emails; DELETE FROM mailboxes; DELETE FROM do_not_contact; DELETE FROM leads;',
-  );
+  for (const table of [inboundEmails, sentEmails, mailboxes, doNotContact, leads])
+    db().delete(table).run();
   send.mockReset();
   send.mockImplementation(async (email) => ({
     mode: 'sent',
@@ -141,7 +147,8 @@ describe('sending on click', () => {
   it('doesn’t keep other people’s mail', async () => {
     const source = 'From: friend@ailleurs.fr\nSubject: Private\n\nSecret\n';
     await handleMessage(getMailboxRow(mailboxId)!, '1', 3, Buffer.from(source));
-    expect(db().prepare('SELECT kind, subject, excerpt FROM inbound_emails').get()).toEqual({
+    const { kind, subject, excerpt } = inboundEmails;
+    expect(db().select({ kind, subject, excerpt }).from(inboundEmails).get()).toEqual({
       kind: 'unmatched_reply',
       subject: null,
       excerpt: null,

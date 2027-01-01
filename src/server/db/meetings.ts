@@ -1,49 +1,64 @@
 /** A client's appointments, entered by hand: the application is the calendar, nothing is connected to another one. */
+import { and, eq } from 'drizzle-orm';
+
 import type { Meeting, MeetingStatus } from '../../shared/types.js';
 import { NotFoundError } from '../lib/errors.js';
 import { currentUserId } from '../services/accounts/context.js';
 import { db, nowIso } from './index.js';
+import { meetings } from './schema/index.js';
 
 export type MeetingFields = Omit<Meeting, 'id'>;
 
 export function addMeeting(leadId: number, meeting: MeetingFields): number {
   const now = nowIso();
-  const { lastInsertRowid } = db()
-    .prepare(
-      `INSERT INTO meetings (lead_id, at, place, contact_name, note, user_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      leadId,
-      meeting.at,
-      meeting.place,
-      meeting.contactName,
-      meeting.note,
-      currentUserId(),
-      now,
-      now,
-    );
-  return Number(lastInsertRowid);
+  return db()
+    .insert(meetings)
+    .values({
+      lead_id: leadId,
+      at: meeting.at,
+      place: meeting.place,
+      contact_name: meeting.contactName,
+      note: meeting.note,
+      user_id: currentUserId(),
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: meetings.id })
+    .get().id;
 }
 
 export function getMeeting(leadId: number, id: number): Meeting & { status: MeetingStatus } {
   const row = db()
-    .prepare(
-      `SELECT id, at, place, contact_name AS contactName, note, status FROM meetings WHERE id = ? AND lead_id = ?`,
-    )
-    .get(id, leadId) as (Meeting & { status: MeetingStatus }) | undefined;
+    .select({
+      id: meetings.id,
+      at: meetings.at,
+      place: meetings.place,
+      contactName: meetings.contact_name,
+      note: meetings.note,
+      status: meetings.status,
+    })
+    .from(meetings)
+    .where(and(eq(meetings.id, id), eq(meetings.lead_id, leadId)))
+    .get();
   if (!row) throw new NotFoundError('Meeting not found');
   return row;
 }
 
 export function updateMeeting(id: number, meeting: MeetingFields, status: MeetingStatus): void {
   db()
-    .prepare(
-      `UPDATE meetings SET at = ?, place = ?, contact_name = ?, note = ?, status = ?, updated_at = ? WHERE id = ?`,
-    )
-    .run(meeting.at, meeting.place, meeting.contactName, meeting.note, status, nowIso(), id);
+    .update(meetings)
+    .set({
+      at: meeting.at,
+      place: meeting.place,
+      contact_name: meeting.contactName,
+      note: meeting.note,
+      status,
+      updated_at: nowIso(),
+    })
+    .where(eq(meetings.id, id))
+    .run();
 }
 
 export function removeMeeting(id: number): void {
-  db().prepare('DELETE FROM meetings WHERE id = ?').run(id);
+  db().delete(meetings).where(eq(meetings.id, id)).run();
 }

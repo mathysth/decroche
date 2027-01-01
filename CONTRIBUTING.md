@@ -22,7 +22,7 @@ pnpm test
 ```
 
 - One subject per pull request, with a test when you change logic.
-- Never edit a published migration: add another one.
+- To change a table, edit its `schema` file and run `pnpm db:generate --name <what-changes>`. Never edit a published migration: add another one.
 - Leave real names, addresses and phone numbers out of code, tests and screenshots.
 
 ## Is it the core or a module?

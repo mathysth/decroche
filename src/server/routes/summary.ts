@@ -1,3 +1,4 @@
+import { and, count, eq, isNotNull } from 'drizzle-orm';
 import { Router } from 'express';
 
 import { apiKey } from '../services/secrets/index.js';
@@ -6,6 +7,7 @@ import { statusCounts } from '../db/leads.js';
 import { budgetSummary, monthlyUsage } from '../services/budget/index.js';
 import { queue } from '../services/jobs/index.js';
 import { db } from '../db/index.js';
+import { liveLeads, mailboxes, outgoingEmails } from '../db/schema/index.js';
 import { sendingSettings } from '../services/outbox/settings.js';
 import { requireAdmin } from '../services/accounts/access.js';
 import { salesScope } from '../services/accounts/context.js';
@@ -16,26 +18,24 @@ export const summaryRouter = Router();
 
 /** Automatic sending counters for the sidebar; those of their own leads for a salesperson */
 function outboxCounts(scope: number | null): AppSummary['outbox'] {
-  const mine = scope === null ? '' : ' AND leads.assigned_user_id = ?';
-  /** `scoped`: the query contains `mine` and receives the account as a parameter */
-  const count = (sql: string, scoped = true) =>
-    (
-      db()
-        .prepare(sql)
-        .get(...(scoped && scope !== null ? [scope] : [])) as { n: number }
-    ).n;
+  const mine = scope === null ? undefined : eq(liveLeads.assigned_user_id, scope);
+  const n = count();
   const settings = sendingSettings();
   return {
-    pending: count(
-      `SELECT COUNT(*) AS n FROM outgoing_emails JOIN live_leads AS leads ON leads.id = outgoing_emails.lead_id
-       WHERE outgoing_emails.status = 'pending_approval'${mine}`,
-    ),
-    replies: count(
-      `SELECT COUNT(*) AS n FROM live_leads AS leads WHERE reply_at IS NOT NULL${mine}`,
-    ),
+    pending: db()
+      .select({ n })
+      .from(outgoingEmails)
+      .innerJoin(liveLeads, eq(liveLeads.id, outgoingEmails.lead_id))
+      .where(and(eq(outgoingEmails.status, 'pending_approval'), mine))
+      .get()!.n,
+    replies: db()
+      .select({ n })
+      .from(liveLeads)
+      .where(and(isNotNull(liveLeads.reply_at), mine))
+      .get()!.n,
     dryRun: settings.dryRun,
     paused: settings.paused,
-    mailboxes: count('SELECT COUNT(*) AS n FROM mailboxes', false),
+    mailboxes: db().select({ n }).from(mailboxes).get()!.n,
   };
 }
 

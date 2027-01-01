@@ -2,8 +2,12 @@
  * Lead collection as a background task: reading the site, record extraction by Claude, SIRET check. The state and step
  * of each lead are in the database (job_state, job_step, job_error), the interface queries them.
  */
+import { inArray } from 'drizzle-orm';
+
+import { errorText } from '../../db/functions.js';
 import { getLeadRow, getPages, leadCollection, replacePages, updateLead } from '../../db/leads.js';
 import { db } from '../../db/index.js';
+import { liveLeads } from '../../db/schema/index.js';
 import { collectSite } from '../scraper/index.js';
 import { extractRecord } from '../extractor/index.js';
 import { linkLeadCompany } from '../leads/company.js';
@@ -12,10 +16,6 @@ import { normalizeUrl } from '../../../shared/normalize.js';
 import { TaskQueue } from './queue.js';
 
 export type JobKind = 'collect' | 'extract';
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export const queue = new TaskQueue(2, (key, error) => {
   const id = Number(key.split(':')[1]);
@@ -99,7 +99,9 @@ export function enqueueJob(leadId: number, kind: JobKind): boolean {
 /** On startup: restarts collections interrupted by a server stop */
 export function resumeInterruptedJobs(): void {
   const rows = db()
-    .prepare("SELECT id FROM live_leads AS leads WHERE job_state IN ('queued', 'running')")
-    .all() as { id: number }[];
+    .select({ id: liveLeads.id })
+    .from(liveLeads)
+    .where(inArray(liveLeads.job_state, ['queued', 'running']))
+    .all();
   for (const row of rows) enqueueJob(row.id, 'collect');
 }

@@ -1,5 +1,7 @@
 /** Queue, approval, sending and reading on a real throwaway database; only SMTP is simulated */
 
+import { eq } from 'drizzle-orm';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -16,6 +18,15 @@ import {
   saveGeneratedText,
   updateLead,
 } from '../../db/leads.js';
+import {
+  doNotContact,
+  emailSequences,
+  inboundEmails,
+  leads,
+  mailboxes,
+  outgoingEmails,
+  users,
+} from '../../db/schema/index.js';
 import { statusFor } from '../../db/statuses.js';
 import { SmtpSender } from '../senders/smtp.js';
 import { addAlias, addMailbox, editMailbox, mailboxAccount } from './mailboxes.js';
@@ -50,9 +61,8 @@ let leadId: number;
 let mailboxId: number;
 
 beforeEach(() => {
-  db().exec(
-    'DELETE FROM inbound_emails; DELETE FROM email_sequences; DELETE FROM mailboxes; DELETE FROM do_not_contact; DELETE FROM leads;',
-  );
+  for (const table of [inboundEmails, emailSequences, mailboxes, doNotContact, leads])
+    db().delete(table).run();
   send.mockReset();
   send.mockImplementation(async (email) => ({
     mode: 'sent',
@@ -96,8 +106,10 @@ const due = async () => {
 };
 const makeDue = () =>
   db()
-    .prepare("UPDATE outgoing_emails SET scheduled_for = ? WHERE status = 'scheduled'")
-    .run(new Date(NOW.getTime() - 60_000).toISOString());
+    .update(outgoingEmails)
+    .set({ scheduled_for: new Date(NOW.getTime() - 60_000).toISOString() })
+    .where(eq(outgoingEmails.status, 'scheduled'))
+    .run();
 
 describe('simultaneous actions', () => {
   it('two queueings create only one sequence', async () => {
@@ -189,13 +201,13 @@ describe('envoi', () => {
 
   it('a write error after sending doesn’t make it go out again', async () => {
     await due();
-    db().exec(
+    db().$client.exec(
       "CREATE TEMP TRIGGER broken BEFORE INSERT ON outgoing_emails BEGIN SELECT RAISE(ABORT, 'panne'); END;",
     );
     try {
       await sendDueEmails(NOW);
     } finally {
-      db().exec('DROP TRIGGER broken;');
+      db().$client.exec('DROP TRIGGER broken;');
     }
     await sendDueEmails(NOW);
     expect(send).toHaveBeenCalledTimes(1);
@@ -205,7 +217,7 @@ describe('envoi', () => {
 
   it('refuses to resume an old sequence when a new one is open', async () => {
     const email = await due();
-    db().exec("UPDATE outgoing_emails SET status = 'sending'");
+    db().update(outgoingEmails).set({ status: 'sending' }).run();
     markInterruptedSends();
     expect(getSequenceRow(email.sequence_id)!.stop_reason).toBe('failed');
     insertSequence(leadId, false);
@@ -272,10 +284,18 @@ describe('alias', () => {
     const alias = addAlias(mailboxId, { address: 'other@exemple.fr', displayName: 'Me' });
     const now = NOW.toISOString();
     db()
-      .prepare(
-        "INSERT OR IGNORE INTO users (id, name, email, password_hash, role, created_at, updated_at) VALUES (1, 'Moi', 'moi@exemple.fr', 'x', 'admin', ?, ?)",
-      )
-      .run(now, now);
+      .insert(users)
+      .values({
+        id: 1,
+        name: 'Moi',
+        email: 'moi@exemple.fr',
+        password_hash: 'x',
+        role: 'admin',
+        created_at: now,
+        updated_at: now,
+      })
+      .onConflictDoNothing()
+      .run();
     const first = (id: number) => mailboxesFor(leadId, { id, email: 'moi@exemple.fr' })[0]!.id;
     expect(first(1)).toBe(mailboxId);
     preferMailbox(1, alias);
@@ -293,7 +313,7 @@ describe('received messages', () => {
     await sendDueEmails(NOW);
     const source = Buffer.from('From: client@studio.fr\nSubject: Re\n\nHello\n');
     const breakWith = (action: string) =>
-      db().exec(
+      db().$client.exec(
         `CREATE TEMP TRIGGER broken BEFORE UPDATE ON leads BEGIN SELECT RAISE(${action}, 'panne'); END;`,
       );
     breakWith('ABORT');
@@ -301,11 +321,13 @@ describe('received messages', () => {
       const result = await handleMessage(mailbox, '1', 7, source);
       expect(result.problem).toContain('client@studio.fr');
     } finally {
-      db().exec('DROP TRIGGER broken;');
+      db().$client.exec('DROP TRIGGER broken;');
     }
     // Nothing was half applied
     expect(latestSequence(leadId)!.status).toBe('active');
-    expect(db().prepare('SELECT kind FROM inbound_emails').all()).toEqual([{ kind: 'unreadable' }]);
+    expect(db().select({ kind: inboundEmails.kind }).from(inboundEmails).all()).toEqual([
+      { kind: 'unreadable' },
+    ]);
     expect((await handleMessage(mailbox, '1', 8, source)).kind).toBe('reply');
   });
 
@@ -315,6 +337,9 @@ describe('received messages', () => {
     expect(isDatabaseOutage(sqlite(5))).toBe(true);
     expect(isDatabaseOutage(sqlite(13))).toBe(true);
     expect(isDatabaseOutage(sqlite(1811))).toBe(false);
+    const query = (errcode: number) => new DrizzleQueryError('select 1', [], sqlite(errcode));
+    expect(isDatabaseOutage(query(5))).toBe(true);
+    expect(isDatabaseOutage(query(1811))).toBe(false);
     expect(isDatabaseOutage(new RangeError('date'))).toBe(false);
   });
 });

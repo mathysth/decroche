@@ -11,6 +11,7 @@ import {
   leadsByEmail,
   updateLead,
 } from '../../db/leads.js';
+import { inboundEmails, leadEvents, leads, mailboxes } from '../../db/schema/index.js';
 import { attachReceived, detachReceived, leadByMessageId, type ReceivedMail } from './attach.js';
 import { inboundSeen } from './store.js';
 
@@ -37,16 +38,24 @@ const newLead = (email: string | null) =>
   });
 
 beforeEach(() => {
-  db().exec(
-    'DELETE FROM inbound_emails; DELETE FROM lead_events; DELETE FROM leads; DELETE FROM mailboxes;',
-  );
+  for (const table of [inboundEmails, leadEvents, leads, mailboxes]) db().delete(table).run();
+  const now = nowIso();
   db()
-    .prepare(
-      `INSERT INTO mailboxes (id, provider, address, display_name, password_enc, password_updated_at, daily_cap, active,
-         started_at, created_at, updated_at)
-       VALUES (1, 'google', 'moi@exemple.fr', 'Moi', 'x', ?, 20, 1, ?, ?, ?)`,
-    )
-    .run(nowIso(), nowIso(), nowIso(), nowIso());
+    .insert(mailboxes)
+    .values({
+      id: 1,
+      provider: 'google',
+      address: 'moi@exemple.fr',
+      display_name: 'Moi',
+      password_enc: 'x',
+      password_updated_at: now,
+      daily_cap: 20,
+      active: 1,
+      started_at: now,
+      created_at: now,
+      updated_at: now,
+    })
+    .run();
 });
 
 it('puts the message in the conversation and the address on the record', () => {

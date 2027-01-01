@@ -39,6 +39,8 @@ export function withDrizzle(client: DatabaseSync): Database {
     return statement;
   };
   const database = drizzle({
+    // The values of a failed query (an email, a key…) never reach the logs
+    paramsInErrors: false,
     client: new Proxy(client, {
       get: (target, key) => {
         if (key === 'prepare') return prepare;
@@ -59,12 +61,13 @@ export function openDatabase(path: string): DatabaseSync {
     typeof value === 'string' ? simplifyText(value) || value.toLowerCase() : value,
   );
   migrate(database);
-  migrateModules(database);
+  migrateModules(database, 'before');
   // Written by `pnpm db:generate` from the tables in schema/. To change a column, SQLite copies the table and drops the
   // old one: with foreign keys on, that would erase everything attached to it.
   database.exec('PRAGMA foreign_keys = OFF;');
   applyGenerated(withDrizzle(database), { migrationsFolder: join(PACKAGE_ROOT, 'drizzle') });
   database.exec('PRAGMA foreign_keys = ON;');
+  migrateModules(database, 'after');
   return database;
 }
 

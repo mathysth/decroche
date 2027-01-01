@@ -3,10 +3,13 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { count, eq } from 'drizzle-orm';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { config } from '../../config.js';
+import { excluded } from '../../db/functions.js';
 import { db, dbPath } from '../../db/index.js';
+import { meta, sessions, users } from '../../db/schema/index.js';
 import {
   backUpOncePerDay,
   backupsDir,
@@ -19,28 +22,39 @@ import {
 
 const setNote = (value: string) =>
   db()
-    .prepare(
-      "INSERT INTO meta (key, value) VALUES ('note', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-    )
-    .run(value);
-const note = () =>
-  (db().prepare("SELECT value FROM meta WHERE key = 'note'").get() as { value: string }).value;
-const sessions = () =>
-  (db().prepare('SELECT COUNT(*) AS n FROM sessions').get() as { n: number }).n;
+    .insert(meta)
+    .values({ key: 'note', value })
+    .onConflictDoUpdate({ target: meta.key, set: { value: excluded(meta.value) } })
+    .run();
+const note = () => db().select().from(meta).where(eq(meta.key, 'note')).get()!.value;
+const openSessions = () => db().select({ n: count() }).from(sessions).get()!.n;
 
 beforeEach(() => {
   const now = new Date().toISOString();
-  db().exec('DELETE FROM sessions; DELETE FROM users;');
+  db().delete(sessions).run();
+  db().delete(users).run();
   db()
-    .prepare(
-      "INSERT INTO users (id, name, email, password_hash, role, active, created_at, updated_at) VALUES (1, 'A', 'a@exemple.fr', 'x', 'admin', 1, ?, ?)",
-    )
-    .run(now, now);
+    .insert(users)
+    .values({
+      id: 1,
+      name: 'A',
+      email: 'a@exemple.fr',
+      password_hash: 'x',
+      role: 'admin',
+      created_at: now,
+      updated_at: now,
+    })
+    .run();
   db()
-    .prepare(
-      "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at) VALUES ('h', 1, ?, ?, '2099-01-01T00:00:00.000Z')",
-    )
-    .run(now, now);
+    .insert(sessions)
+    .values({
+      token_hash: 'h',
+      user_id: 1,
+      created_at: now,
+      last_seen_at: now,
+      expires_at: '2099-01-01T00:00:00.000Z',
+    })
+    .run();
   setNote('avant');
 });
 
@@ -49,10 +63,10 @@ it('replaces the database, closes the sessions, and keeps a way back', () => {
   setNote('after');
   const safety = restoreFrom(old);
   expect(note()).toBe('avant');
-  expect(sessions()).toBe(0);
+  expect(openSessions()).toBe(0);
   putBack(safety);
   expect(note()).toBe('after');
-  expect(sessions()).toBe(1);
+  expect(openSessions()).toBe(1);
   expect(readdirSync(config.dataDir).filter((name) => name.includes('incoming'))).toEqual([]);
 });
 
@@ -73,7 +87,7 @@ it('refuses a database that can’t be migrated: the tool stays usable', () => {
   expect(() => restoreFrom(file)).toThrow(InvalidBackupError);
   quiet.mockRestore();
   expect(note()).toBe('avant');
-  expect(sessions()).toBe(1);
+  expect(openSessions()).toBe(1);
   expect(dbPath()).toContain(config.dataDir);
 });
 

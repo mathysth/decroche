@@ -11,7 +11,7 @@ import {
   blob,
 } from 'drizzle-orm/sqlite-core';
 
-import type { SaleStatus } from '../../../shared/sales.js';
+import type { Billing, SaleStatus } from '../../../shared/sales.js';
 import { users } from './accounts.js';
 import { leads } from './leads.js';
 
@@ -21,7 +21,7 @@ export const products = sqliteTable('products', {
   description: text(),
   price_min_cents: integer(),
   price_max_cents: integer(),
-  billing: text().notNull(),
+  billing: text().$type<Billing>().notNull(),
   archived: integer().default(0).notNull(),
   created_at: text().notNull(),
   updated_at: text().notNull(),
