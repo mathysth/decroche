@@ -276,6 +276,7 @@ export async function write({
           [place.path]:
             before.slice(0, place.from) + text + (place.to === null ? '' : before.slice(place.to)),
         };
+        send({ type: 'written' });
       },
     };
   }
