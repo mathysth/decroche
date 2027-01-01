@@ -143,7 +143,15 @@ describe('champs des produits', () => {
 
   it('oublie les champs d’un produit retiré et les champs inconnus', () => {
     const current = { productIds: [productId], values: { [access.id]: 'admin' } };
-    expect(parse({ productIds: [1] }, current)).toEqual({ productIds: [1] });
+    const other = createProduct({
+      name: 'Logo',
+      description: null,
+      priceMinCents: null,
+      priceMaxCents: null,
+      billing: 'once',
+      fields: [],
+    });
+    expect(parse({ productIds: [other] }, current)).toEqual({ productIds: [other] });
     expect(parse({ productIds: [productId], values: { inconnu: 'x' } })?.values).toBe(undefined);
   });
 

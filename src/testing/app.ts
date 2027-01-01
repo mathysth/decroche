@@ -1,10 +1,11 @@
-/** Le vrai serveur, sur la base jetable de `data-dir.ts` */
+/** Le vrai serveur, sur la base jetable de `setup.ts` */
 import type { AddressInfo } from 'node:net';
 
 import { afterAll, beforeAll } from 'vitest';
 
 import { createApp } from '../server/app.js';
 import { setRegisteredModules } from '../server/modules/registered.js';
+import { connectTrade } from '../server/modules/registry.js';
 import type { ServerModule } from '../server/modules/types.js';
 import { createAccount, login } from '../server/services/accounts/index.js';
 
@@ -13,6 +14,7 @@ export { runAsUser } from '../server/services/accounts/context.js';
 /** `modules` : ceux qu'on essaie, allumés s'ils le sont au départ */
 export function startApp(modules: readonly ServerModule[] = []) {
   setRegisteredModules(modules);
+  connectTrade();
   const server = createApp().listen(0, '127.0.0.1');
   beforeAll(async () => {
     if (!server.listening) await new Promise((resolve) => server.once('listening', resolve));

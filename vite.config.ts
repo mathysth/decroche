@@ -21,6 +21,6 @@ export default defineConfig({
   test: {
     include: ['src/**/*.spec.ts', 'modules/**/*.spec.js'],
     environment: 'node',
-    setupFiles: ['src/testing/data-dir.ts'],
+    setupFiles: ['src/testing/setup.ts'],
   },
 });

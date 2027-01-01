@@ -106,10 +106,10 @@ describe('sa propre boîte', () => {
     recordOpen(token, 'Mozilla/5.0 (Macintosh)', new Date('2027-01-12T09:05:00Z'));
     expect(opens()).toMatchObject({ opens: 1 });
     expect(openLog(email.messageId!)).toEqual(['2027-01-12T09:05:00.000Z']);
-    // Sa réponse ne se rattache à aucun client
+    // Sa réponse ne se rattache à aucun client : elle compte, mais rien n'avance
     const source = `From: lea@atelier.fr\r\nIn-Reply-To: ${email.messageId}\r\n\r\nOui\r\n`;
     const { kind } = await handleMessage(getMailboxRow(box)!, '1', 1, Buffer.from(source));
-    expect(kind).toBe('reply');
+    expect(kind).toBe('ignored');
     db().exec("UPDATE inbound_emails SET created_at = '2027-01-12T10:00:00.000Z'");
     recordOpen(token, 'Mozilla/5.0 (Macintosh)', new Date('2027-01-12T11:00:00Z'));
     expect(opens()).toMatchObject({ opens: 1 });

@@ -75,12 +75,12 @@ describe('prix OpenAI', () => {
       10,
       10,
     );
-    expect(costUsd('gpt-6-luna', { ...zero, cacheReadTokens: 1_000_000 }, 'openai')).toBeCloseTo(
-      0.01,
+    expect(costUsd('gpt-6-luna', { ...zero, cacheReadTokens: 100_000 }, 'openai')).toBeCloseTo(
+      0.001,
       10,
     );
-    expect(costUsd('gpt-6-luna', { ...zero, cacheWriteTokens: 1_000_000 }, 'openai')).toBeCloseTo(
-      0.125,
+    expect(costUsd('gpt-6-luna', { ...zero, cacheWriteTokens: 100_000 }, 'openai')).toBeCloseTo(
+      0.0125,
       10,
     );
   });
