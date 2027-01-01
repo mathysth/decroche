@@ -31,8 +31,8 @@ const rejected = computed(() => props.picked.filter(({ status }) => status === '
   <div class="bar">
     <template v-if="picked.length">
       <p>
-        {{ plural(picked.length, 'choisi') }}
-        <button type="button" class="link" @click="emit('clear')">{{ tr('Tout décocher') }}</button>
+        {{ plural(picked.length, 'selected', 'selected') }}
+        <button type="button" class="link" @click="emit('clear')">{{ tr('Untick all') }}</button>
       </p>
       <button
         v-if="pending.length && !active"
@@ -47,26 +47,26 @@ const rejected = computed(() => props.picked.filter(({ status }) => status === '
         "
       >
         {{
-          tr('Revérifier, environ {cost}', {
+          tr('Check again, about {cost}', {
             cost: formatMoney(checkingCost(search.estimate, pending.length)),
           })
         }}
       </button>
       <button v-if="rejected.length" type="button" class="btn" @click="emit('restore', rejected)">
-        {{ tr('Remettre à trier') }}
+        {{ tr('Put back to sort') }}
       </button>
       <button v-if="pending.length" type="button" class="btn" @click="emit('reject', pending)">
-        {{ tr('Écarter') }}
+        {{ tr('Reject') }}
       </button>
       <button type="button" class="btn primary" @click="emit('keep', picked)">
-        {{ tr('Garder') }}
+        {{ tr('Keep') }}
       </button>
     </template>
     <button v-else type="button" class="btn primary" @click="emit('keep', matching)">
       {{
         matching.length === 1
-          ? tr('Garder celui qui correspond')
-          : tr('Garder les {count} qui correspondent', { count: matching.length })
+          ? tr('Keep the one that matches')
+          : tr('Keep the {count} that match', { count: matching.length })
       }}
     </button>
   </div>

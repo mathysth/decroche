@@ -54,13 +54,13 @@ async function baseUrl(raw: string): Promise<{ base: string; local: boolean }> {
   try {
     url = new URL(raw);
   } catch {
-    throw new AppError('Cette adresse n’est pas valable.');
+    throw new AppError('This address isn’t valid.');
   }
-  if (url.search || url.hash) throw new AppError('Donne l’adresse sans « ? » ni « # ».');
+  if (url.search || url.hash) throw new AppError('Give the address without “?” or “#”.');
   const base = url.href.replace(/\/+$/, '');
   if (!isExposed(config) && LOCAL_HOSTS.has(url.hostname) && /^https?:$/.test(url.protocol))
     return { base, local: true };
-  if (url.protocol !== 'https:') throw new AppError('L’adresse doit commencer par https://');
+  if (url.protocol !== 'https:') throw new AppError('The address must start with https://');
   await assertPublicUrl(base);
   return { base, local: false };
 }
@@ -101,11 +101,11 @@ async function call<S extends z.ZodType>(
     });
     text = (await readLimited(response, maxBytes)).toString('utf8');
   } catch {
-    throw new AppError(`Le module « ${target.name} » ne répond pas.`, 502);
+    throw new AppError(`The “${target.name}” module isn’t answering.`, 502);
   }
   if (!response.ok)
     throw new AppError(
-      `Le module « ${target.name} » a répondu une erreur (HTTP ${response.status}).`,
+      `The “${target.name}” module answered with an error (HTTP ${response.status}).`,
       502,
     );
   if (!schema) return undefined as z.infer<S>;
@@ -119,7 +119,7 @@ async function call<S extends z.ZodType>(
   if (!parsed.success) {
     const [issue] = parsed.error.issues;
     throw new AppError(
-      `Réponse inattendue du module « ${target.name} » : ${issue?.path.join('.') || 'corps'} ${issue?.message ?? ''}`,
+      `Unexpected answer from the “${target.name}” module: ${issue?.path.join('.') || 'corps'} ${issue?.message ?? ''}`,
       502,
     );
   }
@@ -148,10 +148,10 @@ export async function addRemote(
   const { url: base, manifest } = await previewRemote(url);
   const { id } = manifest;
   if (moduleRows().has(id) || registeredModules().some((module) => module.manifest.id === id))
-    throw new ConflictError(`Un module « ${id} » est déjà installé.`);
+    throw new ConflictError(`A “${id}” module is already installed.`);
   // The module changed between the request and the approval: we do not grant what was not shown
   if (missingPermissions(manifest, accepted).length)
-    throw new ConflictError('Ce module demande maintenant d’autres droits : relis-les.');
+    throw new ConflictError('This module now asks for other permissions: read them again.');
   const secret = randomBytes(32).toString('base64url');
   saveRemote({ url: base, secret, manifest, permissions: manifest.permissions });
   return { id, secret };
@@ -161,9 +161,7 @@ export async function refreshRemote(id: string): Promise<void> {
   const { row } = remoteModule(id);
   const { manifest } = await previewRemote(row.url!);
   if (manifest.id !== id)
-    throw new ConflictError(
-      `Cette adresse répond maintenant pour un autre module (${manifest.id}).`,
-    );
+    throw new ConflictError(`This address now answers for another module (${manifest.id}).`);
   updateRemote(id, { manifest });
 }
 
@@ -204,7 +202,7 @@ export function remoteModules(): RemoteModule[] {
 
 export function remoteModule(id: string): RemoteModule {
   const found = remoteModules().find(({ row }) => row.id === id);
-  if (!found) throw new NotFoundError('Module introuvable');
+  if (!found) throw new NotFoundError('Module not found');
   return found;
 }
 
@@ -260,7 +258,7 @@ export async function remoteBlocks(module: RemoteModule, leadId: number): Promis
 
 export async function runRemoteAction(id: string, leadId: number, action: string): Promise<void> {
   const module = blockProviders().find(({ row }) => row.id === id);
-  if (!module) throw new NotFoundError('Ce module est éteint.');
+  if (!module) throw new NotFoundError('This module is off.');
   await call(
     targetOf(module),
     {
@@ -278,7 +276,7 @@ export const leadSuppliers = (): { id: string; name: string }[] =>
 
 export async function askSupplier(id: string, query: LeadSupplyQuery): Promise<SuppliedLead[]> {
   const module = allowed('leads:supply').find(({ row }) => row.id === id);
-  if (!module) throw new NotFoundError('Ce module est éteint.');
+  if (!module) throw new NotFoundError('This module is off.');
   const { records } = await call(
     targetOf(module),
     { method: 'POST', path: '/leads/search', body: query },
@@ -307,7 +305,7 @@ export async function notifyRemotes(event: ModuleEvent): Promise<void> {
         );
       } catch (error) {
         console.warn(
-          `[decroche] ${event.name} non reçu par « ${module.row.id} » : ${error instanceof Error ? error.message : String(error)}`,
+          `[decroche] ${event.name} not received by “${module.row.id}”: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }),

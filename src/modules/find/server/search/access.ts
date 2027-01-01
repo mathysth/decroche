@@ -14,7 +14,7 @@ export function assertSearchAccess(id: number): void {
   if (scope === null) return;
   const row = db().prepare('SELECT user_id FROM discovery_searches WHERE id = ?').get(id) as
     { user_id: number | null } | undefined;
-  if (!row || row.user_id !== scope) throw new NotFoundError('Recherche introuvable');
+  if (!row || row.user_id !== scope) throw new NotFoundError('Search not found');
 }
 
 /** Candidates of accessible searches */
@@ -28,7 +28,7 @@ export function assertItemsAccess(ids: readonly number[]): void {
     unique,
     scope,
   );
-  if (allowed !== unique.length) throw new NotFoundError('Candidat introuvable');
+  if (allowed !== unique.length) throw new NotFoundError('Candidate not found');
 }
 
 /**

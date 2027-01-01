@@ -38,9 +38,9 @@ async function load(log: (message: string) => void = () => undefined): Promise<v
     if (!entry) continue;
     try {
       const { default: module } = (await import(entry.href)) as { default?: ServerModule };
-      if (!module?.manifest) throw new Error('server/index.ts n’exporte pas de module');
+      if (!module?.manifest) throw new Error('server/index.ts doesn’t export a module');
       if (module.manifest.id !== name)
-        throw new Error(`son identifiant (« ${module.manifest.id} ») n’est pas le nom du dossier`);
+        throw new Error(`its id (“${module.manifest.id}”) isn’t the folder name`);
       const { leadKinds, recordFields } = module.manifest;
       const problem = tradeProblem({
         kinds: leadKinds ?? [],
@@ -55,15 +55,15 @@ async function load(log: (message: string) => void = () => undefined): Promise<v
       found.push(module);
     } catch (error) {
       setModuleFailure(name, error instanceof Error ? error.message : String(error));
-      console.error(`[decroche] Module « ${name} » ignoré`, error);
+      console.error(`[decroche] Module “${name}” skipped`, error);
     }
   }
   const { ordered, rejected } = orderModules(found);
   for (const { id, reason } of rejected) {
     setModuleFailure(id, reason);
-    log(`Module « ${id} » ignoré : ${reason}`);
+    log(`Module “${id}” skipped: ${reason}`);
   }
   setRegisteredModules(ordered);
   connectTrade();
-  if (ordered.length) log(`Modules : ${ordered.map(({ manifest }) => manifest.id).join(', ')}`);
+  if (ordered.length) log(`Modules: ${ordered.map(({ manifest }) => manifest.id).join(', ')}`);
 }

@@ -67,7 +67,7 @@ outboxRouter.put('/settings', requireAdmin, (req, res) => {
   const update = parseBody(SendingSettingsFields.partial(), req.body);
   const merged = SendingSettingsSchema.safeParse({ ...sendingSettings(), ...update });
   if (!merged.success)
-    throw new BadRequestError(merged.error.issues.map((issue) => issue.message).join(' ; '));
+    throw new BadRequestError(merged.error.issues.map((issue) => issue.message).join('; '));
   saveSendingSettings(merged.data);
   res.json(scopedOutbox());
 });
@@ -145,7 +145,7 @@ outboxRouter.post('/poll', requireAdmin, async (_req, res) => {
 /** For the preview of an e-mail, which everyone sees; separate, because a signature can contain an image */
 outboxRouter.get('/signatures/:id', (req, res) => {
   const row = getMailboxRow(idParam(req));
-  if (!row) throw new NotFoundError('Boîte introuvable');
+  if (!row) throw new NotFoundError('Mailbox not found');
   const signature: MailboxSignature = { html: row.signature_html ?? '' };
   res.json(signature);
 });
@@ -153,7 +153,7 @@ outboxRouter.get('/signatures/:id', (req, res) => {
 outboxRouter.use('/mailboxes', requireAdmin);
 
 const MailboxBase = {
-  displayName: z.string().trim().min(1, 'Nom affiché obligatoire').max(120),
+  displayName: z.string().trim().min(1, 'Display name required').max(120),
   dailyCap: z.number().int().min(1).max(100),
 };
 
@@ -161,9 +161,9 @@ outboxRouter.post('/mailboxes', (req, res) => {
   const body = parseBody(
     z.object({
       provider: z.enum(['hostinger', 'google']).default('google'),
-      address: z.string().trim().email('Adresse invalide').max(254),
-      login: z.string().trim().email('Adresse invalide').max(254).nullable().default(null),
-      appPassword: z.string().min(8, 'Mot de passe trop court').max(200),
+      address: z.string().trim().email('Invalid address').max(254),
+      login: z.string().trim().email('Invalid address').max(254).nullable().default(null),
+      appPassword: z.string().min(8, 'Password too short').max(200),
       displayName: MailboxBase.displayName,
       dailyCap: MailboxBase.dailyCap.nullable().optional(),
     }),
@@ -176,7 +176,7 @@ outboxRouter.post('/mailboxes', (req, res) => {
 outboxRouter.post('/mailboxes/:id/aliases', (req, res) => {
   const body = parseBody(
     z.object({
-      address: z.string().trim().email('Adresse invalide').max(254),
+      address: z.string().trim().email('Invalid address').max(254),
       displayName: MailboxBase.displayName,
       preferred: z.boolean().default(false),
     }),
@@ -194,7 +194,7 @@ outboxRouter.patch('/mailboxes/:id', (req, res) => {
       appPassword: z.string().min(8).max(200).optional(),
       dailyCap: MailboxBase.dailyCap.optional(),
       active: z.boolean().optional(),
-      signature: z.string().max(1_000_000, 'Signature trop lourde : allège ses images').optional(),
+      signature: z.string().max(1_000_000, 'Signature too large: use lighter images').optional(),
     }),
     req.body,
   );
@@ -206,7 +206,7 @@ outboxRouter.patch('/mailboxes/:id', (req, res) => {
 outboxRouter.put('/mailboxes/:id/preferred', (req, res) => {
   const id = idParam(req);
   const { preferred } = parseBody(z.object({ preferred: z.boolean() }), req.body);
-  if (!getMailboxRow(id)) throw new NotFoundError('Boîte introuvable');
+  if (!getMailboxRow(id)) throw new NotFoundError('Mailbox not found');
   preferMailbox(currentUserId()!, preferred ? id : null);
   res.json(scopedOutbox());
 });
@@ -214,7 +214,7 @@ outboxRouter.put('/mailboxes/:id/preferred', (req, res) => {
 /** Deletes a mailbox: its ongoing sequences stop (follow-ups always go out from the same mailbox) */
 outboxRouter.delete('/mailboxes/:id', (req, res) => {
   const id = idParam(req);
-  if (!getMailboxRow(id)) throw new NotFoundError('Boîte introuvable');
+  if (!getMailboxRow(id)) throw new NotFoundError('Mailbox not found');
   const sequences = db()
     .prepare(
       "SELECT * FROM email_sequences WHERE mailbox_id = ? AND status IN ('pending_approval', 'active')",
@@ -230,7 +230,7 @@ outboxRouter.post('/mailboxes/:id/test', async (req, res) => {
 });
 
 outboxRouter.post('/mailboxes/:id/test-email', async (req, res) => {
-  const { to } = parseBody(z.object({ to: z.string().trim().email('Adresse invalide') }), req.body);
+  const { to } = parseBody(z.object({ to: z.string().trim().email('Invalid address') }), req.body);
   res.json(await sendTestEmail(idParam(req), to));
 });
 
@@ -238,6 +238,6 @@ outboxRouter.post('/mailboxes/:id/test-email', async (req, res) => {
 outboxRouter.get('/mailboxes/:id/test-email', (req, res) => {
   const { message } = parseBody(z.object({ message: z.string().min(1).max(300) }), req.query);
   const opens = opensByMessageId([message]).get(message);
-  if (!opens) throw new NotFoundError('E-mail de test introuvable');
+  if (!opens) throw new NotFoundError('Test email not found');
   res.json(opens);
 });

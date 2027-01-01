@@ -36,9 +36,9 @@ const mode = ref<Mode>(aiReady.value ? 'ai' : 'code');
 /** On a computer, the preview is always alongside */
 const side = computed<Mode>(() => (!phone.value && mode.value === 'preview' ? 'ai' : mode.value));
 const modes = computed(() => [
-  { value: 'ai' as const, label: tr('Avec l’IA') },
+  { value: 'ai' as const, label: tr('With AI') },
   { value: 'code' as const, label: tr('Code') },
-  ...(phone.value ? [{ value: 'preview' as const, label: tr('Aperçu') }] : []),
+  ...(phone.value ? [{ value: 'preview' as const, label: tr('Preview') }] : []),
 ]);
 
 onMounted(() => {
@@ -50,13 +50,13 @@ onMounted(() => {
 
 const state = computed(() => {
   const { version, changed, enabled } = draft.value ?? {};
-  if (!version) return tr('Brouillon, toi seul le vois');
-  if (!enabled) return tr('Éteint');
-  if (changed) return tr('En ligne, avec des changements à publier');
-  if (!draft.value!.shipped) return tr('Mis en ligne');
+  if (!version) return tr('Draft, not live yet');
+  if (!enabled) return tr('Off');
+  if (changed) return tr('Live, with changes to publish');
+  if (!draft.value!.shipped) return tr('Live');
   return draft.value!.shipped === 'original'
-    ? tr('Livré avec Décroche, mis à jour avec lui')
-    : tr('Changé ici : ta version reste, même quand Décroche se met à jour');
+    ? tr('Comes with Décroche, updated with it')
+    : tr('Changed here: your version stays, even when Décroche updates');
 });
 const ready = computed(
   () =>
@@ -80,15 +80,10 @@ async function goLive(): Promise<void> {
 }
 function published(): void {
   accepting.value = false;
-  toast(
-    tr('{name} est en ligne', { name: trServer(draft.value!.manifest!.name) }),
-    'ok',
-    undefined,
-    {
-      label: tr('Ouvrir'),
-      to: pageOf(props.module),
-    },
-  );
+  toast(tr('{name} is live', { name: trServer(draft.value!.manifest!.name) }), 'ok', undefined, {
+    label: tr('Open'),
+    to: pageOf(props.module),
+  });
 }
 
 /* ---- The rest ---- */
@@ -96,26 +91,26 @@ const history = ref<'versions' | 'logs' | null>(null);
 const secrets = ref(false);
 const menu = computed<MenuItem[]>(() => [
   ...(draft.value?.version && draft.value.enabled && draft.value.manifest?.pages.length
-    ? [{ key: 'open', label: tr('Ouvrir le module'), icon: 'external' as const }]
+    ? [{ key: 'open', label: tr('Open the module'), icon: 'external' as const }]
     : []),
   { key: 'versions', label: tr('Versions'), icon: 'clock' },
   ...(draft.value?.secrets.length
-    ? [{ key: 'secrets', label: tr('Clés du module'), icon: 'link' as const }]
+    ? [{ key: 'secrets', label: tr('Module keys'), icon: 'link' as const }]
     : []),
   { key: 'logs', label: tr('Journal'), icon: 'list' },
-  { key: 'export', label: tr('Exporter le module'), icon: 'download' },
+  { key: 'export', label: tr('Export the module'), icon: 'download' },
   ...(!draft.value?.shipped
     ? [
         {
           key: 'delete',
-          label: tr('Supprimer'),
+          label: tr('Delete'),
           icon: 'trash' as const,
           danger: true,
           separated: true,
         },
       ]
     : draft.value.shipped === 'changed' || draft.value.changed
-      ? [{ key: 'original', label: tr('Revenir à l’original'), icon: 'undo' as const }]
+      ? [{ key: 'original', label: tr('Go back to the original'), icon: 'undo' as const }]
       : []),
 ]);
 async function act(key: string): Promise<void> {
@@ -124,16 +119,15 @@ async function act(key: string): Promise<void> {
   else if (key === 'secrets') secrets.value = true;
   else if (key === 'export') exportApp(props.module);
   else if (key === 'original') {
-    if (await original())
-      toast(tr('L’original est dans le brouillon. Mets-le en ligne pour finir.'));
+    if (await original()) toast(tr('The original is in the draft. Put it live to finish.'));
   } else await remove();
 }
 async function remove(): Promise<void> {
   const name = trServer(draft.value?.manifest?.name ?? props.module);
   const sure = await confirmAction({
-    title: tr('Supprimer {name} ?', { name }),
-    message: tr('Son code, ses versions et toutes ses données s’effacent. Rien ne les ramène.'),
-    confirmLabel: tr('Supprimer'),
+    title: tr('Delete {name}?', { name }),
+    message: tr('Its code, its versions and all its data are erased. Nothing brings them back.'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!sure) return;
@@ -141,7 +135,7 @@ async function remove(): Promise<void> {
     stop();
     await api.delete(`${API}/apps/${props.module}`);
     await loadEnabledModules();
-    toast(tr('{name} est supprimé', { name }));
+    toast(tr('{name} is deleted', { name }));
     await router.push(LIST_PAGE);
   } catch (failure) {
     toast(errorMessage(failure), 'danger');
@@ -168,7 +162,7 @@ async function remove(): Promise<void> {
         :model-value="mode === 'preview' ? (phone ? mode : 'ai') : mode"
         :options="modes"
         size="sm"
-        :label="tr('Façon de travailler')"
+        :label="tr('Way of working')"
         @update:model-value="mode = $event"
       />
       <UiMenu
@@ -176,11 +170,11 @@ async function remove(): Promise<void> {
         icon="more"
         align="end"
         button-class="btn ghost icon"
-        :aria-label="tr('Autres actions')"
+        :aria-label="tr('More actions')"
         @select="act"
       />
       <button type="button" class="btn primary" :disabled="!ready || publishing" @click="goLive">
-        {{ tr('Mettre en ligne') }}
+        {{ tr('Publish') }}
       </button>
     </header>
     <LoadState :ready="!!draft" :error="error || null" @retry="load">

@@ -70,7 +70,7 @@ export function siretMismatches(
 ): string[] {
   const mismatches: string[] = [];
   if (check.status === 'closed')
-    mismatches.push('Établissement fermé ou entreprise cessée au registre');
+    mismatches.push('Site closed or company dissolved in the register');
   const official = simplifyText(check.officialName);
   if (official) {
     const names = [record.name, record.legalName].map((name) => simplifyText(name)).filter(Boolean);
@@ -83,11 +83,11 @@ export function siretMismatches(
         [...words(name)].some((word) => officialWords.has(word)),
     );
     if (names.length > 0 && !overlaps)
-      mismatches.push(`Nom officiel différent : « ${check.officialName} »`);
+      mismatches.push(`Different official name: “${check.officialName}”`);
   }
   const city = simplifyText(record.city);
   if (city && check.address && !simplifyText(check.address).includes(city)) {
-    mismatches.push(`Ville différente au registre : « ${check.address} »`);
+    mismatches.push(`Different city in the register: “${check.address}”`);
   }
   return mismatches;
 }
@@ -116,15 +116,15 @@ export async function checkSiret(
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
-    return { ...base, error: 'API Recherche d’entreprises injoignable' };
+    return { ...base, error: 'API Recherche d’entreprises unreachable' };
   }
   if (!response.ok)
-    return { ...base, error: `API Recherche d’entreprises : HTTP ${response.status}` };
+    return { ...base, error: `API Recherche d’entreprises: HTTP ${response.status}` };
   const parsed = ResponseSchema.safeParse(await response.json().catch(() => null));
   if (!parsed.success)
-    return { ...base, error: 'Réponse inattendue de l’API Recherche d’entreprises' };
+    return { ...base, error: 'Unexpected response from API Recherche d’entreprises' };
   const result = parsed.data.results.find((item) => item.siren === query.slice(0, 9));
-  if (!result) return { ...base, mismatches: ['Numéro introuvable au registre'] };
+  if (!result) return { ...base, mismatches: ['Number not found in the register'] };
   const etablissement = pickEtablissement(result, query);
   const check: SiretCheck = {
     ...base,
@@ -244,9 +244,9 @@ export async function searchCompanyByName(
     headers: { accept: 'application/json', 'user-agent': USER_AGENT },
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new FetchError(`API Recherche d’entreprises : HTTP ${response.status}`);
+  if (!response.ok) throw new FetchError(`API Recherche d’entreprises: HTTP ${response.status}`);
   const parsed = ResponseSchema.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) throw new FetchError('Réponse inattendue de l’API Recherche d’entreprises');
+  if (!parsed.success) throw new FetchError('Unexpected response from API Recherche d’entreprises');
   return pickNameCityMatch(parsed.data.results, name, city);
 }
 

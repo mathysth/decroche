@@ -38,7 +38,7 @@ const opens = computed(() =>
   Object.fromEntries(liveApps.value.map(({ id, pages }) => [id, pages.length > 0])),
 );
 const stateOf = ({ version, changed }: AppSummary) =>
-  !version ? tr('Brouillon') : changed ? tr('Des changements ne sont pas encore en ligne') : '';
+  !version ? tr('Draft') : changed ? tr('Some changes are not live yet') : '';
 
 async function toggle({ id, name }: AppSummary, enabled: boolean): Promise<void> {
   const next = await run('toggle', () =>
@@ -48,11 +48,7 @@ async function toggle({ id, name }: AppSummary, enabled: boolean): Promise<void>
   all.value = next;
   await loadEnabledModules();
   infos.value = await api.get<ModuleInfo[]>('/modules/admin');
-  toast(
-    enabled
-      ? tr('{name} est allumé', { name })
-      : tr('{name} est éteint. Ses données restent.', { name }),
-  );
+  toast(enabled ? tr('{name} is on', { name }) : tr('{name} is off. Its data stays.', { name }));
 }
 async function saveSettings(id: string, values: ModuleSettingValues): Promise<void> {
   infos.value = await api.put<ModuleInfo[]>(`/modules/admin/${id}/settings`, values);
@@ -63,32 +59,29 @@ async function pickSettings(id: string, values: ModuleSettingValues): Promise<vo
     await saveSettings(id, values);
     return true;
   });
-  if (done) toast(tr('C’est noté'));
+  if (done) toast(tr('Noted'));
 }
 
 const ACTIONS: MenuItem[] = [
-  { key: 'edit', label: tr('Modifier'), icon: 'edit' },
-  { key: 'export', label: tr('Exporter le module'), icon: 'download' },
-  { key: 'delete', label: tr('Supprimer'), icon: 'trash', danger: true, separated: true },
+  { key: 'edit', label: tr('Edit'), icon: 'edit' },
+  { key: 'export', label: tr('Export the module'), icon: 'download' },
+  { key: 'delete', label: tr('Delete'), icon: 'trash', danger: true, separated: true },
 ];
 async function act(key: string, { id, name, records, storedFiles }: AppSummary): Promise<void> {
   if (key === 'edit') return void router.push(editPageOf(id));
   if (key === 'export') return exportApp(id);
   const sure = await confirmAction({
-    title: tr('Supprimer {name} ?', { name }),
+    title: tr('Delete {name}?', { name }),
     message: storedFiles
-      ? tr(
-          'Son code, ses données et ses {count:fichier|fichiers} s’effacent. Rien ne les ramène.',
-          {
-            count: storedFiles,
-          },
-        )
+      ? tr('Its code, its data and its {count:file|files} are erased. Nothing brings them back.', {
+          count: storedFiles,
+        })
       : records
-        ? tr('Son code et ses {count:donnée|données} s’effacent. Rien ne les ramène.', {
+        ? tr('Its code and its {count:record|records} are erased. Nothing brings them back.', {
             count: records,
           })
-        : tr('Son code et ses versions s’effacent.'),
-    confirmLabel: tr('Supprimer'),
+        : tr('Its code and its versions are erased.'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!sure) return;
@@ -96,13 +89,13 @@ async function act(key: string, { id, name, records, storedFiles }: AppSummary):
   if (!next) return;
   all.value = next;
   await loadEnabledModules();
-  toast(tr('{name} est supprimé', { name }));
+  toast(tr('{name} is deleted', { name }));
 }
 </script>
 
 <template>
   <section v-if="error || apps?.length" class="own">
-    <h2 class="section-title">{{ tr('Faits ici') }}</h2>
+    <h2 class="section-title">{{ tr('Made here') }}</h2>
     <LoadState :ready="!!apps" :error="error" @retry="load">
       <ul class="list-plain apps">
         <li v-for="app in apps" :key="app.id">
@@ -123,14 +116,14 @@ async function act(key: string, { id, name, records, storedFiles }: AppSummary):
                 button-class="btn ghost icon"
                 align="end"
                 :disabled="!!busy"
-                :aria-label="tr('Autres actions, {name}', { name: app.name })"
+                :aria-label="tr('More actions, {name}', { name: app.name })"
                 @select="act($event, app)"
               />
               <UiSwitch
                 v-if="app.version"
                 :model-value="app.enabled"
                 :disabled="!!busy"
-                :aria-label="tr('Allumer {name}', { name: app.name })"
+                :aria-label="tr('Turn on {name}', { name: app.name })"
                 @update:model-value="toggle(app, $event)"
               />
             </div>

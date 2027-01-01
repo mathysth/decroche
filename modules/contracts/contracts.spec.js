@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { addMonths, cleaned, endOf, installments, planOf, problemOf } from './contracts.js';
 
-const line = (amountCents, billing) => ({ label: 'Site', amountCents, billing });
+const line = (amountCents, billing) => ({ label: 'Website', amountCents, billing });
 const contract = (more = {}) => ({
-  title: 'Site',
+  title: 'Website',
   startsOn: '2026-01-31',
   commitmentMonths: 2,
   firstRecurringOn: null,
@@ -58,10 +58,10 @@ describe('payments of a contract', () => {
     const plan = planOf(contract());
     expect(plan.endsOn).toBe('2026-03-31');
     expect(plan.payments.map(({ label, recurring }) => [label, recurring])).toEqual([
-      ['Acompte', false],
+      ['Deposit', false],
       [null, true],
       [null, true],
-      ['Solde', false],
+      ['Balance', false],
     ]);
   });
 });
@@ -85,7 +85,7 @@ describe('what is missing', () => {
 
 it('keeps no empty field, and no date without an amount to pay', () => {
   const form = {
-    title: ' Site ',
+    title: ' Website',
     startsOn: '2026-01-31',
     commitmentMonths: '',
     firstRecurringOn: '2026-02-01',
@@ -94,7 +94,7 @@ it('keeps no empty field, and no date without an amount to pay', () => {
     client: { name: 'Alma', siret: ' ' },
   };
   expect(cleaned(form, [line(100, 'once')])).toMatchObject({
-    title: 'Site',
+    title: 'Website',
     commitmentMonths: null,
     firstRecurringOn: null,
     balanceOn: null,

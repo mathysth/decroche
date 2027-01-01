@@ -64,96 +64,96 @@ export const UI_METHODS = [
   {
     name: 'files.upload',
     about:
-      'Garde un fichier choisi avec <input type="file"> ou glissé dans la page : 25 Mo au plus, n’importe quel type. Le relire, le renommer, le supprimer : core.files.',
-    input: '{ file: File | Blob; name?: string /* celui du fichier sinon */; clientId?: number }',
+      'Keeps a file picked with <input type="file"> or dropped on the page: 25 MB at most, any type. To read it back, rename it or delete it: core.files.',
+    input:
+      "{ file: File | Blob; name?: string /* otherwise the file's own name */; clientId?: number }",
     returns:
       '{ id: number; name: string; size: number; clientId: number | null; addedBy: { id: number; name: string } | null; addedAt: string }',
   },
   {
     name: 'ui.toast',
     about:
-      'Un message court en bas de l’écran. Avec undo, il porte un bouton « Annuler » et la réponse dit si on a cliqué dessus ; action : le même bouton, avec ce mot.',
+      'A short message at the bottom of the screen. With undo, it has an “Undo” button and the response says whether it was clicked; action: the same button, with this word.',
     input: '{ text: string; tone?: "ok" | "danger"; undo?: boolean; action?: string }',
     returns: 'void | boolean',
   },
   {
     name: 'ui.confirm',
-    about: 'Pose une question avant ce qui ne se rattrape pas ; vrai si la personne accepte.',
+    about: 'Asks a question before something that can’t be undone; true if the person accepts.',
     input: '{ title: string; text?: string; yes?: string; danger?: boolean }',
     returns: 'boolean',
   },
   {
     name: 'ui.go',
     about:
-      'Change de page. « stats » ou « detail/12 » : une page du module ; « ./ » : la première. « ?month=2026-03 » : la même, avec ce choix dans l’adresse (à lire dans usePlace().query). « /clients/12 », « /sales » : une page de Décroche. `replace` : sans étape de plus pour « Précédent ».',
+      'Changes page. “stats” or “detail/12”: a page of the module; “./”: the first one. “?month=2026-03”: the same one, with this choice in the address (read it in usePlace().query). “/clients/12”, “/sales”: a page of Décroche. `replace`: without an extra step for “Back”.',
     input: '{ to: string; replace?: boolean }',
     returns: 'void',
   },
   {
     name: 'ui.open',
-    about: 'Ouvre un site dans un nouvel onglet, après un clic. Demande la permission « web ».',
+    about: 'Opens a website in a new tab, after a click. Requires the “web” permission.',
     input: '{ url: string }',
     returns: 'void',
   },
   {
     name: 'ui.reveal',
-    about:
-      'Dans le bloc `found` : déplie la partie où il est, quand il a déjà quelque chose à montrer.',
+    about: 'In the `found` block: unfolds the section it sits in, once it has something to show.',
     input: '{}',
     returns: 'void',
   },
   {
     name: 'ui.pickClient',
-    about: 'Fait choisir un client dans une fenêtre ; null si la personne ferme.',
-    input: '{ title?: string /* « Le contrat est pour qui ? » */ }',
+    about: 'Has the person pick a client in a window; null if they close it.',
+    input: '{ title?: string /* “Who is the contract for?” */ }',
     returns: '{ id: number; name: string; email: string | null } | null',
   },
   {
     name: 'ui.addClient',
     about:
-      'Ouvre « Ajouter un client », déjà rempli. Une fois ajouté, ou s’il est déjà connu, sa page s’ouvre. Demande « clients:write ».',
+      'Opens “Add a client”, already filled in. Once added, or if already known, their page opens. Requires “clients:write”.',
     input: '{ name?: string; email?: string }',
     returns: 'void',
   },
   {
     name: 'ui.addSale',
     about:
-      'Fait noter une vente à un client dans la fenêtre de Décroche ; null si la personne ferme. `yes` : le bouton. Demande « sales:write ».',
+      'Has the person record a sale for a client in Décroche’s window; null if they close it. `yes`: the button. Requires “sales:write”.',
     input: '{ clientId: number; title?: string; yes?: string }',
     returns: '{ id: number } | null',
   },
   {
     name: 'ui.addPayment',
     about:
-      'Fait noter un paiement reçu pour une vente ; vrai si c’est fait. Demande « sales:write » et un administrateur.',
+      'Has the person record a payment received for a sale; true if done. Requires “sales:write” and an administrator.',
     input: '{ saleId: number }',
     returns: 'boolean',
   },
   {
     name: 'ui.editSeller',
     about:
-      'Fait remplir les coordonnées de l’équipe, à relire avec sales.seller ; vrai si c’est fait. Demande « sales:write » et un administrateur.',
+      'Has the person fill in the team’s details, to be read back with sales.seller; true if done. Requires “sales:write” and an administrator.',
     input: '{}',
     returns: 'boolean',
   },
   {
     name: 'ui.writeEmail',
     about:
-      'Ouvre la conversation d’un client avec cet e-mail prêt à relire : la personne le corrige et l’envoie elle-même. Refusé s’il ne veut plus être contacté. `email.sent` dit qu’il est parti. Demande « clients:write ».',
+      'Opens a client’s conversation with this email ready to review: the person edits it and sends it themselves. Refused if the client no longer wants to be contacted. `email.sent` says it has gone. Requires “clients:write”.',
     input: '{ clientId: number; subject: string; body: string }',
     returns: 'void',
   },
   {
     name: 'ui.mailDrafts',
     about:
-      'Les messages commencés pour des clients depuis ce navigateur, et pas encore envoyés. Demande « mail:read ».',
+      'The messages started for clients from this browser and not sent yet. Requires “mail:read”.',
     input: '{}',
     returns: '{ clientId: number; clientName: string; subject: string; text: string }[]',
   },
   {
     name: 'ui.openFile',
     about:
-      'Enregistre sur l’ordinateur un fichier de core.files, ou une pièce jointe de mail.get : « index » est son numéro dans files.',
+      'Saves to the computer a core.files file, or an attachment from mail.get: “index” is its number in files.',
     input:
       '{ id: number } | { mail: { boxId: number; folder: "inbox" | "sent"; uid: number; index: number } }',
     returns: 'void',
@@ -161,19 +161,19 @@ export const UI_METHODS = [
   {
     name: 'ui.viewFile',
     about:
-      'Montre en grand un fichier de core.files, ou une pièce jointe (mail, comme ui.openFile), sans l’enregistrer : PDF, images, Excel, texte. Pour les autres, propose de l’enregistrer.',
+      'Shows a core.files file, or an attachment (mail, as in ui.openFile), full size without saving it: PDF, images, Excel, text. For other types, offers to save it.',
     input: '{ id?: number; mail?: …; name: string; size: number }',
     returns: 'void',
   },
   {
     name: 'ui.download',
-    about: 'Enregistre un fichier texte (CSV, JSON…) sur l’ordinateur.',
+    about: 'Saves a text file (CSV, JSON…) to the computer.',
     input: '{ name: string; content: string; type?: string }',
     returns: 'void',
   },
   {
     name: 'ui.copy',
-    about: 'Copie un texte.',
+    about: 'Copies a text.',
     input: '{ text: string }',
     returns: 'void',
   },

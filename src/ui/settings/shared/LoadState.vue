@@ -11,9 +11,9 @@ defineEmits<{ retry: [] }>();
   <p v-if="error" class="notice danger" role="alert">
     <Icon name="alert" :size="16" />
     <span class="grow">{{ error }}</span>
-    <button type="button" class="link" @click="$emit('retry')">{{ tr('Réessayer') }}</button>
+    <button type="button" class="link" @click="$emit('retry')">{{ tr('Try again') }}</button>
   </p>
-  <div v-else-if="!ready" class="cells" aria-busy="true" :aria-label="tr('Chargement…')">
+  <div v-else-if="!ready" class="cells" aria-busy="true" :aria-label="tr('Loading…')">
     <div v-for="width in ['42%', '30%', '36%']" :key="width" class="cell">
       <span class="skeleton" :style="{ width }"></span>
     </div>

@@ -55,7 +55,7 @@ export function blockingReasons(ids: Identifiers): string[] {
 
 export class DoNotContactError extends Error {
   constructor(reasons: string[]) {
-    super(`Ce client est dans la liste « Ne plus contacter » : ${reasons.join(', ')}`);
+    super(`This client is on the “Do not contact” list: ${reasons.join(', ')}`);
     this.name = 'DoNotContactError';
   }
 }

@@ -1,0 +1,132 @@
+/** Clients: a client's record and their sales */
+export const record: Record<string, string> = {
+  'I’m only {percent}% sure of what I read on their website: check everything.':
+    'Je ne suis sûr qu’à {percent} % de ce que j’ai lu sur son site : relis tout.',
+  'I’m {percent}% sure of what I read on their website.':
+    'Je suis sûr à {percent} % de ce que j’ai lu sur son site.',
+  Checked: 'Vérifié',
+  'Checked: {note}': 'Vérifié : {note}',
+  'Who they are': 'Qui c’est',
+  'Your contact': 'Ton contact',
+  'Their phone numbers': 'Ses numéros',
+  'Their emails': 'Ses e-mails',
+  'About them': 'Sa présentation',
+  'What they offer, in a few sentences': 'Ce qu’il propose, en quelques phrases',
+  'Where this photo goes': 'Où va cette photo',
+  'The main photo shows at the top of their page. Under each photo, choose where it goes.':
+    'La photo principale s’affiche en haut de sa page. Sous chaque photo, choisis où elle va.',
+  'None chosen for their page yet. Under each photo, choose where it goes.':
+    'Aucune n’est choisie pour sa page. Sous chaque photo, choisis où elle va.',
+  'I didn’t find any on their website. They can add their own to their page.':
+    'Je n’en ai pas trouvé sur son site. Il pourra mettre les siennes sur sa page.',
+  'None yet: I take them from their website when I read it.':
+    'Aucune pour l’instant : je les prends sur son site quand je le lis.',
+  '{count} of {max}': '{count} sur {max}',
+  'The other photos': 'Les autres photos',
+  'Main photo': 'Photo principale',
+  'Not kept': 'Pas gardée',
+  'Already {max} photos': 'Déjà {max} photos',
+  'Their business and links': 'Son entreprise et ses liens',
+  'Their country': 'Son pays',
+  'I don’t know': 'Je ne sais pas',
+  'Used to read their phone numbers, pick their currency and write to them in their language.':
+    'Pour lire ses numéros, choisir sa monnaie et lui écrire dans sa langue.',
+  'Their Instagram': 'Son Instagram',
+  'Not saved yet.': 'Pas encore enregistré.',
+  'You can save as soon as I’ve finished reading their website.':
+    'Tu pourras enregistrer dès que j’aurai fini de lire son site.',
+  'Your changes will stay.': 'Ce que tu as changé restera.',
+  '{room}: just write the number of people, like 40.':
+    '{room} : écris juste le nombre de personnes, comme 40.',
+  '{room}: just write its area in m², like 25.': '{room} : écris juste sa surface en m², comme 25.',
+  '{room}, {price}: write the duration like 1 h 30 or 45 min.':
+    '{room}, {price} : écris sa durée comme 1 h 30 ou 45 min.',
+  '{room}, {price}: write the price, like 25 or 25.50.':
+    '{room}, {price} : écris son prix, comme 25 ou 25,50.',
+  'Opening hours: a time is missing.': 'Ses horaires : il manque une heure.',
+  'Opening hours: they can close at 8 am the next day at the latest.':
+    'Ses horaires : il peut fermer à 8 h le lendemain au plus tard.',
+  'Opening hours: choose the days for {start} to {end}.':
+    'Ses horaires : choisis les jours de {start} à {end}.',
+  'Opening hours: {max} openings a week at most.':
+    'Ses horaires : {max} ouvertures par semaine au plus.',
+  'The “About them” text is too long: {max} characters at most.':
+    'Sa présentation est trop longue : {max} caractères au plus.',
+  'I couldn’t read their website': 'Je n’ai pas réussi à lire son site',
+  'Give me their website: I’ll read it and fill this in. All you’ll have to do is check it.':
+    'Donne-moi son site : je le lis et je la remplis. Tu n’auras plus qu’à relire.',
+  'Their profile will show up here.': 'Sa fiche s’affichera ici.',
+  'www.example.com': 'www.exemple.fr',
+  '{more} other things': '{more} autres choses',
+  'They bought: {what}.': 'Il a acheté : {what}.',
+  'They had bought: {what}. They’ve stopped since.':
+    'Il avait acheté : {what}. Il a arrêté depuis.',
+  'Their subscription: {amount}.': 'Son abonnement : {amount}.',
+  'They haven’t said yes yet to: {what}.': 'Il n’a pas encore dit oui pour : {what}.',
+  'They said no to: {what}.': 'Il n’a pas voulu : {what}.',
+  'You plan to sell them: {plan}. As soon as they say yes or ask for a quote, note it here.':
+    'Tu comptes lui vendre : {plan}. Dès qu’il dit oui ou te demande un devis, note-le ici.',
+  'As soon as they say yes or ask for a quote, note it here. You’ll see what they’ve paid and what they still owe.':
+    'Dès qu’il dit oui ou te demande un devis, note-le ici. Tu verras ce qu’il a payé et ce qu’il doit encore.',
+  'Email {index}': 'E-mail {index}',
+  'Put {value} first': 'Mettre {value} en premier',
+  'Put first': 'Mettre en premier',
+  'Add an email': 'Ajouter un e-mail',
+  'One number, or several at once': 'Un numéro, ou plusieurs d’un coup',
+  'One email, or several at once': 'Un e-mail, ou plusieurs d’un coup',
+  'Number {index}': 'Numéro {index}',
+  'Put back': 'Remettre',
+  Changes: 'Modifications',
+  'Profile saved': 'Fiche enregistrée',
+  'Fill in by hand': 'Remplir à la main',
+  'Their city': 'Sa ville',
+  'I can read their website and fill it in. All you’ll have to do is check it.':
+    'Je peux lire son site et la remplir. Tu n’auras plus qu’à relire.',
+  'Their rooms and prices': 'Ses salles et ses tarifs',
+  '{max} rooms at most.': '{max} salles au plus.',
+  'Room removed': 'Salle retirée',
+  'Name of room {number}': 'Nom de la salle {number}',
+  '{people} {people:person|people}': '{people} {people:personne|personnes}',
+  '{people:person|people}': '{people:personne|personnes}',
+  '{size} m²': '{size} m²',
+  'no prices': 'pas de tarif',
+  '{count} {count:price|prices} from {price}': '{count} {count:tarif|tarifs} dès {price}',
+  '{count} {count:price|prices}': '{count} {count:tarif|tarifs}',
+  'More actions for {room}': 'Autres actions sur {room}',
+  'Collapse {room}': 'Replier {room}',
+  Capacity: 'Capacité',
+  'Floor area': 'Surface',
+  Equipment: 'Matériel',
+  'Equipment in {room}': 'Matériel de {room}',
+  Prices: 'Tarifs',
+  'Name of the price, {room}': 'Nom du tarif, {room}',
+  'Duration of the {price} price': 'Durée du tarif {price}',
+  'Amount of the {price} price': 'Prix du tarif {price}',
+  'Remove the {price} price': 'Retirer le tarif {price}',
+  'Price removed': 'Tarif retiré',
+  'Opens at': 'Ouvre à',
+  to: 'à',
+  'Closes at': 'Ferme à',
+  'the next day': 'le lendemain',
+  Days: 'Jours',
+  'Remove these hours': 'Retirer ces horaires',
+  'Hours removed': 'Horaires retirés',
+  'Closed {days}.': 'Fermé {days}.',
+  'Open every day.': 'Ouvert tous les jours.',
+  'Add other hours': 'Ajouter d’autres heures',
+  'Add their opening hours': 'Ajouter ses horaires',
+  'Nothing noted': 'Rien de noté',
+  'Add a price': 'Ajouter un tarif',
+  'Add a room': 'Ajouter une salle',
+  Price: 'Tarif',
+  Smoking: 'Tabac',
+  'on {day}': 'le {day}',
+  'Their opening hours': 'Ses horaires',
+  'On site': 'Sur place',
+  'Tick what their website mentions. It applies to all their rooms.':
+    'Coche ce que son site annonce. Ça vaut pour toutes ses salles.',
+  'Enter their prices including tax, as on their website.':
+    'Mets ses prix TTC, comme sur son site.',
+  'Time taken': 'Durée',
+  'No opening hours yet.': 'Pas d’horaires pour l’instant.',
+};

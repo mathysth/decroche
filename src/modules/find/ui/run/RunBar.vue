@@ -22,7 +22,7 @@ watch(
   [() => props.search.progress, () => props.active],
   ([progress, active]) => {
     if (!active) stopping.value = false;
-    else if (progress?.startsWith('Arrêt demandé')) stopping.value = true;
+    else if (progress?.startsWith('Stop requested')) stopping.value = true;
   },
   { immediate: true },
 );
@@ -36,21 +36,19 @@ const outcome = computed(() =>
 </script>
 
 <template>
-  <section class="run-bar" :aria-label="tr('Où en est la recherche')">
+  <section class="run-bar" :aria-label="tr('Search progress')">
     <div class="line">
       <Spinner v-if="active" class="sign" :size="20" />
       <Icon v-else class="sign" :name="halted ? 'alert' : 'check'" :size="20" />
       <div class="say">
         <p class="doing" role="status">
           <template v-if="active">{{ progressText(search, stopping) }}</template>
-          <template v-else>{{
-            halted ? tr('La recherche s’est arrêtée.') : tr('C’est fini.')
-          }}</template>
+          <template v-else>{{ halted ? tr('The search stopped.') : tr('All done.') }}</template>
         </p>
         <p v-if="!active" class="text-2 small">{{ outcome }}</p>
         <p v-else-if="search.status === 'running' || search.counts.total" class="text-2 small">
           {{
-            tr('{found} {found:trouvé|trouvés} sur {target} demandés, {cost} dépensés.', {
+            tr('{found} found out of {target}, {cost} spent.', {
               found: search.counts.qualified,
               target: search.targetCount,
               cost: formatMoney(search.costUsd),
@@ -60,7 +58,7 @@ const outcome = computed(() =>
       </div>
       <div class="actions">
         <button type="button" class="link small" :aria-expanded="open" @click="open = !open">
-          {{ open ? tr('Cacher le déroulé') : tr('Voir le déroulé') }}
+          {{ open ? tr('Hide the details') : tr('See the details') }}
         </button>
         <button
           v-if="active"
@@ -69,15 +67,15 @@ const outcome = computed(() =>
           :disabled="busy || stopping"
           @click="emit('stop')"
         >
-          {{ stopping ? tr('Je m’arrête…') : tr('Arrêter') }}
+          {{ stopping ? tr('Stopping…') : tr('Stop') }}
         </button>
         <button v-else type="button" class="btn sm" @click="emit('close')">
-          {{ tr('Fermer') }}
+          {{ tr('Close') }}
         </button>
       </div>
     </div>
     <div v-if="active" class="track">
-      <LevelMeter class="meter" :value="progressShare(search)" :label="tr('Avancement')" />
+      <LevelMeter class="meter" :value="progressShare(search)" :label="tr('Progress')" />
       <span class="glint" aria-hidden="true"></span>
     </div>
     <div v-if="open" class="details">

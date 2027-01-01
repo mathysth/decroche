@@ -93,8 +93,8 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="lead-tags" role="group" :aria-label="tr('Étiquettes')">
-    <span class="label">{{ tr('Étiquettes') }}</span>
+  <div class="lead-tags" role="group" :aria-label="tr('Labels')">
+    <span class="label">{{ tr('Labels') }}</span>
     <RemovableChip
       v-for="tag in current"
       :key="tag.id"
@@ -113,10 +113,10 @@ function onKey(event: KeyboardEvent): void {
       :aria-expanded="open"
       aria-haspopup="menu"
       :aria-controls="open ? menuId : undefined"
-      :aria-label="tr('Ajouter une étiquette')"
+      :aria-label="tr('Add a label')"
       @click="open ? hide() : openList()"
     >
-      {{ current.length ? tr('Ajouter') : tr('Choisir une étiquette') }}
+      {{ current.length ? tr('Add') : tr('Pick a label') }}
       <Icon name="chevronDown" :size="16" />
     </button>
     <Teleport to="body">
@@ -128,13 +128,13 @@ function onKey(event: KeyboardEvent): void {
             v-model="query"
             type="text"
             maxlength="40"
-            :placeholder="tr('Chercher ou créer une étiquette')"
-            :aria-label="tr('Chercher ou créer une étiquette')"
+            :placeholder="tr('Search for or create a label')"
+            :aria-label="tr('Search for or create a label')"
             :aria-controls="menuId"
             :aria-activedescendant="count ? `${menuId}-${active}` : undefined"
           />
         </label>
-        <div :id="menuId" class="options" role="menu" :aria-label="tr('Étiquettes')">
+        <div :id="menuId" class="options" role="menu" :aria-label="tr('Labels')">
           <div
             v-for="(tag, index) in visible"
             :id="`${menuId}-${index}`"
@@ -167,10 +167,10 @@ function onKey(event: KeyboardEvent): void {
             @click="create"
           >
             <Icon name="plus" :size="14" />
-            <span class="opt-text ellipsis">{{ tr('Créer « {newLabel} »', { newLabel }) }}</span>
+            <span class="opt-text ellipsis">{{ tr('Create “{newLabel}”', { newLabel }) }}</span>
           </div>
           <p v-if="!count" class="empty">
-            {{ tr('Tape un nom pour créer ta première étiquette') }}
+            {{ tr('Type a name to create your first label') }}
           </p>
         </div>
       </div>

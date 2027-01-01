@@ -26,11 +26,11 @@ export default defineUiModule({
   navPages: [
     {
       to: ROOT,
-      label: tr('Trouver'),
+      label: tr('Find'),
       icon: 'radar',
       after: 'clients',
-      words: tr('recherches candidats'),
-      busy: () => (searching.value ? tr('recherche en cours') : null),
+      words: tr('searches candidates prospecting'),
+      busy: () => (searching.value ? tr('search in progress') : null),
     },
   ],
   /**
@@ -41,12 +41,12 @@ export default defineUiModule({
     {
       path: `${ROOT}/:id(\\d+)?`,
       component: FindView,
-      meta: { title: tr('Trouver'), viewKey: 'find' },
+      meta: { title: tr('Find'), viewKey: 'find' },
     },
     {
       path: `${ROOT}/import`,
       component: FindView,
-      meta: { title: tr('Importer un fichier'), viewKey: 'find' },
+      meta: { title: tr('Import a file'), viewKey: 'find' },
     },
   ],
   refresh: () => {
@@ -55,10 +55,10 @@ export default defineUiModule({
   moreClients: {
     to: ROOT,
     icon: 'radar',
-    label: tr('Trouver d’autres clients'),
-    firstLabel: tr('Trouver mes premiers clients'),
-    command: tr('Chercher de nouveaux clients'),
-    words: tr('recherche ia prospects trouver'),
+    label: tr('Find more clients'),
+    firstLabel: tr('Find my first clients'),
+    command: tr('Look for new clients'),
+    words: tr('search ai prospects leads find prospecting'),
   },
   scores: true,
   origin: (lead) => {
@@ -66,7 +66,7 @@ export default defineUiModule({
     if (!from) return null;
     return {
       link: {
-        label: tr('Trouvé par une recherche'),
+        label: tr('Found by a search'),
         to: `${ROOT}/${from.searchId}?item=${from.itemId}`,
       },
       mapsUrl: from.googleMapsUrl,
@@ -75,32 +75,32 @@ export default defineUiModule({
   settingsPages: [
     {
       to: '/settings/learnings',
-      label: tr('Ce qu’elle a appris'),
+      label: tr('What it has learnt'),
       adminOnly: true,
-      words: tr('apprentissages consignes règles lieux écartés'),
+      words: tr('learnings rules rejected places'),
       component: LearningsPage,
       after: 'instructions',
-      children: [{ path: 'rejected', component: RejectedPage, title: tr('Lieux écartés') }],
+      children: [{ path: 'rejected', component: RejectedPage, title: tr('Rejected places') }],
     },
     {
       to: '/settings/sources',
       label: tr('Sources'),
       adminOnly: true,
-      words: tr('google foursquare osm annuaires comparaison api métiers types'),
+      words: tr('google foursquare osm directories comparison api trades types'),
       component: SourcesPage,
       after: 'learnings',
       children: [
-        { path: 'comparison', component: ComparisonPage, title: tr('Claude ou OpenAI ?') },
+        { path: 'comparison', component: ComparisonPage, title: tr('Claude or OpenAI?') },
         ...DISCOVERY_SOURCES.map((source) => ({
           path: source,
           component: SourcePage,
           props: { source },
           title: SOURCE_NAMES[source],
         })),
-        { path: 'add', component: AddSourcePage, title: tr('Ajouter une source') },
-        { path: 'add/api', component: OwnSourcePage, title: tr('Ajouter une API') },
+        { path: 'add', component: AddSourcePage, title: tr('Add a source') },
+        { path: 'add/api', component: OwnSourcePage, title: tr('Add an API') },
         { path: ':source', component: SourcePage, title: tr('Source') },
-        { path: ':source/edit', component: OwnSourcePage, title: tr('Modifier une source') },
+        { path: ':source/edit', component: OwnSourcePage, title: tr('Edit a source') },
       ],
     },
   ],
@@ -108,36 +108,36 @@ export default defineUiModule({
     {
       env: 'FSQ_HF_TOKEN',
       name: 'Hugging Face',
-      use: tr('Pour lire la base de Foursquare. Elle est gratuite.'),
+      use: tr('To read the Foursquare database. It’s free.'),
       url: 'https://huggingface.co/settings/tokens',
     },
     {
       env: 'GOOGLE_PLACES_API_KEY',
       name: SOURCE_NAMES.google,
-      use: tr('Pour compléter un téléphone ou un site'),
+      use: tr('To add a missing phone number or website'),
       url: 'https://console.cloud.google.com/google/maps-apis/credentials',
     },
   ],
   aiTasks: [
     {
       task: 'discoveryPlan',
-      label: tr('Comprendre ta demande'),
-      hint: tr('Un seul passage par recherche. Celles déjà créées gardent leurs modèles.'),
+      label: tr('Understanding your request'),
+      hint: tr('Only once per search. Searches you’ve already created keep their models.'),
     },
     {
       task: 'discoverySearch',
-      label: tr('Chercher sur le web'),
-      hint: tr('Tout ce qui se cherche sur le web'),
+      label: tr('Searching the web'),
+      hint: tr('Everything searched on the web'),
     },
     {
       task: 'verification',
-      label: tr('Vérifier un lieu trouvé'),
-      hint: tr('Tes critères et ses coordonnées'),
+      label: tr('Checking a place it found'),
+      hint: tr('Your criteria and its contact details'),
     },
     {
       task: 'learning',
-      label: tr('Apprendre de tes choix'),
-      hint: tr('Tirer des consignes des lieux que tu écartes, quand tu le demandes'),
+      label: tr('Learning from your choices'),
+      hint: tr('Drawing rules from the places you reject, when you ask for it'),
     },
   ],
   slots: { 'budget-cells': SearchBudget, 'budget-more': MinimumScore },

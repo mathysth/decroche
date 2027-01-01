@@ -22,30 +22,30 @@ import { statusLabel } from './statuses';
 import { tags } from './tags';
 
 export const TODO_FILTER_LABELS: Record<ViewTodo, string> = {
-  callback: tr('À rappeler'),
-  email: tr('E-mail à envoyer'),
-  meeting: tr('Rendez-vous prévu'),
+  callback: tr('To call back'),
+  email: tr('Email to send'),
+  meeting: tr('Meeting planned'),
 };
-export const TODAY_FILTER_LABEL = tr('À faire aujourd’hui');
+export const TODAY_FILTER_LABEL = tr('To do today');
 export const WEBSITE_FILTER_LABELS = {
-  with: tr('A un site internet'),
-  without: tr('Sans site internet'),
+  with: tr('Has a website'),
+  without: tr('No website'),
 } as const;
 export const OPENED_FILTER_LABELS = {
-  yes: tr('A ouvert un e-mail'),
-  maybe: tr('A peut-être ouvert'),
-  no: tr('N’a jamais ouvert'),
+  yes: tr('Opened an email'),
+  maybe: tr('Maybe opened'),
+  no: tr('Never opened'),
 } as const;
 export const LINK_FILTER_LABELS = {
-  sent: tr('Lien envoyé'),
-  not_sent: tr('Lien pas encore envoyé'),
+  sent: tr('Link sent'),
+  not_sent: tr('Link not sent yet'),
 } as const;
 
 export function activityLabel(value: ViewFilters['activities'][number]): string {
-  return value === UNKNOWN_ACTIVITY ? tr('Pas encore de fiche') : kindLabel(value);
+  return value === UNKNOWN_ACTIVITY ? tr('No profile yet') : kindLabel(value);
 }
 export function assigneeLabel(value: string): string {
-  if (value === 'none') return tr('Personne');
+  if (value === 'none') return tr('No one');
   return accountOptions.value.find((account) => String(account.id) === value)?.name ?? value;
 }
 
@@ -59,7 +59,7 @@ function productFieldLabel(key: string): string | undefined {
 
 /** “Except Lyon, Paris” */
 export const exceptLabel = (names: readonly string[]): string =>
-  tr('Sauf {names}', { names: names.join(', ') });
+  tr('Except {names}', { names: names.join(', ') });
 
 const segmentLabel = (segment: NonNullable<ViewFilters['segment']>): string =>
   segment === 'today' ? TODAY_FILTER_LABEL : SEGMENT_LABELS[segment];

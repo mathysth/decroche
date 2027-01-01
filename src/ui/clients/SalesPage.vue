@@ -83,16 +83,16 @@ const plan = computed(() => {
     <PaneHead
       always
       :back="`/clients/${lead.id}`"
-      :back-label="tr('Revenir à l’établissement')"
-      :title="tr('Ses ventes')"
+      :back-label="tr('Back to the venue')"
+      :title="tr('Their sales')"
       :text="leadName(lead)"
     >
       <template #actions>
         <button v-if="sales?.length" type="button" class="btn primary" @click="open()">
-          {{ tr('Noter une vente') }}
+          {{ tr('Record a sale') }}
         </button>
         <button v-if="isAdmin" type="button" class="btn" @click="open(true)">
-          {{ tr('Nouveau devis') }}
+          {{ tr('New quote') }}
         </button>
       </template>
     </PaneHead>
@@ -101,27 +101,27 @@ const plan = computed(() => {
       <div class="flow">
         <p v-if="error" class="notice danger" role="alert">
           <span class="grow">{{ error }}</span>
-          <button type="button" class="link" @click="load">{{ tr('Réessayer') }}</button>
+          <button type="button" class="link" @click="load">{{ tr('Try again') }}</button>
         </p>
         <div v-if="!sales && !error" class="stack" aria-busy="true">
           <span v-for="n in 2" :key="n" class="skeleton"></span>
         </div>
         <EmptyState
           v-else-if="sales && !sales.length"
-          :title="tr('Rien de vendu pour l’instant')"
+          :title="tr('Nothing sold yet')"
           :text="
             plan
               ? tr(
-                  'Tu comptes lui vendre : {plan}. Dès qu’il dit oui ou te demande un devis, note-le ici.',
+                  'You plan to sell them: {plan}. As soon as they say yes or ask for a quote, note it here.',
                   { plan },
                 )
               : tr(
-                  'Dès qu’il dit oui ou te demande un devis, note-le ici. Tu verras ce qu’il a payé et ce qu’il doit encore.',
+                  'As soon as they say yes or ask for a quote, note it here. You’ll see what they’ve paid and what they still owe.',
                 )
           "
         >
           <button type="button" class="btn primary" @click="open()">
-            {{ tr('Noter une vente') }}
+            {{ tr('Record a sale') }}
           </button>
         </EmptyState>
         <template v-else-if="sales">

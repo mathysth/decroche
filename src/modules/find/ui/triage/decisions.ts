@@ -53,10 +53,10 @@ function explainSkipped(item: DiscoveryItem, reason: string): void {
     clientId: null,
   };
   toast(
-    tr('{name} n’est pas gardé. {why}.', { name: item.name, why: text }),
+    tr('{name} wasn’t kept. {why}.', { name: item.name, why: text }),
     'info',
     undefined,
-    clientId ? { label: tr('Voir ce client'), to: `/clients/${clientId}` } : undefined,
+    clientId ? { label: tr('See this client'), to: `/clients/${clientId}` } : undefined,
   );
 }
 
@@ -115,7 +115,7 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     );
     if (others.length)
       toast(
-        tr('{count} lieux n’ont pas été gardés, regarde pourquoi dans le tableau.', {
+        tr('{count} places weren’t kept, see why in the table.', {
           count: others.length + 1,
         }),
         'info',

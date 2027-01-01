@@ -38,21 +38,19 @@ beforeEach(async () => {
     'DELETE FROM inbound_emails; DELETE FROM sent_emails; DELETE FROM mailboxes; DELETE FROM users;',
   );
   owner = await account('moi@exemple.fr');
-  other = await account('autre@exemple.fr');
+  other = await account('other@exemple.fr');
   box = runAsUser(owner, () =>
     addMailbox({
       provider: 'google',
       address: 'moi@exemple.fr',
       login: null,
-      displayName: 'Moi',
+      displayName: 'Me',
       appPassword: 'abcdefgh',
       dailyCap: 20,
     }),
   );
   // Added by another administrator, the alias still belongs to whoever owns the mailbox
-  alias = runAsUser(other, () =>
-    addAlias(box, { address: 'bonjour@exemple.fr', displayName: 'B' }),
-  );
+  alias = runAsUser(other, () => addAlias(box, { address: 'hello@exemple.fr', displayName: 'B' }));
   send.mockReset();
   send.mockResolvedValue({ mode: 'sent', providerMessageId: 'x', sentAt: '2027-01-12T09:00:00Z' });
 });
@@ -61,16 +59,16 @@ const reply = (from: number) =>
   sendOwnReply({
     from,
     to: 'lea@atelier.fr',
-    subject: 'Re: Devis',
-    body: 'Merci',
+    subject: 'Re: Quote',
+    body: 'Thanks',
     inReplyTo: '<b@x>',
     references: ['<a@x>'],
     track: true,
-    quote: { intro: 'Léa a écrit :', text: 'Bonjour\n<b>Voici</b>' },
+    quote: { intro: 'Léa wrote:', text: 'Hello\n<b>Voici</b>' },
   });
 
-describe('sa propre boîte', () => {
-  it('se liste avec ses alias, pour son propriétaire seulement', () => {
+describe('your own mailbox', () => {
+  it('is listed with its aliases, for its owner only', () => {
     const mine = runAsUser(owner, ownMailboxes);
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ id: box, address: 'moi@exemple.fr' });
@@ -79,25 +77,25 @@ describe('sa propre boîte', () => {
     expect(ownMailboxes()).toEqual([]);
   });
 
-  it('refuse un autre administrateur', async () => {
+  it('refuses another administrator', async () => {
     const run = vi.fn();
     await expect(runAsUser(other, () => inOwnMailbox(box, 'inbox', run))).rejects.toThrow(
-      'Boîte introuvable',
+      'Mailbox not found',
     );
-    await expect(runAsUser(other, () => reply(alias))).rejects.toThrow('Boîte introuvable');
+    await expect(runAsUser(other, () => reply(alias))).rejects.toThrow('Mailbox not found');
     expect(run).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('répond dans le fil, avec le message d’origine sans son HTML', async () => {
+  it('replies in the thread, with the original message without its HTML', async () => {
     await runAsUser(owner, () => reply(alias));
     const [email] = send.mock.calls[0]!;
     expect(email).toMatchObject({ inReplyTo: '<b@x>', references: ['<a@x>', '<b@x>'] });
-    expect(email.body).toContain('> Bonjour\n> <b>Voici</b>');
+    expect(email.body).toContain('> Hello\n> <b>Voici</b>');
     expect(email.html).toContain('&lt;b&gt;Voici&lt;/b&gt;');
   });
 
-  it('sait si sa réponse a été ouverte, jusqu’à ce qu’on lui réponde', async () => {
+  it('knows whether their reply was opened, until someone replies to them', async () => {
     await runAsUser(owner, () => reply(alias));
     const [email] = send.mock.calls[0]!;
     const token = /\/i\/([\w-]+)\.gif/.exec(email.html!)![1]!;
@@ -115,15 +113,15 @@ describe('sa propre boîte', () => {
     expect(opens()).toMatchObject({ opens: 1 });
   });
 
-  it('refusée par le serveur : rien n’est suivi', async () => {
-    send.mockRejectedValueOnce(Object.assign(new Error('refusé'), { responseCode: 550 }));
-    await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('n’est pas parti');
+  it('refused by the server: nothing is tracked', async () => {
+    send.mockRejectedValueOnce(Object.assign(new Error('refused'), { responseCode: 550 }));
+    await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('didn’t go out');
     expect(db().prepare('SELECT COUNT(*) AS n FROM sent_emails').get()).toEqual({ n: 0 });
   });
 
-  it('en pause : se lit encore, n’écrit plus', async () => {
+  it('paused: can still be read, no longer writes', async () => {
     editMailbox(alias, { active: false });
     expect(runAsUser(owner, ownMailboxes)[0]!.addresses.map(({ id }) => id)).toEqual([box]);
-    await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('plus en service');
+    await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('no longer active');
   });
 });

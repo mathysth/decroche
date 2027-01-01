@@ -14,9 +14,9 @@ const props = defineProps<{ proposal: RuleProposal; busy: boolean }>();
 const emit = defineEmits<{ keep: [changes: RuleChange[]]; discard: [] }>();
 
 const GESTURE: Record<Exclude<RuleChange['action'], 'keep'>, string> = {
-  new: tr('Ajouter cette consigne'),
-  update: tr('Changer cette consigne'),
-  remove: tr('Retirer cette consigne'),
+  new: tr('Add this rule'),
+  update: tr('Change this rule'),
+  remove: tr('Remove this rule'),
 };
 
 const proposed = () =>
@@ -33,26 +33,24 @@ const unfinished = computed(() =>
 
 const from = (change: RuleChange): string | undefined =>
   change.feedbackIds.length
-    ? tr('Vient de {places}', {
-        places: plural(change.feedbackIds.length, 'lieu écarté', 'lieux écartés'),
+    ? tr('Comes from {places}', {
+        places: plural(change.feedbackIds.length, 'rejected place'),
       })
     : undefined;
 </script>
 
 <template>
   <section>
-    <h2 class="section-title">{{ tr('Est-ce que c’est vrai ?') }}</h2>
+    <h2 class="section-title">{{ tr('Is this right?') }}</h2>
     <p v-if="proposal.summary">{{ proposal.summary }}</p>
     <p class="muted intro">
       {{
         changes.length
-          ? tr(
-              'Décoche ce qui est faux, corrige les mots. Rien ne change tant que tu ne gardes pas.',
-            )
-          : tr('Elle n’a rien à changer : tes consignes disent déjà tout ça.')
+          ? tr('Untick what’s wrong, correct the words. Nothing changes until you keep it.')
+          : tr('It has nothing to change: your rules already say all of this.')
       }}
       {{
-        tr('Elle a lu tes raisons le {date}, pour {cost}.', {
+        tr('It read your reasons on {date}, for {cost}.', {
           date: formatDate(proposal.createdAt),
           cost: formatMoney(proposal.costUsd),
         })
@@ -65,7 +63,7 @@ const from = (change: RuleChange): string | undefined =>
         <p v-if="change.action !== 'new' && change.previousText" class="body muted">
           {{
             change.action === 'update'
-              ? tr('Avant : {text}', { text: quoted(change.previousText) })
+              ? tr('Before: {text}', { text: quoted(change.previousText) })
               : quoted(change.previousText)
           }}
         </p>
@@ -76,13 +74,13 @@ const from = (change: RuleChange): string | undefined =>
           rows="2"
           maxlength="300"
           :disabled="!change.on"
-          :aria-label="tr('Consigne')"
+          :aria-label="tr('Rule')"
         ></textarea>
         <p v-if="change.why" class="body muted">{{ change.why }}</p>
       </li>
     </ul>
 
-    <Fold v-if="same.length" :title="tr('Ce qui ne change pas')" :count="same.length">
+    <Fold v-if="same.length" :title="tr('What doesn’t change')" :count="same.length">
       <ul class="same">
         <li v-for="change in same" :key="change.ruleId ?? change.text">{{ change.text }}</li>
       </ul>
@@ -97,7 +95,7 @@ const from = (change: RuleChange): string | undefined =>
       :disabled="busy"
       @click="emit('discard')"
     >
-      {{ tr('Abandonner') }}
+      {{ tr('Discard') }}
     </button>
     <button
       type="button"
@@ -107,8 +105,8 @@ const from = (change: RuleChange): string | undefined =>
     >
       {{
         chosen.length
-          ? tr('Garder {changes}', { changes: plural(chosen.length, 'changement') })
-          : tr('Ne rien changer')
+          ? tr('Keep {changes}', { changes: plural(chosen.length, 'change') })
+          : tr('Change nothing')
       }}
     </button>
   </div>

@@ -35,12 +35,12 @@ const type = ref<ProductFieldType>(props.field?.type ?? 'link');
 const hint = computed(() => {
   if (!props.field)
     return tr(
-      'Il apparaît dans les infos de chaque client à qui tu vends {product}. Tu vois ensuite ici à qui il en manque un.',
+      'It shows up in the details of every client you sell {product} to. You can then see here who’s still missing one.',
       { product: quoted(props.product.name) },
     );
   return props.filled
     ? tr(
-        '{count} {count:client l’a rempli, sa réponse reste|clients l’ont rempli, leurs réponses restent}. Pour demander autre chose, ajoute plutôt un nouveau champ.',
+        '{count} {count:client has it filled in, and the answer stays|clients have it filled in, and the answers stay}. To ask for something else, add a new field instead.',
         { count: props.filled },
       )
     : undefined;
@@ -53,38 +53,30 @@ async function submit(): Promise<void> {
       (other) => other.id !== props.field?.id && fold(other.label) === fold(name),
     )
   )
-    throw new Error(tr('Ce produit a déjà un champ avec ce nom.'));
+    throw new Error(tr('This product already has a field with this name.'));
   await props.save({ label: name, type: type.value });
 }
 </script>
 
 <template>
   <FormDialog
-    :title="
-      field
-        ? tr('Modifier {name}', { name: quoted(field.label) })
-        : tr('Ajouter un champ à remplir')
-    "
+    :title="field ? tr('Edit {name}', { name: quoted(field.label) }) : tr('Add a field to fill in')"
     :hint="hint"
-    :submit-label="field ? tr('Enregistrer') : tr('Ajouter')"
+    :submit-label="field ? tr('Save') : tr('Add')"
     :disabled="!label.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('Son nom')">
+    <UiField :label="tr('Name')">
       <input
         v-model="label"
         maxlength="100"
         autocomplete="off"
-        :placeholder="tr('Lien du site, date de livraison…')"
+        :placeholder="tr('Website link, delivery date…')"
       />
     </UiField>
-    <UiField
-      :label="tr('Ce qu’on y met')"
-      :hint="tr('Une date ou un numéro, c’est du texte.')"
-      group
-    >
-      <UiSegmented v-model="type" :options="TYPES" :label="tr('Ce qu’on y met')" />
+    <UiField :label="tr('What goes in it')" :hint="tr('A date or a number counts as text.')" group>
+      <UiSegmented v-model="type" :options="TYPES" :label="tr('What goes in it')" />
     </UiField>
   </FormDialog>
 </template>

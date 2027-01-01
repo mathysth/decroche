@@ -13,6 +13,8 @@ export * from './shared.js';
 export { defineServerModule } from '../server/modules/types.js';
 /** A migration: keeps on a module that is no longer on by default, where it is already in use */
 export { keepEnabled } from '../server/modules/migrations.js';
+/** Statuses as they were named before, for the migrations of modules that quote them */
+export { RENAMED_STATUSES } from '../server/db/english-values.js';
 export type {
   AiStep,
   EmailImage,

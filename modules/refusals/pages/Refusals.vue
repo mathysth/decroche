@@ -37,8 +37,8 @@ const {
   const [recontacts, prospects, refused, opposed] = await Promise.all([
     list('recontacts'),
     core.clients.list({ prospects: true, limit: 2000 }),
-    core.clients.list({ role: 'pas_interesse', limit: 2000 }),
-    core.clients.list({ role: 'ne_plus_contacter', limit: 2000 }),
+    core.clients.list({ role: 'not_interested', limit: 2000 }),
+    core.clients.list({ role: 'do_not_contact', limit: 2000 }),
   ]);
   return { recontacts, prospects: new Set(prospects.map(({ id }) => id)), refused, opposed };
 });

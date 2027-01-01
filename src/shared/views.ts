@@ -20,7 +20,7 @@ export const STAGES = [
 export const VIEW_SEGMENTS = ['today', ...STAGES] as const;
 /** No record yet; the other values are business types */
 export const UNKNOWN_ACTIVITY = 'inconnu';
-export const VIEW_SOURCES = ['recherche', 'import', 'manuel', 'autre'] as const;
+export const VIEW_SOURCES = ['search', 'import', 'manual', 'other'] as const;
 /** Planned callback, email to send, upcoming appointment */
 export const VIEW_TODOS = ['callback', 'email', 'meeting'] as const;
 export type ViewTodo = (typeof VIEW_TODOS)[number];
@@ -152,12 +152,12 @@ export function defaultViews(
   statuses: { key: string; label: string }[],
 ): { name: string; filters: Partial<ViewFilters> }[] {
   return [
-    { name: tr('Aujourd’hui'), filters: { segment: 'today' } },
+    { name: tr('Today'), filters: { segment: 'today' } },
     ...statuses.map((status) => ({ name: status.label, filters: { statuses: [status.key] } })),
-    { name: tr('E-mail à envoyer'), filters: { segment: 'to_email' } },
-    { name: tr('En attente'), filters: { segment: 'waiting' } },
-    { name: tr('Réponse reçue'), filters: { segment: 'replied' } },
-    { name: tr('Tous'), filters: {} },
+    { name: tr('Email to send'), filters: { segment: 'to_email' } },
+    { name: tr('Waiting'), filters: { segment: 'waiting' } },
+    { name: tr('Reply received'), filters: { segment: 'replied' } },
+    { name: tr('All'), filters: {} },
   ];
 }
 

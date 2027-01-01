@@ -15,44 +15,44 @@ import { tr } from './i18n.js';
 
 /** Prospect follow-up stages, in journey order (option A: call first) */
 export const LEAD_STATUSES = [
-  'a_appeler',
-  'pas_de_reponse',
-  'rappeler',
-  'interesse',
-  'lien_envoye',
-  'converti',
-  'pas_interesse',
-  'ne_plus_contacter',
+  'to_call',
+  'no_answer',
+  'call_back',
+  'interested',
+  'emailed',
+  'converted',
+  'not_interested',
+  'do_not_contact',
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
-  a_appeler: tr('À appeler'),
-  pas_de_reponse: tr('Appelé (pas de réponse)'),
-  rappeler: tr('Rappeler le…'),
-  interesse: tr('Intéressé'),
-  lien_envoye: tr('Contacté par e-mail'),
-  converti: tr('Client converti'),
-  pas_interesse: tr('Pas intéressé'),
-  ne_plus_contacter: tr('Ne plus contacter'),
+  to_call: tr('To call'),
+  no_answer: tr('Called (no answer)'),
+  call_back: tr('Call back on…'),
+  interested: tr('Interested'),
+  emailed: tr('Contacted by email'),
+  converted: tr('Converted client'),
+  not_interested: tr('Not interested'),
+  do_not_contact: tr('Do not contact'),
 };
 
 /** Outcome of a call, when adding a log entry */
 export const CALL_OUTCOMES = [
-  'pas_de_reponse',
-  'rappeler',
-  'interesse',
-  'pas_interesse',
-  'autre',
+  'no_answer',
+  'call_back',
+  'interested',
+  'not_interested',
+  'other',
 ] as const;
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];
 
 export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
-  pas_de_reponse: tr('Pas de réponse'),
-  rappeler: tr('À rappeler'),
-  interesse: tr('Intéressé'),
-  pas_interesse: tr('Pas intéressé'),
-  autre: tr('Autre'),
+  no_answer: tr('No answer'),
+  call_back: tr('To call back'),
+  interested: tr('Interested'),
+  not_interested: tr('Not interested'),
+  other: tr('Other'),
 };
 
 /** State of a prospect's collection (site + Claude extraction) */
@@ -73,12 +73,12 @@ export const TEXT_KINDS = [
 export type TextKind = (typeof TEXT_KINDS)[number];
 
 export const TEXT_KIND_LABELS: Record<TextKind, string> = {
-  call_script: tr("Script d'appel"),
+  call_script: tr('Call script'),
   // Neutral: “after the call” only when we spoke (emailStepLabel)
-  email_after_call: tr('Premier e-mail'),
-  follow_up: tr('Relance 1'),
-  follow_up_2: tr('Relance 2'),
-  last_message: tr('Dernier message'),
+  email_after_call: tr('First email'),
+  follow_up: tr('Follow-up 1'),
+  follow_up_2: tr('Follow-up 2'),
+  last_message: tr('Last message'),
 };
 
 /** Follow-up sequence emails, in sending order */
@@ -312,7 +312,7 @@ export interface LeadSummary {
   city: string | null;
   /** Key of the displayed status (statuses managed by the admin) */
   status: string;
-  /** Base status that carries the logic (stages, next action…), or `libre`: status with no effect */
+  /** Base status that carries the logic (stages, next action…), or `custom`: status with no effect */
   role: StatusRole;
   /** Their other statuses, true at the same time: “Not interested”, and also “Contacted by email” */
   alsoStatuses: string[];
@@ -340,7 +340,7 @@ export interface LeadSummary {
   photo: string | null;
   contactName: string | null;
   capacity: number | null;
-  /** Origin: “import csv”, “recherche: <prompt>”… */
+  /** Origin: “import csv”, “search: <prompt>”… */
   source: string | null;
   /** Date of the last call in the log */
   lastCallAt: string | null;

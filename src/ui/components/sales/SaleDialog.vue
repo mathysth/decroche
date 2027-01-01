@@ -147,20 +147,20 @@ async function submit(): Promise<void> {
       title
         ? title
         : sale
-          ? tr('Modifier la vente')
+          ? tr('Edit the sale')
           : startWithQuote
-            ? tr('Nouveau devis')
-            : tr('Noter une vente')
+            ? tr('New quote')
+            : tr('Record a sale')
     "
-    :hint="clientName ? tr('Pour {name}', { name: clientName }) : undefined"
+    :hint="clientName ? tr('For {name}', { name: clientName }) : undefined"
     :submit-label="
       submitLabel
         ? submitLabel
         : sale
-          ? tr('Enregistrer')
+          ? tr('Save')
           : withQuote
-            ? tr('Créer le devis')
-            : tr('Noter la vente')
+            ? tr('Create the quote')
+            : tr('Record the sale')
     "
     :disabled="!valid"
     :submit="submit"
@@ -169,7 +169,7 @@ async function submit(): Promise<void> {
   >
     <label v-if="canQuote" class="quote-choice">
       <input v-model="withQuote" type="checkbox" />
-      {{ tr('Créer un devis PDF pour cette vente') }}
+      {{ tr('Create a PDF quote for this sale') }}
     </label>
 
     <template v-if="!withQuote">
@@ -182,10 +182,10 @@ async function submit(): Promise<void> {
         :once-cents="totals.onceCents"
       />
     </template>
-    <p v-else-if="loadingQuote" class="muted" role="status">{{ tr('Chargement…') }}</p>
+    <p v-else-if="loadingQuote" class="muted" role="status">{{ tr('Loading…') }}</p>
     <p v-else-if="quoteError" class="notice danger" role="alert">
       {{ quoteError }}
-      <button type="button" class="link" @click="prepareQuote">{{ tr('Réessayer') }}</button>
+      <button type="button" class="link" @click="prepareQuote">{{ tr('Try again') }}</button>
     </p>
     <LiveQuoteSheet
       v-else-if="seller && quote"
@@ -198,14 +198,14 @@ async function submit(): Promise<void> {
 
     <template v-if="withQuote" #aside>
       <section class="card quote-settings">
-        <h2>{{ tr('Réglages du devis') }}</h2>
+        <h2>{{ tr('Quote settings') }}</h2>
         <p v-if="seller && !seller.address" class="notice">
           <button type="button" class="link" @click="sellerOpen = true">
-            {{ tr('Mes coordonnées') }}
+            {{ tr('My details') }}
           </button>
-          {{ tr('Renseigne ton adresse pour créer le devis.') }}
+          {{ tr('Add your address before creating the quote.') }}
         </p>
-        <UiField v-if="quote" :label="tr('Valable (jours)')">
+        <UiField v-if="quote" :label="tr('Valid for (days)')">
           <input
             v-model="quote.validDays"
             inputmode="numeric"

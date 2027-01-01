@@ -47,7 +47,7 @@ async function commit(): Promise<void> {
   saving.value = true;
   try {
     await props.save(text);
-    toast(tr('C’est noté'));
+    toast(tr('Noted'));
     // The saved value may be written differently from the input (“20.0” → “20”)
     await nextTick();
     reset();
@@ -61,7 +61,7 @@ async function commit(): Promise<void> {
 
 function tellRefusal(): void {
   toast(
-    tr('{setting} n’a pas changé. {reason}', {
+    tr('{setting} didn’t change. {reason}', {
       setting: quoted(props.label),
       reason: error.value,
     }),

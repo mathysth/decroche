@@ -12,7 +12,7 @@ export function signedPdf(body: unknown): Buffer {
     !body.subarray(0, 5).equals(Buffer.from('%PDF-')) ||
     !body.subarray(-2048).includes(Buffer.from('%%EOF'))
   ) {
-    throw new BadRequestError('Sélectionne un fichier PDF valide.');
+    throw new BadRequestError('Select a valid PDF file.');
   }
   return body;
 }
@@ -34,7 +34,7 @@ export async function printed(print: () => Promise<Buffer>): Promise<Buffer> {
     return await print();
   } catch (error) {
     if (error instanceof BrowserMissingError)
-      throw new BadRequestError('Le PDF ne peut pas être créé : Chromium manque sur le serveur.');
+      throw new BadRequestError('The PDF can’t be created: Chromium is missing on the server.');
     throw error;
   }
 }

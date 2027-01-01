@@ -45,15 +45,15 @@ function onEscape(event: KeyboardEvent): void {
       <div class="grow">
         <h2>{{ tr('Assistant') }}</h2>
         <p v-if="client" class="muted small ellipsis">
-          {{ tr('Au sujet de {name}', { name: client.name }) }}
+          {{ tr('About {name}', { name: client.name }) }}
         </p>
       </div>
       <button
         type="button"
         class="btn ghost icon"
         :disabled="!besideId"
-        :aria-label="tr('Nouvelle conversation')"
-        :title="tr('Nouvelle conversation')"
+        :aria-label="tr('New conversation')"
+        :title="tr('New conversation')"
         @click="besideId = null"
       >
         <Icon name="plus" :size="19" />
@@ -61,8 +61,8 @@ function onEscape(event: KeyboardEvent): void {
       <button
         type="button"
         class="btn ghost icon"
-        :aria-label="tr('Ouvrir en grand')"
-        :title="tr('Ouvrir en grand')"
+        :aria-label="tr('Open full page')"
+        :title="tr('Open full page')"
         @click="enlarge"
       >
         <Icon name="external" :size="18" />
@@ -70,8 +70,8 @@ function onEscape(event: KeyboardEvent): void {
       <button
         type="button"
         class="btn ghost icon"
-        :aria-label="tr('Fermer l’assistant')"
-        :title="tr('Fermer l’assistant')"
+        :aria-label="tr('Close the assistant')"
+        :title="tr('Close the assistant')"
         @click="emit('close')"
       >
         <Icon name="x" :size="20" />

@@ -66,7 +66,7 @@ function byKey(event: KeyboardEvent): void {
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
-        :aria-label="tr('Redimensionner le panneau')"
+        :aria-label="tr('Resize sidebar')"
         :aria-valuemin="min"
         :aria-valuemax="max"
         :aria-valuenow="width"

@@ -27,11 +27,11 @@ const checked = computed(
   <div class="details">
     <dl>
       <div class="stat">
-        <dt>{{ tr('Trouvés') }}</dt>
+        <dt>{{ tr('Found') }}</dt>
         <dd>
           {{
             known
-              ? tr('{count}, dont {known} que tu connaissais déjà', {
+              ? tr('{count}, including {known} you already knew', {
                   count: search.counts.total,
                   known,
                 })
@@ -40,28 +40,28 @@ const checked = computed(
         </dd>
       </div>
       <div class="stat">
-        <dt>{{ tr('Vérifiés') }}</dt>
+        <dt>{{ tr('Places checked') }}</dt>
         <dd>
-          {{ tr('{done} sur {total}', { done: checked, total: search.counts.total - known }) }}
+          {{ tr('{done} of {total}', { done: checked, total: search.counts.total - known }) }}
         </dd>
       </div>
       <div class="stat">
-        <dt>{{ tr('Qui correspondent') }}</dt>
+        <dt>{{ tr('Matching') }}</dt>
         <dd>
           {{
-            tr('{done} sur {total}', { done: search.counts.qualified, total: search.targetCount })
+            tr('{done} of {total}', { done: search.counts.qualified, total: search.targetCount })
           }}
           <LevelMeter
             :value="search.counts.qualified / search.targetCount"
-            :label="tr('Qui correspondent')"
+            :label="tr('Matching')"
           />
         </dd>
       </div>
       <div class="stat">
-        <dt>{{ tr('Dépensé') }}</dt>
+        <dt>{{ tr('Spent') }}</dt>
         <dd>
           {{
-            tr('{done} sur {total}', {
+            tr('{done} of {total}', {
               done: formatMoney(search.costUsd),
               total: formatMoney(search.estimate.capUsd),
             })
@@ -69,23 +69,23 @@ const checked = computed(
           <LevelMeter
             mode="budget"
             :value="search.costUsd / search.estimate.capUsd"
-            :label="tr('Dépensé')"
+            :label="tr('Spent')"
           />
         </dd>
       </div>
       <div class="stat">
-        <dt>{{ tr('Sur internet') }}</dt>
+        <dt>{{ tr('On the internet') }}</dt>
         <dd>
           <details v-if="search.queriesRun.length">
             <summary>
-              {{ plural(search.queriesRun.length, 'recherche') }},
-              {{ plural(search.rounds, 'passage') }}
+              {{ plural(search.queriesRun.length, 'search', 'searches') }},
+              {{ plural(search.rounds, 'round') }}
             </summary>
             <ul>
               <li v-for="query in search.queriesRun" :key="query">{{ query }}</li>
             </ul>
           </details>
-          <template v-else>{{ plural(search.webSearches, 'recherche') }}</template>
+          <template v-else>{{ plural(search.webSearches, 'search', 'searches') }}</template>
         </dd>
       </div>
     </dl>

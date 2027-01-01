@@ -51,7 +51,7 @@ const NOBODY = 0;
 const menus = computed<Menu[]>(() => [
   {
     key: 'step',
-    label: tr('Étape'),
+    label: tr('Step'),
     icon: 'columns',
     items: statuses.value.map((status) => ({
       key: status.key,
@@ -62,13 +62,13 @@ const menus = computed<Menu[]>(() => [
   },
   {
     key: 'tag',
-    label: tr('Étiquette'),
+    label: tr('Label'),
     icon: 'tag',
     items: [
       ...tags.value.map((tag) => ({ key: String(tag.id), label: tag.label, dot: tag.color })),
       {
         key: NEW_TAG,
-        label: tr('Nouvelle étiquette'),
+        label: tr('New label'),
         icon: 'plus',
         separated: !!tags.value.length,
       },
@@ -79,7 +79,7 @@ const menus = computed<Menu[]>(() => [
     ? [
         {
           key: 'sell',
-          label: tr('À leur vendre'),
+          label: tr('What to sell them'),
           icon: 'euro' as const,
           items: products.value.map(({ id, name }) => ({ key: String(id), label: name })),
           select: (key: string) =>
@@ -89,26 +89,26 @@ const menus = computed<Menu[]>(() => [
     : []),
   {
     key: 'more',
-    label: tr('Plus'),
+    label: tr('More'),
     icon: 'more',
     items: [
       ...(ordered.value.some((lead) => lead.autoSequence === 'pending_approval')
-        ? [{ key: 'approve', label: tr('Envoyer leurs premiers e-mails'), icon: 'mail' as const }]
+        ? [{ key: 'approve', label: tr('Send their first emails'), icon: 'mail' as const }]
         : []),
       ...(ordered.value.some((lead) => !lead.linkSentAt)
-        ? [{ key: 'sent', label: tr('Marquer « Lien envoyé »'), icon: 'link' as const }]
-        : [{ key: 'unsent', label: tr('Retirer « Lien envoyé »'), icon: 'link' as const }]),
+        ? [{ key: 'sent', label: tr('Mark as “Link sent”'), icon: 'link' as const }]
+        : [{ key: 'unsent', label: tr('Remove “Link sent”'), icon: 'link' as const }]),
       ...(ordered.value.some((lead) => lead.website)
-        ? [{ key: 'read', label: tr('Lire leur site'), icon: 'globe' as const }]
+        ? [{ key: 'read', label: tr('Read their websites'), icon: 'globe' as const }]
         : []),
       ...(isAdmin.value
-        ? [{ key: 'export', label: tr('Exporter en CSV'), icon: 'download' as const }]
+        ? [{ key: 'export', label: tr('Export as CSV'), icon: 'download' as const }]
         : []),
       ...(count.value < listed.value.length
         ? [
             {
               key: 'all',
-              label: tr('Choisir toute la liste ({count})', { count: listed.value.length }),
+              label: tr('Select the whole list ({count})', { count: listed.value.length }),
               icon: 'check' as const,
             },
           ]
@@ -117,16 +117,16 @@ const menus = computed<Menu[]>(() => [
       ...(isAdmin.value
         ? [
             ...accountOptions.value.filter((account) => account.active),
-            { id: NOBODY, name: tr('Personne') },
+            { id: NOBODY, name: tr('No one') },
           ].map(({ id, name }, index) => ({
             key: `${OWNER}${id}`,
             label: name,
-            ...(index ? {} : { separated: true, group: tr('Suivi par') }),
+            ...(index ? {} : { separated: true, group: tr('Looked after by') }),
           }))
         : []),
       {
         key: 'forget',
-        label: tr('Ne plus contacter'),
+        label: tr('Do not contact'),
         icon: 'ban',
         danger: true,
         separated: true,
@@ -143,9 +143,9 @@ async function addTag(key: string): Promise<void> {
     return;
   }
   const label = await ask({
-    title: tr('Nouvelle étiquette'),
-    input: { label: tr('Son nom'), value: '' },
-    confirmLabel: tr('Ajouter'),
+    title: tr('New label'),
+    input: { label: tr('Name'), value: '' },
+    confirmLabel: tr('Add'),
   });
   if (!label?.trim()) return;
   try {
@@ -170,7 +170,7 @@ function onMore(key: string): void {
 function run(): void {
   const list = ordered.value;
   clearSelection();
-  emit('run', list, tr('Ma sélection'));
+  emit('run', list, tr('My selection'));
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -183,9 +183,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <div class="bulk" :class="{ wide }" role="region" :aria-label="tr('Clients choisis')">
+  <div class="bulk" :class="{ wide }" role="region" :aria-label="tr('Selected clients')">
     <p v-if="progress" class="count" role="status">
-      {{ tr('{done} sur {total}…', { done: progress.done, total: progress.total }) }}
+      {{ tr('{done} of {total}…', { done: progress.done, total: progress.total }) }}
     </p>
     <template v-else>
       <p class="count" role="status">{{ tr('{count} {count:client|clients}', { count }) }}</p>
@@ -193,11 +193,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey));
         v-if="callable(ordered, true).length"
         type="button"
         class="act"
-        :aria-label="tr('Enchaîner les appels')"
-        :title="tr('Enchaîner les appels')"
+        :aria-label="tr('Call one after another')"
+        :title="tr('Call one after another')"
         @click="run"
       >
-        <Handset :size="19" /><span v-if="wide">{{ tr('Enchaîner les appels') }}</span>
+        <Handset :size="19" /><span v-if="wide">{{ tr('Call one after another') }}</span>
       </button>
       <UiMenu
         v-for="menu in menus"
@@ -228,8 +228,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey));
     <button
       type="button"
       class="act close"
-      :aria-label="tr('Ne plus rien choisir')"
-      :title="tr('Ne plus rien choisir')"
+      :aria-label="tr('Clear the selection')"
+      :title="tr('Clear the selection')"
       @click="clearSelection"
     >
       <Icon name="x" :size="18" />

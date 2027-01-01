@@ -32,7 +32,7 @@ onMounted(() => focusField('input'));
 async function submit(): Promise<void> {
   error.value = null;
   if (props.setupAllowed && form.password !== form.confirm) {
-    error.value = tr('Les deux mots de passe ne correspondent pas.');
+    error.value = tr('The two passwords don’t match.');
     focusField('[name=confirm]');
     return;
   }
@@ -51,7 +51,7 @@ async function submit(): Promise<void> {
   } catch (e) {
     call.value = 'rest';
     error.value =
-      e instanceof ApiError ? e.message : tr('Le serveur ne répond pas. Réessaie dans un instant.');
+      e instanceof ApiError ? e.message : tr('The server isn’t answering. Try again in a moment.');
     // Only a refused password needs retyping: after a dropped connection or too many attempts, it stays
     if (e instanceof ApiError && e.status === 401) form.password = '';
     focusField('[name=password]');
@@ -66,22 +66,22 @@ async function submit(): Promise<void> {
 
       <form ref="fields" @submit.prevent="submit">
         <header>
-          <h1>{{ setupAllowed ? tr('Créer le premier compte') : tr('Qui est à l’appareil ?') }}</h1>
+          <h1>{{ setupAllowed ? tr('Create the first account') : tr('Who’s calling?') }}</h1>
           <p class="text-2">
             {{
               setupAllowed
                 ? tr(
-                    'Il sera administrateur : il pourra créer ceux des autres. Les clients déjà là lui seront attribués.',
+                    'It’ll be an admin account: it can create everyone else’s. The clients already here will be assigned to it.',
                   )
-                : tr('Connecte-toi pour retrouver tes clients.')
+                : tr('Log in to get back to your clients.')
             }}
           </p>
         </header>
 
-        <UiField v-if="setupAllowed" :label="tr('Nom')">
+        <UiField v-if="setupAllowed" :label="tr('Name')">
           <input v-model="form.name" name="name" autocomplete="name" required maxlength="120" />
         </UiField>
-        <UiField :label="tr('E-mail')">
+        <UiField :label="tr('Email')">
           <input
             v-model="form.email"
             name="email"
@@ -92,8 +92,8 @@ async function submit(): Promise<void> {
           />
         </UiField>
         <UiField
-          :label="tr('Mot de passe')"
-          :hint="setupAllowed ? tr('12 caractères au moins') : undefined"
+          :label="tr('Password')"
+          :hint="setupAllowed ? tr('At least 12 characters') : undefined"
           group
         >
           <div class="secret">
@@ -102,21 +102,21 @@ async function submit(): Promise<void> {
               name="password"
               :type="visible ? 'text' : 'password'"
               :autocomplete="setupAllowed ? 'new-password' : 'current-password'"
-              :aria-label="tr('Mot de passe')"
+              :aria-label="tr('Password')"
               required
               :minlength="setupAllowed ? 12 : undefined"
               maxlength="200"
             />
             <button
               type="button"
-              :aria-label="visible ? tr('Cacher le mot de passe') : tr('Voir le mot de passe')"
+              :aria-label="visible ? tr('Hide password') : tr('View password')"
               @click="visible = !visible"
             >
-              {{ visible ? tr('Cacher') : tr('Voir') }}
+              {{ visible ? tr('Hide') : tr('View') }}
             </button>
           </div>
         </UiField>
-        <UiField v-if="setupAllowed" :label="tr('Confirmer le mot de passe')">
+        <UiField v-if="setupAllowed" :label="tr('Confirm the password')">
           <input
             v-model="form.confirm"
             name="confirm"
@@ -132,10 +132,10 @@ async function submit(): Promise<void> {
         <button class="btn primary lg" type="submit" :disabled="call !== 'rest'">
           {{
             call !== 'rest'
-              ? tr('Un instant…')
+              ? tr('One moment…')
               : setupAllowed
-                ? tr('Créer le compte')
-                : tr('Se connecter')
+                ? tr('Create the account')
+                : tr('Log in')
           }}
         </button>
       </form>
@@ -145,7 +145,7 @@ async function submit(): Promise<void> {
 
     <!-- The cord starts from the form: on the right on desktop, above on phone -->
     <div class="line">
-      <p>{{ tr('Au bout du fil, un client.') }}</p>
+      <p>{{ tr('At the end of the line, a client.') }}</p>
       <img :src="cord" alt="" width="1536" height="1024" />
     </div>
   </main>

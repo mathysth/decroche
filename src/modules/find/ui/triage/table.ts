@@ -16,32 +16,32 @@ export const isUnverified = (
 ): boolean => verifyState === 'error' || (!active && verifyState !== 'done');
 
 export const FILTERS = [
-  { key: 'all', label: tr('Tous'), test: () => true },
-  { key: 'review', label: tr('À trier'), test: (item: Filed) => isToSort(item) },
+  { key: 'all', label: tr('All'), test: () => true },
+  { key: 'review', label: tr('To sort'), test: (item: Filed) => isToSort(item) },
   {
     key: 'errors',
-    label: tr('Pas vérifiés'),
+    label: tr('Not checked'),
     test: (item: Filed, active: boolean) => item.status === 'pending' && isUnverified(item, active),
   },
   {
     key: 'not_qualified',
-    label: tr('Ne conviennent pas'),
+    label: tr('Don’t fit'),
     test: ({ status, qualification }: Filed) =>
-      status === 'pending' && qualification?.status === 'non_qualifie',
+      status === 'pending' && qualification?.status === 'not_qualified',
   },
   {
     key: 'accepted',
-    label: tr('Gardés'),
+    label: tr('Kept'),
     test: ({ status }: Filed) => status === 'accepted',
   },
   {
     key: 'rejected',
-    label: tr('Écartés'),
+    label: tr('Rejected'),
     test: ({ status }: Filed) => status === 'rejected',
   },
   {
     key: 'other',
-    label: tr('Déjà connus'),
+    label: tr('Already known'),
     test: ({ status }: Filed) => status === 'duplicate' || status === 'blocked',
   },
 ] as const;

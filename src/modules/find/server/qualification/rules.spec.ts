@@ -14,10 +14,10 @@ import {
 const yes = (criterion: string): DiscoveryCriterionResult => ({
   criterion,
   verdict: 'yes',
-  evidence: 'Vu sur le site',
+  evidence: 'Seen on the website',
   sources: ['https://a.fr'],
 });
-const MANDATORY = ['Établissement en activité', 'Location au public', 'Zone'];
+const MANDATORY = ['Business is operating', 'Rents to the public', 'Zone'];
 
 const goodChecks: DiscoveryChecks = {
   website: {
@@ -34,7 +34,7 @@ const goodChecks: DiscoveryChecks = {
     siren: '732829320',
     officialName: 'STUDIO A',
     naf: '59.20Z',
-    nafLabel: 'Enregistrement sonore et édition musicale',
+    nafLabel: 'Sound recording and music publishing',
     address: 'Lyon',
     detail: null,
   },
@@ -46,7 +46,7 @@ const goodChecks: DiscoveryChecks = {
 const base: QualificationInput = {
   mandatoryLabels: MANDATORY,
   mandatory: MANDATORY.map(yes),
-  criteria: [yes('Au moins 2 salles')],
+  criteria: [yes('At least 2 rooms')],
   fitScore: 80,
   entityType: 'studio',
   checks: goodChecks,
@@ -55,41 +55,41 @@ const base: QualificationInput = {
 };
 
 describe('qualify', () => {
-  it('qualifie quand tout est rempli', () => {
+  it('qualifies when everything is met', () => {
     const result = qualify(base);
-    expect(result.status).toBe('qualifie');
+    expect(result.status).toBe('qualified');
     expect(result.reasons.every((reason) => reason.tone === 'ok')).toBe(true);
   });
 
-  it('non qualifié si un critère obligatoire est contredit', () => {
+  it('not qualified if a mandatory criterion is contradicted', () => {
     const result = qualify({
       ...base,
       mandatory: [
-        { ...yes(MANDATORY[0]!), verdict: 'no', evidence: 'Définitivement fermé' },
+        { ...yes(MANDATORY[0]!), verdict: 'no', evidence: 'Permanently closed' },
         ...base.mandatory.slice(1),
       ],
     });
-    expect(result.status).toBe('non_qualifie');
+    expect(result.status).toBe('not_qualified');
     expect(result.reasons[0]).toEqual({
       tone: 'danger',
-      text: 'Établissement en activité : non (Définitivement fermé)',
+      text: 'Business is operating: no (Permanently closed)',
     });
   });
 
-  it('non qualifié si un critère de la recherche est contredit', () => {
-    const result = qualify({ ...base, criteria: [{ ...yes('Au moins 2 salles'), verdict: 'no' }] });
-    expect(result.status).toBe('non_qualifie');
+  it('not qualified if a search criterion is contradicted', () => {
+    const result = qualify({ ...base, criteria: [{ ...yes('At least 2 rooms'), verdict: 'no' }] });
+    expect(result.status).toBe('not_qualified');
   });
 
-  it('non qualifié si l’entreprise est fermée au registre', () => {
+  it('not qualified if the company is closed in the register', () => {
     const result = qualify({
       ...base,
       checks: { ...goodChecks, company: { ...goodChecks.company, status: 'closed' } },
     });
-    expect(result.status).toBe('non_qualifie');
+    expect(result.status).toBe('not_qualified');
   });
 
-  it('à confirmer, pas écarté, si seule une homonyme trouvée par nom et ville est fermée', () => {
+  it('to confirm, not rejected, if only a company with the same name, found by name and city, is closed', () => {
     const result = qualify({
       ...base,
       checks: {
@@ -97,11 +97,13 @@ describe('qualify', () => {
         company: { ...goodChecks.company, status: 'closed', method: 'name_city' },
       },
     });
-    expect(result.status).toBe('a_verifier');
-    expect(result.reasons.some((r) => r.text.startsWith('Entreprise homonyme fermée'))).toBe(true);
+    expect(result.status).toBe('to_check');
+    expect(result.reasons.some((r) => r.text.startsWith('Company with the same name closed'))).toBe(
+      true,
+    );
   });
 
-  it('non qualifié si le site est injoignable sans autre preuve', () => {
+  it('not qualified if the website is unreachable with no other evidence', () => {
     const result = qualify({
       ...base,
       checks: {
@@ -111,10 +113,10 @@ describe('qualify', () => {
         phone: { status: 'none', raw: null, e164: null, detail: null },
       },
     });
-    expect(result.status).toBe('non_qualifie');
+    expect(result.status).toBe('not_qualified');
   });
 
-  it('à vérifier si le site est injoignable mais le téléphone est bon', () => {
+  it('to check if the website is unreachable but the phone number is good', () => {
     const result = qualify({
       ...base,
       checks: {
@@ -122,38 +124,36 @@ describe('qualify', () => {
         website: { ...goodChecks.website, status: 'unreachable', detail: 'HTTP 500' },
       },
     });
-    expect(result.status).toBe('a_verifier');
+    expect(result.status).toBe('to_check');
   });
 
-  it('à vérifier si un critère obligatoire est incertain', () => {
+  it('to check if a mandatory criterion is uncertain', () => {
     const result = qualify({
       ...base,
       mandatory: [{ ...yes(MANDATORY[0]!), verdict: 'unclear' }, ...base.mandatory.slice(1)],
     });
-    expect(result.status).toBe('a_verifier');
+    expect(result.status).toBe('to_check');
   });
 
-  it('à vérifier pour un candidat vérifié avant les critères obligatoires', () => {
-    expect(qualify({ ...base, mandatory: [] }).status).toBe('a_verifier');
+  it('to check for a candidate verified before mandatory criteria existed', () => {
+    expect(qualify({ ...base, mandatory: [] }).status).toBe('to_check');
   });
 
-  it('à vérifier si le score est sous le seuil (réglable)', () => {
-    expect(qualify({ ...base, fitScore: 55 }).status).toBe('a_verifier');
-    expect(qualify({ ...base, fitScore: 55, threshold: 50 }).status).toBe('qualifie');
+  it('to check if the score is below the threshold (adjustable)', () => {
+    expect(qualify({ ...base, fitScore: 55 }).status).toBe('to_check');
+    expect(qualify({ ...base, fitScore: 55, threshold: 50 }).status).toBe('qualified');
   });
 
-  it('à vérifier si l’e-mail n’a pas de serveur de messagerie', () => {
+  it('to check if the email has no mail server', () => {
     const result = qualify({
       ...base,
       checks: { ...goodChecks, email: { ...goodChecks.email, status: 'no_mx', mx: null } },
     });
-    expect(result.status).toBe('a_verifier');
-    expect(
-      result.reasons.some((reason) => reason.text.includes('sans serveur de messagerie')),
-    ).toBe(true);
+    expect(result.status).toBe('to_check');
+    expect(result.reasons.some((reason) => reason.text.includes('with no mail server'))).toBe(true);
   });
 
-  it('à vérifier sans aucun contact valide', () => {
+  it('to check without any valid contact', () => {
     const result = qualify({
       ...base,
       checks: {
@@ -162,26 +162,26 @@ describe('qualify', () => {
         email: { status: 'none', value: null, domain: null, mx: null, detail: null },
       },
     });
-    expect(result.status).toBe('a_verifier');
+    expect(result.status).toBe('to_check');
   });
 
-  it('reste qualifié avec un critère de la recherche incertain (le score le compte déjà)', () => {
+  it('stays qualified with an uncertain search criterion (the score already counts it)', () => {
     expect(
-      qualify({ ...base, criteria: [{ ...yes('Au moins 2 salles'), verdict: 'unclear' }] }).status,
-    ).toBe('qualifie');
+      qualify({ ...base, criteria: [{ ...yes('At least 2 rooms'), verdict: 'unclear' }] }).status,
+    ).toBe('qualified');
   });
 
-  it('non qualifié si hors cible', () => {
-    expect(qualify({ ...base, entityType: 'other' }).status).toBe('non_qualifie');
+  it('not qualified if off target', () => {
+    expect(qualify({ ...base, entityType: 'other' }).status).toBe('not_qualified');
   });
 
-  it('à vérifier tant que les contrôles ne sont pas faits', () => {
-    expect(qualify({ ...base, checks: null }).status).toBe('a_verifier');
+  it('to check until the automatic checks are done', () => {
+    expect(qualify({ ...base, checks: null }).status).toBe('to_check');
   });
 });
 
 describe('checkPhoneNumber', () => {
-  it('passe un numéro français national en E.164', () => {
+  it('turns a French national number into E.164', () => {
     expect(checkPhoneNumber('04 72 10 20 30', 'FR')).toMatchObject({
       status: 'valid',
       e164: '+33472102030',
@@ -192,7 +192,7 @@ describe('checkPhoneNumber', () => {
     });
   });
 
-  it('lit la Suisse, la Belgique et l’Amérique du Nord', () => {
+  it('reads Switzerland, Belgium and North America', () => {
     expect(checkPhoneNumber('022 345 67 89', 'CH')).toMatchObject({
       status: 'valid',
       e164: '+41223456789',
@@ -207,14 +207,14 @@ describe('checkPhoneNumber', () => {
     });
   });
 
-  it('refuse un numéro trop court, surtaxé ou à indicatif inconnu', () => {
+  it('refuses a number that is too short, premium-rate or has an unknown dialling code', () => {
     expect(checkPhoneNumber('04 72 10 20', 'FR').status).toBe('invalid');
     expect(checkPhoneNumber('+33 8 99 12 34 56', 'FR').status).toBe('invalid');
     expect(checkPhoneNumber('+1 800 555 0123', 'US').status).toBe('invalid');
     expect(checkPhoneNumber('appelez-nous', 'FR').status).toBe('invalid');
   });
 
-  it('ne devine pas un numéro national d’un pays non pris en charge', () => {
+  it('does not guess a national number from an unsupported country', () => {
     expect(checkPhoneNumber('030 1234567', 'DE')).toMatchObject({ status: 'invalid', e164: null });
     expect(checkPhoneNumber('+49 30 1234567', 'DE')).toMatchObject({
       status: 'valid',
@@ -222,20 +222,20 @@ describe('checkPhoneNumber', () => {
     });
   });
 
-  it('signale un indicatif d’un autre pays que l’établissement', () => {
+  it('flags a dialling code from a country other than the business’s', () => {
     expect(checkPhoneNumber('+41 22 345 67 89', 'FR')).toMatchObject({
       status: 'valid',
-      detail: 'Indicatif CH, établissement FR',
+      detail: 'CH dialling code, business in FR',
     });
   });
 
-  it('vide → none', () => {
+  it('empty → none', () => {
     expect(checkPhoneNumber('  ', 'FR').status).toBe('none');
   });
 });
 
 describe('emailSyntax', () => {
-  it('accepte une adresse bien formée et donne son domaine', () => {
+  it('accepts a well-formed address and gives its domain', () => {
     expect(emailSyntax(' Contact@Studio-A.fr ')).toEqual({
       email: 'contact@studio-a.fr',
       domain: 'studio-a.fr',
@@ -246,7 +246,7 @@ describe('emailSyntax', () => {
     });
   });
 
-  it('refuse une adresse mal formée', () => {
+  it('refuses a malformed address', () => {
     for (const bad of [
       'contact@',
       'contact@studio',
@@ -261,8 +261,8 @@ describe('emailSyntax', () => {
 });
 
 describe('nafLabel', () => {
-  it('donne le libellé des codes courants', () => {
-    expect(nafLabel('59.20z')).toBe('Enregistrement sonore et édition musicale');
+  it('gives the label of common codes', () => {
+    expect(nafLabel('59.20z')).toBe('Sound recording and music publishing');
     expect(nafLabel('01.11Z')).toBeNull();
     expect(nafLabel(null)).toBeNull();
   });

@@ -34,15 +34,15 @@ export function startOutbox(log: (message: string) => void): void {
   started = true;
   if (!encryptionKeyReady(config.mailboxEncryptionKey))
     log(
-      'MAILBOX_ENCRYPTION_KEY absente ou invalide : l’envoi automatique des e-mails est désactivé (envoi à la main seulement).',
+      'MAILBOX_ENCRYPTION_KEY is missing or invalid: automatic email sending is off (manual sending only).',
     );
   const settings = sendingSettings();
-  if (settings.dryRun) log('Envoi automatique en mode essai : aucun e-mail ne part vraiment.');
-  setInterval(() => runTask('Envoi des e-mails', sendDueEmails), SEND_INTERVAL_MS).unref();
-  setInterval(() => runTask('Lecture des boîtes', pollMailboxes), POLL_INTERVAL_MS).unref();
+  if (settings.dryRun) log('Automatic sending in test mode: no email really goes out.');
+  setInterval(() => runTask('Sending emails', sendDueEmails), SEND_INTERVAL_MS).unref();
+  setInterval(() => runTask('Reading mailboxes', pollMailboxes), POLL_INTERVAL_MS).unref();
   // First pass shortly after startup
-  setTimeout(() => runTask('Envoi des e-mails', sendDueEmails), 5_000).unref();
-  setTimeout(() => runTask('Lecture des boîtes', pollMailboxes), 20_000).unref();
+  setTimeout(() => runTask('Sending emails', sendDueEmails), 5_000).unref();
+  setTimeout(() => runTask('Reading mailboxes', pollMailboxes), 20_000).unref();
 }
 
 /** “To send” page; `scope`: only the leads of this account (salesperson) */

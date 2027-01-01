@@ -93,8 +93,8 @@ async function remove(index: number): Promise<void> {
           autocomplete="off"
           :aria-label="
             isPhone
-              ? tr('Numéro {index}', { index: index + 1 })
-              : tr('E-mail {index}', { index: index + 1 })
+              ? tr('Number {index}', { index: index + 1 })
+              : tr('Email {index}', { index: index + 1 })
           "
           @change="edit(index, ($event.target as HTMLInputElement).value)"
         />
@@ -102,8 +102,8 @@ async function remove(index: number): Promise<void> {
           v-if="index"
           type="button"
           class="btn ghost icon"
-          :aria-label="tr('Mettre {value} en premier', { value })"
-          :title="tr('Mettre en premier')"
+          :aria-label="tr('Put {value} first', { value })"
+          :title="tr('Put first')"
           @click="putFirst(index)"
         >
           <Icon name="arrowUp" :size="17" />
@@ -111,8 +111,8 @@ async function remove(index: number): Promise<void> {
         <button
           type="button"
           class="btn ghost icon remove"
-          :aria-label="tr('Retirer {value}', { value })"
-          :title="tr('Retirer')"
+          :aria-label="tr('Remove {value}', { value })"
+          :title="tr('Remove')"
           @click="remove(index)"
         >
           <Icon name="x" :size="17" />
@@ -125,21 +125,19 @@ async function remove(index: number): Promise<void> {
       class="add"
       :inputmode="isPhone ? 'tel' : 'email'"
       autocomplete="off"
-      :aria-label="isPhone ? tr('Ajouter un numéro') : tr('Ajouter un e-mail')"
+      :aria-label="isPhone ? tr('Add a number') : tr('Add an email')"
       :placeholder="
-        isPhone ? tr('Un numéro, ou plusieurs d’un coup') : tr('Un e-mail, ou plusieurs d’un coup')
+        isPhone ? tr('One number, or several at once') : tr('One email, or several at once')
       "
       @focus="adding = true"
       @keydown.enter.prevent="add"
       @blur="onLeave"
     />
     <button v-else-if="rows.length < MAX" type="button" class="btn sm more" @click="startAdding">
-      <Icon name="plus" :size="16" />{{
-        isPhone ? tr('Ajouter un numéro') : tr('Ajouter un e-mail')
-      }}
+      <Icon name="plus" :size="16" />{{ isPhone ? tr('Add a number') : tr('Add an email') }}
     </button>
     <span v-if="rows.length >= MAX" class="hint">{{
-      tr('{max} au plus : enlèves-en un pour en ajouter.', { max: MAX })
+      tr('{max} at most: remove one to add another.', { max: MAX })
     }}</span>
     <span v-else-if="rows.length > 1 && hint" class="hint">{{ hint }}</span>
   </div>

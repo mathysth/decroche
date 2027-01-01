@@ -90,7 +90,7 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
     runAction: (name, input) => run(app, { kind: 'action', name, input }, depth + 1),
     startAction: (name, input) => {
       if (working.size >= MAX_WORKING)
-        throw new AppError('Trop de travaux tournent déjà. Réessaie dans un moment.', 409);
+        throw new AppError('Too many jobs are already running. Try again in a moment.', 409);
       const work = run(app, { kind: 'action', name, input, long: true }, depth + 1)
         // The error is already in its log
         .catch(() => undefined)
@@ -101,8 +101,8 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
 }
 
 export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> {
-  if (!app.server) throw new AppError('Ce module n’a pas de fichier server.js.');
-  if (depth > MAX_DEPTH) throw new AppError('server.js s’appelle lui-même en boucle.');
+  if (!app.server) throw new AppError('This module has no server.js file.');
+  if (depth > MAX_DEPTH) throw new AppError('server.js keeps calling itself.');
   const caller = callerOf(app, depth, true);
   /** The last call the core could not understand: server.js may let it through as its own error */
   let misuse: string | null = null;
@@ -123,7 +123,7 @@ export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> 
     const said = error instanceof Error ? error.message : String(error);
     // The server speaks French, even when the module is written in another language
     const message = app.texts?.fr?.[said] ?? said;
-    writeLog(app.id, 'error', `${job.kind} « ${job.name} » : ${message}`);
+    writeLog(app.id, 'error', `${job.kind} “${job.name}”: ${message}`);
     if (error instanceof AppError) throw error;
     const isBug = said === misuse || (error instanceof ModuleCodeError && error.isBug);
     throw new AppError(message, isBug ? 422 : 400);
@@ -226,7 +226,7 @@ function toModule(app: Running): ServerModule {
         .filter(({ filter }) => filter)
         .map((field) => ({
           key: field.key,
-          about: `${manifest.name} : ${field.label}`,
+          about: `${manifest.name}: ${field.label}`,
           options: () => fieldValues(id, field).map((name) => ({ id: name, name })),
         })),
     },
@@ -410,7 +410,7 @@ const listeners = new Set<Listener>();
 
 export function listen(send: Listener['send']): () => void {
   const user = currentUser();
-  if (!user) throw new AppError('Connecte-toi pour continuer.', 403);
+  if (!user) throw new AppError('Log in to continue.', 403);
   const listener = { user, send };
   listeners.add(listener);
   return () => listeners.delete(listener);

@@ -54,12 +54,12 @@ function planOf({ startsOn, commitmentMonths, content, ...dates }: Snapshot) {
   const deposit = part < once ? part : 0;
   const endsOn = commitmentMonths === null ? null : addMonths(startsOn, commitmentMonths);
   const payments = [
-    { dueOn: startsOn, amountCents: deposit, recurring: false, label: 'Acompte' as string | null },
+    { dueOn: startsOn, amountCents: deposit, recurring: false, label: 'Deposit' as string | null },
     {
       dueOn: dates.balanceOn ?? startsOn,
       amountCents: once - deposit,
       recurring: false,
-      label: deposit ? 'Solde' : 'Paiement unique',
+      label: deposit ? 'Balance' : 'Single payment',
     },
   ];
   for (const [amountCents, every] of [
@@ -126,7 +126,7 @@ export function contractsToRecords(database: DatabaseSync): void {
       const signedFileId =
         pdf && signedAt
           ? Number(
-              file.run(APP, `contrat-${saleId}-signe.pdf`, pdf.length, keepPdf(pdf), signedAt)
+              file.run(APP, `contract-${saleId}-signed.pdf`, pdf.length, keepPdf(pdf), signedAt)
                 .lastInsertRowid,
             )
           : null;

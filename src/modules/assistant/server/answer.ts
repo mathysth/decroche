@@ -44,7 +44,7 @@ export function pastMessages(
         role: 'user' as const,
         content: [actionsReport(kept[index - 1]), turn.question].filter(Boolean).join('\n\n'),
       },
-      { role: 'assistant' as const, content: turn.answer.trim() || '(réponse interrompue)' },
+      { role: 'assistant' as const, content: turn.answer.trim() || '(answer interrupted)' },
     ]);
 }
 
@@ -156,10 +156,10 @@ export async function answer({
       step(getLeadRow(id).name ?? `n° ${id}`);
       return sheet;
     }
-    if (tool.name !== 'propose_actions') throw new Error(`Outil inconnu : ${tool.name}`);
+    if (tool.name !== 'propose_actions') throw new Error(`Unknown tool: ${tool.name}`);
     actions = checkActions(tool.input, admin).map((action) => ({ action, state: 'proposed' }));
     send({ type: 'actions', actions });
-    return 'Affichées. Rien n’est fait tant que la personne n’a pas cliqué.';
+    return 'Shown. Nothing is done until the person clicks.';
   }
 
   try {
@@ -167,10 +167,10 @@ export async function answer({
       const last = count >= MAX_REQUESTS || costUsd >= settings.maxCost;
       const message = await request(last);
       if (message.stop_reason === 'refusal')
-        throw new ClaudeError('Claude a refusé de traiter cette demande.');
+        throw new ClaudeError('Claude refused to process this request.');
       if (message.stop_reason === 'max_tokens')
         throw new ClaudeError(
-          'Réponse trop longue, coupée avant la fin. Demande-moi moins à la fois.',
+          'The answer was too long and got cut off. Ask me for less at a time.',
         );
       const calls = message.content.filter(
         (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use',
@@ -196,8 +196,7 @@ export async function answer({
         { role: 'user', content: results },
       );
     }
-    if (!text.trim() && !actions.length)
-      throw new ClaudeError('Claude n’a rien répondu. Repose ta question.');
+    if (!text.trim() && !actions.length) throw new ClaudeError('Claude gave no answer. Ask again.');
   } catch (failure) {
     if (signal.aborted) state = 'stopped';
     else {

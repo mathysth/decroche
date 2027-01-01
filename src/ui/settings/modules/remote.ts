@@ -3,11 +3,11 @@ import type { ModulePermission } from '../../../shared/modules';
 import { tr } from '../../../shared/i18n';
 
 const PERMISSIONS: Record<ModulePermission, string> = {
-  'lead:read': tr('lire le nom, la ville, le site et l’étape de tes clients'),
-  'lead:contact': tr('lire leurs e-mails, leurs numéros et le nom de ton contact'),
-  'lead:blocks': tr('afficher des blocs dans leurs infos'),
-  events: tr('être prévenu de ce qui se passe : appels, e-mails, étapes'),
-  'leads:supply': tr('proposer de nouveaux clients dans tes recherches'),
+  'lead:read': tr('read your clients’ name, city, website and stage'),
+  'lead:contact': tr('read their emails, phone numbers and your contact’s name'),
+  'lead:blocks': tr('show blocks in their details'),
+  events: tr('be told what happens: calls, emails, stages'),
+  'leads:supply': tr('suggest new clients in your searches'),
 };
 export const permissionLabel = (permission: ModulePermission): string => PERMISSIONS[permission];
 

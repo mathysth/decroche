@@ -16,15 +16,19 @@ export async function loadProducts(): Promise<void> {
   products.value = await api.get<Product[]>('/products');
 }
 
-const SUFFIX: Record<Billing, string> = { once: '', monthly: tr(' / mois'), yearly: tr(' / an') };
+const SUFFIX: Record<Billing, string> = {
+  once: '',
+  monthly: tr(' / month'),
+  yearly: tr(' / year'),
+};
 
 /** “490 €”, “400 € to 900 €”, “49 € / month” or “Price to be set” */
 export function productPriceText(product: Product): string {
   const { priceMinCents: min, priceMaxCents: max } = product;
-  if (min === null) return tr('Prix à définir');
+  if (min === null) return tr('Price to be set');
   const price =
     max === null
       ? formatShortCents(min)
-      : tr('{min} à {max}', { min: formatShortCents(min), max: formatShortCents(max) });
+      : tr('{min} to {max}', { min: formatShortCents(min), max: formatShortCents(max) });
   return price + SUFFIX[product.billing];
 }

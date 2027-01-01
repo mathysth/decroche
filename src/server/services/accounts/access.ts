@@ -70,7 +70,7 @@ export function assertOutgoingAccess(ids: readonly number[]): void {
     unique,
     scope,
   );
-  if (allowed !== unique.length) throw new NotFoundError('E-mail introuvable');
+  if (allowed !== unique.length) throw new NotFoundError('Email not found');
 }
 
 export function assertSequenceAccess(id: number): void {
@@ -82,11 +82,11 @@ export function assertSequenceAccess(id: number): void {
     [id],
     scope,
   );
-  if (allowed !== 1) throw new NotFoundError('Envois introuvables');
+  if (allowed !== 1) throw new NotFoundError('Emails not found');
 }
 
 /** Duplicate of another account's client: neither its number nor its name */
-export const FOLLOWED_BY_TEAM = 'Déjà suivi par l’équipe';
+export const FOLLOWED_BY_TEAM = 'Already followed by the team';
 
 export type ParamGuard = (req: Request, res: Response, next: NextFunction, value: string) => void;
 

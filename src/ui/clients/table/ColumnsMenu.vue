@@ -64,7 +64,7 @@ function onKey(event: KeyboardEvent): void {
       :aria-expanded="open"
       @click="toggle"
     >
-      {{ tr('Colonnes') }}<Icon name="chevronDown" :size="14" />
+      {{ tr('Columns') }}<Icon name="chevronDown" :size="14" />
     </button>
   </span>
   <Teleport to="body">
@@ -73,7 +73,7 @@ function onKey(event: KeyboardEvent): void {
       ref="panel"
       class="ui-pop choices"
       role="dialog"
-      :aria-label="tr('Colonnes')"
+      :aria-label="tr('Columns')"
       :style="style"
       @keydown="onKey"
     >
@@ -95,7 +95,7 @@ function onKey(event: KeyboardEvent): void {
         </template>
       </div>
       <button v-if="hasChoices" type="button" class="btn sm reset" @click="reset">
-        {{ tr('Remettre les colonnes de départ') }}
+        {{ tr('Back to the original columns') }}
       </button>
     </div>
   </Teleport>

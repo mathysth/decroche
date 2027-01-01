@@ -15,9 +15,9 @@ export function loadUiModules(): void {
       const problem =
         module?.id === folder
           ? linkProblem(folder, Object.keys(module.services ?? {}))
-          : `son interface dit s’appeler « ${module?.id} »`;
+          : `its interface says it is called “${module?.id}”`;
       if (!problem) return [module];
-      console.error(`Module « ${folder} » ignoré : ${problem}`);
+      console.error(`Module “${folder}” ignored: ${problem}`);
       return [];
     }),
   );

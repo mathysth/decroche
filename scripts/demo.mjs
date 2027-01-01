@@ -38,7 +38,7 @@ const clients = [
     name: 'Atelier Morel',
     city: 'Lyon',
     note: say('Wants online orders before the summer.', 'Veut vendre en ligne avant l’été.'),
-    calls: ['interesse'],
+    calls: ['interested'],
     meeting: { days: 1, hour: 10 },
     sale: { label: say('Online shop', 'Boutique en ligne'), cents: 240000, monthly: 9000 },
   },
@@ -46,13 +46,13 @@ const clients = [
     name: 'Boulangerie Lenoir',
     city: 'Nantes',
     note: say('Call back after the morning rush.', 'Rappeler après le coup de feu du matin.'),
-    calls: ['pas_de_reponse', 'rappeler'],
+    calls: ['no_answer', 'call_back'],
   },
   {
     name: 'Cabinet Vasseur',
     city: 'Lille',
     note: say('Happy with the quote, signs on Friday.', 'Le devis lui va, il signe vendredi.'),
-    calls: ['interesse'],
+    calls: ['interested'],
     sale: { label: say('Website', 'Site internet'), cents: 180000, monthly: 7500, status: 'sold' },
     paid: 90000,
   },
@@ -60,23 +60,23 @@ const clients = [
     name: 'Fleurs du Canal',
     city: 'Strasbourg',
     note: say('Her site has not changed since 2017.', 'Son site n’a pas bougé depuis 2017.'),
-    calls: ['interesse'],
+    calls: ['interested'],
     meeting: { days: 3, hour: 15 },
   },
-  { name: 'Garage Delmas', city: 'Toulouse', calls: ['pas_de_reponse'] },
+  { name: 'Garage Delmas', city: 'Toulouse', calls: ['no_answer'] },
   {
     name: 'Librairie Ombrelle',
     city: 'Rennes',
-    calls: ['interesse'],
+    calls: ['interested'],
     sale: { label: say('Redesign', 'Refonte'), cents: 320000, status: 'delivered' },
     paid: 320000,
   },
-  { name: 'Menuiserie Aubry', city: 'Annecy', calls: ['rappeler'] },
+  { name: 'Menuiserie Aubry', city: 'Annecy', calls: ['call_back'] },
   { name: 'Ostéo Belleville', city: 'Paris', calls: [] },
   { name: 'Pépinière du Lac', city: 'Aix-les-Bains', calls: [] },
-  { name: 'Studio Pilates Nord', city: 'Lille', calls: ['pas_interesse'] },
+  { name: 'Studio Pilates Nord', city: 'Lille', calls: ['not_interested'] },
   { name: 'Traiteur Marguerite', city: 'Bordeaux', calls: [] },
-  { name: 'Vélos Garance', city: 'Grenoble', calls: ['rappeler'] },
+  { name: 'Vélos Garance', city: 'Grenoble', calls: ['call_back'] },
 ];
 
 const slug = (name) =>
@@ -114,7 +114,7 @@ for (const { name, note, calls, meeting, sale, paid } of clients) {
   for (const outcome of calls)
     await call('POST', `/leads/${id}/calls`, {
       outcome,
-      callbackAt: outcome === 'rappeler' ? at(name.length % 2, 11) : null,
+      callbackAt: outcome === 'call_back' ? at(name.length % 2, 11) : null,
     });
   if (note) await call('POST', `/leads/${id}/notes`, { text: note });
   if (meeting)

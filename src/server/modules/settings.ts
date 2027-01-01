@@ -28,9 +28,9 @@ export const moduleSettings = <T = ModuleSettingValues>(id: string): T =>
 /** Changes what is given; the rest keeps its value */
 export function saveModuleSettings(id: string, values: Readonly<Record<string, unknown>>): void {
   const settings = declared(id);
-  if (!settings.length) throw new NotFoundError('Ce module n’a pas de réglage.');
+  if (!settings.length) throw new NotFoundError('This module has no settings.');
   const refused = refusedSetting(settings, values);
-  if (refused) throw new AppError(`« ${refused.label} » : cette valeur ne convient pas.`);
+  if (refused) throw new AppError(`“${refused.label}”: this value isn’t valid.`);
   writeSetting(
     keyOf(id),
     JSON.stringify(settingValues(settings, { ...moduleSettings(id), ...values })),

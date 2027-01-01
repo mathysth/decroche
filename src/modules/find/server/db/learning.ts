@@ -146,7 +146,7 @@ export function listRules(): LearnedRule[] {
 export function getRule(id: number): LearnedRule {
   const row = db().prepare('SELECT * FROM learned_rules WHERE id = ?').get(id) as
     RuleRow | undefined;
-  if (!row) throw new NotFoundError('Consigne introuvable');
+  if (!row) throw new NotFoundError('Instruction not found');
   return toRule(row);
 }
 

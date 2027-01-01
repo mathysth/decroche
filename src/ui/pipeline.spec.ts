@@ -5,31 +5,31 @@ import { moveTo, stepOf, stepOfStatuses, steps } from './pipeline';
 
 const step = (key: string) => steps.value.find((item) => item.key === key)!;
 
-describe('étapes d’un client', () => {
-  it('range chaque statut dans une étape', () => {
-    expect(stepOf('a_appeler').key).toBe('new');
-    expect(stepOf('pas_de_reponse').key).toBe('contacted');
-    expect(stepOf('rappeler').key).toBe('contacted');
-    expect(stepOf('ne_plus_contacter').lost).toBe(true);
-    expect(stepOf('lien_envoye').key).toBe('contacted');
-    expect(stepOfStatuses(['pas_de_reponse', 'rappeler', 'lien_envoye'])?.key).toBe('contacted');
-    expect(stepOfStatuses(['rappeler'])).toBeNull();
+describe('a client’s stages', () => {
+  it('puts each status in a stage', () => {
+    expect(stepOf('to_call').key).toBe('new');
+    expect(stepOf('no_answer').key).toBe('contacted');
+    expect(stepOf('call_back').key).toBe('contacted');
+    expect(stepOf('do_not_contact').lost).toBe(true);
+    expect(stepOf('emailed').key).toBe('contacted');
+    expect(stepOfStatuses(['no_answer', 'call_back', 'emailed'])?.key).toBe('contacted');
+    expect(stepOfStatuses(['call_back'])).toBeNull();
   });
 
-  it('demande l’issue de l’appel pour un premier contact', () => {
-    expect(moveTo({ status: 'a_appeler', nextActionAt: null }, step('contacted'))).toEqual({
+  it('asks for the call outcome on a first contact', () => {
+    expect(moveTo({ status: 'to_call', nextActionAt: null }, step('contacted'))).toEqual({
       log: true,
     });
   });
 
-  it('garde le rappel quand un client revient à « Contacté »', () => {
-    expect(moveTo({ status: 'interesse', nextActionAt: at(25) }, step('contacted'))).toEqual({
+  it('keeps the callback when a client goes back to “Contacted”', () => {
+    expect(moveTo({ status: 'interested', nextActionAt: at(25) }, step('contacted'))).toEqual({
       log: false,
-      status: 'rappeler',
+      status: 'call_back',
       exact: true,
     });
-    expect(moveTo({ status: 'interesse', nextActionAt: null }, step('lost'))).toMatchObject({
-      status: 'pas_interesse',
+    expect(moveTo({ status: 'interested', nextActionAt: null }, step('lost'))).toMatchObject({
+      status: 'not_interested',
     });
   });
 });

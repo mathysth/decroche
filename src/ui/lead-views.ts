@@ -66,14 +66,14 @@ export function productFieldState(
   key: string,
 ): string | undefined {
   const { fieldId, filled } = readProductFieldKey(key);
-  if (fieldId === EVERY_FIELD) return filled ? tr('tout rempli') : tr('à compléter');
+  if (fieldId === EVERY_FIELD) return filled ? tr('all filled in') : tr('to complete');
   const label = fields.find((item) => item.id === fieldId)?.label;
   if (!label) return undefined;
   // “URL” stays “URL”
   const field = /^\p{Lu}(?!\p{Lu})/u.test(label)
     ? label.charAt(0).toLowerCase() + label.slice(1)
     : label;
-  return filled ? tr('avec {field}', { field }) : tr('sans {field}', { field });
+  return filled ? tr('with {field}', { field }) : tr('without {field}', { field });
 }
 
 /**

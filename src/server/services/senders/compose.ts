@@ -23,7 +23,7 @@ export function recipientsOf(row: LeadRow, chosen: string[] | undefined): string
   if (!chosen?.length) return emailToWrite(row) ?? '';
   const known = leadEmails(row);
   if (chosen.some((address) => !known.includes(address)))
-    throw new EmailNotReadyError('Cette adresse n’est plus sur sa fiche : choisis-en une autre.');
+    throw new EmailNotReadyError('This address is no longer on their record: choose another one.');
   return [...new Set(chosen)].join(', ');
 }
 
@@ -41,14 +41,14 @@ export async function resolvedEmail(
   /** A message pasted into a contact form doesn't need an address */
   options: { requireRecipient?: boolean; to?: string[] } = {},
 ): Promise<ResolvedEmail> {
-  if (!isEmailKind(kind)) throw new EmailNotReadyError("Le script d'appel ne s'envoie pas.");
+  if (!isEmailKind(kind)) throw new EmailNotReadyError('The call script can’t be sent.');
   const row = getLeadRow(id);
   assertContactable(leadIdentifiers(row));
   const text = getTexts(id).find((item) => item.kind === kind);
-  if (!text) throw new EmailNotReadyError('Choisis ou rédige cet e-mail d’abord.');
+  if (!text) throw new EmailNotReadyError('Choose or write this email first.');
   const to = recipientsOf(row, options.to);
   if (!to && options.requireRecipient !== false)
-    throw new EmailNotReadyError('Je n’ai pas son adresse e-mail : ajoute-la à sa fiche.');
+    throw new EmailNotReadyError('I don’t have their email address: add it to their profile.');
   let body = text.body;
   for (const { token, resolve } of emailTokens())
     if (body.includes(token)) body = body.split(token).join(await resolve(id));
@@ -56,7 +56,7 @@ export async function resolvedEmail(
   const left = /\{\{[a-z_]+\}\}/.exec(body);
   if (left)
     throw new EmailNotReadyError(
-      `Je ne sais plus remplacer ${left[0]} : retire-le de l’e-mail, ou rallume son module.`,
+      `I no longer know what to put for ${left[0]}: remove it from the email, or turn its module back on.`,
     );
   return { to, subject: text.subject ?? '', body, language: text.language };
 }

@@ -9,9 +9,9 @@ export function useUnsaved(dirty: () => boolean): void {
   const guard = (): true | Promise<boolean> =>
     !dirty() ||
     confirmAction({
-      title: tr('Quitter sans enregistrer ?'),
-      message: tr('Ce que tu viens d’écrire sera perdu.'),
-      confirmLabel: tr('Quitter'),
+      title: tr('Leave without saving?'),
+      message: tr('What you’ve just written will be lost.'),
+      confirmLabel: tr('Leave'),
       danger: true,
     });
   onBeforeRouteLeave(guard);

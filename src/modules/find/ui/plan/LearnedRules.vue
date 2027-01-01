@@ -24,7 +24,7 @@ async function refresh(): Promise<void> {
         `/modules/find/searches/${props.search.id}/rules/refresh`,
       ),
     );
-    toast(tr('Consignes mises à jour'));
+    toast(tr('Rules updated'));
   } catch (e) {
     toast(errorMessage(e), 'danger');
   } finally {
@@ -38,12 +38,12 @@ async function refresh(): Promise<void> {
     <li v-for="rule in search.learnedRules" :key="rule.id">{{ rule.text }}</li>
   </ul>
   <p v-else class="muted">
-    {{ tr('Rien pour l’instant. J’apprends quand tu dis pourquoi tu écartes un lieu.') }}
+    {{ tr('Nothing yet. I learn when you tell me why you reject a place.') }}
   </p>
   <p v-if="search.learnedRulesOutdated" class="notice info">
-    <span class="grow">{{ tr('Les consignes ont changé depuis cette recherche.') }}</span>
+    <span class="grow">{{ tr('The rules have changed since this search.') }}</span>
     <button type="button" class="link" :disabled="disabled || busy" @click="refresh">
-      {{ tr('Prendre les nouvelles') }}
+      {{ tr('Use the new ones') }}
     </button>
   </p>
 </template>

@@ -10,8 +10,8 @@ defineProps<{ text: string }>();
 <template>
   <div class="line">
     <code>{{ text }}</code>
-    <button type="button" class="btn" @click="copyText(text, tr('Copié'))">
-      <Icon name="copy" :size="16" />{{ tr('Copier') }}
+    <button type="button" class="btn" @click="copyText(text, tr('Copied'))">
+      <Icon name="copy" :size="16" />{{ tr('Copy') }}
     </button>
   </div>
 </template>

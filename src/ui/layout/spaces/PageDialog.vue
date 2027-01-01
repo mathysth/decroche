@@ -28,21 +28,21 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Nom et icône')"
-    :submit-label="tr('Enregistrer')"
+    :title="tr('Name and icon')"
+    :submit-label="tr('Save')"
     :submit="submit"
     @close="emit('close')"
   >
     <UiField
-      :label="tr('Nom')"
+      :label="tr('Name')"
       :hint="
         label.trim() === page.original
           ? undefined
-          : tr('« {name} » au départ. Laisse vide pour le reprendre.', { name: page.original })
+          : tr('“{name}” originally. Leave empty to go back to it.', { name: page.original })
       "
     >
       <input v-model="label" type="text" :maxlength="LAYOUT_LABEL_MAX" />
     </UiField>
-    <IconPicker v-model="icon" :label="tr('Icône')" />
+    <IconPicker v-model="icon" :label="tr('Icon')" />
   </FormDialog>
 </template>

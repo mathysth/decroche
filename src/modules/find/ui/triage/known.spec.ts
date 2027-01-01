@@ -9,43 +9,43 @@ const duplicate = (statusReason: string | null) =>
   knownAs({ status: 'duplicate', statusReason }, MINE);
 
 describe('knownAs', () => {
-  it('mène au client qu’on a déjà, reconnu pendant la recherche ou en le gardant', () => {
-    expect(duplicate('Déjà dans tes clients (n° 12, même site (alma.fr))')).toEqual({
-      text: 'On l’a déjà parmi nos clients, avec le même site',
+  it('leads to the client we already have, recognised during the search or when keeping them', () => {
+    expect(duplicate('Already in your clients (no. 12, same website (alma.fr))')).toEqual({
+      text: 'Already one of our clients, with the same website',
       clientId: 12,
     });
-    expect(duplicate('même téléphone (+33472000000), prospect n° 7')).toEqual({
-      text: 'On l’a déjà parmi nos clients, avec le même numéro',
+    expect(duplicate('same phone number (+33472000000), client no. 7')).toEqual({
+      text: 'Already one of our clients, with the same number',
       clientId: 7,
     });
   });
 
-  it('ne mène pas au client de quelqu’un d’autre', () => {
-    const known = { text: 'On l’a déjà parmi nos clients, avec le même e-mail', clientId: null };
-    expect(duplicate('même e-mail (a@alma.fr)')).toEqual(known);
-    expect(duplicate('Déjà dans tes clients (n° 40, même e-mail (a@alma.fr))')).toEqual(known);
+  it('doesn’t lead to someone else’s client', () => {
+    const known = { text: 'Already one of our clients, with the same email', clientId: null };
+    expect(duplicate('same email (a@alma.fr)')).toEqual(known);
+    expect(duplicate('Already in your clients (no. 40, same email (a@alma.fr))')).toEqual(known);
   });
 
-  it('lit aussi les anciens textes, et un nom à la place de la raison', () => {
-    const plain = { text: 'On l’a déjà parmi nos clients', clientId: 3 };
-    expect(duplicate('Déjà dans les prospects (n° 3)')).toEqual(plain);
-    expect(duplicate('Déjà dans tes clients (n° 3, Château (Alma))')).toEqual(plain);
+  it('also reads the old texts, and a name in place of the reason', () => {
+    const plain = { text: 'Already one of our clients', clientId: 3 };
+    expect(duplicate('Already in your clients (no. 3)')).toEqual(plain);
+    expect(duplicate('Already in your clients (no. 3, Château (Alma))')).toEqual(plain);
   });
 
-  it('dit les autres raisons sans numéro', () => {
-    expect(duplicate('Déjà écarté dans une autre recherche (« Alma »)')?.text).toBe(
-      'On l’a déjà écarté dans une autre recherche',
+  it('states the other reasons without a number', () => {
+    expect(duplicate('Already rejected in another search (“Alma”)')?.text).toBe(
+      'Already rejected in another search',
     );
-    expect(duplicate('Même établissement que « Alma » dans cette recherche')?.text).toBe(
-      `C’est le même lieu que ${quoted('Alma')}`,
+    expect(duplicate('Same business as “Alma” in this search')?.text).toBe(
+      `Same place as ${quoted('Alma')}`,
     );
-    expect(duplicate(null)?.text).toBe('On le connaît déjà');
+    expect(duplicate(null)?.text).toBe('We already know them');
     expect(
-      knownAs({ status: 'blocked', statusReason: 'Ne plus contacter : domaine alma.fr (stop)' }),
-    ).toEqual({ text: 'On ne le contacte plus : site alma.fr (stop)', clientId: null });
+      knownAs({ status: 'blocked', statusReason: 'Do not contact: domain alma.fr (stop)' }),
+    ).toEqual({ text: 'We no longer contact them: website alma.fr (stop)', clientId: null });
   });
 
-  it('se tait pour un lieu à trier', () => {
+  it('stays silent for a place still to sort', () => {
     expect(knownAs({ status: 'pending', statusReason: null })).toBeNull();
   });
 });

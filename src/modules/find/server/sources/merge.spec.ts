@@ -41,35 +41,35 @@ const record = (overrides: Partial<SourceRecord>): SourceRecord => ({
 const area = { bbox: [4.7, 45.7, 4.9, 45.8] as [number, number, number, number] };
 
 describe('nameSimilarity', () => {
-  it('vaut 1 pour le même nom, accents et casse mis à part', () => {
+  it('is 1 for the same name, ignoring accents and case', () => {
     expect(nameSimilarity('Le Périscope', 'LE PERISCOPE')).toBe(1);
   });
 
-  it('reconnaît un nom contenu dans l’autre', () => {
+  it('recognises a name contained in the other', () => {
     expect(nameSimilarity('Studio Vago', 'Studio Vago Lyon')).toBe(0.9);
   });
 
-  it('ignore les mots génériques', () => {
+  it('ignores generic words', () => {
     expect(nameSimilarity('Studio Bleu', 'Salle Rouge')).toBe(0);
   });
 });
 
 describe('clusterRecords', () => {
-  it('regroupe deux fiches de même SIRET', () => {
+  it('groups two records with the same SIRET', () => {
     const groups = clusterRecords([
       record({ source: 'sirene', externalId: '1', siret: '73282932000074', name: 'Sarl Bleu' }),
       record({
         source: 'osm',
         externalId: 'node/2',
         siret: '73282932000074',
-        name: 'Autre nom',
+        name: 'Other name',
         latitude: 45.79,
       }),
     ]);
     expect(groups).toHaveLength(1);
   });
 
-  it('regroupe un même site à moins de 5 km, pas au-delà', () => {
+  it('groups the same website within 5 km, not beyond', () => {
     const near = clusterRecords([
       record({ externalId: 'a', website: 'https://bleu.fr', name: 'A' }),
       record({
@@ -94,7 +94,7 @@ describe('clusterRecords', () => {
     expect(far).toHaveLength(2);
   });
 
-  it('regroupe par téléphone E.164 (formats différents)', () => {
+  it('groups by E.164 phone number (different formats)', () => {
     const groups = clusterRecords([
       record({ externalId: 'a', phone: '04 78 00 00 00', name: 'A' }),
       record({ source: 'overture', externalId: 'b', phone: '+33478000000', name: 'B' }),
@@ -102,7 +102,7 @@ describe('clusterRecords', () => {
     expect(groups).toHaveLength(1);
   });
 
-  it('regroupe un nom proche tout près, pas un nom proche loin', () => {
+  it('groups a similar name very close by, not a similar name far away', () => {
     expect(
       clusterRecords([
         record({ externalId: 'a', name: 'Le Sonic' }),
@@ -117,7 +117,7 @@ describe('clusterRecords', () => {
     ).toHaveLength(2);
   });
 
-  it('rattache une fiche sans coordonnées de même nom et même ville', () => {
+  it('attaches a record without coordinates with the same name and city', () => {
     const groups = clusterRecords([
       record({ externalId: 'a', name: 'Studio Bleu' }),
       record({
@@ -133,7 +133,7 @@ describe('clusterRecords', () => {
 });
 
 describe('mergeGroup', () => {
-  it('prend chaque donnée dans la source préférée et garde sa provenance', () => {
+  it('takes each value from the preferred source and keeps where it came from', () => {
     const merged = mergeGroup([
       record({
         source: 'sirene',
@@ -172,7 +172,7 @@ describe('mergeGroup', () => {
     expect(merged.origins.map((origin) => origin.source)).toEqual(['sirene', 'osm', 'overture']);
   });
 
-  it('signale la source qui le dit fermé', () => {
+  it('flags the source that says it is closed', () => {
     const merged = mergeGroup([
       record({}),
       record({ source: 'overture', externalId: 'g', closed: true }),
@@ -182,8 +182,8 @@ describe('mergeGroup', () => {
   });
 });
 
-describe('source retirée', () => {
-  it('garde sa trace une fois retirée, sans passer devant les autres', () => {
+describe('removed source', () => {
+  it('keeps its trace once removed, without going ahead of the others', () => {
     const merged = mergeGroup([
       record({ phone: '+33478000000', name: 'Studio Bleu' }),
       record({ source: 'own-9', externalId: 'x', phone: '+33400000000', email: 'a@bleu.fr' }),
@@ -195,7 +195,7 @@ describe('source retirée', () => {
 });
 
 describe('absorb', () => {
-  it('ajoute les fiches et ne remplit que les données manquantes', () => {
+  it('adds the records and only fills in the missing data', () => {
     const [target] = mergeRecords([record({ website: 'https://bleu.fr' })]);
     const [other] = mergeRecords([
       record({
@@ -214,7 +214,7 @@ describe('absorb', () => {
 });
 
 describe('mergedKeys', () => {
-  it('donne les clés SIRET, site, téléphone et nom + ville', () => {
+  it('gives the SIRET, website, phone and name + city keys', () => {
     const [candidate] = mergeRecords([
       record({
         siret: '73282932000074',
@@ -235,30 +235,30 @@ describe('prefilterReason', () => {
   const input = { area, kinds: ['studio' as const], minConfidence: 0.5 };
   const one = (overrides: Partial<SourceRecord>) => mergeRecords([record(overrides)])[0]!;
 
-  it('garde un candidat plausible', () => {
+  it('keeps a plausible candidate', () => {
     expect(prefilterReason(one({}), input)).toBeNull();
   });
 
-  it('écarte un établissement fermé, hors zone ou hors type', () => {
-    expect(prefilterReason(one({ closed: true }), input)).toBe('Fermé selon OpenStreetMap');
+  it('discards a business that is closed, outside the area or of the wrong type', () => {
+    expect(prefilterReason(one({ closed: true }), input)).toBe('Closed according to OpenStreetMap');
     expect(prefilterReason(one({ latitude: 48.85, longitude: 2.35 }), input)).toBe(
-      'Hors de la zone',
+      'Outside the area',
     );
-    expect(prefilterReason(one({ entityType: 'venue' }), input)).toMatch(/vise des studios/);
+    expect(prefilterReason(one({ entityType: 'venue' }), input)).toMatch(/search is for studios/);
   });
 
-  it('écarte un studio de radio et une fiche Overture peu sûre', () => {
+  it('discards a radio studio and an unreliable Overture record', () => {
     expect(prefilterReason(one({ name: 'Radio Campus Lyon' }), input)).toBe(
-      'Studio de radio ou de télévision',
+      'Radio or television studio',
     );
     expect(
       prefilterReason(one({ source: 'overture', externalId: 'g', confidence: 0.2 }), input),
-    ).toBe('Confiance Overture trop faible');
+    ).toBe('Overture confidence too low');
   });
 });
 
 describe('candidateScore', () => {
-  it('favorise les candidats trouvés par plusieurs sources, avec site et téléphone', () => {
+  it('favours candidates found by several sources, with a website and phone number', () => {
     const [single] = mergeRecords([record({ source: 'sirene', externalId: '1' })]);
     const [rich] = mergeRecords([
       record({ website: 'https://bleu.fr', phone: '+33478000000' }),

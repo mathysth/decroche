@@ -26,17 +26,17 @@ const site = computed(() => safeUrl(lead.value.website ?? lead.value.record?.web
     <PaneHead
       always
       :back="`/clients/${lead.id}`"
-      :back-label="tr('Revenir à l’établissement')"
-      :title="tr('Sa fiche')"
+      :back-label="tr('Back to the venue')"
+      :title="tr('Their profile')"
       :text="leadName(lead)"
     >
       <template v-if="site" #actions>
         <a :href="site" target="_blank" rel="noopener noreferrer" class="btn"
-          >{{ tr('Son site') }}<Icon name="external" :size="16"
+          >{{ tr('Their website') }}<Icon name="external" :size="16"
         /></a>
       </template>
     </PaneHead>
-    <nav class="info-links" :aria-label="tr('Infos')">
+    <nav class="info-links" :aria-label="tr('Info')">
       <RouterLink
         v-for="section in infoSections"
         :key="section.key"

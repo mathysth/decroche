@@ -17,7 +17,7 @@ const anchors: Anchor[] = [
 ];
 
 describe('selectInternalLinks', () => {
-  it('garde les pages internes utiles, sans doublon, les plus utiles d’abord', () => {
+  it('keeps the useful internal pages, without duplicates, most useful first', () => {
     expect(selectInternalLinks('https://www.studio.fr/', anchors)).toEqual([
       'https://www.studio.fr/mentions-legales',
       'https://www.studio.fr/tarifs',
@@ -26,18 +26,18 @@ describe('selectInternalLinks', () => {
     ]);
   });
 
-  it('respecte le maximum demandé', () => {
+  it('respects the requested maximum', () => {
     expect(selectInternalLinks('https://www.studio.fr/', anchors, 2)).toHaveLength(2);
   });
 });
 
 describe('linkScore', () => {
-  it('lit les chemins encodés et ignore les accents', () => {
+  it('reads encoded paths and ignores accents', () => {
     expect(linkScore(new URL('https://x.fr/r%C3%A9servation'), '')).toBe(1);
     expect(linkScore(new URL('https://x.fr/blog'), 'Actualités')).toBe(0);
   });
 
-  it('lit quand même une adresse mal encodée', () => {
+  it('still reads a badly encoded address', () => {
     expect(linkScore(new URL('https://x.fr/tarifs-100%'), '')).toBe(2);
     expect(linkScore(new URL('https://x.fr/r%E9servation'), 'Contact')).toBe(2);
   });

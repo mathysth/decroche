@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { asKind } from './store.js';
 
-it('donne au noyau un type de client, et où le chercher', () => {
+it('gives the core a client type, and where to look for it', () => {
   const { kind, target } = asKind({
     id: 'my-garage',
     label: 'Garage',

@@ -22,11 +22,11 @@ const said = computed(() => {
   const [first] = items;
   if (items.length === 1)
     return kind === 'accepted'
-      ? tr('Tu gardes {name}.', { name: first!.name })
-      : tr('Tu écartes {name}.', { name: first!.name });
+      ? tr('You kept {name}.', { name: first!.name })
+      : tr('You rejected {name}.', { name: first!.name });
   return kind === 'accepted'
-    ? tr('Tu gardes {count} lieux.', { count: items.length })
-    : tr('Tu écartes {count} lieux.', { count: items.length });
+    ? tr('You kept {count} places.', { count: items.length })
+    : tr('You rejected {count} places.', { count: items.length });
 });
 const why = computed(() => whyRejected(props.decision.reason));
 
@@ -74,22 +74,22 @@ defineExpose({ asking, choose });
   <div class="last">
     <p role="status">
       {{ said }} <span v-if="why" class="muted">{{ why }}.</span>
-      <template v-else-if="rejected">{{ tr('Pourquoi ?') }}</template>
+      <template v-else-if="rejected">{{ tr('Why?') }}</template>
     </p>
     <button v-if="bare && !noting" type="button" class="link" @click="write">
-      {{ tr('Préciser') }}
+      {{ tr('Add details') }}
     </button>
     <button
       v-if="undoable"
       type="button"
       class="link"
-      :title="tr('Annuler ce choix (Z)')"
+      :title="tr('Undo this choice (Z)')"
       @click="emit('undo')"
     >
-      {{ tr('Annuler ce choix') }}
+      {{ tr('Undo') }}
     </button>
     <RouterLink v-else-if="decision.leadId" class="link" :to="`/clients/${decision.leadId}`">{{
-      tr('Voir ce client')
+      tr('See this client')
     }}</RouterLink>
 
     <form v-if="noting" @submit.prevent="saveNote" @keydown.esc.stop="forget">
@@ -98,11 +98,11 @@ defineExpose({ asking, choose });
         v-model="note"
         type="text"
         maxlength="500"
-        :aria-label="tr('Pourquoi tu l’écartes')"
-        :placeholder="tr('Avec tes mots : trop loin, déjà vu, fermé l’hiver…')"
+        :aria-label="tr('Why you’re rejecting them')"
+        :placeholder="tr('In your words: too far, already seen, closed in winter…')"
         @blur="onLeave"
       />
-      <button type="submit" class="btn">{{ tr('Ajouter') }}</button>
+      <button type="submit" class="btn">{{ tr('Add') }}</button>
     </form>
     <div v-else-if="asking" class="chips line">
       <button
@@ -110,7 +110,7 @@ defineExpose({ asking, choose });
         :key="reason.code"
         type="button"
         class="chip sm"
-        :title="tr('Touche {key}', { key: index + 1 })"
+        :title="tr('Press {key}', { key: index + 1 })"
         @click="choose(reason.code)"
       >
         {{ reason.label }}

@@ -30,7 +30,7 @@ modelsRouter.put('/', (req, res) => {
   const available = providerAvailability();
   for (const choice of Object.values(update)) {
     if (choice && !available[choice.provider])
-      throw new BadRequestError('OpenAI n’est pas branché : ajoute d’abord ta clé.');
+      throw new BadRequestError('OpenAI isn’t connected: add your key first.');
   }
   saveModelChoices(update);
   res.json(modelSettingsResponse());

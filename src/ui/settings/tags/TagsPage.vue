@@ -36,7 +36,7 @@ const canAdd = computed(
 async function add(): Promise<void> {
   if ((await run('add', () => createTag(text.value.trim()))) === null) return;
   text.value = '';
-  toast(tr('Ajouté'));
+  toast(tr('Added'));
 }
 
 async function patch(tag: LeadTag, fields: Partial<Color> & { label?: string }): Promise<void> {
@@ -45,24 +45,23 @@ async function patch(tag: LeadTag, fields: Partial<Color> & { label?: string }):
   );
   if (!result) return;
   setTags(result.tags);
-  toast(tr('C’est noté'));
+  toast(tr('Noted'));
 }
 
 async function rename(tag: LeadTag, label: string): Promise<void> {
   if (label) await patch(tag, { label });
-  else toast(tr('Il faut un nom.'), 'danger');
+  else toast(tr('Enter a name.'), 'danger');
 }
 
 async function remove(tag: LeadTag): Promise<void> {
   const ok = await confirmAction({
-    title: tr('Supprimer {name} ?', { name: tag.label }),
+    title: tr('Delete {name}?', { name: tag.label }),
     message: tag.count
-      ? tr(
-          '{count} {count:client ne l’aura plus|clients ne l’auront plus}, et aucune liste ne filtrera plus dessus.',
-          { count: tag.count },
-        )
-      : tr('Aucun client ne l’a.'),
-    confirmLabel: tr('Supprimer'),
+      ? tr('{count} {count:client|clients} will lose it, and no list will filter on it any more.', {
+          count: tag.count,
+        })
+      : tr('No client has it.'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!ok) return;
@@ -71,19 +70,19 @@ async function remove(tag: LeadTag): Promise<void> {
   setTags(result.tags);
   void loadLeads();
   void loadViews().catch(() => undefined);
-  toast(tr('Supprimé'));
+  toast(tr('Deleted'));
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Étiquettes')"
-    :text="tr('Tes mots pour retrouver des clients. Toute l’équipe a les mêmes.')"
+    :title="tr('Labels')"
+    :text="tr('Your own words for finding clients. The whole team shares them.')"
   >
     <LoadState :ready="!!ready" :error="error" @retry="load">
       <FindOrAdd
         v-model="text"
-        :label="tr('Chercher ou ajouter une étiquette')"
+        :label="tr('Find or add a label')"
         :maxlength="40"
         :can-add="canAdd"
         @add="add"
@@ -93,13 +92,13 @@ async function remove(tag: LeadTag): Promise<void> {
         <li v-for="tag in found" :key="tag.id" class="cell tag-row">
           <ColorPicker
             :value="tag"
-            :label="tr('Couleur de {name}', { name: tag.label })"
+            :label="tr('Colour of {name}', { name: tag.label })"
             @pick="patch(tag, $event)"
           />
           <div class="label">
             <InlineText
               :value="tag.label"
-              :label="tr('Nom de {name}', { name: tag.label })"
+              :label="tr('{name}’s name', { name: tag.label })"
               :maxlength="40"
               @save="rename(tag, $event)"
             />
@@ -110,7 +109,7 @@ async function remove(tag: LeadTag): Promise<void> {
           <button
             type="button"
             class="btn ghost icon"
-            :aria-label="tr('Supprimer {name}', { name: tag.label })"
+            :aria-label="tr('Delete {name}', { name: tag.label })"
             @click="remove(tag)"
           >
             <Icon name="trash" :size="18" />
@@ -120,8 +119,8 @@ async function remove(tag: LeadTag): Promise<void> {
       <p v-else class="muted">
         {{
           query
-            ? tr('Aucune étiquette avec ces mots. Tu peux l’ajouter.')
-            : tr('Aucune étiquette pour l’instant. Écris la première au-dessus.')
+            ? tr('No label with these words yet. You can add it.')
+            : tr('No labels yet. Write the first one above.')
         }}
       </p>
     </LoadState>

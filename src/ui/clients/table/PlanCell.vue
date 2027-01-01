@@ -30,7 +30,7 @@ function onSelect(key: string): void {
     <UiMenu
       v-if="items.length"
       :items="items"
-      :aria-label="tr('À lui vendre')"
+      :aria-label="tr('To sell them')"
       class="whole"
       @select="onSelect"
     >
@@ -44,7 +44,7 @@ function onSelect(key: string): void {
           :title="text || undefined"
           @click="toggle"
         >
-          {{ text || tr('Choisir') }}
+          {{ text || tr('Choose') }}
         </button>
       </template>
     </UiMenu>

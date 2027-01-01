@@ -48,8 +48,8 @@ async function openFirst(view: LeadView): Promise<void> {
   if (done)
     toast(
       isDefault
-        ? tr('« {name} » s’ouvrira en arrivant', { name: view.name })
-        : tr('« À faire » s’ouvrira en arrivant'),
+        ? tr('“{name}” will open when you arrive', { name: view.name })
+        : tr('“To do” will open when you arrive'),
     );
 }
 function place(ids: number[]): void {
@@ -66,17 +66,17 @@ function move(view: LeadView, by: 1 | -1): void {
 const itemsFor = (view: LeadView, index: number): MenuItem[] => [
   {
     key: 'first',
-    label: view.isDefault ? tr('Ne plus l’ouvrir en arrivant') : tr('L’ouvrir en arrivant'),
+    label: view.isDefault ? tr('Stop opening it when I arrive') : tr('Open it when I arrive'),
     icon: 'bookmark',
   },
-  { key: 'up', label: tr('Monter'), icon: 'arrowUp', disabled: !index },
+  { key: 'up', label: tr('Move up'), icon: 'arrowUp', disabled: !index },
   {
     key: 'down',
-    label: tr('Descendre'),
+    label: tr('Move down'),
     icon: 'arrowDown',
     disabled: index === views.value.length - 1,
   },
-  { key: 'remove', label: tr('Supprimer'), icon: 'trash', danger: true, separated: true },
+  { key: 'remove', label: tr('Delete'), icon: 'trash', danger: true, separated: true },
 ];
 function onSelect(view: LeadView, key: string): void {
   if (key === 'first') void openFirst(view);
@@ -120,13 +120,9 @@ function drop(target: number): void {
         tabindex="-1"
       >
         <div>
-          <h2 id="lists-title">{{ tr('Mes listes') }}</h2>
+          <h2 id="lists-title">{{ tr('My lists') }}</h2>
           <p class="muted">
-            {{
-              tr(
-                'Pour en ajouter une : cherche ou filtre, puis « Enregistrer ». Une recherche IA s’ajoute toute seule.',
-              )
-            }}
+            {{ tr('To add one: search or filter, then “Save”. An AI search is added on its own.') }}
           </p>
         </div>
         <ul v-if="views.length" class="cells">
@@ -148,7 +144,7 @@ function drop(target: number): void {
             <span
               class="grip"
               aria-hidden="true"
-              :title="tr('Glisser pour ranger')"
+              :title="tr('Drag to reorder')"
               @pointerdown="armed = view.id"
               @pointerup="armed = null"
               ><Icon name="grip" :size="17"
@@ -158,20 +154,20 @@ function drop(target: number): void {
                 class="name"
                 :value="view.name"
                 maxlength="60"
-                :aria-label="tr('Nom de la liste {name}', { name: view.name })"
+                :aria-label="tr('Name of the list {name}', { name: view.name })"
                 @change="rename(view, $event.target as HTMLInputElement)"
                 @keydown.enter="($event.target as HTMLInputElement).blur()"
               />
               <small class="ellipsis">{{
                 [
-                  view.isDefault ? tr('S’ouvre en arrivant') : '',
+                  view.isDefault ? tr('Opens when you arrive') : '',
                   view.ai?.mode === 'records'
-                    ? tr('Fiches trouvées par l’IA {when}', { when: dayInText(view.ai.at) })
+                    ? tr('Records found by AI {when}', { when: dayInText(view.ai.at) })
                     : '',
                   ...activeFilters(view.filters).map((filter) => filter.label),
                 ]
                   .filter(Boolean)
-                  .join(', ') || tr('Tous les clients')
+                  .join(', ') || tr('All clients')
               }}</small>
             </span>
             <UiMenu
@@ -179,14 +175,14 @@ function drop(target: number): void {
               icon="more"
               align="end"
               button-class="btn ghost icon sm"
-              :aria-label="tr('Actions pour {name}', { name: view.name })"
+              :aria-label="tr('Actions for {name}', { name: view.name })"
               @select="onSelect(view, $event)"
             />
           </li>
         </ul>
-        <p v-else class="muted">{{ tr('Aucune liste pour l’instant.') }}</p>
+        <p v-else class="muted">{{ tr('No lists yet.') }}</p>
         <div class="actions">
-          <button type="button" class="btn primary" @click="close">{{ tr('Terminé') }}</button>
+          <button type="button" class="btn primary" @click="close">{{ tr('Done') }}</button>
         </div>
       </div>
     </div>

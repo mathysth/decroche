@@ -23,11 +23,11 @@ import { AGENDA_KINDS, agendaOf, forgotten, itemsOf, ofKind, type AgendaKind } f
 
 const router = useRouter();
 const KIND_LABELS: Record<AgendaKind, string> = {
-  all: tr('Tout'),
-  silent: tr('Sans nouvelles'),
-  meeting: tr('Rendez-vous'),
-  call: tr('Appels'),
-  email: tr('E-mails'),
+  all: tr('Everything'),
+  silent: tr('No news'),
+  meeting: tr('Meeting'),
+  call: tr('Calls'),
+  email: tr('Emails'),
 };
 const kind = ref<AgendaKind>('all');
 
@@ -36,10 +36,10 @@ const agenda = computed(() => agendaOf(ofKind(items.value, kind.value), now.valu
 const groups = computed(() => {
   const { silent, late, today, days } = agenda.value;
   return [
-    ...(late.length ? [{ key: 'late', title: tr('En retard'), items: late }] : []),
-    ...(kind.value === 'silent' ? [] : [{ key: 'today', title: tr('Aujourd’hui'), items: today }]),
+    ...(late.length ? [{ key: 'late', title: tr('Overdue'), items: late }] : []),
+    ...(kind.value === 'silent' ? [] : [{ key: 'today', title: tr('Today'), items: today }]),
     ...(silent.length || kind.value === 'silent'
-      ? [{ key: 'silent', title: tr('Sans nouvelles'), items: silent }]
+      ? [{ key: 'silent', title: tr('No news'), items: silent }]
       : []),
     ...days.map((day) => ({ key: day.at, title: dayTitle(day.at), items: day.items })),
   ];
@@ -67,17 +67,17 @@ function openFresh(): void {
 </script>
 
 <template>
-  <SectionPage :title="tr('Agenda')" wide>
+  <SectionPage :title="tr('Calendar')" wide>
     <template #actions>
       <button type="button" class="btn primary" @click="openMeeting()">
-        {{ tr('Ajouter un rendez-vous') }}
+        {{ tr('Add a meeting') }}
       </button>
     </template>
 
     <div v-if="leadsLoaded" class="agenda">
       <div class="days">
         <div class="filters">
-          <div class="segmented" role="group" :aria-label="tr('Quoi afficher')">
+          <div class="segmented" role="group" :aria-label="tr('What to show')">
             <button
               v-for="option in AGENDA_KINDS"
               :key="option"
@@ -92,17 +92,15 @@ function openFresh(): void {
         </div>
         <EmptyState
           v-if="!items.length"
-          :title="tr('Rien de prévu')"
-          :text="
-            tr('Un rappel, un e-mail ou un rendez-vous que tu prévois arrive ici, à son jour.')
-          "
+          :title="tr('Nothing planned')"
+          :text="tr('A call back, an email or a meeting you plan shows up here, on its day.')"
         />
         <section v-for="group in groups" v-else :key="group.key" :aria-label="group.title">
           <h2 :class="{ 'danger-text': group.key === 'late' }">{{ group.title }}</h2>
           <p v-if="group.key === 'silent'" class="muted small why">
             {{
               tr(
-                'Tu leur as écrit il y a {days} jours ou plus, et rien n’est prévu avec eux. Relance, ou ferme le dossier.',
+                'You wrote to them {days} days ago or more, and nothing is planned with them. Chase them, or close the file.',
                 { days: SILENT_DAYS },
               )
             }}
@@ -113,8 +111,8 @@ function openFresh(): void {
           <p v-else class="muted none">
             {{
               group.key === 'silent'
-                ? tr('Personne ne te laisse sans nouvelles.')
-                : tr('Rien de prévu')
+                ? tr('Nobody is leaving you without news.')
+                : tr('Nothing planned')
             }}
           </p>
         </section>
@@ -122,7 +120,7 @@ function openFresh(): void {
 
       <aside>
         <section class="card">
-          <h3>{{ tr('Prochains rendez-vous') }}</h3>
+          <h3>{{ tr('Next meetings') }}</h3>
           <ul v-if="meetings.length">
             <li v-for="{ key, lead, meeting } in meetings.slice(0, NEXT)" :key="key">
               <button type="button" class="entry" @click="openMeeting(lead, meeting)">
@@ -134,18 +132,18 @@ function openFresh(): void {
               </button>
             </li>
           </ul>
-          <p v-else class="muted small">{{ tr('Aucun rendez-vous à venir.') }}</p>
+          <p v-else class="muted small">{{ tr('No meeting coming up.') }}</p>
         </section>
         <section v-if="waiting.length" class="card">
-          <h3>{{ tr('Intéressés, rien de prévu') }}</h3>
+          <h3>{{ tr('Interested, nothing planned') }}</h3>
           <ul>
             <li v-for="lead in waiting" :key="lead.id">
               <RouterLink :to="`/clients/${lead.id}`" class="entry">
                 <b class="ellipsis">{{ leadName(lead) }}</b>
                 <span class="muted small">{{
                   [
-                    lead.linkSentAt ? tr('Lien envoyé') : tr('Pas encore de lien'),
-                    lastTouch(lead) && tr('dernier contact {ago}', { ago: ago(lastTouch(lead)!) }),
+                    lead.linkSentAt ? tr('Link sent') : tr('No link yet'),
+                    lastTouch(lead) && tr('last contact {ago}', { ago: ago(lastTouch(lead)!) }),
                   ]
                     .filter(Boolean)
                     .join(', ')
@@ -155,9 +153,7 @@ function openFresh(): void {
           </ul>
         </section>
         <button v-if="fresh.length" type="button" class="fresh link" @click="openFresh">
-          {{
-            tr('{count} {count:nouveau client|nouveaux clients} à appeler', { count: fresh.length })
-          }}
+          {{ tr('{count} new {count:client|clients} to call', { count: fresh.length }) }}
         </button>
       </aside>
     </div>

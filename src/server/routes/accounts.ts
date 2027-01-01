@@ -21,7 +21,7 @@ import { idParam, parseBody } from './http.js';
 
 export const accountsRouter = Router();
 
-const Name = z.string().trim().min(1, 'Nom obligatoire').max(120);
+const Name = z.string().trim().min(1, 'Name required').max(120);
 const OptionalPassword = z
   .string()
   .max(MAX_PASSWORD_LENGTH)
@@ -43,7 +43,7 @@ accountsRouter.post('/', async (req, res) => {
   const body = parseBody(
     z.object({
       name: Name,
-      email: z.string().trim().toLowerCase().email('Adresse invalide').max(254),
+      email: z.string().trim().toLowerCase().email('Invalid address').max(254),
       role: z.enum(USER_ROLES),
       password: OptionalPassword,
     }),

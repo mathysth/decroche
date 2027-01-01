@@ -26,7 +26,7 @@ const context = computed(() =>
 <template>
   <h2 v-if="app && !tab">{{ trServer(app.client?.label ?? app.name) }}</h2>
   <p v-if="error || problem" class="danger-text small" role="alert">
-    {{ tr('Ce module a rencontré une erreur : {reason}', { reason: error || problem }) }}
+    {{ tr('This module ran into an error: {reason}', { reason: error || problem }) }}
   </p>
   <ModuleFrame
     v-if="app && code && lead"

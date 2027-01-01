@@ -17,7 +17,7 @@ export function parseWebsiteChange(raw: unknown): WebsiteChange {
   const body = parseBody(Body, raw);
   if ('remove' in body) return body;
   const add = normalizeUrl(body.add);
-  if (!add) throw new BadRequestError('Adresse du site invalide');
+  if (!add) throw new BadRequestError('Invalid website address');
   return { add };
 }
 
@@ -29,9 +29,9 @@ export function changedWebsites(
 ): string {
   if ('add' in change) {
     if (hasWebsite(main, others, change.add))
-      throw new BadRequestError('Ce lien est déjà sur la fiche.');
+      throw new BadRequestError('This link is already on the profile.');
     if (others.length >= MAX_OTHER_WEBSITES)
-      throw new BadRequestError(`${MAX_OTHER_WEBSITES} liens au plus en dehors du site principal.`);
+      throw new BadRequestError(`At most ${MAX_OTHER_WEBSITES} links besides the main website.`);
   }
   return JSON.stringify(changeWebsites(main, others, change));
 }

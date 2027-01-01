@@ -18,7 +18,7 @@ defineProps<{
 }>();
 defineEmits<{ close: [] }>();
 
-const WORD = tr('restaurer');
+const WORD = tr('restore');
 const typed = ref('');
 const sure = computed(() => typed.value.trim().toLowerCase() === WORD);
 const pause = ref(true);
@@ -26,9 +26,9 @@ const pause = ref(true);
 
 <template>
   <FormDialog
-    :title="tr('Remplacer toute la base ?')"
+    :title="tr('Replace the whole database?')"
     :hint="hint"
-    :submit-label="tr('Remplacer la base')"
+    :submit-label="tr('Replace the database')"
     :disabled="!sure"
     danger
     :submit="() => restore(pause)"
@@ -37,23 +37,23 @@ const pause = ref(true);
     <p class="notice danger">
       <Icon name="alert" :size="16" />
       <span>
-        <strong>{{ tr('Des e-mails peuvent partir une deuxième fois.') }}</strong>
-        {{ tr('Ceux envoyés depuis cette copie y sont encore à envoyer.') }}
+        <strong>{{ tr('Some emails may go out a second time.') }}</strong>
+        {{ tr('In this copy, the ones sent since it was made are still waiting to go out.') }}
       </span>
     </p>
     <UiCheckbox
       v-model="pause"
-      :label="tr('Mettre les envois automatiques en pause')"
+      :label="tr('Pause automatic sending')"
       :hint="
         pause
-          ? tr('Tu les relanceras après avoir vérifié ce qui est prévu.')
-          : tr('Ils reprennent comme au moment de la copie.')
+          ? tr('Start it again once you’ve checked what’s planned.')
+          : tr('Sending carries on the way it was when the copy was made.')
       "
     />
     <p class="muted small">
-      {{ tr('Ce qu’il y a maintenant est sauvegardé juste avant : tu pourras y revenir.') }}
+      {{ tr('What’s there now is backed up just before: you’ll be able to go back to it.') }}
     </p>
-    <UiField :label="tr('Écris « {word} » pour confirmer', { word: WORD })">
+    <UiField :label="tr('Type “{word}” to confirm', { word: WORD })">
       <input v-model="typed" autocomplete="off" autocapitalize="off" spellcheck="false" />
     </UiField>
   </FormDialog>

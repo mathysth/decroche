@@ -6,7 +6,7 @@ const module = (id: string, ...requires: string[]) => ({ manifest: { id, require
 const ids = (modules: { manifest: { id: string } }[]) => modules.map(({ manifest }) => manifest.id);
 
 describe('orderModules', () => {
-  it('met chaque module après ceux dont il a besoin', () => {
+  it('puts each module after the ones it needs', () => {
     const { ordered, rejected } = orderModules([
       module('offers', 'pages'),
       module('pages', 'places'),
@@ -16,7 +16,7 @@ describe('orderModules', () => {
     expect(rejected).toEqual([]);
   });
 
-  it('garde un module sans son appui : il peut arriver plus tard', () => {
+  it('keeps a module without its support: that one can arrive later', () => {
     const { ordered, rejected } = orderModules([
       module('pages', 'absent'),
       module('offers', 'pages'),
@@ -26,7 +26,7 @@ describe('orderModules', () => {
     expect(rejected).toEqual([]);
   });
 
-  it('écarte une boucle et un identifiant invalide sans arrêter les autres', () => {
+  it('discards a loop and an invalid ID without stopping the others', () => {
     const { ordered, rejected } = orderModules([
       module('one', 'two'),
       module('two', 'one'),
@@ -39,15 +39,15 @@ describe('orderModules', () => {
   });
 });
 
-describe('dépendances', () => {
+describe('dependencies', () => {
   const modules = [module('places'), module('pages', 'places'), module('offers', 'pages')];
 
-  it('donne tout ce qu’il faut allumer, le plus nécessaire d’abord', () => {
+  it('gives everything that has to be turned on, most needed first', () => {
     expect(neededBy('offers', modules)).toEqual(['places', 'pages']);
     expect(neededBy('places', modules)).toEqual([]);
   });
 
-  it('donne ceux qui s’arrêteraient sans lui', () => {
+  it('gives the ones that would stop without it', () => {
     expect(dependentsOf('places', modules)).toEqual(['offers', 'pages']);
     expect(dependentsOf('offers', modules)).toEqual([]);
   });

@@ -112,6 +112,7 @@ import { trashClient } from '../services/leads/trash.js';
 import { companyByNumber } from './company.js';
 import { businessProfile } from '../services/ai-instructions/business.js';
 import { writeCallScript, writeEmailVariants, writeFreeEmail } from '../services/writer/index.js';
+import { teamLanguage } from '../services/ai-instructions/language.js';
 import { textLanguage } from '../services/writer/language.js';
 import { BadRequestError, idParam, parseBody, parseId } from './http.js';
 import { usualKind } from '../../shared/trade.js';
@@ -218,7 +219,7 @@ leadsRouter.post('/ai-search', async (req, res) => {
   if (mode === 'filters') {
     const filters = await suggestClientFilters(query, scope);
     if (JSON.stringify(ViewFiltersSchema.parse(filters)) === JSON.stringify(EMPTY_FILTERS))
-      throw new BadRequestError('Aucun filtre ne correspond. Essaie la recherche dans les fiches.');
+      throw new BadRequestError('No filter matches. Try searching the records instead.');
     view = keepAiSearch(owner, { query, mode, matches: [], reviewed: 0, available: 0 }, filters);
   } else view = keepAiSearch(owner, { query, mode, ...(await searchClientRecords(query, scope)) });
   res.json({ view, views: listViews(owner) });
@@ -279,7 +280,7 @@ const PatchSchema = z.object({
   status: z
     .string()
     .max(40)
-    .refine((key) => isStatusKey(key), 'Statut inconnu : recharge la page.')
+    .refine((key) => isStatusKey(key), 'Unknown status: reload the page.')
     .optional(),
   /** `status` is checked alongside the others, instead of replacing them */
   addStatus: z.boolean().optional(),
@@ -307,7 +308,7 @@ const PatchSchema = z.object({
 });
 
 /** Statuses that are the outcome of a call: moving to one by hand counts a call */
-const CALL_RESULT_ROLES: readonly string[] = CALL_OUTCOMES.filter((outcome) => outcome !== 'autre');
+const CALL_RESULT_ROLES: readonly string[] = CALL_OUTCOMES.filter((outcome) => outcome !== 'other');
 /** Window in which an already logged call covers the status change (no duplicate) */
 const CALL_DEDUP_MS = 10 * 60_000;
 
@@ -340,9 +341,8 @@ export function changeLead(id: number, changes: unknown): number | undefined {
   const previousStatus = before.status;
   const body = parseBody(PatchSchema, changes);
   if (body.website && !normalizeUrl(body.website))
-    throw new BadRequestError('Adresse du site invalide');
-  if (body.email && !normalizeEmail(body.email))
-    throw new BadRequestError('Adresse e-mail invalide');
+    throw new BadRequestError('Invalid website address');
+  if (body.email && !normalizeEmail(body.email)) throw new BadRequestError('Invalid email address');
   const role = body.status ? roleOf(body.status) : null;
   // An interested lead that we must call back stays interested
   const kept = !!role && !body.exact && keepsStatus(roleOf(previousStatus), role);
@@ -367,11 +367,7 @@ export function changeLead(id: number, changes: unknown): number | undefined {
       // A refusal clears what was planned, unless a date is given again in the same action
       next_action_at:
         body.nextActionAt ??
-        (kept && role === 'pas_de_reponse'
-          ? retryAt(new Date())
-          : closes
-            ? null
-            : body.nextActionAt),
+        (kept && role === 'no_answer' ? retryAt(new Date()) : closes ? null : body.nextActionAt),
       email_due_at: body.emailDueAt ?? (closes ? null : body.emailDueAt),
       link_sent_at:
         body.linkSent === true ? nowIso() : body.linkSent === false ? null : body.linkSent,
@@ -379,11 +375,10 @@ export function changeLead(id: number, changes: unknown): number | undefined {
       awaiting_since: body.stopWaiting ? null : undefined,
     });
     // Lead closed by hand: the automatic sequence stops. Depending on the status behavior
-    if (closes)
-      stopOpenSequence(id, role === 'ne_plus_contacter' ? 'do_not_contact' : 'lead_closed');
+    if (closes) stopOpenSequence(id, role === 'do_not_contact' ? 'do_not_contact' : 'lead_closed');
     const callId =
       role && !body.exact && role !== roleOf(previousStatus) ? callFromStatus(id, role) : null;
-    const refusal = role === 'pas_interesse';
+    const refusal = role === 'not_interested';
     const note: StatusNote | null =
       body.status && body.status !== previousStatus && body.statusNote
         ? { ...body.statusNote, label: statusLabel(body.status), refusal }
@@ -391,7 +386,7 @@ export function changeLead(id: number, changes: unknown): number | undefined {
     const eventId = note
       ? addEvent(id, 'status_note', JSON.stringify(note), undefined, note.includeInAi)
       : null;
-    const refused = refusal && (!!note || roleOf(previousStatus) !== 'pas_interesse');
+    const refused = refusal && (!!note || roleOf(previousStatus) !== 'not_interested');
     if (refused)
       emitModuleEvent('lead.refused', id, {
         source: callId ? 'call' : 'manual',
@@ -479,7 +474,7 @@ const EmailChangeBody = z.union([
 function parseEmailChange(raw: unknown): EmailChange {
   const [[kind, text]] = Object.entries(parseBody(EmailChangeBody, raw)) as [[string, string]];
   const email = normalizeEmail(text);
-  if (!email) throw new BadRequestError('Adresse e-mail invalide');
+  if (!email) throw new BadRequestError('Invalid email address');
   return { [kind]: email } as EmailChange;
 }
 leadsRouter.patch('/:id/emails', (req, res) => {
@@ -489,8 +484,8 @@ leadsRouter.patch('/:id/emails', (req, res) => {
   const known = leadEmails(row);
   if ('add' in change) {
     if (known.includes(change.add))
-      throw new BadRequestError('Cette adresse est déjà sur la fiche.');
-    if (known.length >= MAX_EMAILS) throw new BadRequestError(`${MAX_EMAILS} adresses au plus.`);
+      throw new BadRequestError('This address is already on the profile.');
+    if (known.length >= MAX_EMAILS) throw new BadRequestError(`At most ${MAX_EMAILS} addresses.`);
   }
   changeLeadEmails(row, change);
   res.json(leadDetail(id));
@@ -589,8 +584,8 @@ const CallSchema = z
     /** Email to send too */
     emailAt: z.string().datetime({ offset: true }).nullable().optional(),
   })
-  .refine((call) => call.outcome !== 'rappeler' || !!call.callbackAt, {
-    message: 'Date de rappel obligatoire',
+  .refine((call) => call.outcome !== 'call_back' || !!call.callbackAt, {
+    message: 'Callback date required',
     path: ['callbackAt'],
   });
 
@@ -608,26 +603,26 @@ export function afterCall(
   outcome: CallOutcome,
   callbackAt: string | null,
   /** An interested lead keeps their status when they are to be called back */
-  current: StatusRole = 'a_appeler',
+  current: StatusRole = 'to_call',
   now = new Date(),
 ): { status?: LeadStatus; nextActionAt?: string | null } {
   switch (outcome) {
-    case 'pas_de_reponse':
+    case 'no_answer':
       return {
         status: keepsStatus(current, outcome) ? undefined : outcome,
         nextActionAt: callbackAt ?? retryAt(now),
       };
-    case 'rappeler':
+    case 'call_back':
       return {
         status: keepsStatus(current, outcome) ? undefined : outcome,
         nextActionAt: callbackAt,
       };
-    case 'interesse':
+    case 'interested':
       // With no callback planned, it is the email that is to be sent
-      return { status: 'interesse', nextActionAt: callbackAt };
-    case 'pas_interesse':
-      return { status: 'pas_interesse', nextActionAt: null };
-    case 'autre':
+      return { status: 'interested', nextActionAt: callbackAt };
+    case 'not_interested':
+      return { status: 'not_interested', nextActionAt: null };
+    case 'other':
       return callbackAt ? { nextActionAt: callbackAt } : {};
   }
 }
@@ -650,10 +645,10 @@ export function logCall(id: number, call: unknown): number {
     updateLead(id, {
       status: next.status ? statusFor(next.status) : undefined,
       next_action_at: next.nextActionAt,
-      email_due_at: next.status === 'pas_interesse' ? null : (body.emailAt ?? undefined),
+      email_due_at: next.status === 'not_interested' ? null : (body.emailAt ?? undefined),
     });
-    if (next.status === 'pas_interesse') stopOpenSequence(id, 'lead_closed');
-    const refused = body.outcome === 'pas_interesse';
+    if (next.status === 'not_interested') stopOpenSequence(id, 'lead_closed');
+    const refused = body.outcome === 'not_interested';
     if (refused)
       emitModuleEvent('lead.refused', id, {
         source: 'call',
@@ -670,7 +665,7 @@ leadsRouter.post('/:id/undo/:undoId', (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
   const undoId = Number(req.params.undoId);
-  if (!Number.isInteger(undoId) || undoId <= 0) throw new BadRequestError('Action invalide');
+  if (!Number.isInteger(undoId) || undoId <= 0) throw new BadRequestError('Invalid action');
   undoAction(id, undoId);
   res.json(leadDetail(id));
 });
@@ -736,7 +731,7 @@ function recordMessage(
       awaiting_since: nowIso(),
       ...(hasLink && !row.link_sent_at ? { link_sent_at: nowIso() } : {}),
     });
-    if (['interesse', 'pas_interesse'].includes(roleOf(row.status))) markEmailed(row);
+    if (['interested', 'not_interested'].includes(roleOf(row.status))) markEmailed(row);
     emitModuleEvent('email.sent', id, { kind: 'free', subject });
     return eventId;
   });
@@ -764,7 +759,13 @@ export async function sendToLead(id: number, message: DirectMessage): Promise<vo
   const { subject, body, to } = message;
   const recipients = recipientsOf(getLeadRow(id), to);
   await sendNow(
-    { ...message, leadId: id, kind: null, to: recipients, language: languageOf(body) },
+    {
+      ...message,
+      leadId: id,
+      kind: null,
+      to: recipients,
+      language: languageOf(body, teamLanguage()),
+    },
     () => recordMessage(id, { subject, body, recipients }),
   );
 }
@@ -818,7 +819,7 @@ leadsRouter.post('/:id/messages/write', async (req, res) => {
       instruction: instruction || null,
       draft: draft ?? null,
       language: language ?? null,
-      usualLanguage: textLanguage(record?.country),
+      usualLanguage: textLanguage(record?.country, teamLanguage()),
       name,
       website,
       record,
@@ -838,11 +839,11 @@ function writingContext(id: number, language: 'fr' | 'en' | null | undefined) {
   assertContactable(leadIdentifiers(row));
   const record = leadRecord(row);
   if (!record)
-    throw new BadRequestError('Remplis ou extrais la fiche avant de générer les textes.');
+    throw new BadRequestError('Fill in or extract the profile before generating the texts.');
   const callNotes = getCalls(id)
     .map((call) => call.note)
     .filter((note): note is string => !!note);
-  return { record, language: language ?? textLanguage(record.country), callNotes };
+  return { record, language: language ?? textLanguage(record.country, teamLanguage()), callNotes };
 }
 
 /** Call script with objections */
@@ -861,13 +862,13 @@ leadsRouter.post('/:id/texts/generate', async (req, res) => {
 
 function kindParam(value: unknown): TextKind {
   const kind = z.enum(TEXT_KINDS).safeParse(value);
-  if (!kind.success) throw new BadRequestError('Type de texte inconnu');
+  if (!kind.success) throw new BadRequestError('Unknown type of text');
   return kind.data;
 }
 
 function emailKindParam(value: unknown): EmailKind {
   const kind = kindParam(value);
-  if (!isEmailKind(kind)) throw new BadRequestError("Le script d'appel ne s'envoie pas.");
+  if (!isEmailKind(kind)) throw new BadRequestError('The call script can’t be sent.');
   return kind;
 }
 
@@ -927,7 +928,7 @@ leadsRouter.put('/:id/texts/:kind', (req, res) => {
     kind,
     { subject: body.subject, body: body.body },
     isEmailKind(kind) ? leadEmailContext(id) : null,
-    body.language ?? undefined,
+    body.language ?? teamLanguage(),
   );
   res.json(leadDetail(id));
 });
@@ -938,8 +939,8 @@ function assertNoAutomaticSequence(id: number): void {
   if (!sequence) return;
   throw new ConflictError(
     sequence.status === 'pending_approval'
-      ? 'Ses e-mails attendent ton accord : retire-les d’abord pour lui écrire à la main.'
-      : 'Ses e-mails partent tout seuls : arrête d’abord les envois pour lui écrire à la main.',
+      ? 'Their emails are waiting for your OK: remove them first to write to them yourself.'
+      : 'Their emails go out on their own: stop them first to write to them yourself.',
   );
 }
 
@@ -976,7 +977,7 @@ leadsRouter.post('/:id/texts/:kind/send', async (req, res) => {
     await sendNow(
       { leadId: id, mailboxId, kind: kind as EmailKind, ...email, language, track },
       ({ address }) =>
-        recordEmailSent(id, kind as EmailKind, email.subject, `depuis ${address}`, email.to),
+        recordEmailSent(id, kind as EmailKind, email.subject, `from ${address}`, email.to),
     );
     res.json(leadDetail(id));
     return;
@@ -991,7 +992,7 @@ leadsRouter.post('/:id/texts/:kind/contact-form', async (req, res) => {
   assertNoAutomaticSequence(id);
   if (!isContactFormStep(id, kind))
     throw new BadRequestError(
-      'Seul le premier message du parcours « Formulaire de contact » passe par le site.',
+      'Only the first message of the “Contact form” track goes through the website.',
     );
   const { subject, body } = await resolvedEmail(id, kind, { requireRecipient: false });
   res.json({ subject, body, formUrl: contactFormUrl(id) });
@@ -1008,7 +1009,7 @@ leadsRouter.post('/:id/texts/:kind/mark-sent', async (req, res) => {
     id,
     kind as EmailKind,
     email.subject,
-    viaForm ? 'via le formulaire de contact du site' : null,
+    viaForm ? 'through the website’s contact form' : null,
     viaForm ? null : email.to,
   );
   res.json(leadDetail(id));
@@ -1036,11 +1037,11 @@ leadsRouter.post('/:id/follow-up/outcome', (req, res) => {
   updateLead(id, {
     ...(next.stop ? { follow_up_stopped_at: nowIso(), follow_up_outcome: body.outcome } : {}),
     status:
-      isWonByModule(id) || roleOf(row.status) === 'ne_plus_contacter' || !next.status
+      isWonByModule(id) || roleOf(row.status) === 'do_not_contact' || !next.status
         ? undefined
         : statusFor(next.status),
     next_action_at: next.nextActionAt,
-    email_due_at: next.status === 'pas_interesse' ? null : undefined,
+    email_due_at: next.status === 'not_interested' ? null : undefined,
     // The reply received by email is handled
     reply_at: null,
   });
@@ -1052,9 +1053,9 @@ leadsRouter.post('/:id/follow-up/outcome', (req, res) => {
 leadsRouter.post('/:id/follow-up/resume', (req, res) => {
   const id = idParam(req);
   const row = getLeadRow(id);
-  if (roleOf(row.status) === 'ne_plus_contacter')
+  if (roleOf(row.status) === 'do_not_contact')
     throw new ConflictError(
-      'Ce client ne veut plus être contacté : les relances restent arrêtées.',
+      'This client doesn’t want to be contacted any more: the follow-ups stay stopped.',
     );
   // After a negative reply, resuming follow-ups puts the lead back into the sequence
   updateLead(id, {
@@ -1062,7 +1063,7 @@ leadsRouter.post('/:id/follow-up/resume', (req, res) => {
     follow_up_outcome: null,
     // The callback set by the positive reply is no longer relevant
     ...(row.follow_up_outcome === 'reply_positive' ? { next_action_at: null } : {}),
-    ...(roleOf(row.status) === 'pas_interesse' ? { status: statusFor('lien_envoye') } : {}),
+    ...(roleOf(row.status) === 'not_interested' ? { status: statusFor('emailed') } : {}),
   });
   addEvent(id, 'follow_up_resumed');
   res.json(leadDetail(id));
@@ -1080,10 +1081,10 @@ leadsRouter.post('/:id/do-not-contact', (req, res) => {
     req.body ?? {},
   );
   // The call note (call session) goes into the log with the action, to undo both at once
-  const undoId = withUndo(row.id, 'Ne plus contacter', () => {
-    const callIds = note?.trim() ? [addCall(id, 'autre', note, includeInAi)] : [];
+  const undoId = withUndo(row.id, 'Do not contact', () => {
+    const callIds = note?.trim() ? [addCall(id, 'other', note, includeInAi)] : [];
     stopOpenSequence(row.id, 'do_not_contact');
-    doNotContactLead(id, reason ?? 'Demande du client');
+    doNotContactLead(id, reason ?? 'Asked by the client');
     return { callIds };
   });
   res.json({ ...leadDetail(id), undoId });

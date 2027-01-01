@@ -54,8 +54,8 @@ const cleaned = computed(() => cleanPlan(plan.value));
 const counted = computed(() => target.value >= 1 && target.value <= MAX_TARGET);
 /** What is missing to save and search; empty if all is well */
 const problem = computed(() => {
-  if (!cleaned.value) return tr('Dis-moi au moins une chose qui compte pour toi.');
-  return counted.value ? '' : tr('Demande-moi de 1 à {max} lieux.', { max: MAX_TARGET });
+  if (!cleaned.value) return tr('Tell me at least one thing that matters to you.');
+  return counted.value ? '' : tr('Ask me for 1 to {max} places.', { max: MAX_TARGET });
 });
 
 let timer = 0;
@@ -115,10 +115,10 @@ const price = computed(() => {
   const { lowUsd, highUsd, capUsd } = props.search.estimate;
   const values = { low: formatMoney(lowUsd), high: formatMoney(highUsd), cap: formatMoney(capUsd) };
   if (lowUsd > capUsd)
-    return tr('Il me faudrait au moins {low}. Avec {cap}, je risque de m’arrêter avant.', values);
+    return tr('I’d need at least {low}. With {cap}, I may stop before the end.', values);
   return highUsd > capUsd
-    ? tr('Au moins {low}. Je m’arrête à {cap}, peut-être avant d’avoir tout trouvé.', values)
-    : tr('Entre {low} et {high}, et jamais plus de {cap}.', values);
+    ? tr('At least {low}. I stop at {cap}, maybe before I’ve found them all.', values)
+    : tr('Between {low} and {high}, and never more than {cap}.', values);
 });
 </script>
 
@@ -128,26 +128,26 @@ const price = computed(() => {
       <p class="lead">
         {{
           search.status === 'draft'
-            ? tr('Voilà ce que j’ai compris. Corrige ce qui ne va pas.')
+            ? tr('Here’s what I understood. Fix anything that’s off.')
             : active
-              ? tr('Voilà le plan. Il ne change plus pendant que je cherche.')
-              : tr('Ce que tu changes ici compte pour la suite de la recherche.')
+              ? tr('Here’s the plan. It can’t change while I’m looking.')
+              : tr('What you change here counts for the rest of the search.')
         }}
       </p>
       <div class="main">
-        <UiField :label="tr('Quoi')" group>
+        <UiField :label="tr('What')" group>
           <UiSelect
             v-model="plan.entityType"
             :options="KINDS"
             :searchable="false"
-            :aria-label="tr('Quoi')"
+            :aria-label="tr('What')"
             :disabled="active"
           />
         </UiField>
-        <UiField :label="tr('Où')">
+        <UiField :label="tr('Where')">
           <input v-model="plan.geography" type="text" maxlength="200" :disabled="active" />
         </UiField>
-        <UiField :label="tr('Combien')">
+        <UiField :label="tr('How many')">
           <input
             v-model.number="target"
             type="number"
@@ -158,11 +158,11 @@ const price = computed(() => {
           />
         </UiField>
       </div>
-      <UiField :label="tr('Ce qui compte pour toi')" group>
+      <UiField :label="tr('What matters to you')" group>
         <CriteriaList v-model="plan.criteria" :disabled="active" />
       </UiField>
       <p class="muted small usual">
-        {{ tr('Je vérifie toujours aussi : {list}.', { list: usual }) }}
+        {{ tr('I always check these too: {list}.', { list: usual }) }}
       </p>
       <div v-if="search.status === 'draft'" class="go">
         <button
@@ -171,7 +171,7 @@ const price = computed(() => {
           :disabled="!!problem || busy"
           @click="emit('launch')"
         >
-          {{ tr('Lancer la recherche') }}
+          {{ tr('Start the search') }}
         </button>
         <p class="text-2 small">{{ problem || price }}</p>
       </div>
@@ -179,7 +179,7 @@ const price = computed(() => {
     </div>
 
     <button type="button" class="link small" :aria-expanded="more" @click="more = !more">
-      {{ more ? tr('Moins de réglages') : tr('Plus de réglages') }}
+      {{ more ? tr('Fewer settings') : tr('More settings') }}
     </button>
     <PlanSettings
       v-if="more"

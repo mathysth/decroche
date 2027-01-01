@@ -42,7 +42,7 @@ export class OpenAiError extends Error {
 export function openai(): OpenAI {
   const key = apiKey('OPENAI_API_KEY');
   if (!key)
-    throw new OpenAiError('Il manque ta clé OpenAI : ajoute-la dans Réglages, Modèles et budget.');
+    throw new OpenAiError('Your OpenAI key is missing: add it in Settings, Models and budget.');
   if (client?.key !== key) client = { key, openai: new OpenAI({ apiKey: key }) };
   return client.openai;
 }
@@ -50,15 +50,15 @@ export function openai(): OpenAI {
 /** SDK error → French message (other errors pass through as is) */
 export function toOpenAiError(error: unknown): unknown {
   if (error instanceof OpenAI.AuthenticationError)
-    return new OpenAiError('Clé OpenAI refusée : change-la dans Réglages, Modèles et budget.');
+    return new OpenAiError('OpenAI key refused: change it in Settings, Models and budget.');
   if (error instanceof OpenAI.RateLimitError)
     return new OpenAiError(
-      'Limite de débit ou crédit OpenAI atteint : réessaie dans une minute ou vérifie ton crédit.',
+      'OpenAI rate limit or credit reached: try again in a minute or check your credit.',
     );
   if (error instanceof OpenAI.APIError)
-    return new OpenAiError(`Erreur de l'API OpenAI (${error.status ?? '?'}) : ${error.message}`);
+    return new OpenAiError(`OpenAI API error (${error.status ?? '?'}): ${error.message}`);
   if (error instanceof OpenAI.OpenAIError)
-    return new OpenAiError(`Appel à OpenAI impossible : ${error.message}`);
+    return new OpenAiError(`Couldn’t call OpenAI: ${error.message}`);
   return error;
 }
 
@@ -115,18 +115,18 @@ export async function structuredCallOpenAi<S extends z.ZodType>(
     usage: openaiTokenUsage(response.usage, countWebSearchCalls(outputItems(response))),
   });
 
-  if (refused(response)) throw new OpenAiError('OpenAI a refusé de traiter ce contenu.');
+  if (refused(response)) throw new OpenAiError('OpenAI refused to process this content.');
   if (truncated(response))
-    throw new OpenAiError('Réponse d’OpenAI tronquée (max_output_tokens atteint).');
+    throw new OpenAiError('OpenAI’s response was cut off (max_output_tokens reached).');
   let json: unknown;
   try {
     json = JSON.parse(response.output_text);
   } catch {
-    throw new OpenAiError('Réponse d’OpenAI illisible (JSON invalide).');
+    throw new OpenAiError('Unreadable response from OpenAI (invalid JSON).');
   }
   const parsed = call.schema.safeParse(json);
   if (!parsed.success)
-    throw new OpenAiError('Réponse d’OpenAI illisible (ne respecte pas le schéma attendu).');
+    throw new OpenAiError('Unreadable response from OpenAI (doesn’t match the expected format).');
   return { data: parsed.data as z.infer<S>, costUsd };
 }
 
@@ -210,26 +210,27 @@ export async function webAgentCallOpenAi<T>(call: WebAgentCall<T>): Promise<WebA
       try {
         data = call.parse(JSON.parse(submitted.arguments));
       } catch {
-        throw new OpenAiError('Réponse d’OpenAI illisible (ne respecte pas le schéma attendu).');
+        throw new OpenAiError(
+          'Unreadable response from OpenAI (doesn’t match the expected format).',
+        );
       }
       return { data, seenUrls, queries, fetchedUrls: [...new Set(fetchedUrls)], costUsd };
     }
 
-    if (refused(response)) throw new OpenAiError('OpenAI a refusé de traiter cette demande.');
+    if (refused(response)) throw new OpenAiError('OpenAI refused to process this request.');
     if (truncated(response))
-      throw new OpenAiError('Réponse d’OpenAI tronquée (max_output_tokens atteint).');
-    if (nudged)
-      throw new OpenAiError(`OpenAI n'a pas rendu de résultat (${call.submitTool.name}).`);
+      throw new OpenAiError('OpenAI’s response was cut off (max_output_tokens reached).');
+    if (nudged) throw new OpenAiError(`OpenAI returned no result (${call.submitTool.name}).`);
     nudged = true;
     previousResponseId = response.id;
     input = [
       {
         role: 'user',
-        content: `Appelle maintenant l'outil ${call.submitTool.name} avec ce que tu as trouvé (liste vide si rien), sans nouvelle recherche.`,
+        content: `Now call the ${call.submitTool.name} tool with what you found (empty list if nothing), without any new search.`,
       },
     ];
   }
   throw new OpenAiError(
-    `OpenAI n'a pas terminé en ${maxRequests} requêtes (${call.submitTool.name}).`,
+    `OpenAI didn’t finish within ${maxRequests} requests (${call.submitTool.name}).`,
   );
 }

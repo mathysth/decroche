@@ -11,8 +11,8 @@ const checks = (phone: string, email: string) =>
     email: { status: email, value: null, domain: null, mx: null },
   }) as unknown as DiscoveryChecks;
 
-describe('phoneOf et emailOf', () => {
-  it('ne rend que ce qui sert à le joindre', () => {
+describe('phoneOf and emailOf', () => {
+  it('only returns what can be used to reach them', () => {
     const item = { phone: '04 72 00 00 00', email: 'a@alma.fr' };
     expect(phoneOf({ ...item, checks: checks('valid', 'valid') })).toBe('+33472000000');
     expect(phoneOf({ ...item, checks: checks('invalid', 'valid') })).toBeNull();
@@ -23,15 +23,15 @@ describe('phoneOf et emailOf', () => {
 });
 
 describe('placeOf', () => {
-  it('dit ce que c’est et où', () => {
-    expect(placeOf({ entityType: 'venue', city: 'Lyon' })).toBe('Lieu à Lyon');
+  it('says what it is and where', () => {
+    expect(placeOf({ entityType: 'venue', city: 'Lyon' })).toBe('Venue in Lyon');
     expect(placeOf({ entityType: null, city: 'Lyon' })).toBe('Lyon');
-    expect(placeOf({ entityType: null, city: null })).toBe('Ville inconnue');
+    expect(placeOf({ entityType: null, city: null })).toBe('Unknown city');
   });
 });
 
 describe('criteriaRows', () => {
-  it('montre ce qui coince d’abord, puis ce qu’on a demandé', () => {
+  it('shows what’s in the way first, then what you asked for', () => {
     const result = (criterion: string, verdict: 'yes' | 'no' | 'unclear') => ({
       criterion,
       verdict,
@@ -40,15 +40,15 @@ describe('criteriaRows', () => {
     });
     const rows = criteriaRows({
       mandatory: [
-        result('Établissement en activité', 'yes'),
-        result('Correspond à la zone demandée (Lyon)', 'no'),
+        result('Business is operating', 'yes'),
+        result('Matches the requested area (Lyon)', 'no'),
       ],
-      criteria: [result('Accueille 100 à 300 personnes', 'yes')],
+      criteria: [result('Hosts 100 to 300 people', 'yes')],
     });
     expect(rows.map(({ label }) => label)).toEqual([
-      'Dans la zone demandée',
-      'Accueille 100 à 300 personnes',
-      'En activité',
+      'In the requested area',
+      'Hosts 100 to 300 people',
+      'In business',
     ]);
     expect(rows[1]).toMatchObject({
       evidence: 'preuve',
@@ -59,7 +59,7 @@ describe('criteriaRows', () => {
 });
 
 describe('contactText', () => {
-  it('réunit les coordonnées utilisables, une par ligne', () => {
+  it('gathers the usable contact details, one per line', () => {
     expect(
       contactText({
         name: 'Château Alma',

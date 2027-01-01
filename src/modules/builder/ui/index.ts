@@ -102,8 +102,8 @@ export default defineUiModule({
   aiTasks: [
     {
       task: 'discoverySearch',
-      label: tr('Chercher sur le web'),
-      hint: tr('Tout ce qui se cherche sur le web'),
+      label: tr('Searching the web'),
+      hint: tr('Everything searched on the web'),
     },
   ],
   slots: {
@@ -117,18 +117,18 @@ export default defineUiModule({
     {
       path: NEW_PAGE,
       component: NewAppPage,
-      meta: { title: tr('Créer un module'), adminOnly: true },
+      meta: { title: tr('Create a module'), adminOnly: true },
     },
     {
       path: NEW_LIST_PAGE,
       component: NewListPage,
-      meta: { title: tr('Une liste à remplir'), adminOnly: true },
+      meta: { title: tr('A list to fill in'), adminOnly: true },
     },
     {
       path: '/modules/:module([a-z0-9-]+)/edit',
       component: EditorPage,
       props: true,
-      meta: { title: tr('Modifier le module'), adminOnly: true },
+      meta: { title: tr('Edit the module'), adminOnly: true },
     },
     {
       path: '/m/:module([a-z0-9-]+)/:rest(.*)*',

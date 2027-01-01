@@ -50,7 +50,7 @@ const met = computed(() => answers.value.filter(({ verdict }) => verdict === 'ye
         <UiCheckbox
           :model-value="picked"
           :disabled="!isDecidable(item)"
-          :aria-label="tr('Sélectionner {name}', { name: item.name })"
+          :aria-label="tr('Select {name}', { name: item.name })"
           @update:model-value="emit('pick')"
         />
         <SiteMark :name="item.name" :website="item.website" :size="30" />
@@ -60,13 +60,13 @@ const met = computed(() => answers.value.filter(({ verdict }) => verdict === 'ye
         </span>
       </span>
     </td>
-    <td :data-label="tr('Où il en est')">
+    <td :data-label="tr('Where it stands')">
       <span class="standing">
         <span class="status-dot" :class="standing.tone"></span>{{ standing.text }}
       </span>
       <small v-if="standing.why" class="why" :title="standing.why">{{ standing.why }}</small>
     </td>
-    <td class="right" :data-label="item.fitScore === null ? undefined : tr('Note sur 100')">
+    <td class="right" :data-label="item.fitScore === null ? undefined : tr('Score out of 100')">
       {{ item.fitScore }}
     </td>
     <td v-for="(found, index) in cells" :key="index" class="answer cell-hide-sm">
@@ -74,7 +74,7 @@ const met = computed(() => answers.value.filter(({ verdict }) => verdict === 'ye
         v-if="found[0]"
         type="button"
         :aria-label="
-          tr('{criterion}, {answer}. Voir ce que j’ai trouvé', {
+          tr('{criterion}, {answer}. See what I found', {
             criterion: found[0].label,
             answer: VERDICTS[found[0].verdict].label,
           })
@@ -92,12 +92,12 @@ const met = computed(() => answers.value.filter(({ verdict }) => verdict === 'ye
     >
       <span class="found">{{ item.enrichments[key]?.value }}</span>
     </td>
-    <td :data-label="tr('Le joindre')">
+    <td :data-label="tr('How to reach them')">
       <button
         v-if="phone"
         type="button"
         class="contact"
-        :title="tr('Cliquer pour copier')"
+        :title="tr('Click to copy')"
         @click="copyContact('phone', phone)"
       >
         {{ phone }}
@@ -106,15 +106,15 @@ const met = computed(() => answers.value.filter(({ verdict }) => verdict === 'ye
         v-if="email"
         type="button"
         class="contact ellipsis"
-        :title="tr('Cliquer pour copier')"
+        :title="tr('Click to copy')"
         @click="copyContact('email', email)"
       >
         {{ email }}
       </button>
-      <span v-if="!phone && !email" class="muted">{{ tr('Aucun contact valable') }}</span>
+      <span v-if="!phone && !email" class="muted">{{ tr('No working contact') }}</span>
     </td>
-    <td v-if="answers.length" class="met" :data-label="tr('Critères')">
-      {{ tr('{done} sur {total}', { done: met, total: answers.length }) }}
+    <td v-if="answers.length" class="met" :data-label="tr('Criteria')">
+      {{ tr('{done} of {total}', { done: met, total: answers.length }) }}
     </td>
   </tr>
 </template>

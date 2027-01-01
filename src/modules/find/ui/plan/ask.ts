@@ -109,7 +109,9 @@ async function applySettings(draft: DiscoverySearchDetail): Promise<DiscoverySea
   } catch (e) {
     // The plan is built and paid for: show it, the settings are corrected inside it
     toast(
-      tr('Le plan est prêt, mais un réglage n’est pas passé : {error}', { error: errorMessage(e) }),
+      tr('The plan’s ready, but one setting didn’t go through: {error}', {
+        error: errorMessage(e),
+      }),
       'danger',
     );
   }

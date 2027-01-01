@@ -41,7 +41,7 @@ const route = useRoute();
 const router = useRouter();
 const touch = useMediaQuery(TOUCH_QUERY);
 const phone = useMediaQuery(PHONE_QUERY);
-const SEND_KEYS = navigator.platform.startsWith('Mac') ? '⌘ ↵' : tr('Ctrl Entrée');
+const SEND_KEYS = navigator.platform.startsWith('Mac') ? '⌘ ↵' : tr('Ctrl Enter');
 
 /** Written elsewhere (the assistant): /find?new=1&ask=…&count=25. Read once, then removed from the address. */
 watch(
@@ -94,12 +94,12 @@ const dictating = computed(() => dictation.value !== 'idle');
 const voiceError = ref('');
 const interim = ref('');
 const voiceLabel = computed(() =>
-  dictating.value ? tr('Arrêter la dictée') : tr('Dicter la demande'),
+  dictating.value ? tr('Stop dictation') : tr('Dictate your request'),
 );
 const voiceStatus = computed(() => {
-  if (dictation.value === 'starting') return tr('Activation du micro…');
-  if (dictation.value === 'listening') return tr('Micro ouvert, tu peux parler.');
-  if (dictation.value === 'stopping') return tr('Finalisation de la dictée…');
+  if (dictation.value === 'starting') return tr('Turning on the microphone…');
+  if (dictation.value === 'listening') return tr('Microphone on. You can speak now.');
+  if (dictation.value === 'stopping') return tr('Finishing dictation…');
   return '';
 });
 
@@ -157,11 +157,11 @@ function toggleDictation(): void {
     clearDictation();
     if (error === 'aborted') return;
     if (error === 'not-allowed' || error === 'service-not-allowed') {
-      voiceError.value = tr('Autorise le micro dans ton navigateur pour dicter.');
+      voiceError.value = tr('Allow microphone access in your browser to dictate.');
     } else if (error === 'no-speech') {
-      voiceError.value = tr('Je n’ai rien entendu. Tu peux réessayer.');
+      voiceError.value = tr('No speech detected. You can try again.');
     } else {
-      voiceError.value = tr('La dictée a été interrompue. Vérifie ton micro et réessaie.');
+      voiceError.value = tr('Dictation stopped. Check your microphone and try again.');
     }
   };
   session.onresult = ({ resultIndex, results }) => {
@@ -178,7 +178,7 @@ function toggleDictation(): void {
     session.start();
   } catch {
     clearDictation();
-    voiceError.value = tr('Le micro n’a pas pu démarrer. Tu peux réessayer.');
+    voiceError.value = tr('The microphone could not start. You can try again.');
   }
 }
 
@@ -215,23 +215,19 @@ async function send(): Promise<void> {
   }
   const to = `/find/${search.id}`;
   if (isHere()) await router.push(to);
-  else toast(tr('Le plan est prêt'), 'ok', undefined, { label: tr('Le relire'), to });
+  else toast(tr('The plan’s ready'), 'ok', undefined, { label: tr('Check it'), to });
 }
 </script>
 
 <template>
-  <PaneHead
-    back="/find"
-    :back-label="tr('Retour aux recherches')"
-    :title="tr('Nouvelle recherche')"
-  >
+  <PaneHead back="/find" :back-label="tr('Back to searches')" :title="tr('New search')">
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
   </PaneHead>
   <div class="scroll">
     <div v-if="planning" class="flow thread">
       <p class="me">{{ planning }}</p>
       <p class="them" role="status">
-        {{ tr('Je prépare le plan, ça prend quelques secondes.') }}
+        {{ tr('I’m drafting the plan, it only takes a few seconds.') }}
       </p>
       <span class="skeleton plan" aria-hidden="true"></span>
     </div>
@@ -240,7 +236,7 @@ async function send(): Promise<void> {
       <p class="them">
         {{
           tr(
-            'Qui veux-tu que je te trouve ? Dis-moi quel genre de lieu, où, et ce qui compte pour toi.',
+            'Who do you want me to find? Tell me what kind of place, where, and what matters to you.',
           )
         }}
       </p>
@@ -254,7 +250,7 @@ async function send(): Promise<void> {
           :aria-busy="improving"
           rows="4"
           :maxlength="MAX_PROMPT"
-          :aria-label="tr('Ta demande')"
+          :aria-label="tr('Your request')"
           :placeholder="examples[0]"
           @input="request.prompt = ($event.target as HTMLTextAreaElement).value"
           @keydown.enter.meta.prevent="send"
@@ -262,7 +258,7 @@ async function send(): Promise<void> {
         ></textarea>
         <div class="line">
           <label class="target">
-            {{ tr('J’en veux') }}
+            {{ tr('I want') }}
             <input
               v-model.number="request.target"
               type="number"
@@ -277,11 +273,11 @@ async function send(): Promise<void> {
               type="button"
               class="btn ghost improve"
               :disabled="!written || dictating || improving"
-              :title="tr('L’IA remet ta demande au propre. Tu la relis avant de l’envoyer.')"
+              :title="tr('AI tidies up your request. You read it before sending.')"
               @click="improve"
             >
               <Icon name="sparkles" :size="19" />
-              {{ tr('Améliorer') }}
+              {{ tr('Improve') }}
             </button>
             <button
               v-if="SpeechRecognition"
@@ -305,31 +301,31 @@ async function send(): Promise<void> {
               :disabled="!ready || dictating || improving"
               :title="SEND_KEYS"
             >
-              {{ tr('Préparer le plan') }}
+              {{ tr('Draft the plan') }}
             </button>
           </div>
         </div>
         <p v-if="improving || voiceStatus" class="status small" role="status">
-          {{ improving ? tr('Je remets ta demande au propre…') : voiceStatus }}
+          {{ improving ? tr('Tidying up your request…') : voiceStatus }}
         </p>
       </div>
       <div v-if="improved && !improving" class="improved small">
         <p v-if="missing" class="text-2" role="status">
-          {{ tr('Pour viser plus juste, précise aussi : {details}.', { details: missing }) }}
+          {{ tr('To be more precise, also add: {details}.', { details: missing }) }}
         </p>
         <button type="button" class="link" @click="restorePrompt">
-          {{ tr('Reprendre ma version') }}
+          {{ tr('Go back to mine') }}
         </button>
       </div>
       <p v-if="improveError" class="notice danger" role="alert">{{ improveError }}</p>
       <p v-if="voiceError" class="notice danger" role="alert">{{ voiceError }}</p>
       <p v-if="!counted" class="text-2 small" role="alert">
-        {{ tr('Demande-moi de 1 à {max} lieux.', { max: MAX_TARGET }) }}
+        {{ tr('Ask me for 1 to {max} places.', { max: MAX_TARGET }) }}
       </p>
       <p v-if="planError" class="notice danger" role="alert">{{ planError }}</p>
 
       <div v-if="!dictating && !request.prompt.trim()" class="examples">
-        <p class="muted small">{{ tr('Par exemple') }}</p>
+        <p class="muted small">{{ tr('For example') }}</p>
         <button
           v-for="example in examples"
           :key="example"
@@ -343,7 +339,7 @@ async function send(): Promise<void> {
 
       <div class="rest">
         <button type="button" class="link small" :aria-expanded="more" @click="more = !more">
-          {{ more ? tr('Moins de réglages') : tr('Plus de réglages') }}
+          {{ more ? tr('Fewer settings') : tr('More settings') }}
         </button>
         <AskSettings v-if="more" />
         <HowItWorks />

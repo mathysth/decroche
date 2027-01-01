@@ -12,22 +12,22 @@ const last: EmailOpens = {
 };
 const at = '2026-12-20T11:00:00.000Z';
 
-it('dit s’il a ouvert, peut-être, ou pas', () => {
-  expect(opensText(last)).toBe('Pas encore ouvert');
-  expect(opensText({ ...last, maybeOpenedAt: at })).toBe('Peut-être ouvert');
+it('says whether they opened it, maybe, or not', () => {
+  expect(opensText(last)).toBe('Not opened yet');
+  expect(opensText({ ...last, maybeOpenedAt: at })).toBe('Maybe opened');
   expect(opensText({ ...last, openedAt: at, lastOpenedAt: at, opens: 3 })).toMatch(
-    /^Ouvert 3 fois, /,
+    /^Opened 3 times, /,
   );
 });
 
-it('résume tous ses e-mails', () => {
+it('sums up all their emails', () => {
   expect(opensSummary({ sent: 3, opened: 0, maybe: 0, last })).toBe(
-    '3 e-mails envoyés d’ici, jamais ouvert',
+    '3 emails sent from here, never opened',
   );
   expect(opensSummary({ sent: 2, opened: 0, maybe: 1, last })).toBe(
-    '2 e-mails envoyés d’ici, peut-être ouvert',
+    '2 emails sent from here, maybe opened',
   );
   expect(opensSummary({ sent: 3, opened: 1, maybe: 1, last })).toBe(
-    '3 e-mails envoyés d’ici, 1 ouvert',
+    '3 emails sent from here, 1 opened',
   );
 });

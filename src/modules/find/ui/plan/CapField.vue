@@ -50,11 +50,11 @@ function save(): void {
 
 <template>
   <UiField
-    :label="tr('Dépense maximum ({currency})', { currency: currencySymbol })"
+    :label="tr('Spending limit ({currency})', { currency: currencySymbol })"
     :hint="
       wrong
         ? undefined
-        : (hint ?? tr('Je m’arrête quand j’y arrive. Tu peux la changer pendant que je cherche.'))
+        : (hint ?? tr('I stop when I reach it. You can change it while I’m looking.'))
     "
   >
     <input
@@ -67,7 +67,7 @@ function save(): void {
       @keydown.enter.prevent="save"
     />
     <span v-if="wrong" class="small danger-text" role="alert">{{
-      tr('Mets un montant entre {min} et {max}.', {
+      tr('Enter an amount between {min} and {max}.', {
         min: formatMoney(MIN_USD),
         max: formatMoney(MAX_USD),
       })

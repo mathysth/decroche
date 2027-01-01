@@ -34,6 +34,7 @@ import {
   tags,
   tr,
   trServer,
+  withColon,
   upsertLead,
   views,
 } from '../../../sdk/ui';
@@ -56,7 +57,7 @@ export const personName = (id: number | null): string =>
   accountOptions.value.find((item) => item.id === id)?.name ?? '';
 export const clientName = (id: number): string => {
   const lead = leads.value.find((item) => item.id === id);
-  return lead ? leadName(lead) : tr('Client n° {id}', { id });
+  return lead ? leadName(lead) : tr('Client no. {id}', { id });
 };
 
 /** A value from a module, as it will be stored */
@@ -64,7 +65,7 @@ function written({ value, format }: ModuleCard['values'][number]): string {
   if (format === 'money') return formatShortCents(Number(value));
   if (format === 'date') return formatDay(String(value));
   if (format === 'choice') return trServer(String(value));
-  return typeof value === 'boolean' ? (value ? tr('Oui') : tr('Non')) : String(value);
+  return typeof value === 'boolean' ? (value ? tr('Yes') : tr('No')) : String(value);
 }
 
 export function describe(action: AssistantAction): Described {
@@ -75,36 +76,36 @@ export function describe(action: AssistantAction): Described {
   switch (action.type) {
     case 'create_clients':
       return {
-        title: tr('Créer {count} {count:fiche|fiches}', { count: action.clients.length }),
-        verb: tr('Créer'),
+        title: tr('Create {count} {count:client|clients}', { count: action.clients.length }),
+        verb: tr('Create'),
         lines: [
           ...action.clients.map(({ name, website, email, phone, city, notes }) =>
             join([name, city, displayPhone(phone), email, website, notes]),
           ),
           ...(action.readWebsites && action.clients.some(({ website }) => website)
-            ? [tr('Je lis ensuite leur site pour remplir leur fiche.')]
+            ? [tr('I then read their website to fill in their record.')]
             : []),
         ],
         clients: [],
       };
     case 'update_client':
       return {
-        title: tr('Corriger la fiche'),
-        verb: tr('Enregistrer'),
+        title: tr('Edit the client'),
+        verb: tr('Save'),
         lines: [
-          action.name && tr('Nom : {value}', { value: action.name }),
-          action.website && tr('Site : {value}', { value: action.website }),
-          action.addEmail && tr('E-mail en plus : {value}', { value: action.addEmail }),
-          action.phone && tr('Téléphone : {value}', { value: displayPhone(action.phone) }),
-          action.city && tr('Ville : {value}', { value: action.city }),
-          action.notes && tr('Mémo : {value}', { value: action.notes }),
+          action.name && tr('Name: {value}', { value: action.name }),
+          action.website && tr('Website: {value}', { value: action.website }),
+          action.addEmail && tr('Extra email: {value}', { value: action.addEmail }),
+          action.phone && tr('Phone: {value}', { value: displayPhone(action.phone) }),
+          action.city && tr('City: {value}', { value: action.city }),
+          action.notes && tr('Memo: {value}', { value: action.notes }),
         ].filter((line) => !!line) as string[],
         clients,
       };
     case 'set_status':
       return {
-        title: tr('Passer à « {status} »', { status: statusLabel(action.status) }),
-        verb: tr('Changer'),
+        title: tr('Move to “{status}”', { status: statusLabel(action.status) }),
+        verb: tr('Change'),
         lines: action.note ? [action.note] : [],
         clients,
       };
@@ -112,49 +113,49 @@ export function describe(action: AssistantAction): Described {
       return {
         title: action.at
           ? action.what === 'call'
-            ? tr('Prévoir un appel {when}', { when: momentInText(action.at) })
-            : tr('Prévoir un e-mail {when}', { when: momentInText(action.at) })
+            ? tr('Schedule a call {when}', { when: momentInText(action.at) })
+            : tr('Schedule an email {when}', { when: momentInText(action.at) })
           : action.what === 'call'
-            ? tr('Retirer l’appel prévu')
-            : tr('Retirer l’e-mail prévu'),
-        verb: action.at ? tr('Prévoir') : tr('Retirer'),
+            ? tr('Remove the scheduled call')
+            : tr('Remove the scheduled email'),
+        verb: action.at ? tr('Schedule') : tr('Remove'),
         lines: [],
         clients,
       };
     case 'log_call':
       return {
-        title: tr('Noter un appel : {outcome}', { outcome: CALL_OUTCOME_LABELS[action.outcome] }),
-        verb: tr('Noter'),
+        title: tr('Log a call: {outcome}', { outcome: CALL_OUTCOME_LABELS[action.outcome] }),
+        verb: tr('Note it'),
         lines: [
           ...(action.note ? [action.note] : []),
           ...(action.callbackAt
-            ? [tr('Rappel prévu {when}', { when: momentInText(action.callbackAt) })]
+            ? [tr('Callback planned for {when}', { when: momentInText(action.callbackAt) })]
             : []),
         ],
         clients,
       };
     case 'add_note':
-      return { title: tr('Ajouter une note'), verb: tr('Ajouter'), lines: [action.text], clients };
+      return { title: tr('Add a note'), verb: tr('Add'), lines: [action.text], clients };
     case 'tag':
       return {
-        title: tr('Changer les tags'),
-        verb: tr('Changer'),
+        title: tr('Change tags'),
+        verb: tr('Change'),
         lines: [
-          ...(action.add.length ? [tr('Ajouter : {list}', { list: join(action.add) })] : []),
-          ...(action.remove.length ? [tr('Enlever : {list}', { list: join(action.remove) })] : []),
+          ...(action.add.length ? [tr('Add: {list}', { list: join(action.add) })] : []),
+          ...(action.remove.length ? [tr('Remove: {list}', { list: join(action.remove) })] : []),
         ],
         clients,
       };
     case 'plan_products':
       return {
-        title: tr('Changer ce qu’on veut {count:lui|leur} vendre', { count }),
-        verb: tr('Changer'),
+        title: tr('Change what we want to sell {count:them|them}', { count }),
+        verb: tr('Change'),
         lines: [
           ...(action.add.length
-            ? [tr('Ajouter : {list}', { list: join(action.add.map(productName)) })]
+            ? [tr('Add: {list}', { list: join(action.add.map(productName)) })]
             : []),
           ...(action.remove.length
-            ? [tr('Enlever : {list}', { list: join(action.remove.map(productName)) })]
+            ? [tr('Remove: {list}', { list: join(action.remove.map(productName)) })]
             : []),
         ],
         clients,
@@ -162,32 +163,32 @@ export function describe(action: AssistantAction): Described {
     case 'assign':
       return {
         title: action.personId
-          ? tr('Confier à {name}', { name: personName(action.personId) })
-          : tr('Ne plus confier à personne'),
-        verb: tr('Confier'),
+          ? tr('Assign to {name}', { name: personName(action.personId) })
+          : tr('Unassign'),
+        verb: tr('Assign'),
         lines: [],
         clients,
       };
     case 'save_list':
       return {
-        title: tr('Garder la liste « {name} »', { name: action.name }),
-        verb: tr('Garder'),
+        title: tr('Save the list “{name}”', { name: action.name }),
+        verb: tr('Keep'),
         lines: [],
         clients: action.clients,
       };
     case 'write_email':
       return {
-        title: tr('Écrire un e-mail'),
-        verb: tr('Écrire et relire'),
+        title: tr('Write an email'),
+        verb: tr('Write and review'),
         lines: [action.instruction],
         clients,
       };
     case 'read_websites':
       return {
-        title: tr('Lire {count:son site|leurs sites}', { count }),
-        verb: tr('Lire'),
+        title: tr('Read their {count:website|websites}', { count }),
+        verb: tr('Read it'),
         lines: [
-          tr('Ce qui a été corrigé à la main sur {count:sa fiche|leurs fiches} est remplacé.', {
+          tr('Manual edits on their {count:record|records} are replaced.', {
             count,
           }),
         ],
@@ -195,31 +196,31 @@ export function describe(action: AssistantAction): Described {
       };
     case 'do_not_contact':
       return {
-        title: tr('Ne plus jamais contacter'),
-        verb: tr('Ne plus contacter'),
+        title: tr('Never contact again'),
+        verb: tr('Do not contact'),
         lines: [action.reason],
         clients,
         danger: true,
       };
     case 'find_clients':
       return {
-        title: tr('Chercher {count} {count:nouveau client|nouveaux clients}', {
+        title: tr('Look for {count} new {count:client|clients}', {
           count: action.count,
         }),
-        verb: tr('Ouvrir dans Trouver'),
+        verb: tr('Open in Find'),
         lines: [action.request],
         clients: [],
       };
     case 'add_sale':
       return {
-        title: tr('Noter une vente : {status}', { status: SALE_STATUS_LABELS[action.status] }),
-        verb: tr('Noter'),
+        title: tr('Log a sale: {status}', { status: SALE_STATUS_LABELS[action.status] }),
+        verb: tr('Note it'),
         lines: [
           ...action.lines.map(({ label, amountCents, billing }) =>
             join([label, formatShortCents(amountCents), BILLING_LABELS[billing].toLowerCase()]),
           ),
           ...(action.depositPercent
-            ? [tr('Acompte : {percent} %', { percent: action.depositPercent })]
+            ? [tr('Deposit: {percent}%', { percent: action.depositPercent })]
             : []),
           ...(action.notes ? [action.notes] : []),
         ],
@@ -229,10 +230,10 @@ export function describe(action: AssistantAction): Described {
       const { label, values } = action.card;
       return {
         title: trServer(label),
-        verb: tr('Valider'),
+        verb: tr('Approve'),
         lines: values
           .filter(({ format }) => format !== 'client')
-          .map((value) => `${trServer(value.label)} : ${written(value)}`),
+          .map((value) => `${withColon(trServer(value.label))} ${written(value)}`),
         clients: values.flatMap(({ value, format }) =>
           format === 'client' ? [{ id: Number(value) }] : [],
         ),
@@ -240,8 +241,8 @@ export function describe(action: AssistantAction): Described {
     }
     case 'add_product':
       return {
-        title: tr('Ajouter un produit'),
-        verb: tr('Ajouter'),
+        title: tr('Add a product'),
+        verb: tr('Add'),
         lines: [
           join([
             action.name,
@@ -282,14 +283,14 @@ async function forEach(
     } catch (error) {
       // Server unreachable: no point trying the next ones
       if (error instanceof ApiError && error.status === 0 && !done) throw error;
-      refused = `${clientName(id)} : ${errorMessage(error)}`;
+      refused = `${withColon(clientName(id))} ${errorMessage(error)}`;
     }
   }
   void refreshSummary();
   if (!done) throw new Error(refused);
   return refused
-    ? tr('Fait pour {done} sur {total}. {refused}', { done, total: ids.length, refused })
-    : tr('Fait pour {done} {done:client|clients}', { done });
+    ? tr('Done for {done} of {total}. {refused}', { done, total: ids.length, refused })
+    : tr('Done for {done} {done:client|clients}', { done });
 }
 const single = (ids: readonly number[]) => (ids.length === 1 ? `/clients/${ids[0]}` : undefined);
 
@@ -303,14 +304,12 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       await loadLeads();
       void refreshSummary();
       const refused = [...report.duplicates, ...report.blocked, ...report.invalid].map(
-        ({ label, reason }) => `${label} : ${trServer(reason)}`,
+        ({ label, reason }) => `${withColon(label)} ${trServer(reason)}`,
       );
       const count = report.created.length;
       if (!count) throw new Error(refused.join('. '));
       return {
-        outcome: [tr('{count} {count:fiche créée|fiches créées}', { count }), ...refused].join(
-          '. ',
-        ),
+        outcome: [tr('{count} {count:client|clients} created', { count }), ...refused].join('. '),
         to: count === 1 ? `/clients/${report.created[0]!.id}` : '/clients?filter=new',
       };
     }
@@ -320,7 +319,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       if (addEmail) upsertLead(await api.patch(`/leads/${clientId}/emails`, { add: addEmail }));
       if (Object.values(fields).some(Boolean))
         upsertLead(await api.patch(`/leads/${clientId}`, fields));
-      return { outcome: tr('Fiche à jour'), to: `/clients/${clientId}` };
+      return { outcome: tr('Client updated'), to: `/clients/${clientId}` };
     }
     case 'set_status': {
       const { status, note } = action;
@@ -348,7 +347,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       const { clientId, outcome, note, callbackAt } = action;
       upsertLead(await api.post(`/leads/${clientId}/calls`, { outcome, note, callbackAt }));
       void refreshSummary();
-      return { outcome: tr('Appel noté'), to: `/clients/${clientId}/discussion` };
+      return { outcome: tr('Call logged'), to: `/clients/${clientId}/discussion` };
     }
     case 'add_note':
       return {
@@ -393,7 +392,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       );
       for (const lead of updated) upsertLead(lead);
       return {
-        outcome: tr('Fait pour {done} {done:client|clients}', { done: changed }),
+        outcome: tr('Done for {done} {done:client|clients}', { done: changed }),
         to: single(action.clientIds),
       };
     }
@@ -403,7 +402,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
         { name: action.name, clients: action.clients },
       );
       views.value = all;
-      return { outcome: tr('Liste gardée'), to: `/clients?view=${view.id}` };
+      return { outcome: tr('List saved'), to: `/clients?view=${view.id}` };
     }
     case 'write_email': {
       const { clientId, instruction } = action;
@@ -413,7 +412,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
       );
       placeDraft(clientId, text);
       return {
-        outcome: tr('E-mail écrit, il attend ta relecture'),
+        outcome: tr('Email written, waiting for your review'),
         to: `/clients/${clientId}/discussion?tab=mail`,
         leave: true,
       };
@@ -421,7 +420,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
     case 'read_websites':
       return {
         outcome: await forEach(action.clientIds, ({ id, website }) => {
-          if (!website) throw new Error(tr('Pas de site à lire'));
+          if (!website) throw new Error(tr('No website to read'));
           return api.post<LeadDetail>(`/leads/${id}/collect`, { mode: 'collect' });
         }),
         to: single(action.clientIds),
@@ -429,14 +428,14 @@ export async function runAction(action: AssistantAction): Promise<Done> {
     case 'do_not_contact':
       await blockLead(action.clientId, action.reason);
       return {
-        outcome: tr('Il est dans « Ne plus contacter »'),
+        outcome: tr('They are on the “Do not contact” list'),
         to: `/clients/${action.clientId}`,
       };
     case 'find_clients': {
       const askUrl = service('find.ask_url');
-      if (!askUrl) throw new Error(tr('Ce module est éteint.'));
+      if (!askUrl) throw new Error(tr('This module is off.'));
       return {
-        outcome: tr('Ta demande est prête dans Trouver'),
+        outcome: tr('Your request is ready in Find'),
         to: askUrl(action.request, action.count),
         leave: true,
       };
@@ -444,12 +443,12 @@ export async function runAction(action: AssistantAction): Promise<Done> {
     case 'add_sale': {
       const leadId = action.clientId;
       await api.post('/sales', { ...action, leadId });
-      return { outcome: tr('Vente notée'), to: `/clients/${leadId}/sales` };
+      return { outcome: tr('Sale recorded'), to: `/clients/${leadId}/sales` };
     }
     case 'module': {
       const { module, action: name, input, card } = action;
       await api.post('/modules/assistant/actions/run', { module, action: name, input });
-      return { outcome: tr('C’est fait'), to: card.to };
+      return { outcome: tr('It’s done'), to: card.to };
     }
     case 'add_product': {
       const result = await api.post<{ products: typeof products.value }>('/products', {
@@ -457,7 +456,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
         fields: [],
       });
       products.value = result.products;
-      return { outcome: tr('Produit ajouté'), to: '/settings/products' };
+      return { outcome: tr('Product added'), to: '/settings/products' };
     }
   }
 }

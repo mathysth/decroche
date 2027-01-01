@@ -53,7 +53,7 @@ useModal(root, { close: () => closeDialog(false), first });
         </div>
         <div class="actions">
           <button type="button" class="btn cancel" @click="closeDialog(false)">
-            {{ dialog.cancelLabel ?? tr('Annuler') }}
+            {{ dialog.cancelLabel ?? tr('Cancel') }}
           </button>
           <button
             type="button"
@@ -62,7 +62,7 @@ useModal(root, { close: () => closeDialog(false), first });
             :disabled="!!dialog.dateTime && !dialog.value"
             @click="closeDialog(true)"
           >
-            {{ dialog.confirmLabel ?? tr('Confirmer') }}
+            {{ dialog.confirmLabel ?? tr('Confirm') }}
           </button>
         </div>
       </div>

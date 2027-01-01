@@ -27,7 +27,7 @@ function move(photo: PlacedPhoto, to: Place, rank: number): void {
         :model-value="photo.place"
         :options="placesFor(groups, photo.url)"
         size="sm"
-        :aria-label="tr('Où va cette photo')"
+        :aria-label="tr('Where this photo goes')"
         @change="move(photo, $event, rank)"
       />
     </li>

@@ -92,8 +92,8 @@ const { inTable, current, exit, show, decide, undo, step, place } = useTriage(
 );
 const phone = useMediaQuery(PHONE_QUERY);
 const MODES = [
-  { all: false, label: tr('Un par un'), icon: 'message' },
-  { all: true, label: tr('Tout voir'), icon: 'table' },
+  { all: false, label: tr('One by one'), icon: 'message' },
+  { all: true, label: tr('View all'), icon: 'table' },
 ] as const;
 async function setMode(all: boolean): Promise<void> {
   if (all === inTable.value && (!all || !current.value)) return;
@@ -104,9 +104,9 @@ async function rename(): Promise<void> {
   const currentSearch = search.value;
   if (!currentSearch) return;
   const title = await ask({
-    title: tr('Renommer la recherche'),
-    input: { label: tr('Nom de la recherche'), value: currentSearch.title ?? '' },
-    confirmLabel: tr('Enregistrer'),
+    title: tr('Rename search'),
+    input: { label: tr('Search name'), value: currentSearch.title ?? '' },
+    confirmLabel: tr('Save'),
   });
   if (title === null) return;
   await opened.act(() =>
@@ -118,7 +118,7 @@ defineExpose({ rename });
 
 const matching = computed(() =>
   items.value.filter(
-    ({ status, qualification }) => status === 'pending' && qualification?.status === 'qualifie',
+    ({ status, qualification }) => status === 'pending' && qualification?.status === 'qualified',
   ),
 );
 function decideMany(kind: Decision['kind'], chosen: DiscoveryItem[]): void {
@@ -211,13 +211,13 @@ const bar = computed(() => {
 <template>
   <PaneHead
     :back="inTable && current ? { query: { ...route.query, item: undefined } } : '/find'"
-    :back-label="inTable && current ? tr('Retour au tableau') : tr('Retour aux recherches')"
+    :back-label="inTable && current ? tr('Back to the table') : tr('Back to searches')"
     :always="inTable && !!current"
-    :title="row?.title || row?.prompt || tr('Recherche')"
+    :title="row?.title || row?.prompt || tr('Web search')"
     :text="row ? stateOf(row).text : undefined"
   >
     <template v-if="search" #actions>
-      <div v-if="items.length" class="segmented" role="group" :aria-label="tr('Affichage')">
+      <div v-if="items.length" class="segmented" role="group" :aria-label="tr('Display')">
         <button
           v-for="{ all, label, icon } in MODES"
           :key="label"
@@ -242,19 +242,15 @@ const bar = computed(() => {
 
   <p v-if="error" class="notice danger banner" role="alert">
     <span class="grow">{{ error }}</span>
-    <button type="button" class="link" @click="load">{{ tr('Réessayer') }}</button>
+    <button type="button" class="link" @click="load">{{ tr('Try again') }}</button>
   </p>
 
   <EmptyState
     v-if="missing"
-    :title="tr('Je ne trouve pas cette recherche')"
-    :text="
-      tr(
-        'Elle a été supprimée, ou elle est à quelqu’un d’autre. Tes clients, eux, sont toujours là.',
-      )
-    "
+    :title="tr('I can’t find this search')"
+    :text="tr('It was deleted, or it belongs to someone else. Your clients are all still here.')"
   >
-    <RouterLink class="btn primary" to="/find?new=1">{{ tr('Nouvelle recherche') }}</RouterLink>
+    <RouterLink class="btn primary" to="/find?new=1">{{ tr('New search') }}</RouterLink>
   </EmptyState>
 
   <div v-else-if="!search" class="scroll" :aria-busy="!error">
@@ -277,7 +273,7 @@ const bar = computed(() => {
 
   <div v-if="search && search.status !== 'draft'" class="plan-bar">
     <button type="button" class="btn sm" :aria-expanded="planOpen" @click="planOpen = !planOpen">
-      <Icon name="file" :size="16" />{{ planOpen ? tr('Cacher le plan') : tr('Voir le plan') }}
+      <Icon name="file" :size="16" />{{ planOpen ? tr('Hide the plan') : tr('See the plan') }}
     </button>
     <span v-if="search.plan.geography" class="ellipsis">{{ search.plan.geography }}</span>
   </div>
@@ -294,20 +290,20 @@ const bar = computed(() => {
     />
     <div v-if="!active" class="plan-actions">
       <button type="button" class="btn sm" :disabled="busy" @click="actions.copyPlan">
-        {{ tr('Nouvelle recherche avec ce plan') }}
+        {{ tr('New search with this plan') }}
       </button>
       <button v-if="halted" type="button" class="btn sm" :disabled="busy" @click="actions.run">
-        {{ tr('Reprendre la recherche') }}
+        {{ tr('Resume the search') }}
       </button>
       <button type="button" class="btn sm" :disabled="busy" @click="askMore">
-        {{ tr('En trouver d’autres') }}
+        {{ tr('Find more') }}
       </button>
     </div>
   </div>
 
   <div v-if="search && tableResults && asking && canAsk" ref="request" class="plan-content">
     <MoreRequest :search="search" :busy="busy" :main="true" @more="more" @cap="actions.setCap" />
-    <button type="button" class="btn ghost sm" @click="asking = false">{{ tr('Fermer') }}</button>
+    <button type="button" class="btn ghost sm" @click="asking = false">{{ tr('Close') }}</button>
   </div>
 
   <CandidateTable v-if="search && tableResults" :search="search" :table="table" :active="active" />
@@ -360,8 +356,10 @@ const bar = computed(() => {
           <p v-else-if="active" class="them">
             {{
               search.counts.accepted || search.counts.rejected
-                ? tr('Tu as tout trié pour l’instant. Dès que j’en trouve un autre, il arrive ici.')
-                : tr('Dès que j’en trouve un, il arrive ici. Tu peux aller appeler en attendant.')
+                ? tr('You’re all caught up for now. The next one I find will show up here.')
+                : tr(
+                    'The first one I find will show up here. You can make some calls in the meantime.',
+                  )
             }}
           </p>
           <NextSteps

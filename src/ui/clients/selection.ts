@@ -64,7 +64,7 @@ export async function forEachSelected(
   if (count) toastUndo(done(count), undo);
   if (failed.length)
     toast(
-      tr('{count} {count:client n’a pas changé|clients n’ont pas changé} : {names}. {reason}', {
+      tr('{count} {count:client didn’t change|clients didn’t change}: {names}. {reason}', {
         count: failed.length,
         names: failed
           .slice(0, 3)

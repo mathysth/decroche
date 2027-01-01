@@ -17,29 +17,29 @@ import { forgetTracked, markTrackedSent, pixelUrl, trackEmail } from './tracking
  */
 export async function sendTestEmail(id: number, to: string): Promise<{ messageId: string }> {
   const row = getMailboxRow(id);
-  if (!row) throw new NotFoundError('Boîte introuvable');
+  if (!row) throw new NotFoundError('Mailbox not found');
   const address = normalizeEmail(to);
-  if (!address) throw new ConflictError('Adresse de test invalide.');
+  if (!address) throw new ConflictError('Invalid test address.');
   const known = db()
     .prepare('SELECT 1 FROM live_leads AS leads WHERE email = ? OR record_json LIKE ? LIMIT 1')
     .get(address, `%"${address}"%`);
   if (known)
     throw new ConflictError(
-      'Cette adresse est celle d’un client : le test ne part qu’à une adresse à toi.',
+      'This address belongs to a client: the test only goes to an address of yours.',
     );
   const account = mailboxAccount(row);
   const messageId = `<${randomUUID()}@${domainOf(row.address)}>`;
   const email = composeEmail({
     step: 'email_after_call',
-    subject: 'Test d’envoi de Décroche',
+    subject: 'Test email from Décroche',
     body: [
-      'Bonjour,',
-      `Décroche t’envoie ce message de test depuis ${row.address}, comme il enverra tes e-mails : texte et HTML.`,
-      'Réponds pour vérifier que la boîte est bien lue. Ta réponse n’est rattachée à aucun client : elle sera ignorée.',
+      'Hello,',
+      `Décroche is sending you this test message from ${row.address}, the same way it will send your emails: text and HTML.`,
+      'Reply to check that the mailbox is being read. Your reply isn’t linked to any client: it will be ignored.',
       row.display_name,
     ].join('\n\n'),
     firstSubject: null,
-    language: 'fr',
+    language: 'en',
     image: null,
     from: { address: row.address, displayName: row.display_name },
     to: address,
@@ -71,7 +71,7 @@ export async function sendTestEmail(id: number, to: string): Promise<{ messageId
     );
   } catch (error) {
     if (!deliveryUnknown(error)) forgetTracked(tracked.id);
-    throw new ConflictError(`Envoi du test impossible : ${connectionError(error, account)}`);
+    throw new ConflictError(`Couldn’t send the test: ${connectionError(error, account)}`);
   }
   markTrackedSent(tracked.id, nowIso(), null);
   return { messageId };

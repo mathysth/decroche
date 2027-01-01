@@ -41,13 +41,13 @@ aiInstructionsRouter.put('/business', (req, res) => {
 
 /** Body: your instructions and the replaced base text; null or empty = none */
 const UpdateSchema = z.object({
-  extra: z.string().max(AI_EXTRA_MAX, `${AI_EXTRA_MAX} caractères au plus`).nullable(),
-  override: z.string().max(AI_OVERRIDE_MAX, `${AI_OVERRIDE_MAX} caractères au plus`).nullable(),
+  extra: z.string().max(AI_EXTRA_MAX, `At most ${AI_EXTRA_MAX} characters`).nullable(),
+  override: z.string().max(AI_OVERRIDE_MAX, `At most ${AI_OVERRIDE_MAX} characters`).nullable(),
 });
 
 aiInstructionsRouter.put('/:id', (req, res) => {
   const id = req.params.id;
-  if (!instructionIds().includes(id)) throw new BadRequestError('Prompt inconnu');
+  if (!instructionIds().includes(id)) throw new BadRequestError('Unknown prompt');
   const body = parseBody(UpdateSchema, req.body);
   saveInstruction(id, body);
   res.json(aiInstructionsResponse());

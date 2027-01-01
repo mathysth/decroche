@@ -83,10 +83,9 @@ function signs(id: string | null, pages: readonly MenuPage[]) {
     busy: busy?.busy?.() ?? null,
     fresh: fresh.length > 0,
     said: [
-      count && tr('{count} à faire', { count }),
+      count && tr('{count} to do', { count }),
       busy?.busy?.(),
-      fresh.length &&
-        tr('nouveau : {names}', { names: fresh.map(({ label }) => label).join(', ') }),
+      fresh.length && tr('new: {names}', { names: fresh.map(({ label }) => label).join(', ') }),
     ]
       .filter(Boolean)
       .join(', '),
@@ -213,7 +212,7 @@ const reading = computed(() =>
   summary.value ? summary.value.jobs.running + summary.value.jobs.queued : 0,
 );
 const readingText = computed(() =>
-  tr('{count} {count:site|sites} en cours de lecture', { count: reading.value }),
+  tr('Reading {count} {count:website|websites}', { count: reading.value }),
 );
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl ';
 const keysOf = (letter: string) => `${MOD}${letter.toUpperCase()}`;
@@ -222,10 +221,10 @@ const panels = computed(() => sidePanels.value.filter(({ page }) => !page || !is
 
 const other = LOCALE_OPTIONS.find((option) => option.value !== currentLocale())!;
 const ACCOUNT: MenuItem[] = [
-  { key: 'profile', label: tr('Mon compte'), icon: 'user' },
+  { key: 'profile', label: tr('My account'), icon: 'user' },
   { key: 'locale', label: other.label, icon: 'languages' },
-  { key: 'brand', label: tr('La charte de Décroche'), icon: 'bookmark' },
-  { key: 'logout', label: tr('Se déconnecter'), icon: 'logOut', separated: true },
+  { key: 'brand', label: tr('The Décroche brand guide'), icon: 'bookmark' },
+  { key: 'logout', label: tr('Log out'), icon: 'logOut', separated: true },
 ];
 function onAccount(key: string): void {
   if (key === 'profile') void router.push('/settings/profile');
@@ -249,16 +248,16 @@ function onAccount(key: string): void {
           class="count"
           >{{ page.count() }}</span
         ><span v-if="isNew(page.key) && page.key !== openPage?.key" class="fresh">{{
-          tr('Nouveau')
+          tr('New')
         }}</span></RouterLink
       >
     </nav>
 
     <div class="rail">
-      <RouterLink to="/clients" class="home" :aria-label="tr('Décroche, à faire')"
+      <RouterLink to="/clients" class="home" :aria-label="tr('Décroche, to do')"
         ><BrandMark :size="30"
       /></RouterLink>
-      <nav class="tabs" :aria-label="tr('Navigation principale')">
+      <nav class="tabs" :aria-label="tr('Main navigation')">
         <component
           :is="peeks(tab) ? 'button' : 'RouterLink'"
           v-for="(tab, index) in tabs"
@@ -296,7 +295,7 @@ function onAccount(key: string): void {
         <RouterLink
           :to="ALL_ROOT"
           class="tab"
-          :title="tr('Tous les modules')"
+          :title="tr('All modules')"
           :aria-current="
             isOn(ALL_ROOT) || (openPage && !tabs.some(({ on }) => on)) ? 'page' : undefined
           "
@@ -306,7 +305,7 @@ function onAccount(key: string): void {
               v-if="all.busy"
               class="working"
               :size="15" /><span v-else-if="all.fresh || all.count" class="dot"></span></span
-          >{{ tr('Tout') }}<span v-if="all.said" class="sr-only">, {{ all.said }}</span>
+          >{{ tr('Everything') }}<span v-if="all.said" class="sr-only">, {{ all.said }}</span>
         </RouterLink>
         <!-- On phones, search everywhere joins the navigation as long as there is room -->
         <button
@@ -315,7 +314,7 @@ function onAccount(key: string): void {
           class="tab"
           @click="paletteOpen = true"
         >
-          <Icon name="search" :size="22" />{{ tr('Chercher') }}
+          <Icon name="search" :size="22" />{{ tr('Search') }}
         </button>
       </nav>
       <div v-if="!phone" class="foot">
@@ -338,8 +337,8 @@ function onAccount(key: string): void {
         <button
           type="button"
           class="tool"
-          :aria-label="tr('Chercher partout')"
-          :title="tr('Chercher partout ({keys})', { keys: keysOf('K') })"
+          :aria-label="tr('Search everything')"
+          :title="tr('Search everything ({keys})', { keys: keysOf('K') })"
           @click="paletteOpen = true"
         >
           <Icon name="search" :size="20" />
@@ -360,7 +359,7 @@ function onAccount(key: string): void {
           :heading="
             tr('{name}, {role}', { name: me.name, role: USER_ROLE_LABELS[me.role].toLowerCase() })
           "
-          :aria-label="tr('Mon compte')"
+          :aria-label="tr('My account')"
           @select="onAccount"
         >
           <template #trigger="{ open, toggle }">
@@ -369,7 +368,7 @@ function onAccount(key: string): void {
               class="avatar"
               aria-haspopup="menu"
               :aria-expanded="open"
-              :aria-label="tr('Mon compte')"
+              :aria-label="tr('My account')"
               :title="me.name"
               @click="toggle"
             >
@@ -395,16 +394,16 @@ function onAccount(key: string): void {
         <RouterLink
           :to="ARRANGE_ROOT"
           class="tool sm"
-          :aria-label="tr('Ranger le menu')"
-          :title="tr('Ranger le menu')"
+          :aria-label="tr('Arrange the menu')"
+          :title="tr('Arrange the menu')"
           ><Icon name="edit" :size="17"
         /></RouterLink>
         <button
           v-if="!over"
           type="button"
           class="tool sm"
-          :aria-label="tr('Replier le menu')"
-          :title="`${tr('Replier le menu')} (M)`"
+          :aria-label="tr('Fold the menu')"
+          :title="`${tr('Fold the menu')} (M)`"
           @click="fold"
         >
           <Icon name="panelLeft" :size="18" />
@@ -413,14 +412,14 @@ function onAccount(key: string): void {
           v-else-if="!tight"
           type="button"
           class="tool sm"
-          :aria-label="tr('Garder le menu ouvert')"
-          :title="`${tr('Garder le menu ouvert')} (M)`"
+          :aria-label="tr('Keep the menu open')"
+          :title="`${tr('Keep the menu open')} (M)`"
           @click="keep"
         >
           <Icon name="panelLeft" :size="18" />
         </button>
       </div>
-      <nav class="scroll" :aria-label="tr('Pages de {space}', { space: shown.name })">
+      <nav class="scroll" :aria-label="tr('Pages in {space}', { space: shown.name })">
         <ul class="list-plain rows">
           <li v-for="page in shown.pages" :key="page.key">
             <RouterLink
@@ -440,17 +439,17 @@ function onAccount(key: string): void {
               ><span v-if="page.count?.()" class="number"
                 ><span aria-hidden="true">{{ page.count() }}</span
                 ><span class="sr-only"
-                  >, {{ tr('{count} à faire', { count: page.count() }) }}</span
+                  >, {{ tr('{count} to do', { count: page.count() }) }}</span
                 ></span
               ><span v-if="isNew(page.key) && page.key !== openPage?.key" class="fresh">{{
-                tr('Nouveau')
+                tr('New')
               }}</span>
             </RouterLink>
           </li>
         </ul>
       </nav>
       <div v-if="arrived" class="arrived">
-        <p>{{ tr('{name} vient d’arriver. Tu le veux ici ?', { name: arrived.label }) }}</p>
+        <p>{{ tr('{name} has just arrived. Do you want it here?', { name: arrived.label }) }}</p>
         <div class="row">
           <button
             type="button"
@@ -460,14 +459,14 @@ function onAccount(key: string): void {
                 'mine',
                 arrived.key,
                 { to: shown.id },
-                tr('{name} est dans {space}', { name: arrived.label, space: shown.name }),
+                tr('{name} is in {space}', { name: arrived.label, space: shown.name }),
               )
             "
           >
-            {{ tr('Ajouter') }}
+            {{ tr('Add') }}
           </button>
           <button type="button" class="btn ghost sm" @click="saveSeen([arrived.key])">
-            {{ tr('Non') }}
+            {{ tr('No') }}
           </button>
         </div>
       </div>

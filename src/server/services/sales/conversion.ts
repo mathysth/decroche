@@ -12,9 +12,9 @@ export function convertPayer(leadId: number | null): void {
   if (leadId === null) return;
   const lead = getLeadRow(leadId);
   const role = roleOf(lead.status);
-  if (role === 'converti' || role === 'ne_plus_contacter') return;
+  if (role === 'converted' || role === 'do_not_contact') return;
   updateLead(leadId, {
-    status: statusFor('converti'),
+    status: statusFor('converted'),
     converted_from: JSON.stringify(allStatuses(lead)),
   });
   stopOpenSequence(leadId, 'lead_closed');
@@ -23,7 +23,7 @@ export function convertPayer(leadId: number | null): void {
 export function revertUnpaid(leadId: number | null): void {
   if (leadId === null || hasPaid(leadId)) return;
   const lead = getLeadRow(leadId);
-  if (roleOf(lead.status) !== 'converti' || !lead.converted_from) return;
+  if (roleOf(lead.status) !== 'converted' || !lead.converted_from) return;
   const before = (JSON.parse(lead.converted_from) as string[]).filter((key) => isStatusKey(key));
   if (before.length) updateLead(leadId, statusFields(before));
 }

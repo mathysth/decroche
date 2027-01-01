@@ -22,9 +22,9 @@ export function postprocessExtraction(
 
   let siret = normalizeSiret(output.siret);
   if (output.siret && !siret)
-    notes.push(`Numéro d'entreprise illisible sur le site : « ${output.siret} »`);
+    notes.push(`Company number on the website is unreadable: “${output.siret}”`);
   if (siret && !isLuhnValid(siret)) {
-    notes.push(`SIRET/SIREN ${siret} invalide (clé de contrôle) : à vérifier`);
+    notes.push(`SIRET/SIREN ${siret} is invalid (check digit): to check`);
     siret = null;
   }
 

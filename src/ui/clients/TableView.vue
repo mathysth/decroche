@@ -106,7 +106,7 @@ function writeNext(from: LeadSummary, filling: Filling, by: 1 | -1): void {
               <UiCheckbox
                 :model-value="all"
                 :indeterminate="selecting && !all"
-                :aria-label="tr('Tout cocher')"
+                :aria-label="tr('Tick all')"
                 @update:model-value="$event ? selectAll(rows) : clearSelection()"
               />
             </span>

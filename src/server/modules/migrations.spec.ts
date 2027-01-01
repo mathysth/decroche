@@ -15,16 +15,16 @@ const enabledIn = (db: DatabaseSync) =>
   (db.prepare("SELECT enabled FROM modules WHERE id = 'places'").get() as { enabled: number })
     ?.enabled;
 
-it('laisse éteint un module sur une base neuve', () => {
+it('leaves a module off on a new database', () => {
   expect(enabledIn(database())).toBeUndefined();
 });
 
-it('le garde allumé là où l’application sert déjà', () => {
+it('keeps it on where the application is already in use', () => {
   expect(enabledIn(database('INSERT INTO users VALUES (1);'))).toBe(1);
   expect(enabledIn(database('INSERT INTO leads VALUES (1);'))).toBe(1);
 });
 
-it('ne rallume pas ce qu’un administrateur a éteint', () => {
+it('doesn’t turn back on what an administrator turned off', () => {
   const db = database(
     "INSERT INTO users VALUES (1); INSERT INTO modules VALUES ('places', 'code', 0, '');",
   );

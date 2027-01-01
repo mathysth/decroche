@@ -15,7 +15,7 @@ const emit = defineEmits<{ show: [field: string]; save: []; cancel: [] }>();
 
 <template>
   <footer>
-    <div class="bar" role="region" :aria-label="tr('Modifications')">
+    <div class="bar" role="region" :aria-label="tr('Changes')">
       <p v-if="problem" class="grow danger-text" role="alert">
         <button type="button" class="link" @click="emit('show', problem.field)">
           {{ problem.message }}
@@ -24,13 +24,13 @@ const emit = defineEmits<{ show: [field: string]; save: []; cancel: [] }>();
       <p v-else class="grow text-2">
         {{
           reading
-            ? tr('Tu pourras enregistrer dès que j’aurai fini de lire son site.')
-            : tr('Pas encore enregistré.')
+            ? tr('You can save as soon as I’ve finished reading their website.')
+            : tr('Not saved yet.')
         }}
       </p>
-      <button type="button" class="btn ghost" @click="emit('cancel')">{{ tr('Annuler') }}</button>
+      <button type="button" class="btn ghost" @click="emit('cancel')">{{ tr('Cancel') }}</button>
       <button type="button" class="btn primary" :disabled="saving || reading" @click="emit('save')">
-        {{ tr('Enregistrer') }}
+        {{ tr('Save') }}
       </button>
     </div>
   </footer>

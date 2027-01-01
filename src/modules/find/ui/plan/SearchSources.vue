@@ -110,7 +110,7 @@ function suggest(): void {
 <template>
   <p v-if="error" class="notice danger" role="alert">
     <span class="grow">{{ error }}</span>
-    <button type="button" class="link" @click="load">{{ tr('Réessayer') }}</button>
+    <button type="button" class="link" @click="load">{{ tr('Try again') }}</button>
   </p>
   <div v-if="data" class="stack sources">
     <SourceSwitches
@@ -120,7 +120,7 @@ function suggest(): void {
       :disabled="disabled"
       @update:model-value="save({ sources: $event })"
     />
-    <UiField :label="tr('Zone pour les bases de lieux')" group>
+    <UiField :label="tr('Area for the place databases')" group>
       <div class="row nowrap">
         <input
           v-model="area"
@@ -129,7 +129,7 @@ function suggest(): void {
           :list="listId"
           :placeholder="geography"
           :disabled="disabled"
-          :aria-label="tr('Zone pour les bases de lieux')"
+          :aria-label="tr('Area for the place databases')"
           @input="suggest"
           @change="saveArea"
           @keydown.enter.prevent="locate"
@@ -138,22 +138,22 @@ function suggest(): void {
           <option v-for="{ label } in suggestions" :key="label" :value="label"></option>
         </datalist>
         <button type="button" class="btn" :disabled="disabled || locating" @click="locate">
-          {{ locating ? tr('Je regarde…') : tr('Vérifier') }}
+          {{ locating ? tr('Checking…') : tr('Check') }}
         </button>
       </div>
       <span v-if="found" class="hint" role="status">{{
         found.departements.length
-          ? tr('Je comprends {place}, départements {list}.', {
+          ? tr('I understand {place}, departments {list}.', {
               place: found.label,
               list: found.departements.join(', '),
             })
-          : tr('Je comprends {place}.', { place: found.label })
+          : tr('I understand {place}.', { place: found.label })
       }}</span>
       <span v-else-if="data.stats.areaError" class="small danger-text" role="alert">{{
         trServer(data.stats.areaError)
       }}</span>
       <span v-else class="hint">{{
-        tr('Laisse vide pour reprendre celle du plan. Une ville, un département ou une région.')
+        tr('Leave empty to use the one in the plan. A city, a state or a region.')
       }}</span>
     </UiField>
   </div>

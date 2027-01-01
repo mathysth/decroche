@@ -39,7 +39,7 @@ export async function latestFsqRelease(): Promise<string> {
     .filter((value): value is string => !!value)
     .sort()
     .at(-1);
-  if (!latest) throw new FetchError('Foursquare : publication introuvable sur Hugging Face');
+  if (!latest) throw new FetchError('Foursquare: release not found on Hugging Face');
   saveValue('fsq-release', latest);
   return latest;
 }
@@ -136,13 +136,13 @@ const wordsOf = (query: SourceQuery) => wordsWithout(query.config.foursquare.cat
 
 async function fetchFoursquare(query: SourceQuery): Promise<SourceResult> {
   const token = fsqToken();
-  if (!token) throw new SourceSkipped('Il manque ta clé Hugging Face');
+  if (!token) throw new SourceSkipped('Your Hugging Face key is missing');
   const { area, kinds } = query;
   const terms = query.config.foursquare.categories;
   const categories = termsFor(terms, kinds);
   const words = wordsOf(query);
   if (categories.length === 0 && stemsOf(allWords(words)).length === 0)
-    throw new SourceSkipped('Aucune catégorie Foursquare configurée.');
+    throw new SourceSkipped('No Foursquare category set.');
   const release = await latestFsqRelease();
   const rows = await duckdbRows(
     fsqSql({ release, bbox: area.bbox, categories, words: allWords(words) }),
@@ -169,7 +169,7 @@ export const foursquareSource: SourceDefinition = {
   needsSmallArea: true,
   fetch: fetchFoursquare,
   availability: async () => {
-    if (!fsqToken()) return unavailable('Il manque ta clé Hugging Face', 'FSQ_HF_TOKEN');
+    if (!fsqToken()) return unavailable('Your Hugging Face key is missing', 'FSQ_HF_TOKEN');
     const duck = await duckdbAvailable();
     return duck.ok ? OK : unavailable(duck.reason);
   },

@@ -13,7 +13,7 @@ import { isBuiltin } from '../../source-names';
 
 /** “59.20Z, names with “studio”, “répétition”” */
 export const codeText = ({ code, keywords }: { code: string; keywords: string[] }): string =>
-  keywords.length ? tr('{code}, noms avec {words}', { code, words: wordList(keywords) }) : code;
+  keywords.length ? tr('{code}, names with {words}', { code, words: wordList(keywords) }) : code;
 export const wordList = (words: readonly string[]): string => words.map(quoted).join(', ');
 
 /** Chosen place types that this source knows, with the words it understands */

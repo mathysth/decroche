@@ -26,7 +26,7 @@ const rows = computed(() =>
     return {
       ...search,
       to: preparing ? '/find?new=1' : `/find/${search.id}`,
-      state: preparing ? { text: tr('Je prépare le plan'), waiting: false } : stateOf(search),
+      state: preparing ? { text: tr('Drafting the plan'), waiting: false } : stateOf(search),
     };
   }),
 );
@@ -36,23 +36,26 @@ const total = computed(() => {
   const cost = searches.value.reduce((sum, { costUsd }) => sum + costUsd, 0);
   if (!cost) return '';
   return kept
-    ? tr('En tout, {kept} pour {cost}.', { kept: plural(kept, 'gardé'), cost: formatMoney(cost) })
-    : tr('En tout, {cost} dépensés.', { cost: formatMoney(cost) });
+    ? tr('{kept} in total, for {cost}.', {
+        kept: plural(kept, 'kept', 'kept'),
+        cost: formatMoney(cost),
+      })
+    : tr('{cost} spent in total.', { cost: formatMoney(cost) });
 });
 </script>
 
 <template>
   <header>
-    <component :is="heading" class="title">{{ tr('Trouver') }}</component>
+    <component :is="heading" class="title">{{ tr('Find') }}</component>
     <RouterLink class="btn sm" to="/find?new=1"
-      ><Icon name="plus" :size="16" />{{ tr('Nouvelle recherche') }}</RouterLink
+      ><Icon name="plus" :size="16" />{{ tr('New search') }}</RouterLink
     >
   </header>
 
-  <nav class="scroll" :aria-label="tr('Recherches')">
+  <nav class="scroll" :aria-label="tr('Searches')">
     <div v-if="searchesError && !searches.length" class="notice danger" role="alert">
       <span class="grow">{{ searchesError }}</span>
-      <button type="button" class="link" @click="loadSearches">{{ tr('Réessayer') }}</button>
+      <button type="button" class="link" @click="loadSearches">{{ tr('Try again') }}</button>
     </div>
     <ul v-else-if="!searchesLoaded" class="list-plain" aria-hidden="true">
       <li v-for="n in 5" :key="n" class="ghost">
@@ -61,7 +64,7 @@ const total = computed(() => {
       </li>
     </ul>
     <p v-else-if="!rows.length" class="none">
-      {{ tr('Tes recherches se rangent ici. Demande-moi la première.') }}
+      {{ tr('Your searches land here. Ask me for the first one.') }}
     </p>
     <template v-else>
       <ul class="list-plain">
@@ -83,8 +86,8 @@ const total = computed(() => {
             v-if="search.id === current"
             type="button"
             class="btn ghost icon sm rename"
-            :aria-label="tr('Renommer la recherche')"
-            :title="tr('Renommer la recherche')"
+            :aria-label="tr('Rename search')"
+            :title="tr('Rename search')"
             @click="emit('rename')"
           >
             <Icon name="edit" :size="16" />
@@ -99,7 +102,7 @@ const total = computed(() => {
     class="import"
     to="/find/import"
     :aria-current="route.path === '/find/import' ? 'page' : undefined"
-    ><Icon name="upload" :size="17" />{{ tr('Importer un fichier') }}</RouterLink
+    ><Icon name="upload" :size="17" />{{ tr('Import a file') }}</RouterLink
   >
 </template>
 

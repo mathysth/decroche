@@ -7,7 +7,7 @@ import type { BuiltinSourceId, DiscoverySourceId } from '../shared/types';
 
 /** Short, readable name of a source, without assuming the AI provider */
 export const SOURCE_NAMES: Record<BuiltinSourceId, string> = {
-  claude: tr('Recherche web IA'),
+  claude: tr('AI web search'),
   sirene: tr('Sirene'),
   osm: 'OpenStreetMap',
   overture: tr('Overture Maps'),
@@ -21,7 +21,7 @@ export const sourceName = (id: DiscoverySourceId): string =>
   isBuiltin(id)
     ? SOURCE_NAMES[id]
     : (moduleStatus<{ sources?: Record<string, string> }>('find')?.sources?.[id] ??
-      tr('Source retirée'));
+      tr('Removed source'));
 
 export interface ConnectorInfo {
   /** Who runs it and what it finds, for someone who doesn't know it */
@@ -37,58 +37,58 @@ export interface ConnectorInfo {
 export const CONNECTORS: Record<BuiltinSourceId, ConnectorInfo> = {
   claude: {
     who: tr(
-      'L’IA (Claude d’Anthropic ou ChatGPT d’OpenAI) cherche sur internet comme tu le ferais : annuaires, sites, réseaux sociaux. Elle lit les pages, puis vérifie chaque lieu. C’est la seule source payante.',
+      'The AI (Claude by Anthropic or ChatGPT by OpenAI) searches the internet the way you would: directories, websites, social media. It reads the pages, then checks each place. It’s the only source you pay for.',
     ),
     brings: tr(
-      'Les critères vérifiés, avec leur preuve, les coordonnées vues sur le site et les colonnes que tu demandes',
+      'The criteria it checked, with evidence, the contact details seen on the website and the columns you ask for',
     ),
-    coverage: tr('Monde'),
+    coverage: tr('Worldwide'),
     cost: 'paid',
-    license: tr('Pages web publiques, citées une par une'),
+    license: tr('Public web pages, cited one by one'),
   },
   sirene: {
     who: tr(
-      'Le registre officiel des entreprises françaises, tenu par l’Insee. Il dit si une entreprise existe et est active, mais ne donne ni téléphone ni e-mail.',
+      'The official register of French companies, kept by Insee. It says whether a company exists and is active, but gives no phone or email.',
     ),
-    brings: tr('Nom officiel, SIRET, adresse, entreprise active ou fermée'),
+    brings: tr('Official name, SIRET, address, company active or closed'),
     coverage: tr('France'),
     cost: 'free',
     license: tr('Licence Ouverte 2.0 (Etalab), Insee Sirene'),
   },
   osm: {
     who: tr(
-      'La carte collaborative gratuite, remplie par des bénévoles (le « Wikipédia des cartes »). Les salles et studios y ont souvent leur site et leur téléphone.',
+      'The free collaborative map, filled in by volunteers (the “Wikipedia of maps”). Venues and studios often have their website and phone on it.',
     ),
-    brings: tr('Nom, adresse, position, souvent site, téléphone et e-mail'),
-    coverage: tr('Monde'),
+    brings: tr('Name, address, location, often website, phone and email'),
+    coverage: tr('Worldwide'),
     cost: 'free',
-    license: tr('ODbL 1.0, © contributeurs OpenStreetMap'),
+    license: tr('ODbL 1.0, © OpenStreetMap contributors'),
   },
   overture: {
     who: tr(
-      'Une base mondiale de lieux publiée gratuitement par Meta, Microsoft, Amazon et TomTom (la Fondation Overture). Elle reprend notamment les lieux de Facebook et de Bing Maps. Ce n’est pas OpenStreetMap.',
+      'A worldwide database of places published free of charge by Meta, Microsoft, Amazon and TomTom (the Overture Foundation). It includes places from Facebook and Bing Maps. It is not OpenStreetMap.',
     ),
-    brings: tr('Nom, catégorie, adresse, position, site, téléphone'),
-    coverage: tr('Monde'),
+    brings: tr('Name, category, address, location, website, phone'),
+    coverage: tr('Worldwide'),
     cost: 'free',
-    license: tr('CDLA Permissive 2.0 ou ODbL selon la donnée'),
+    license: tr('CDLA Permissive 2.0 or ODbL depending on the data'),
   },
   foursquare: {
     who: tr(
-      'L’appli de recommandation de lieux Foursquare a publié gratuitement sa base mondiale (Foursquare Open Source Places). Il faut un jeton Hugging Face gratuit pour la lire.',
+      'Foursquare, the app that recommends places, has published its worldwide database free of charge (Foursquare Open Source Places). A free Hugging Face token is needed to read it.',
     ),
-    brings: tr('Nom, catégorie, adresse, site, téléphone, e-mail, date de fermeture'),
-    coverage: tr('Monde'),
+    brings: tr('Name, category, address, website, phone, email, closing date'),
+    coverage: tr('Worldwide'),
     cost: 'free',
     license: tr('Apache 2.0, Foursquare OS Places'),
   },
   google: {
     who: tr(
-      'Les fiches Google Maps. Google ne trouve pas de nouveaux lieux ici : il complète un lieu à qui il manque le téléphone ou le site, dans la limite gratuite de Google.',
+      'Google Maps listings. Google doesn’t find new places here: it fills in a missing phone number or website, within Google’s free limit.',
     ),
-    brings: tr('Téléphone et site manquants, lieu fermé'),
-    coverage: tr('Monde'),
+    brings: tr('Missing phone and website, place closed'),
+    coverage: tr('Worldwide'),
     cost: 'quota',
-    license: tr('Google Maps Platform (conditions de service Google)'),
+    license: tr('Google Maps Platform (Google terms of service)'),
   },
 };

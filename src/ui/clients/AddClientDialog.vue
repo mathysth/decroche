@@ -65,58 +65,58 @@ async function submit(): Promise<void> {
     void refreshSummary();
     toast(
       form.website.trim()
-        ? tr('{name} est ajouté, je lis son site', { name: created.label })
-        : tr('{name} est ajouté', { name: created.label }),
+        ? tr('{name} is added, I’m reading their website', { name: created.label })
+        : tr('{name} is added', { name: created.label }),
     );
     open(created.id);
   } else if (known?.id) {
-    toast(tr('Tu l’as déjà : voilà sa conversation'), 'info');
+    toast(tr('You already have them: here is the conversation'), 'info');
     open(known.id);
-  } else if (known) throw new Error(tr('Quelqu’un d’autre le suit déjà.'));
+  } else if (known) throw new Error(tr('Someone else is already on it.'));
   else if (report.blocked.length)
-    throw new Error(tr('Il est dans « Ne plus contacter » : on ne l’appelle plus.'));
-  else throw new Error(tr('Il me faut au moins un nom, un site, un e-mail ou un numéro valable.'));
+    throw new Error(tr('They are on “Do not contact”: we don’t call them any more.'));
+  else throw new Error(tr('I need at least a name, a website, an email or a valid phone number.'));
 }
 </script>
 
 <template>
   <FormDialog
-    :title="tr('Ajouter un client')"
-    :submit-label="tr('Ajouter')"
+    :title="tr('Add a client')"
+    :submit-label="tr('Add')"
     :disabled="!Object.values(form).some((value) => value.trim())"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('Colle ce que tu as, je range')">
+    <UiField :label="tr('Paste what you have, I’ll sort it')">
       <textarea
         v-model="pasted"
         rows="3"
-        :placeholder="tr('Nom, site, numéro, adresse, dans n’importe quel ordre')"
+        :placeholder="tr('Name, website, phone, address, in any order')"
         @input="onPaste"
       ></textarea>
     </UiField>
     <div class="fields">
-      <UiField :label="tr('Nom')"
+      <UiField :label="tr('Name')"
         ><input v-model="form.name" type="text" @input="touched.add('name')"
       /></UiField>
-      <UiField :label="tr('Téléphone')"
+      <UiField :label="tr('Phone')"
         ><input v-model="form.phone" type="tel" @input="touched.add('phone')"
       /></UiField>
-      <UiField :label="tr('Site internet')"
+      <UiField :label="tr('Website')"
         ><input v-model="form.website" type="text" @input="touched.add('website')"
       /></UiField>
-      <UiField :label="tr('E-mail')"
+      <UiField :label="tr('Email')"
         ><input v-model="form.email" type="text" @input="touched.add('email')"
       /></UiField>
-      <UiField :label="tr('Ville')"
+      <UiField :label="tr('City')"
         ><input v-model="form.city" type="text" @input="touched.add('city')"
       /></UiField>
-      <UiField :label="tr('Pour commencer')" group>
+      <UiField :label="tr('To start with')" group>
         <UiSelect
           v-model="journey"
           :options="JOURNEYS"
           :searchable="false"
-          :aria-label="tr('Pour commencer')"
+          :aria-label="tr('To start with')"
         />
       </UiField>
     </div>

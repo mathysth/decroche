@@ -81,6 +81,6 @@ export function filesBefore(appId: string, turnId: number): AppFiles {
   const row = db()
     .prepare('SELECT before FROM builder_turns WHERE id = ? AND app_id = ?')
     .get(turnId, appId) as { before: string } | undefined;
-  if (!row) throw new NotFoundError('Demande introuvable');
+  if (!row) throw new NotFoundError('Request not found');
   return JSON.parse(row.before) as AppFiles;
 }

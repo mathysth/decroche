@@ -33,40 +33,40 @@ export const DEFAULT_QUALIFICATION_THRESHOLD = 60;
 
 /** Cap specific to one search, in dollars (same bounds as the default cap) */
 export const SearchCapSchema = z
-  .number({ message: 'Plafond de la recherche : nombre attendu' })
-  .min(0.1, 'Plafond de la recherche : 0,10 $ au moins')
-  .max(1_000, 'Plafond de la recherche : 1 000 $ au plus');
+  .number({ message: 'Search cap: number expected' })
+  .min(0.1, 'Search cap: at least $0.10')
+  .max(1_000, 'Search cap: at most $1,000');
 
 /** Delay of a follow-up sequence email, in days after the after-call email */
 const followUpDays = (label: string) =>
   z
-    .number({ message: `${label} : nombre de jours attendu` })
-    .int(`${label} : nombre entier de jours attendu`)
-    .min(1, `${label} : 1 jour au moins`)
-    .max(90, `${label} : 90 jours au plus`);
+    .number({ message: `${label}: number of days expected` })
+    .int(`${label}: whole number of days expected`)
+    .min(1, `${label}: at least 1 day`)
+    .max(90, `${label}: at most 90 days`);
 
 /** Bounds of each setting (messages in French for the interface) */
 export const SettingsSchema = z.object({
   monthlyBudgetUsd: z
-    .number({ message: 'Budget du mois : nombre attendu' })
-    .min(0, 'Budget du mois : 0 $ au moins')
-    .max(100_000, 'Budget du mois : 100 000 $ au plus'),
+    .number({ message: 'Monthly budget: number expected' })
+    .min(0, 'Monthly budget: at least $0')
+    .max(100_000, 'Monthly budget: at most $100,000'),
   discoveryMaxUsdPerSearch: z
-    .number({ message: 'Plafond par recherche : nombre attendu' })
-    .min(0.1, 'Plafond par recherche : 0,10 $ au moins')
-    .max(1_000, 'Plafond par recherche : 1 000 $ au plus'),
+    .number({ message: 'Cap per search: number expected' })
+    .min(0.1, 'Cap per search: at least $0.10')
+    .max(1_000, 'Cap per search: at most $1,000'),
   usdToEur: z
-    .number({ message: 'Taux dollar → euro : nombre attendu' })
-    .min(0.1, 'Taux dollar → euro : 0,1 au moins')
-    .max(10, 'Taux dollar → euro : 10 au plus'),
+    .number({ message: 'Dollar → euro rate: expected a number' })
+    .min(0.1, 'Dollar → euro rate: at least 0.1')
+    .max(10, 'Dollar → euro rate: at most 10'),
   qualificationThreshold: z
-    .number({ message: 'Seuil de qualification : nombre attendu' })
-    .int('Seuil de qualification : nombre entier attendu')
-    .min(0, 'Seuil de qualification : 0 au moins')
-    .max(100, 'Seuil de qualification : 100 au plus'),
-  displayCurrency: z.enum(DISPLAY_CURRENCIES, { message: 'Monnaie : USD ou EUR attendu' }),
-  followUpDays1: followUpDays('Relance 1'),
-  followUpDays2: followUpDays('Relance 2'),
+    .number({ message: 'Qualification threshold: number expected' })
+    .int('Qualification threshold: whole number expected')
+    .min(0, 'Qualification threshold: at least 0')
+    .max(100, 'Qualification threshold: at most 100'),
+  displayCurrency: z.enum(DISPLAY_CURRENCIES, { message: 'Currency: expected USD or EUR' }),
+  followUpDays1: followUpDays('Follow-up 1'),
+  followUpDays2: followUpDays('Follow-up 2'),
   lastMessageDays: followUpDays('Dernier message'),
 });
 

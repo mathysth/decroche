@@ -42,9 +42,9 @@ async function back(version: number): Promise<void> {
           <p class="text-2">
             {{
               show === 'logs'
-                ? tr('Ce que fait le module quand personne ne le regarde, et ses erreurs.')
+                ? tr('What the module does when nobody is watching, and its errors.')
                 : tr(
-                    'Reprendre une version la remet dans l’éditeur. Rien ne change en ligne avant de la publier.',
+                    'Bringing a version back puts it in the editor. Nothing changes live until you publish it.',
                   )
             }}
           </p>
@@ -64,17 +64,17 @@ async function back(version: number): Promise<void> {
               <div class="label">
                 {{ tr('Version {number}', { number: version }) }}
                 <small>{{
-                  by ? tr('{when}, par {name}', { when: when(at), name: by }) : when(at)
+                  by ? tr('{when}, by {name}', { when: when(at), name: by }) : when(at)
                 }}</small>
                 <small v-if="note">{{ note }}</small>
               </div>
-              <span v-if="live" class="tag ok">{{ tr('Mis en ligne') }}</span>
+              <span v-if="live" class="tag ok">{{ tr('Live') }}</span>
               <button type="button" class="btn sm" @click="back(version)">
-                {{ tr('Reprendre') }}
+                {{ tr('Bring back') }}
               </button>
             </li>
           </ul>
-          <p v-else class="muted">{{ tr('Pas encore mis en ligne.') }}</p>
+          <p v-else class="muted">{{ tr('Not published yet.') }}</p>
         </LoadState>
         <LoadState v-else :ready="!!logs.data.value" :error="logs.error.value" @retry="logs.load">
           <ul v-if="logs.data.value?.length" class="list-plain lines small">
@@ -83,10 +83,10 @@ async function back(version: number): Promise<void> {
               <span :class="{ 'danger-text': level === 'error' }">{{ text }}</span>
             </li>
           </ul>
-          <p v-else class="muted">{{ tr('Rien pour l’instant.') }}</p>
+          <p v-else class="muted">{{ tr('Nothing yet.') }}</p>
         </LoadState>
         <div class="actions">
-          <button type="button" class="btn" @click="emit('close')">{{ tr('Fermer') }}</button>
+          <button type="button" class="btn" @click="emit('close')">{{ tr('Close') }}</button>
         </div>
       </div>
     </div>

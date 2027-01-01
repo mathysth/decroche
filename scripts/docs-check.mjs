@@ -55,15 +55,16 @@ for (const [file, name] of [
   for (const entry of entries(file, name)) {
     const group = entry.split('.')[0];
     const wanted = WHOLE.has(group) ? group : entry;
-    if (!cited(wanted)) problems.push(`${name}.${entry} (${file}) n’est cité dans aucune page`);
+    if (!cited(wanted)) problems.push(`${name}.${entry} (${file}) is not mentioned on any page`);
   }
 const { CORE_EVENTS } = await import('../src/shared/module-links.ts');
-for (const event of CORE_EVENTS) if (!cited(event)) problems.push(`Événement ${event} non cité`);
+for (const event of CORE_EVENTS)
+  if (!cited(event)) problems.push(`Event ${event} is not mentioned`);
 
 const { KIT_NAMES, SERVER_NAMES } = await import('../src/shared/kit.ts');
 for (const name of [...KIT_NAMES, ...SERVER_NAMES])
   if (!cited(`\`${name}\``))
-    problems.push(`« ${name} » de « decroche » n’est cité dans aucune page`);
+    problems.push(`“${name}” from “decroche” is not mentioned on any page`);
 const { UI_METHODS } = await import('../src/shared/module-frame.ts');
 const methods = [
   'src/server/core/methods.ts',
@@ -77,7 +78,7 @@ const methods = [
   ),
 );
 for (const name of [...methods, ...UI_METHODS.map((method) => method.name)])
-  if (!cited(name)) problems.push(`core.${name} n’est cité dans aucune page`);
+  if (!cited(name)) problems.push(`core.${name} is not mentioned on any page`);
 
 /* ---- The examples ------------------------------------------------------------------------------------------------------- */
 
@@ -93,7 +94,7 @@ try {
   }
   for (const { page, path, code } of examples) {
     const target = join(work, path);
-    if (existsSync(target)) problems.push(`${path} est écrit deux fois (${page})`);
+    if (existsSync(target)) problems.push(`${path} is written twice (${page})`);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, code);
   }
@@ -130,7 +131,7 @@ for (const { file, text } of pages)
       'module.json': card,
       ...Object.fromEntries(views.map((view) => [view, ''])),
     });
-    for (const { message } of errors) problems.push(`${file}, module.json : ${message}`);
+    for (const { message } of errors) problems.push(`${file}, module.json: ${message}`);
   }
 const whole = new Map();
 for (const { text } of pages)
@@ -141,16 +142,16 @@ for (const { text } of pages)
 for (const [id, files] of whole) {
   const { errors } = await compile(files);
   for (const { file, line, message } of errors)
-    problems.push(`modules/${id}/${file}, ligne ${line} : ${message}`);
+    problems.push(`modules/${id}/${file}, line ${line}: ${message}`);
   const { events = [] } = JSON.parse(files['module.json']);
   for (const [, name] of (files['server.js'] ?? '').matchAll(/events\.emit\(\{ name: '(\w+)'/g))
     if (!events.some((event) => event.name === name))
-      problems.push(`modules/${id}/module.json : l’événement « ${name} » n’est pas déclaré`);
+      problems.push(`modules/${id}/module.json: the event “${name}” is not declared`);
   const french = JSON.parse(files['locales/fr.json'] ?? '{}');
   for (const [path, code] of Object.entries(files))
     for (const [, said] of code.matchAll(/(?:(?<![\w.$])t|new Error)\('([^']+)'/g))
       if (french[said] === undefined)
-        problems.push(`modules/${id}/${path} : « ${said} » n’a pas de français`);
+        problems.push(`modules/${id}/${path}: “${said}” has no French translation`);
 }
 
 if (problems.length) {
@@ -158,5 +159,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `Documentation à jour, ${examples.length} fichiers d’exemple et ${whole.size} module entier compilés.`,
+  `Documentation up to date, ${examples.length} example files and ${whole.size} whole module compiled.`,
 );

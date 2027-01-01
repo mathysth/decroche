@@ -49,7 +49,7 @@ watch(width, (value) => {
     <PaneHead
       v-if="title !== undefined"
       :back="() => go(back ?? '')"
-      :back-label="tr('Retour')"
+      :back-label="tr('Back')"
       :title="title"
     >
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>

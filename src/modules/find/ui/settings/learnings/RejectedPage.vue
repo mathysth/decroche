@@ -17,9 +17,9 @@ const { data, error, load } = useLoad(() => api.get<LearningResponse>('/modules/
 /* ---- Filters --------------------------------------------------------------------------------------------------------------- */
 const reason = ref<RejectReasonCode | 'none' | 'all'>('all');
 const REASONS = [
-  { value: 'all' as const, label: tr('Toutes les raisons') },
+  { value: 'all' as const, label: tr('All reasons') },
   ...REJECT_REASONS.map(({ code, label }) => ({ value: code, label })),
-  { value: 'none' as const, label: tr('Sans raison') },
+  { value: 'none' as const, label: tr('No reason') },
 ];
 
 /** 0: all searches */
@@ -29,7 +29,7 @@ const searches = computed(() => {
   for (const { searchId, searchPrompt } of data.value?.feedback ?? [])
     if (searchId !== null) prompts.set(searchId, searchPrompt);
   return [
-    { value: 0, label: tr('Toutes les recherches') },
+    { value: 0, label: tr('All searches') },
     ...[...prompts].map(([value, label]) => ({ value, label })),
   ];
 });
@@ -52,17 +52,13 @@ const { shown, more, all } = useFirst(() => found.value, 50);
 
 <template>
   <SectionPage
-    :title="tr('Lieux écartés')"
-    :text="tr('Ouvre un lieu pour le remettre à trier : sa raison ne comptera plus.')"
-    :back="{ to: '/settings/learnings', label: tr('Ce qu’elle a appris') }"
+    :title="tr('Rejected places')"
+    :text="tr('Open a place to put it back to sort: its reason won’t count any more.')"
+    :back="{ to: '/settings/learnings', label: tr('What it has learnt') }"
   >
     <LoadState :ready="!!data" :error="error" @retry="load">
       <p v-if="!data?.feedback.length" class="muted">
-        {{
-          tr(
-            'Aucun pour l’instant. Quand tu écartes un lieu dans Trouver, dis pourquoi : ta raison arrive ici.',
-          )
-        }}
+        {{ tr('None yet. When you reject a place in Find, say why: your reason ends up here.') }}
       </p>
       <template v-else>
         <div class="row filters">
@@ -71,18 +67,18 @@ const { shown, more, all } = useFirst(() => found.value, 50);
             :options="REASONS"
             variant="pill"
             :searchable="false"
-            :aria-label="tr('Raison')"
+            :aria-label="tr('Reason')"
           />
           <UiSelect
             v-model="search"
             :options="searches"
             variant="pill"
-            :aria-label="tr('Recherche')"
+            :aria-label="tr('Web search')"
           />
           <UiCheckbox
             v-if="restored"
             v-model="withRestored"
-            :label="tr('Montrer aussi ceux remis à trier ({count})', { count: restored })"
+            :label="tr('Also show the ones put back to sort ({count})', { count: restored })"
           />
         </div>
 
@@ -107,19 +103,19 @@ const { shown, more, all } = useFirst(() => found.value, 50);
                   :to="`/find/${place.searchId}`"
                   >{{ place.searchPrompt }}</RouterLink
                 >
-                <span v-else class="search">{{ tr('Recherche supprimée') }}</span>
+                <span v-else class="search">{{ tr('Search deleted') }}</span>
               </small>
               <details v-if="place.candidate.aiReason">
-                <summary class="link">{{ tr('Pourquoi elle l’avait gardé') }}</summary>
+                <summary class="link">{{ tr('Why the AI had kept it') }}</summary>
                 {{ place.candidate.aiReason }}
               </details>
             </div>
             <span class="muted state">{{ whatBecame(place) }}</span>
           </li>
         </ul>
-        <p v-else class="muted">{{ tr('Aucun avec ces filtres.') }}</p>
+        <p v-else class="muted">{{ tr('None with these filters.') }}</p>
         <button v-if="more" type="button" class="btn after" @click="all = true">
-          {{ tr('Tout afficher ({count})', { count: found.length }) }}
+          {{ tr('Show all ({count})', { count: found.length }) }}
         </button>
       </template>
     </LoadState>

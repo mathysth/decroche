@@ -51,7 +51,7 @@ export async function overtureIndex(): Promise<OvertureIndex> {
       .filter((value): value is string => !!value)
       .sort()
       .at(-1);
-  if (!release) throw new FetchError('Catalogue Overture : dernière publication introuvable');
+  if (!release) throw new FetchError('Overture catalogue: latest release not found');
   const base = `https://stac.overturemaps.org/${release}/places/place`;
   const collection = await fetchJson<{ links?: StacLink[] }>(`${base}/collection.json`);
   const itemUrls = (collection.links ?? [])
@@ -67,7 +67,7 @@ export async function overtureIndex(): Promise<OvertureIndex> {
     if (item.bbox?.length === 4 && href?.startsWith('https://'))
       partitions.push({ bbox: item.bbox as [number, number, number, number], href });
   }
-  if (partitions.length === 0) throw new FetchError('Catalogue Overture : aucun fichier de lieux');
+  if (partitions.length === 0) throw new FetchError('Overture catalogue: no places file');
   const index = { release, partitions };
   saveValue('overture-index', index);
   return index;
@@ -174,7 +174,7 @@ export function overtureRecords(
       closed: row.operating_status === 'permanently_closed',
       confidence: typeof row.confidence === 'number' ? row.confidence : null,
       url: null,
-      license: `Overture Maps ${release} : ${licenses.join(', ') || 'CDLA-Permissive-2.0'}${
+      license: `Overture Maps ${release}: ${licenses.join(', ') || 'CDLA-Permissive-2.0'}${
         datasets.length ? ` (${datasets.join(', ')})` : ''
       }`,
     });
@@ -190,13 +190,12 @@ async function fetchOverture(query: SourceQuery): Promise<SourceResult> {
   const categories = termsFor(terms, kinds);
   const words = wordsOf(query);
   if (categories.length === 0 && stemsOf(allWords(words)).length === 0)
-    throw new SourceSkipped('Aucune catégorie Overture configurée.');
+    throw new SourceSkipped('No Overture category set.');
   const index = await overtureIndex();
   const files = index.partitions
     .filter((partition) => bboxIntersects(partition.bbox, area.bbox))
     .map((partition) => partition.href);
-  if (files.length === 0)
-    return { records: [], detail: `publication ${index.release}, aucun fichier` };
+  if (files.length === 0) return { records: [], detail: `release ${index.release}, no files` };
   const rows = await duckdbRows(
     overtureSql({
       files,
@@ -215,9 +214,7 @@ async function fetchOverture(query: SourceQuery): Promise<SourceResult> {
   );
   return {
     records,
-    detail: `publication ${index.release}, ${files.length} fichier${files.length > 1 ? 's' : ''} lu${
-      files.length > 1 ? 's' : ''
-    }`,
+    detail: `release ${index.release}, ${files.length} file(s) read`,
   };
 }
 

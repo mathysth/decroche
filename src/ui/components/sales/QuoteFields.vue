@@ -11,13 +11,13 @@ const form = defineModel<QuoteDraft>({ required: true });
     <UiField :label="tr('Client')"
       ><input v-model="form.name" placeholder=" " maxlength="200" required
     /></UiField>
-    <UiField :label="tr('SIRET (facultatif)')"
+    <UiField :label="tr('Company number (optional)')"
       ><input v-model="form.siret" placeholder=" " maxlength="40"
     /></UiField>
-    <UiField :label="tr('Adresse')" wide>
+    <UiField :label="tr('Address')" wide>
       <textarea v-model="form.address" placeholder=" " rows="2" maxlength="500"></textarea>
     </UiField>
-    <UiField :label="tr('E-mail (facultatif)')">
+    <UiField :label="tr('Email (optional)')">
       <input v-model="form.email" placeholder=" " type="email" maxlength="200" />
     </UiField>
   </div>

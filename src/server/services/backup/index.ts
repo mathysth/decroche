@@ -66,7 +66,7 @@ export function backupPath(name: string): string | null {
 
 export class InvalidBackupError extends Error {
   constructor() {
-    super("Ce fichier n'est pas une base de l'outil de prospection (ou il est abîmé).");
+    super('This file isn’t a database from the prospecting tool (or it is damaged).');
     this.name = 'InvalidBackupError';
   }
 }
@@ -100,7 +100,7 @@ function prepareIncoming(uploaded: string): string {
       database.close();
     }
   } catch (error) {
-    console.error('[decroche] Restauration refusée', error);
+    console.error('[decroche] Restore refused', error);
     throw new InvalidBackupError();
   }
   return incoming;
@@ -123,7 +123,7 @@ export function restoreFrom(uploaded: string): string {
   if (!isDecrocheDatabase(uploaded)) throw new InvalidBackupError();
   try {
     const incoming = prepareIncoming(uploaded);
-    const safety = createBackup('avant-restauration');
+    const safety = createBackup('before-restore');
     try {
       swapDatabase(incoming);
     } catch (error) {
@@ -146,11 +146,9 @@ export function startAutomaticBackups(log: (message: string) => void): void {
   const run = () => {
     try {
       const name = backUpOncePerDay();
-      if (name) log(`Sauvegarde automatique : ${name}`);
+      if (name) log(`Automatic backup: ${name}`);
     } catch (error) {
-      log(
-        `Sauvegarde automatique impossible : ${error instanceof Error ? error.message : String(error)}`,
-      );
+      log(`Automatic backup failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
   run();

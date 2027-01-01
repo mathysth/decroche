@@ -44,22 +44,22 @@ async function leave(to: string): Promise<void> {
     <span>
       {{
         lead?.jobStep
-          ? tr('Je lis son site : {step}', { step: trServer(lead.jobStep) })
-          : tr('Je lis son site…')
+          ? tr('Reading their website: {step}', { step: trServer(lead.jobStep) })
+          : tr('Reading their website…')
       }}
     </span>
-    <span v-if="dirty">{{ tr('Ce que tu as changé restera.') }}</span>
+    <span v-if="dirty">{{ tr('Your changes will stay.') }}</span>
   </p>
 
   <div ref="root" class="scroll" tabindex="-1">
     <div class="flow">
       <section data-field="description">
-        <h2 class="section-title">{{ tr('Sa présentation') }}</h2>
+        <h2 class="section-title">{{ tr('About them') }}</h2>
         <RichTextEditor
           v-model="draft.description"
           mode="plain"
-          :label="tr('Sa présentation')"
-          :placeholder="tr('Ce qu’il propose, en quelques phrases')"
+          :label="tr('About them')"
+          :placeholder="tr('What they offer, in a few sentences')"
           :rows="4"
           :maxlength="MAX_DESCRIPTION"
         />

@@ -11,7 +11,7 @@ const row = (month: string, provider: 'claude' | 'openai', costUsd: number) => (
 });
 
 describe('byMonth', () => {
-  it('regroupe les fournisseurs d’un mois, le plus récent d’abord', () => {
+  it('groups the providers of a month, latest first', () => {
     const months = byMonth([
       row('2026-11', 'claude', 5),
       row('2026-12', 'claude', 8),
@@ -25,7 +25,7 @@ describe('byMonth', () => {
     expect(months[0]!.providers).toHaveLength(2);
   });
 
-  it('garde une barre vide quand rien n’a coûté', () => {
+  it('keeps an empty bar when nothing cost anything', () => {
     expect(byMonth([row('2026-12', 'claude', 0)])[0]!.share).toBe(0);
     expect(byMonth([])).toEqual([]);
   });

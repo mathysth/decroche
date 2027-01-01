@@ -45,12 +45,12 @@ export function allColumns(
   scored = true,
 ): Column[] {
   return [
-    { key: 'name', label: tr('Nom'), width: 296, usual: true, sort: 'name' },
-    { key: 'step', label: tr('Étape'), width: 122, usual: true, sort: 'status' },
-    { key: 'link', label: tr('Lien envoyé'), width: 112, usual: true },
+    { key: 'name', label: tr('Name'), width: 296, usual: true, sort: 'name' },
+    { key: 'step', label: tr('Step'), width: 122, usual: true, sort: 'status' },
+    { key: 'link', label: tr('Link sent'), width: 112, usual: true },
     // Nothing in the catalog: nothing to sell them
     ...(products.length
-      ? [{ key: 'plan', label: tr('À lui vendre'), width: 180, usual: false }]
+      ? [{ key: 'plan', label: tr('To sell them'), width: 180, usual: false }]
       : []),
     ...products.flatMap((product) =>
       product.fields.map((field) => ({
@@ -61,9 +61,9 @@ export function allColumns(
         filling: { product, field },
       })),
     ),
-    { key: 'next', label: tr('À faire'), width: 186, usual: true, sort: 'next' },
-    { key: 'website', label: tr('Site'), width: 152, usual: true },
-    { key: 'city', label: tr('Ville'), width: 132, usual: true, sort: 'city' },
+    { key: 'next', label: tr('To do'), width: 186, usual: true, sort: 'next' },
+    { key: 'website', label: tr('Website'), width: 152, usual: true },
+    { key: 'city', label: tr('City'), width: 132, usual: true, sort: 'city' },
     ...(scored
       ? [{ key: 'score', label: tr('Score'), width: 78, usual: true, sort: 'score' as const }]
       : []),
@@ -74,12 +74,12 @@ export function allColumns(
       usual,
       ...(sort ? { sort: key } : {}),
     })),
-    { key: 'lastCall', label: tr('Dernier appel'), width: 132, usual: true, sort: 'lastCall' },
+    { key: 'lastCall', label: tr('Last call'), width: 132, usual: true, sort: 'lastCall' },
     { key: 'activity', label: tr('Type'), width: 96, usual: false, sort: 'activity' },
-    { key: 'phone', label: tr('Téléphone'), width: 142, usual: false },
-    { key: 'email', label: tr('E-mail'), width: 220, usual: false },
-    { key: 'tags', label: tr('Étiquettes'), width: 180, usual: false },
-    ...(isAdmin ? [{ key: 'owner', label: tr('Suivi par'), width: 132, usual: false }] : []),
+    { key: 'phone', label: tr('Phone'), width: 142, usual: false },
+    { key: 'email', label: tr('Email'), width: 220, usual: false },
+    { key: 'tags', label: tr('Labels'), width: 180, usual: false },
+    ...(isAdmin ? [{ key: 'owner', label: tr('Looked after by'), width: 132, usual: false }] : []),
   ];
 }
 
@@ -138,7 +138,7 @@ export function shownColumns(
       ? column
       : {
           ...column,
-          label: tr('{product} : {field}', {
+          label: tr('{product}: {field}', {
             product: column.filling.product.name,
             field: column.label,
           }),

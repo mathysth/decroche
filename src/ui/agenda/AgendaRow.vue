@@ -40,7 +40,7 @@ const phone = computed(() => phoneOf(lead.value));
 const late = computed(() => isLate(todo.value));
 const when = computed(() => {
   const { at } = todo.value;
-  if (todo.value.kind === 'silent') return tr('{days} jours', { days: todo.value.days });
+  if (todo.value.kind === 'silent') return tr('{days} days', { days: todo.value.days });
   if (!at) return '';
   return late.value ? shortDay(at) : hourOf(at);
 });
@@ -50,9 +50,9 @@ const written = computed(() => {
   const { awaitingSince, lastCallAt, sentEmails } = lead.value;
   if (!awaitingSince) return '';
   return [
-    tr('E-mail envoyé {ago}', { ago: ago(awaitingSince) }),
+    tr('Email sent {ago}', { ago: ago(awaitingSince) }),
     sentEmails && opensText(sentEmails.last).toLowerCase(),
-    lastCallAt && lastCallAt > awaitingSince && tr('appelé {ago}', { ago: ago(lastCallAt) }),
+    lastCallAt && lastCallAt > awaitingSince && tr('called {ago}', { ago: ago(lastCallAt) }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -61,7 +61,7 @@ const written = computed(() => {
 /** “Call Anne back, 06 12 34 56 78”: who you are talking to is read before dialing */
 const what = computed(() => {
   if (meeting.value)
-    return [tr('Rendez-vous'), meeting.value.contactName, placeText(meeting.value)]
+    return [tr('Meeting'), meeting.value.contactName, placeText(meeting.value)]
       .filter(Boolean)
       .join(', ');
   if (todo.value.kind === 'silent') return written.value;
@@ -91,22 +91,22 @@ const MOVE = 'move:';
 const menu = computed<MenuItem[]>(() => {
   const link: MenuItem = {
     key: 'link',
-    label: tr('Lien envoyé'),
+    label: tr('Link sent'),
     icon: 'link',
     on: !!lead.value.linkSentAt,
     separated: true,
   };
   if (meeting.value)
     return [
-      { key: 'edit', label: tr('Déplacer ou modifier'), icon: 'edit' },
-      { key: 'missed', label: tr('Il n’est pas venu'), icon: 'x' },
+      { key: 'edit', label: tr('Move or edit'), icon: 'edit' },
+      { key: 'missed', label: tr('They didn’t show up'), icon: 'x' },
       ...(isPast(meeting.value.at)
         ? []
-        : [{ key: 'held', label: tr('C’est fait'), icon: 'check' as const }]),
+        : [{ key: 'held', label: tr('It’s done'), icon: 'check' as const }]),
       link,
       {
         key: 'remove',
-        label: tr('Retirer le rendez-vous'),
+        label: tr('Remove the meeting'),
         icon: 'trash',
         danger: true,
         separated: true,
@@ -122,18 +122,18 @@ const menu = computed<MenuItem[]>(() => {
             group: index
               ? undefined
               : todo.value.kind === 'silent'
-                ? tr('Lui écrire plus tard')
+                ? tr('Write to them later')
                 : todo.value.at
-                  ? tr('Déplacer')
-                  : tr('Choisir une date'),
+                  ? tr('Reschedule')
+                  : tr('Pick a date'),
           })),
-          { key: 'date', label: tr('Une autre date…') },
+          { key: 'date', label: tr('Another date…') },
         ];
   return [
     ...move,
     {
       key: 'meeting',
-      label: tr('Prévoir un rendez-vous'),
+      label: tr('Plan a meeting'),
       icon: 'calendar',
       separated: !!move.length,
     },
@@ -148,9 +148,9 @@ async function pick(key: string): Promise<void> {
     await plan(lead.value, planned.value, fromLocalInput(key.slice(MOVE.length)));
   else if (key === 'date') {
     const value = await ask({
-      title: tr('Quand ?'),
-      confirmLabel: tr('Choisir'),
-      dateTime: { label: tr('Date et heure') },
+      title: tr('When?'),
+      confirmLabel: tr('Choose'),
+      dateTime: { label: tr('Date and time') },
     });
     if (value) await plan(lead.value, planned.value, fromLocalInput(value));
   } else if (key === 'link') await setLinkSent(lead.value, !lead.value.linkSentAt);
@@ -187,7 +187,7 @@ async function pick(key: string): Promise<void> {
             >{{ statusLabel(key) }}</span
           >
           <span v-if="lead.linkSentAt" class="mark"
-            ><Icon name="link" :size="14" />{{ tr('Lien envoyé') }}</span
+            ><Icon name="link" :size="14" />{{ tr('Link sent') }}</span
           >
         </p>
         <p class="what">{{ what }}</p>
@@ -201,10 +201,10 @@ async function pick(key: string): Promise<void> {
             class="btn sm"
             @click="meetingHeld(lead, meeting)"
           >
-            {{ tr('C’est fait') }}
+            {{ tr('It’s done') }}
           </button>
           <a v-if="join && !late" :href="join" target="_blank" rel="noopener" class="btn sm">{{
-            tr('Rejoindre')
+            tr('Join')
           }}</a>
         </template>
         <button
@@ -213,7 +213,7 @@ async function pick(key: string): Promise<void> {
           class="btn sm"
           @click="call"
         >
-          {{ tr('Appeler') }}
+          {{ tr('Call') }}
         </button>
         <RouterLink
           v-else
@@ -224,12 +224,12 @@ async function pick(key: string): Promise<void> {
           class="btn sm"
           >{{
             todo.kind === 'call'
-              ? tr('Ouvrir')
+              ? tr('Open')
               : todo.kind === 'reply'
-                ? tr('Répondre')
+                ? tr('Reply')
                 : todo.kind === 'silent'
-                  ? tr('Le relancer')
-                  : tr('Écrire')
+                  ? tr('Follow up')
+                  : tr('Write')
           }}</RouterLink
         >
         <button
@@ -238,14 +238,14 @@ async function pick(key: string): Promise<void> {
           class="btn ghost sm"
           @click="closeFile(lead)"
         >
-          {{ tr('Fermer') }}
+          {{ tr('Close') }}
         </button>
       </div>
       <div class="more">
         <UiMenu
           :items="menu"
           icon="more"
-          :aria-label="tr('Autres actions pour {name}', { name })"
+          :aria-label="tr('More actions for {name}', { name })"
           align="end"
           button-class="btn ghost icon sm"
           @select="pick"

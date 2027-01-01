@@ -32,9 +32,9 @@ const inOneLine = computed(() => {
 <template>
   <section v-if="rows.length">
     <h3>
-      {{ tr('Pourquoi lui') }}
+      {{ tr('Why them') }}
       <small v-if="item.fitScore !== null">{{
-        tr('{score} sur 100', { score: item.fitScore })
+        tr('{score} out of 100', { score: item.fitScore })
       }}</small>
     </h3>
     <ul class="list-plain">

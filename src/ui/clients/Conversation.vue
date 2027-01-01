@@ -191,33 +191,33 @@ async function savePin(): Promise<void> {
 
 /* ---- The rest ------------------------------------------------------------------------------------------------------- */
 const BACK: Record<Display, string> = {
-  chats: tr('Revenir à la liste'),
-  steps: tr('Revenir aux étapes'),
-  table: tr('Revenir au tableau'),
+  chats: tr('Back to the list'),
+  steps: tr('Back to the steps'),
+  table: tr('Back to the table'),
 };
 const actions = computed<MenuItem[]>(() => [
-  { key: 'details', label: tr('Ses infos'), icon: 'user', on: props.page === 'info' },
-  { key: 'script', label: tr('Quoi lui dire'), icon: 'message', on: scriptOpen.value },
+  { key: 'details', label: tr('Their details'), icon: 'user', on: props.page === 'info' },
+  { key: 'script', label: tr('What to say'), icon: 'message', on: scriptOpen.value },
   ...(lead.value?.notes || pinned.value !== null
     ? []
-    : [{ key: 'pin', label: tr('Garder une info en haut'), icon: 'pin' as const }]),
+    : [{ key: 'pin', label: tr('Pin something at the top'), icon: 'pin' as const }]),
   ...(onCall.value || blocked.value
     ? []
-    : [{ key: 'log', label: tr('Noter un appel déjà passé'), icon: 'phone' as const }]),
-  { key: 'copy', label: tr('Copier ses coordonnées'), icon: 'copy' },
-  { key: 'record', label: tr('Sa fiche'), icon: 'file', separated: true },
+    : [{ key: 'log', label: tr('Log a call you already made'), icon: 'phone' as const }]),
+  { key: 'copy', label: tr('Copy their contact details'), icon: 'copy' },
+  { key: 'record', label: tr('Their profile'), icon: 'file', separated: true },
   ...leadPages.value.map(({ path, label, menuLabel, icon }) => ({
     key: path,
     label: menuLabel ?? label,
     icon,
   })),
-  { key: 'sales', label: tr('Ses ventes'), icon: 'euro' },
-  ...(summary.value?.role === 'ne_plus_contacter'
+  { key: 'sales', label: tr('Their sales'), icon: 'euro' },
+  ...(summary.value?.role === 'do_not_contact'
     ? []
     : [
         {
           key: 'forget',
-          label: tr('Ne plus contacter'),
+          label: tr('Do not contact'),
           icon: 'ban' as const,
           danger: true,
           separated: true,
@@ -225,10 +225,10 @@ const actions = computed<MenuItem[]>(() => [
       ]),
   {
     key: 'remove',
-    label: tr('Supprimer'),
+    label: tr('Delete'),
     icon: 'trash',
     danger: true,
-    separated: summary.value?.role === 'ne_plus_contacter',
+    separated: summary.value?.role === 'do_not_contact',
   },
 ]);
 async function pick(key: string): Promise<void> {
@@ -241,7 +241,7 @@ async function pick(key: string): Promise<void> {
     if (key === 'script') scriptOpen.value = !scriptOpen.value;
     else if (key === 'pin') await editPin();
     else startCall(lead.value);
-  } else if (key === 'copy') void copyText(contactsText(lead.value), tr('Coordonnées copiées'));
+  } else if (key === 'copy') void copyText(contactsText(lead.value), tr('Contact details copied'));
   else if (key === 'forget') void forget(lead.value);
   else if (key === 'remove') void removeLead(ctx);
   else void router.push(`/clients/${props.id}/${key}`);
@@ -287,7 +287,7 @@ const reading = computed(
 </script>
 
 <template>
-  <nav v-if="!gone && (!loadError || lead)" class="sections" :aria-label="tr('Sections du client')">
+  <nav v-if="!gone && (!loadError || lead)" class="sections" :aria-label="tr('Client sections')">
     <RouterLink
       v-for="section in shownTabs"
       :key="section.key"
@@ -318,8 +318,8 @@ const reading = computed(
     <UiMenu
       v-if="summary"
       :items="stages"
-      :heading="tr('Coche tout ce qui est vrai')"
-      :aria-label="tr('Changer où on en est')"
+      :heading="tr('Tick everything that is true')"
+      :aria-label="tr('Change where things stand')"
       :disabled="busy !== null"
       align="end"
       @select="pickStatus"
@@ -330,7 +330,7 @@ const reading = computed(
           class="stage tap"
           aria-haspopup="menu"
           :aria-expanded="open"
-          :title="tr('Changer où on en est')"
+          :title="tr('Change where things stand')"
           @click="toggle"
         >
           <span v-for="key in current" :key="key" class="one" :title="statusLabel(key)">
@@ -349,10 +349,8 @@ const reading = computed(
       v-if="phone && !blocked && !onCall"
       type="button"
       class="btn call"
-      :aria-label="
-        tr('Appeler {name} au {phone}', { name: phone.name ?? name, phone: phone.label })
-      "
-      :title="tr('Appeler {name}', { name: phone.name ?? name })"
+      :aria-label="tr('Call {name} on {phone}', { name: phone.name ?? name, phone: phone.label })"
+      :title="tr('Call {name}', { name: phone.name ?? name })"
       @click="dial()"
     >
       <Handset /><b v-if="phone.name" class="whose ellipsis">{{ phone.name }}</b
@@ -361,8 +359,8 @@ const reading = computed(
     <UiMenu
       v-if="phones.length > 1 && !blocked && !onCall"
       :items="numbers"
-      :heading="tr('Appeler un autre numéro')"
-      :aria-label="tr('Appeler un autre numéro')"
+      :heading="tr('Call another number')"
+      :aria-label="tr('Call another number')"
       icon="chevronDown"
       button-class="btn ghost icon"
       align="end"
@@ -370,7 +368,7 @@ const reading = computed(
     />
     <UiMenu
       :items="actions"
-      :aria-label="tr('Autres actions')"
+      :aria-label="tr('More actions')"
       :disabled="!lead"
       icon="more"
       button-class="btn ghost icon"
@@ -385,18 +383,18 @@ const reading = computed(
   <EmptyState
     v-if="gone"
     class="missing"
-    :title="tr('Ce client n’est plus là')"
-    :text="tr('Il a été supprimé, ou quelqu’un d’autre le suit.')"
+    :title="tr('This client is gone')"
+    :text="tr('They were deleted, or someone else is looking after them.')"
   >
-    <RouterLink to="/clients" class="btn">{{ tr('Revenir aux clients') }}</RouterLink>
+    <RouterLink to="/clients" class="btn">{{ tr('Back to clients') }}</RouterLink>
   </EmptyState>
   <EmptyState
     v-else-if="loadError && !lead"
     class="missing"
-    :title="tr('Je n’arrive pas à ouvrir ce client')"
+    :title="tr('I can’t open this client')"
     :text="loadError"
   >
-    <button type="button" class="btn" @click="ctx.reload">{{ tr('Réessayer') }}</button>
+    <button type="button" class="btn" @click="ctx.reload">{{ tr('Try again') }}</button>
   </EmptyState>
 
   <template v-else-if="page && !viewingNotes && lead">
@@ -410,20 +408,20 @@ const reading = computed(
   <div v-else class="conversation">
     <div class="body">
       <div class="talk">
-        <nav v-if="!viewingNotes" class="discussion-views" :aria-label="tr('Discussion')">
+        <nav v-if="!viewingNotes" class="discussion-views" :aria-label="tr('Conversation')">
           <RouterLink
             class="chip sm"
             :to="discussion"
             :aria-current="!viewingMail ? 'page' : undefined"
           >
-            {{ tr('Historique') }}
+            {{ tr('History') }}
           </RouterLink>
           <RouterLink
             class="chip sm"
             :to="mailPath"
             :aria-current="viewingMail ? 'page' : undefined"
           >
-            {{ tr('E-mails') }}
+            {{ tr('Emails') }}
           </RouterLink>
         </nav>
         <div v-if="viewingNotes && pinned !== null" class="pin editing">
@@ -432,8 +430,8 @@ const reading = computed(
             v-model="pinned"
             :rows="2"
             :maxlength="5000"
-            :label="tr('À savoir sur lui')"
-            :placeholder="tr('Ce qu’il faut savoir avant de l’appeler')"
+            :label="tr('Good to know')"
+            :placeholder="tr('What to know before you call')"
             @blur="savePin"
           />
         </div>
@@ -445,8 +443,8 @@ const reading = computed(
           <Icon name="globe" :size="16" />
           <span>{{
             lead?.jobStep
-              ? tr('Je lis son site : {step}', { step: trServer(lead.jobStep) })
-              : tr('Je lis son site…')
+              ? tr('Reading their website: {step}', { step: trServer(lead.jobStep) })
+              : tr('Reading their website…')
           }}</span>
         </p>
 
@@ -481,8 +479,8 @@ const reading = computed(
           <Face :src="onward.photo" :name="leadName(onward)" :size="32" />
           <span class="ellipsis">{{
             paused
-              ? tr('Reprendre les appels avec {name}', { name: leadName(onward) })
-              : tr('Au suivant : {name}', { name: leadName(onward) })
+              ? tr('Resume calling with {name}', { name: leadName(onward) })
+              : tr('Next one: {name}', { name: leadName(onward) })
           }}</span>
         </RouterLink>
 

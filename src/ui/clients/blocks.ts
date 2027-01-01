@@ -14,18 +14,18 @@ export interface InfoBlock extends Placed {
 }
 
 const CORE: InfoBlock[] = [
-  { key: 'contact', label: tr('Coordonnées') },
-  { key: 'follow-up', label: tr('Suivi commercial') },
-  { key: 'photos', label: tr('Ses photos') },
-  { key: 'company', label: tr('Son entreprise'), joins: true },
-  { key: 'website', label: tr('Ce que j’ai lu sur son site'), joins: true },
+  { key: 'contact', label: tr('Contact details') },
+  { key: 'follow-up', label: tr('Sales follow-up') },
+  { key: 'photos', label: tr('Their photos') },
+  { key: 'company', label: tr('Their company'), joins: true },
+  { key: 'website', label: tr('What I read on their website'), joins: true },
 ];
 /** Blocks described by modules, with no interface of their own: they have their own cards */
 export const DESCRIBED = 'described';
 
 export const infoBlocks = computed<InfoBlock[]>(() => [
   ...insertAfter(CORE, leadCards.value),
-  ...(hasLeadBlocks.value ? [{ key: DESCRIBED, label: tr('Blocs des modules') }] : []),
+  ...(hasLeadBlocks.value ? [{ key: DESCRIBED, label: tr('Module blocks') }] : []),
 ]);
 
 /** One card per block, the shortest at the bottom of the previous one */

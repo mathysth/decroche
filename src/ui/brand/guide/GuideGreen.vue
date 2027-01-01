@@ -29,33 +29,33 @@ const fmt = formatter(currentLocale());
 const score = computed(() => {
   if (seconds.value === null) return '';
   // Too long: they were reading the page, not the buttons
-  if (seconds.value > 8) return tr('Trouvé.');
+  if (seconds.value > 8) return tr('Found it.');
   const time = fmt.number(seconds.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return seconds.value < 1.95
-    ? tr('Trouvé en {time} seconde.', { time })
-    : tr('Trouvé en {time} secondes.', { time });
+    ? tr('Found in {time} seconds.', { time })
+    : tr('Found in {time} seconds.', { time });
 });
 
 const COLORS = [
-  { name: tr('Vert'), hex: '#3ED052', use: tr('On peut appeler') },
-  { name: tr('Forêt'), hex: '#0A3314', use: tr('Le texte sur le vert') },
-  { name: tr('Encre'), hex: '#12241A', use: tr('Le texte, les boutons') },
-  { name: tr('Brume'), hex: '#F1F5F2', use: tr('Ce qu’on reçoit') },
-  { name: tr('Menthe'), hex: '#DCF6DF', use: tr('Ce qu’on envoie') },
-  { name: tr('Brique'), hex: '#C4351C', use: tr('En retard') },
+  { name: tr('Green'), hex: '#3ED052', use: tr('You can call') },
+  { name: tr('Forest'), hex: '#0A3314', use: tr('Text on green') },
+  { name: tr('Ink'), hex: '#12241A', use: tr('Text, buttons') },
+  { name: tr('Mist'), hex: '#F1F5F2', use: tr('What we receive') },
+  { name: tr('Mint'), hex: '#DCF6DF', use: tr('What we send') },
+  { name: tr('Brick'), hex: '#C4351C', use: tr('Overdue') },
 ];
-const copy = (hex: string) => copyText(hex, tr('{value} copié', { value: hex }));
+const copy = (hex: string) => copyText(hex, tr('{value} copied', { value: hex }));
 </script>
 
 <template>
   <section class="green">
     <div class="two">
       <div>
-        <h2>{{ tr('Vert, tu peux appeler.') }}</h2>
+        <h2>{{ tr('Green, you can call.') }}</h2>
         <p class="lead">
           {{
             tr(
-              'Un seul bouton vert par écran. On n’a pas besoin de lire pour savoir où appuyer. Essaie.',
+              'One green button per screen. You don’t need to read to know where to press. Try it.',
             )
           }}
         </p>
@@ -63,7 +63,7 @@ const copy = (hex: string) => copyText(hex, tr('{value} copié', { value: hex })
       </div>
       <div class="grid">
         <!-- It changes place through its order, without being recreated: with the keyboard, it keeps focus -->
-        <button type="button" :style="{ order: live }" :aria-label="tr('Appeler')" @click="found">
+        <button type="button" :style="{ order: live }" :aria-label="tr('Call')" @click="found">
           <Handset :size="34" />
         </button>
         <span
@@ -81,7 +81,7 @@ const copy = (hex: string) => copyText(hex, tr('{value} copié', { value: hex })
         <button
           type="button"
           :style="{ background: color.hex }"
-          :aria-label="tr('Copier {value}', { value: color.hex })"
+          :aria-label="tr('Copy {value}', { value: color.hex })"
           @click="copy(color.hex)"
         ></button>
         <b>{{ color.name }}</b><span>{{ color.hex }}</span
@@ -92,11 +92,11 @@ const copy = (hex: string) => copyText(hex, tr('{value} copié', { value: hex })
     <div class="pair">
       <figure>
         <span class="sample"><Handset :size="24" />06 39 98 10 24</span>
-        <figcaption>{{ tr('Forêt sur vert, 7 pour 1. Lisible en plein soleil.') }}</figcaption>
+        <figcaption>{{ tr('Forest on green, 7 to 1. Readable in full sun.') }}</figcaption>
       </figure>
       <figure>
         <span class="sample white"><Handset :size="24" />06 39 98 10 24</span>
-        <figcaption>{{ tr('Blanc sur vert, 2 pour 1. Jamais.') }}</figcaption>
+        <figcaption>{{ tr('White on green, 2 to 1. Never.') }}</figcaption>
       </figure>
     </div>
   </section>

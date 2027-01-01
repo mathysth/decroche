@@ -87,7 +87,7 @@ const live = () => all().filter(({ deleted }) => !deleted);
 
 function find(id: string): Kept {
   const source = live().find((one) => one.id === id);
-  if (!source) throw new NotFoundError('Source introuvable');
+  if (!source) throw new NotFoundError('Source not found');
   return source;
 }
 const shown = ({ id, name, config, hasKey, keyHint, keyLost }: Kept): OwnSource => ({
@@ -116,12 +116,12 @@ export function keyFor(
   if (config.auth.place === 'none') return null;
   if (typed) return checkKey(typed);
   const before = id ? find(id) : null;
-  if (typed === null || !before?.hasKey) throw new BadRequestError('Il manque la clé.');
+  if (typed === null || !before?.hasKey) throw new BadRequestError('The key is missing.');
   if (before.key === null)
-    throw new BadRequestError('La clé gardée n’est plus lisible : retape-la.');
+    throw new BadRequestError('The stored key can’t be read any more: type it again.');
   if (requestOrigin(before.config.url) !== requestOrigin(config.url))
     throw new BadRequestError(
-      'Le site a changé : retape ta clé, elle ne part que là où tu l’écris.',
+      'The site has changed: type your key again, it only goes where you write it.',
     );
   return before.key;
 }
@@ -129,9 +129,9 @@ export function keyFor(
 export function saveOwn(input: OwnSourceInput, id?: string): OwnSource {
   checkRequest(input.config);
   if (!input.config.mapping.name)
-    throw new BadRequestError('Choisis où lire le nom : sans lui, rien n’est gardé.');
+    throw new BadRequestError('Choose where to read the name: without it, nothing is kept.');
   const same = (one: Kept) => one.name.toLowerCase() === input.name.toLowerCase() && one.id !== id;
-  if (live().some(same)) throw new BadRequestError('Une source porte déjà ce nom.');
+  if (live().some(same)) throw new BadRequestError('A source already has this name.');
   const key = keyFor(input.config, input.key, id);
   const sealed = key ? sealSecret(key) : null;
   const hint = key ? secretHint(key) : '';
@@ -146,7 +146,7 @@ export function saveOwn(input: OwnSourceInput, id?: string): OwnSource {
       .run(input.name, config, sealed, hint, now, row);
   else {
     if (live().length >= MAX_SOURCES)
-      throw new BadRequestError(`${MAX_SOURCES} sources au plus : supprimes-en une.`);
+      throw new BadRequestError(`${MAX_SOURCES} sources at most: delete one.`);
     row = Number(
       db()
         .prepare(
@@ -180,7 +180,7 @@ const definitionOf = (source: Kept): SourceDefinition => ({
   type: 'api',
   enabledByDefault: true,
   rank: OWN_RANK,
-  availability: () => (source.keyLost ? unavailable('Il faut retaper sa clé') : OK),
+  availability: () => (source.keyLost ? unavailable('Its key has to be typed again') : OK),
   cacheParams: (query) => ownCacheParams(source.config, source.revision, query),
   fetch: (query) => fetchOwn(source, query),
 });

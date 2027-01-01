@@ -23,9 +23,9 @@ const script = computed(() => lead.value.texts.find(({ kind }) => kind === 'call
 /** Without headings (written by hand, or older): the text as is */
 const sections = computed(() => (script.value ? parseCallScript(script.value.body) : null));
 const HINTS: Partial<Record<CallScriptSectionId, string>> = {
-  opener: tr('3 à 5 secondes, puis on attend la réponse'),
-  discovery: tr('Une question, puis on écoute'),
-  close: tr('On demande, puis on se tait'),
+  opener: tr('3 to 5 seconds, then wait for the answer'),
+  discovery: tr('One question, then listen'),
+  close: tr('Ask, then stay quiet'),
 };
 
 /* ---- Write it ------------------------------------------------------------------------------------------------------- */
@@ -37,9 +37,9 @@ const writing = computed(() => busy.value === 'texts');
 async function generate(language: 'fr' | 'en' | null = null): Promise<void> {
   if (script.value?.edited) {
     const ok = await confirmAction({
-      title: tr('Réécrire le script ?'),
-      message: tr('Ton script modifié à la main est remplacé.'),
-      confirmLabel: tr('Réécrire'),
+      title: tr('Rewrite the script?'),
+      message: tr('The script you edited by hand is replaced.'),
+      confirmLabel: tr('Rewrite'),
     });
     if (!ok) return;
   }
@@ -67,38 +67,38 @@ async function save(): Promise<void> {
   const saved = await act(
     'script',
     () => api.put<LeadDetail>(`${path.value}/texts/call_script`, { subject: null, body }),
-    tr('Script enregistré'),
+    tr('Script saved'),
   );
   if (saved) draft.value = null;
 }
 
 const actions = computed<MenuItem[]>(() => [
-  { key: 'edit', label: tr('Modifier'), icon: 'edit' },
-  { key: 'copy', label: tr('Copier le script'), icon: 'copy' },
+  { key: 'edit', label: tr('Edit'), icon: 'edit' },
+  { key: 'copy', label: tr('Copy the script'), icon: 'copy' },
   ...(lead.value.record && !blocked.value
     ? ([
-        { key: 'again', label: tr('Réécrire'), icon: 'refresh', separated: true },
-        { key: 'fr', label: tr('Réécrire en français') },
-        { key: 'en', label: tr('Réécrire en anglais') },
+        { key: 'again', label: tr('Rewrite'), icon: 'refresh', separated: true },
+        { key: 'fr', label: tr('Rewrite in French') },
+        { key: 'en', label: tr('Rewrite in English') },
       ] satisfies MenuItem[])
     : []),
 ]);
 function pick(key: string): void {
   if (!script.value) return;
   if (key === 'edit') draft.value = script.value.body;
-  else if (key === 'copy') void copyText(script.value.body, tr('Script copié'));
+  else if (key === 'copy') void copyText(script.value.body, tr('Script copied'));
   else void generate(key === 'again' ? null : (key as 'fr' | 'en'));
 }
 </script>
 
 <template>
-  <aside class="script" :aria-label="tr('Son script d’appel')">
+  <aside class="script" :aria-label="tr('Their call script')">
     <header>
-      <h2>{{ tr('Quoi lui dire') }}</h2>
+      <h2>{{ tr('What to say') }}</h2>
       <UiMenu
         v-if="script && draft === null"
         :items="actions"
-        :aria-label="tr('Autres actions pour le script')"
+        :aria-label="tr('More actions for the script')"
         :disabled="busy !== null"
         icon="more"
         button-class="btn ghost icon sm"
@@ -108,8 +108,8 @@ function pick(key: string): void {
       <button
         type="button"
         class="btn ghost icon sm"
-        :aria-label="tr('Fermer le script')"
-        :title="tr('Fermer le script')"
+        :aria-label="tr('Close the script')"
+        :title="tr('Close the script')"
         @click="emit('close')"
       >
         <Icon name="x" :size="18" />
@@ -117,7 +117,7 @@ function pick(key: string): void {
     </header>
 
     <div v-if="writing" class="body" role="status">
-      <p class="text-2">{{ tr('J’écris son script à partir de son site…') }}</p>
+      <p class="text-2">{{ tr('Writing their script from their website…') }}</p>
       <span
         v-for="width in [80, 95, 60, 88, 72]"
         :key="width"
@@ -131,15 +131,15 @@ function pick(key: string): void {
         v-model="draft"
         mode="blocks"
         :rows="14"
-        :label="tr('Script d’appel')"
-        :placeholder="tr('Bonjour, je vous appelle parce que…')"
+        :label="tr('Call script')"
+        :placeholder="tr('Hi, I’m calling because…')"
       />
-      <p class="small muted">{{ tr('Un titre par partie, une phrase par ligne.') }}</p>
+      <p class="small muted">{{ tr('One heading per part, one sentence per line.') }}</p>
       <div class="row">
         <button class="btn primary" :disabled="!draft.trim() || busy !== null">
-          {{ tr('Enregistrer') }}
+          {{ tr('Save') }}
         </button>
-        <button type="button" class="btn ghost" @click="draft = null">{{ tr('Annuler') }}</button>
+        <button type="button" class="btn ghost" @click="draft = null">{{ tr('Cancel') }}</button>
       </div>
     </form>
 
@@ -163,34 +163,32 @@ function pick(key: string): void {
       </section>
       <p class="small muted">
         <RouterLink to="/settings/instructions?prompt=call_script" class="link">{{
-          tr('Changer la façon d’écrire tous les scripts')
+          tr('Change how all scripts are written')
         }}</RouterLink>
       </p>
     </div>
 
     <div v-else class="body">
-      <p v-if="blocked" class="text-2">{{ tr('Ne plus le contacter : pas de script.') }}</p>
+      <p v-if="blocked" class="text-2">{{ tr('Do not contact: no script.') }}</p>
       <template v-else-if="lead.record">
         <p class="text-2">
-          {{
-            tr('Pas encore de script. Je peux l’écrire à partir de son site et de vos échanges.')
-          }}
+          {{ tr('No script yet. I can write it from their website and your conversations.') }}
         </p>
         <div class="row">
           <button type="button" class="btn primary" :disabled="busy !== null" @click="generate()">
-            {{ tr('Écrire son script') }}
+            {{ tr('Write their script') }}
           </button>
           <button type="button" class="btn ghost" @click="draft = ''">
-            {{ tr('L’écrire moi-même') }}
+            {{ tr('Write it myself') }}
           </button>
         </div>
       </template>
       <p v-else-if="reading" class="text-2" role="status">
-        {{ tr('Je lis son site, encore un instant…') }}
+        {{ tr('Reading their website, just a moment…') }}
       </p>
       <template v-else>
         <p class="text-2">
-          {{ tr('Pour écrire un script qui parle de lui, je dois d’abord le connaître.') }}
+          {{ tr('To write a script that talks about them, I need to know them first.') }}
         </p>
         <div class="row">
           <button
@@ -200,10 +198,10 @@ function pick(key: string): void {
             :disabled="busy !== null"
             @click="readSite"
           >
-            {{ tr('Lire son site') }}
+            {{ tr('Read their website') }}
           </button>
           <RouterLink :to="`/clients/${lead.id}/record`" class="btn">{{
-            tr('Remplir sa fiche')
+            tr('Fill in their profile')
           }}</RouterLink>
         </div>
       </template>

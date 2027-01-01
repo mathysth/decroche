@@ -21,10 +21,10 @@ import { RULE_MAX_LENGTH } from '../learning/logic.js';
 export const learningRouter = createRouter();
 
 const RuleText = z
-  .string({ message: 'Consigne : texte attendu' })
+  .string({ message: 'Instruction: text expected' })
   .trim()
-  .min(1, 'Écris la consigne')
-  .max(RULE_MAX_LENGTH, `Consigne : ${RULE_MAX_LENGTH} caractères au plus`);
+  .min(1, 'Write the instruction')
+  .max(RULE_MAX_LENGTH, `Instruction: at most ${RULE_MAX_LENGTH} characters`);
 const FeedbackIds = z.array(z.number().int().positive()).max(1000);
 
 learningRouter.get('/', (_req, res) => {

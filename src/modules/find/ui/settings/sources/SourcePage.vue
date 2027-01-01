@@ -48,22 +48,22 @@ const google = computed(() => data.value?.overview.google);
 const ai = computed(() => data.value?.overview.ai);
 
 async function change(what: SourcesChange): Promise<void> {
-  if (await run('save', () => save(what).then(() => true))) toast(tr('C’est noté'));
+  if (await run('save', () => save(what).then(() => true))) toast(tr('Noted'));
 }
 
 const router = useRouter();
 async function remove(): Promise<void> {
   const sure = await confirmAction({
-    title: tr('Supprimer {name} ?', { name: sourceName(props.source) }),
-    message: tr('Son adresse et sa clé sont effacées. Les clients qu’elle a trouvés restent.'),
-    confirmLabel: tr('Supprimer'),
+    title: tr('Delete {name}?', { name: sourceName(props.source) }),
+    message: tr('Its address and key are erased. The clients it found stay.'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!sure) return;
   const path = `/modules/find/sources/own/${props.source}`;
   if (!(await run('remove', () => api.delete(path).then(() => true)))) return;
   await loadEnabledModules().catch(() => undefined);
-  toast(tr('La source est supprimée'));
+  toast(tr('The source is deleted'));
   await router.push('/settings/sources');
 }
 </script>
@@ -75,15 +75,13 @@ async function remove(): Promise<void> {
     :back="{ to: '/settings/sources', label: tr('Sources') }"
   >
     <template v-if="entry?.type === 'api'" #actions>
-      <RouterLink class="btn" :to="`/settings/sources/${source}/edit`">{{
-        tr('Modifier')
-      }}</RouterLink>
+      <RouterLink class="btn" :to="`/settings/sources/${source}/edit`">{{ tr('Edit') }}</RouterLink>
       <UiMenu
-        :items="[{ key: 'remove', label: tr('Supprimer'), icon: 'trash', danger: true }]"
+        :items="[{ key: 'remove', label: tr('Delete'), icon: 'trash', danger: true }]"
         icon="more"
         button-class="btn ghost icon"
         align="end"
-        :aria-label="tr('Autres actions')"
+        :aria-label="tr('More actions')"
         @select="remove"
       />
     </template>
@@ -92,21 +90,21 @@ async function remove(): Promise<void> {
         <div class="cells">
           <div class="cell">
             <div class="label">
-              {{ tr('S’en servir') }}
+              {{ tr('Use it') }}
               <small v-if="!own.problem">{{
-                own.last ? LAST_SOURCE : tr('Pour chaque nouvelle recherche')
+                own.last ? LAST_SOURCE : tr('For each new search')
               }}</small>
               <small v-else :class="{ broken: own.broken }">
                 {{ own.problem }}
                 <RouterLink v-if="entry.missingEnv" class="link" to="/settings/models#keys">{{
-                  tr('Comment l’ajouter')
+                  tr('How to add it')
                 }}</RouterLink>
               </small>
             </div>
             <UiSwitch
               :model-value="own.on"
               :disabled="!!own.problem || own.last"
-              :aria-label="tr('S’en servir')"
+              :aria-label="tr('Use it')"
               @update:model-value="
                 change(({ enabled }) => ({ enabled: { ...enabled, [source]: $event } }))
               "
@@ -115,11 +113,11 @@ async function remove(): Promise<void> {
 
           <div class="cell">
             <div class="label">
-              {{ entry.finds ? tr('Lieux trouvés') : tr('Lieux complétés') }}
+              {{ entry.finds ? tr('Places found') : tr('Places completed') }}
               <small v-if="entry.candidates">{{
                 entry.accepted
-                  ? tr('Tu en as gardé {count}', { count: entry.accepted })
-                  : tr('Tu n’en as gardé aucun')
+                  ? tr('You kept {count}', { count: entry.accepted })
+                  : tr('You didn’t keep any')
               }}</small>
             </div>
             <span class="num">{{ entry.candidates }}</span>
@@ -127,8 +125,8 @@ async function remove(): Promise<void> {
 
           <RouterLink v-if="entry.type === 'service'" class="cell" to="/settings/modules">
             <span class="label">
-              {{ tr('Son module') }}
-              <small>{{ tr('Son adresse, ses droits et son secret sont dans Modules.') }}</small>
+              {{ tr('Its module') }}
+              <small>{{ tr('Its address, permissions and secret are in Modules.') }}</small>
             </span>
             <Icon name="chevronRight" :size="18" />
           </RouterLink>
@@ -136,10 +134,10 @@ async function remove(): Promise<void> {
           <template v-if="source === 'claude' && ai">
             <div class="cell">
               <div class="label">
-                {{ tr('Dépensé ce mois-ci') }}
+                {{ tr('Spent this month') }}
                 <small>{{
-                  tr('{searches}. Budget du mois pour toute l’IA : {budget}.', {
-                    searches: plural(ai.webSearches, 'recherche web', 'recherches web'),
+                  tr('{searches}. Monthly budget for all AI use: {budget}.', {
+                    searches: plural(ai.webSearches, 'web search', 'web searches'),
                     budget: formatMoney(ai.budgetUsd),
                   })
                 }}</small>
@@ -148,9 +146,9 @@ async function remove(): Promise<void> {
             </div>
             <RouterLink class="cell" to="/settings/models">
               <span class="label">
-                {{ tr('Ses modèles') }}
+                {{ tr('Its models') }}
                 <small>{{
-                  tr('{search} cherche, {verification} vérifie', {
+                  tr('{search} searches, {verification} checks', {
                     search: ai.search.model,
                     verification: ai.verification.model,
                   })
@@ -162,23 +160,26 @@ async function remove(): Promise<void> {
 
           <template v-if="source === 'google' && google && !entry.missingEnv">
             <div class="cell quota">
-              <div class="label">{{ tr('Demandes ce mois-ci') }}</div>
+              <div class="label">{{ tr('Requests this month') }}</div>
               <span class="num">{{
-                tr('{done} sur {total}', { done: google.used, total: config.google.monthlyCap })
+                tr('{done} of {total}', { done: google.used, total: config.google.monthlyCap })
               }}</span>
               <LevelMeter
                 class="meter"
                 mode="budget"
                 :value="config.google.monthlyCap ? google.used / config.google.monthlyCap : 0"
-                :label="tr('Demandes ce mois-ci')"
+                :label="tr('Requests this month')"
               />
             </div>
             <InputCell
-              :label="tr('Demandes par mois au plus')"
+              :label="tr('Maximum requests per month')"
               :hint="
-                tr('Google en offre {free}. On s’arrête avant, pour ne rien payer.', {
-                  free: google.freeTier,
-                })
+                tr(
+                  'Google gives {free} for free. We stop before that, so there’s nothing to pay.',
+                  {
+                    free: google.freeTier,
+                  },
+                )
               "
               :value="String(config.google.monthlyCap)"
               :save="(text) => save(() => ({ google: { monthlyCap: wholeNumber(text, 0, 900) } }))"
@@ -187,16 +188,16 @@ async function remove(): Promise<void> {
 
           <div v-if="source === 'overture'" class="cell choice">
             <div class="label">
-              {{ tr('Lieux à garder') }}
+              {{ tr('Places to keep') }}
               <small>{{
-                tr('Overture dit de quels lieux elle est sûre. Les autres sont souvent fermés.')
+                tr('Overture says which places it’s sure about. The others are often closed.')
               }}</small>
             </div>
             <span class="select">
               <UiSelect
                 :model-value="closestLevel(config.overture.minConfidence)"
                 :options="LEVELS"
-                :aria-label="tr('Lieux à garder')"
+                :aria-label="tr('Places to keep')"
                 align="end"
                 @change="
                   change(({ overture }) => ({ overture: { ...overture, minConfidence: $event } }))
@@ -218,7 +219,7 @@ async function remove(): Promise<void> {
         />
         <SourceAbout :entry="entry" :settings="data.settings" :overview="data.overview" />
       </template>
-      <p v-else>{{ tr('Cette source n’est plus là.') }}</p>
+      <p v-else>{{ tr('This source is gone.') }}</p>
     </LoadState>
   </SectionPage>
 </template>

@@ -38,7 +38,7 @@ export async function writeCallScript(input: {
     user: callScriptUserMessage(input),
     schema: CallScriptSchema,
     leadId: input.leadId,
-    purpose: 'textes',
+    purpose: 'texts',
     maxTokens: 6_000,
   });
   return { callScript: formatCallScript(data, input.language), costUsd };
@@ -66,7 +66,7 @@ export async function writeEmailVariants(input: {
     user: emailVariantsUserMessage(input),
     schema: EmailVariantsSchema,
     leadId: input.leadId,
-    purpose: 'textes',
+    purpose: 'texts',
     maxTokens: 6_000,
   });
   return { variants: finalizeVariants(data), costUsd };
@@ -84,7 +84,7 @@ export async function writeFreeEmail(
     user: freeEmailUserMessage(input),
     schema: FreeEmailSchema,
     leadId: input.leadId,
-    purpose: 'textes',
+    purpose: 'texts',
     maxTokens: 6_000,
   });
   return finalizeFreeEmail(data, input.links);

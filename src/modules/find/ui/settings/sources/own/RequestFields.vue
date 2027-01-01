@@ -39,14 +39,14 @@ function insert(name: Variable): void {
 }
 
 const METHODS = [
-  { value: 'GET', label: tr('Lire (GET)') },
-  { value: 'POST', label: tr('Envoyer (POST)') },
+  { value: 'GET', label: tr('Read (GET)') },
+  { value: 'POST', label: tr('Send (POST)') },
 ] as const;
 const PLACES: { value: KeyPlace; label: string }[] = [
-  { value: 'none', label: tr('Pas de clé') },
-  { value: 'bearer', label: tr('En-tête Authorization (Bearer)') },
-  { value: 'header', label: tr('Un autre en-tête') },
-  { value: 'query', label: tr('Dans l’adresse') },
+  { value: 'none', label: tr('No key') },
+  { value: 'bearer', label: tr('Authorization header (Bearer)') },
+  { value: 'header', label: tr('Another header') },
+  { value: 'query', label: tr('In the address') },
 ];
 const FIRST = [
   { value: '1', label: '1' },
@@ -58,8 +58,8 @@ const numberOf = (event: Event, max: number) =>
 
 <template>
   <UiField
-    :label="tr('Adresse à appeler')"
-    :hint="tr('Celle que donne sa documentation, avec les mots ci-dessous là où ça change.')"
+    :label="tr('Address to call')"
+    :hint="tr('The one its documentation gives, with the words below wherever it changes.')"
   >
     <input
       ref="url"
@@ -74,19 +74,19 @@ const numberOf = (event: Event, max: number) =>
       @focus="last = 'url'"
     />
   </UiField>
-  <UiField :label="tr('Façon de demander')" group>
+  <UiField :label="tr('How to ask')" group>
     <UiSegmented
       :model-value="config.method"
       :options="[...METHODS]"
-      :label="tr('Façon de demander')"
+      :label="tr('How to ask')"
       class="method"
       @update:model-value="change({ method: $event })"
     />
   </UiField>
   <UiField
     v-if="config.method === 'POST'"
-    :label="tr('Ce qu’on envoie, en JSON')"
-    :hint="tr('Les mots aussi se mettent entre guillemets.')"
+    :label="tr('What we send, in JSON')"
+    :hint="tr('The words go between quotes too.')"
   >
     <textarea
       ref="body"
@@ -100,8 +100,8 @@ const numberOf = (event: Event, max: number) =>
     ></textarea>
   </UiField>
   <UiField
-    :label="tr('Ce qui change à chaque recherche')"
-    :hint="tr('Touche un mot pour l’écrire là où est ton curseur.')"
+    :label="tr('What changes with each search')"
+    :hint="tr('Tap a word to write it where your cursor is.')"
     group
   >
     <div class="chips">
@@ -120,7 +120,7 @@ const numberOf = (event: Event, max: number) =>
   </UiField>
 
   <div v-if="used.has('limit') || used.has('page') || used.has('offset')" class="fields">
-    <UiField v-if="used.has('limit') || used.has('offset')" :label="tr('Fiches par page')">
+    <UiField v-if="used.has('limit') || used.has('offset')" :label="tr('Records per page')">
       <input
         type="number"
         min="1"
@@ -129,7 +129,7 @@ const numberOf = (event: Event, max: number) =>
         @change="change({ pageSize: numberOf($event, MAX_PAGE_SIZE) })"
       />
     </UiField>
-    <UiField v-if="used.has('page') || used.has('offset')" :label="tr('Pages lues au plus')">
+    <UiField v-if="used.has('page') || used.has('offset')" :label="tr('Pages read at most')">
       <input
         type="number"
         min="1"
@@ -138,27 +138,27 @@ const numberOf = (event: Event, max: number) =>
         @change="change({ maxPages: numberOf($event, MAX_PAGES) })"
       />
     </UiField>
-    <UiField v-if="used.has('page')" :label="tr('Numéro de la première page')" group>
+    <UiField v-if="used.has('page')" :label="tr('Number of the first page')" group>
       <UiSegmented
         :model-value="String(config.firstPage) as '0' | '1'"
         :options="[...FIRST]"
-        :label="tr('Numéro de la première page')"
+        :label="tr('Number of the first page')"
         @update:model-value="change({ firstPage: $event === '0' ? 0 : 1 })"
       />
     </UiField>
   </div>
 
   <div class="fields">
-    <UiField :label="tr('Où va la clé')" group>
+    <UiField :label="tr('Where the key goes')" group>
       <UiSelect
         :model-value="config.auth.place"
         :options="PLACES"
         :searchable="false"
-        :aria-label="tr('Où va la clé')"
+        :aria-label="tr('Where the key goes')"
         @change="change({ auth: { ...config.auth, place: $event } })"
       />
     </UiField>
-    <UiField v-if="config.auth.place === 'header'" :label="tr('Nom de l’en-tête')">
+    <UiField v-if="config.auth.place === 'header'" :label="tr('Header name')">
       <input
         maxlength="60"
         required
@@ -170,7 +170,7 @@ const numberOf = (event: Event, max: number) =>
         "
       />
     </UiField>
-    <UiField v-if="config.auth.place === 'query'" :label="tr('Nom du paramètre')">
+    <UiField v-if="config.auth.place === 'query'" :label="tr('Parameter name')">
       <input
         maxlength="60"
         required
@@ -184,11 +184,11 @@ const numberOf = (event: Event, max: number) =>
     </UiField>
     <UiField
       v-if="config.auth.place !== 'none'"
-      :label="tr('Clé')"
+      :label="tr('Key')"
       :hint="
         keptKey === null
-          ? tr('Gardée chiffrée. Personne ne la reverra ici.')
-          : tr('Laisse vide pour garder celle d’avant.')
+          ? tr('Kept encrypted. Nobody will see it here again.')
+          : tr('Leave empty to keep the previous one.')
       "
     >
       <input

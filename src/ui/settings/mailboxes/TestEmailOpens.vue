@@ -39,14 +39,14 @@ const opened = computed(() => !!opens.value?.openedAt);
     <p class="state">
       <Icon :name="opened ? 'eye' : 'clock'" :size="18" />
       <span
-        ><b>{{ opens ? opensText(opens) : tr('Envoyé') }}</b> {{ email.to }}</span
+        ><b>{{ opens ? opensText(opens) : tr('Sent') }}</b> {{ email.to }}</span
       >
     </p>
     <p class="muted small">
       {{
         opens && (opens.openedAt || opens.maybeOpenedAt)
           ? aboutOpens(opens)
-          : tr('Attends 10 secondes, ouvre-le dans ta messagerie, puis reviens ici.')
+          : tr('Wait 10 seconds, open it in your mail app, then come back here.')
       }}
     </p>
   </div>

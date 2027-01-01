@@ -86,11 +86,11 @@ async function onKey(event: KeyboardEvent): Promise<void> {
       spellcheck="false"
       :aria-label="`${filling.field.label}, ${leadName(lead)}`"
       :aria-invalid="!!typed?.error || undefined"
-      :placeholder="isLink ? 'https://…' : tr('À remplir')"
+      :placeholder="isLink ? 'https://…' : tr('To fill in')"
       @keydown="onKey"
       @blur="onBlur"
     />
-    <button v-else-if="!value" type="button" class="value empty">{{ tr('À remplir') }}</button>
+    <button v-else-if="!value" type="button" class="value empty">{{ tr('To fill in') }}</button>
     <span v-else-if="link" class="linked">
       <a
         class="link ellipsis"
@@ -104,8 +104,8 @@ async function onKey(event: KeyboardEvent): Promise<void> {
       <button
         type="button"
         class="pencil"
-        :aria-label="tr('Modifier : {label}', { label: filling.field.label })"
-        :title="tr('Modifier')"
+        :aria-label="tr('Edit: {label}', { label: filling.field.label })"
+        :title="tr('Edit')"
       >
         <Icon name="edit" :size="15" />
       </button>

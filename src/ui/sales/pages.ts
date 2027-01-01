@@ -11,9 +11,9 @@ const pages: Omit<SalesPage, 'component'>[] = [
   {
     to: '/sales/deals',
     category: 'sell',
-    label: tr('Ventes'),
+    label: tr('Sales'),
     icon: 'euro',
-    words: tr('devis factures paiements argent'),
+    words: tr('quotes invoices payments money'),
   },
 ];
 

@@ -24,7 +24,7 @@ function save(owner: LayoutOwner, next: SpacesLayout | null, said?: string): voi
   void saveSpaces(owner, next);
   if (said)
     toast(said, 'ok', undefined, {
-      label: tr('Annuler'),
+      label: tr('Cancel'),
       run: () => void saveSpaces(owner, before),
     });
 }
@@ -95,7 +95,7 @@ export const takeOut = (owner: LayoutOwner, page: MenuPage, space: { id: string;
       spaces.map((one) =>
         one.id === space.id ? { ...one, keys: one.keys.filter((key) => key !== page.key) } : one,
       ),
-    tr('{name} n’est plus dans {space}', { name: page.label, space: space.name }),
+    tr('{name} is no longer in {space}', { name: page.label, space: space.name }),
   );
 export function moveSpace(owner: LayoutOwner, id: string, before: string | null): void {
   arrangeSpaces(owner, (spaces) => {
@@ -141,7 +141,7 @@ export const spaceChoices = (owner: LayoutOwner, page: MenuPage): MenuItem[] => 
     icon: glyph,
     on: keys.includes(page.key),
   })),
-  { key: 'new', label: tr('Nouvel espace'), icon: 'plus', separated: true },
+  { key: 'new', label: tr('New space'), icon: 'plus', separated: true },
 ];
 export function chooseIn(owner: LayoutOwner, page: MenuPage, id: string): void {
   const space = spacesToArrange(owner).find((one) => one.id === id)!;
@@ -151,6 +151,6 @@ export function chooseIn(owner: LayoutOwner, page: MenuPage, id: string): void {
       owner,
       page.key,
       { to: id },
-      tr('{name} est dans {space}', { name: page.label, space: space.name }),
+      tr('{name} is in {space}', { name: page.label, space: space.name }),
     );
 }

@@ -9,14 +9,14 @@ import type { LeadContext } from './context';
 
 export async function removeLead(ctx: LeadContext): Promise<void> {
   const ok = await confirmAction({
-    title: tr('Supprimer {name} ?', { name: ctx.lead.value ? leadName(ctx.lead.value) : '' }),
+    title: tr('Delete {name}?', { name: ctx.lead.value ? leadName(ctx.lead.value) : '' }),
     message: [
-      tr('Ses e-mails prévus s’arrêtent. Tu as {days} jours pour le récupérer dans Réglages.', {
+      tr('Their planned emails stop. You have {days} days to restore them in Settings.', {
         days: TRASH_DAYS,
       }),
       ...(ctx.lead.value ? deleteWarnings(ctx.lead.value) : []),
     ].join(' '),
-    confirmLabel: tr('Supprimer'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!ok) return;
@@ -27,8 +27,8 @@ export async function removeLead(ctx: LeadContext): Promise<void> {
   if (!done) return;
   removeLeadLocally(id);
   ctx.close();
-  toast(tr('Supprimé'), 'ok', undefined, {
-    label: tr('Annuler'),
+  toast(tr('Deleted'), 'ok', undefined, {
+    label: tr('Cancel'),
     run: () => void undo(id),
   });
 }
@@ -37,7 +37,7 @@ async function undo(id: number): Promise<void> {
   try {
     await api.post(`/trash/${id}/restore`);
     await loadLeads();
-    toast(tr('Récupéré'), 'ok', undefined, { label: tr('Ouvrir'), to: `/clients/${id}` });
+    toast(tr('Restored'), 'ok', undefined, { label: tr('Open'), to: `/clients/${id}` });
   } catch (error) {
     toast(errorMessage(error), 'danger');
   }

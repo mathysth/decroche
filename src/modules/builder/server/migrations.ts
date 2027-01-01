@@ -1,6 +1,7 @@
 import type { ModuleMigration } from '../../../sdk/server.js';
 
 import { competitorsToRecords } from './migrate-competitors.js';
+import { statusesToEnglish } from './migrate-english.js';
 import { refusalsToRecords } from './migrate-refusals.js';
 import { contractsToRecords } from './migrate-contracts.js';
 import { documentsToFiles } from './migrate-documents.js';
@@ -11,12 +12,12 @@ export const migrations: ModuleMigration[] = [
   `
   CREATE TABLE builder_apps (
     id TEXT PRIMARY KEY,
-    -- Brouillon : chemin → contenu
+    -- Draft: path → content
     files TEXT NOT NULL CHECK (json_valid(files)),
     revision INTEGER NOT NULL DEFAULT 1,
-    -- Version en ligne ; NULL : jamais mis en ligne
+    -- Live version; NULL: never published
     live_version INTEGER,
-    -- Droits et sites acceptés par un administrateur
+    -- Permissions and sites accepted by an administrator
     granted TEXT NOT NULL DEFAULT '{"permissions":[],"hosts":[]}' CHECK (json_valid(granted)),
     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL,
@@ -27,7 +28,7 @@ export const migrations: ModuleMigration[] = [
     app_id TEXT NOT NULL REFERENCES builder_apps(id) ON DELETE CASCADE,
     version INTEGER NOT NULL,
     files TEXT NOT NULL CHECK (json_valid(files)),
-    -- Compilé à la mise en ligne : rien ne se recompile quand quelqu'un ouvre le module
+    -- Compiled when published: nothing is recompiled when someone opens the module
     built TEXT NOT NULL CHECK (json_valid(built)),
     note TEXT NOT NULL DEFAULT '',
     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -39,7 +40,7 @@ export const migrations: ModuleMigration[] = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     app_id TEXT NOT NULL REFERENCES builder_apps(id) ON DELETE CASCADE,
     collection TEXT NOT NULL,
-    -- Le client dont parle la donnée : un commercial ne lit que celles de ses clients
+    -- The client the entry is about: a salesperson only reads those of their own clients
     lead_id INTEGER REFERENCES leads(id) ON DELETE CASCADE,
     data TEXT NOT NULL CHECK (json_valid(data)),
     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -64,7 +65,7 @@ export const migrations: ModuleMigration[] = [
     repair INTEGER NOT NULL DEFAULT 0,
     answer TEXT NOT NULL DEFAULT '',
     steps TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(steps)),
-    -- Fichiers d'avant la demande : pour revenir en arrière
+    -- Files from before the request: to go back
     before TEXT NOT NULL CHECK (json_valid(before)),
     state TEXT NOT NULL DEFAULT 'running',
     error TEXT,
@@ -83,7 +84,7 @@ export const migrations: ModuleMigration[] = [
     text TEXT NOT NULL
   );
   CREATE INDEX idx_builder_logs_app ON builder_logs(app_id, id);
-  `,
+`,
   /*
    * Expenses and Calls made become modules like any other (modules/). Expenses move to `builder_records`; their old
    * table stays as it is, so we can go back. The menu keeps their pages where they were put.
@@ -120,4 +121,5 @@ export const migrations: ModuleMigration[] = [
   `
   ALTER TABLE builder_turns ADD COLUMN questions TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(questions));
   `,
+  statusesToEnglish,
 ];

@@ -14,8 +14,8 @@ async function choose(): Promise<void> {
   if (
     props.signedAt &&
     !(await confirmAction({
-      title: tr('Remplacer le PDF signé ?'),
-      confirmLabel: tr('Remplacer'),
+      title: tr('Replace the signed PDF?'),
+      confirmLabel: tr('Replace'),
     }))
   )
     return;
@@ -28,14 +28,14 @@ async function upload(event: Event): Promise<void> {
   input.value = '';
   if (!file) return;
   if (file.size > 12 * 1024 * 1024) {
-    toast(tr('Le PDF signé doit faire au maximum 12 Mo.'), 'danger');
+    toast(tr('The signed PDF must be 12 MB or smaller.'), 'danger');
     return;
   }
   loading.value = true;
   try {
     const { signedAt } = await api.upload<{ signedAt: string }>(props.endpoint, file);
     emit('uploaded', signedAt);
-    toast(tr('PDF signé importé'));
+    toast(tr('Signed PDF uploaded'));
   } catch (error) {
     toast(errorMessage(error), 'danger');
   } finally {
@@ -47,9 +47,9 @@ async function upload(event: Event): Promise<void> {
 <template>
   <div class="row pdf-actions">
     <input ref="picker" hidden type="file" accept="application/pdf,.pdf" @change="upload" />
-    <a v-if="signedAt" class="btn sm" :href="`/api${endpoint}`" download>{{ tr('PDF signé') }}</a>
+    <a v-if="signedAt" class="btn sm" :href="`/api${endpoint}`" download>{{ tr('Signed PDF') }}</a>
     <button type="button" class="btn ghost sm" :disabled="loading" @click="choose">
-      {{ signedAt ? tr('Remplacer le PDF signé') : tr('Importer le PDF signé') }}
+      {{ signedAt ? tr('Replace signed PDF') : tr('Upload signed PDF') }}
     </button>
   </div>
 </template>

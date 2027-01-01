@@ -127,7 +127,7 @@ export const isNextDay = ({ start, end }: Pick<HoursDraft, 'start' | 'end'>): bo
 
 /* ---- Names given to what was left unnamed ----------------------------------------------------------------------------- */
 export const roomName = (room: Pick<RoomDraft, 'name'>, index: number): string =>
-  room.name.trim() || tr('Salle {index}', { index: index + 1 });
+  room.name.trim() || tr('Room {index}', { index: index + 1 });
 
 /** Its duration, as you would say it; empty when not given */
 export const priceName = ({ label, duration }: Pick<PriceDraft, 'label' | 'duration'>): string =>
@@ -237,12 +237,12 @@ function readRoom(room: RoomDraft, index: number, problems: Problem[]): RecordRo
   if (Number.isNaN(capacity))
     problems.push({
       field: `${at}.capacity`,
-      message: tr('{room} : écris juste le nombre de personnes, comme 40.', { room: name }),
+      message: tr('{room}: just write the number of people, like 40.', { room: name }),
     });
   if (Number.isNaN(surfaceM2))
     problems.push({
       field: `${at}.surfaceM2`,
-      message: tr('{room} : écris juste sa surface en m², comme 25.', { room: name }),
+      message: tr('{room}: just write its area in m², like 25.', { room: name }),
     });
   const prices = room.prices.flatMap((price, line) => {
     if (isBlank(price)) return [];
@@ -251,7 +251,7 @@ function readRoom(room: RoomDraft, index: number, problems: Problem[]): RecordRo
     if (Number.isNaN(durationMin))
       problems.push({
         field: `${at}.prices.${line}.duration`,
-        message: tr('{room}, {price} : écris sa durée comme 1 h 30 ou 45 min.', {
+        message: tr('{room}, {price}: write the duration like 1 h 30 or 45 min.', {
           room: name,
           price: label,
         }),
@@ -259,7 +259,7 @@ function readRoom(room: RoomDraft, index: number, problems: Problem[]): RecordRo
     if (Number.isNaN(priceCents))
       problems.push({
         field: `${at}.prices.${line}.amount`,
-        message: tr('{room}, {price} : écris son prix, comme 25 ou 25,50.', {
+        message: tr('{room}, {price}: write the price, like 25 or 25.50.', {
           room: name,
           price: label,
         }),
@@ -284,13 +284,13 @@ function readHours(lines: readonly HoursDraft[], problems: Problem[]): RecordOpe
     const startMin = timeToMinutes(line.start) ?? NaN;
     const endMin = (timeToMinutes(line.end) ?? NaN) + (isNextDay(line) ? DAY : 0);
     if (Number.isNaN(startMin + endMin))
-      report(line.start ? 'end' : 'start', tr('Ses horaires : il manque une heure.'));
+      report(line.start ? 'end' : 'start', tr('Opening hours: a time is missing.'));
     else if (endMin > LATEST_END)
-      report('end', tr('Ses horaires : il peut fermer à 8 h le lendemain au plus tard.'));
+      report('end', tr('Opening hours: they can close at 8 am the next day at the latest.'));
     else if (!line.days.length)
       report(
         'days',
-        tr('Ses horaires : choisis les jours de {start} à {end}.', {
+        tr('Opening hours: choose the days for {start} to {end}.', {
           start: line.start,
           end: line.end,
         }),
@@ -300,7 +300,7 @@ function readHours(lines: readonly HoursDraft[], problems: Problem[]): RecordOpe
   if (slots.length > MAX_OPENINGS)
     problems.push({
       field: 'openingHours',
-      message: tr('Ses horaires : {max} ouvertures par semaine au plus.', { max: MAX_OPENINGS }),
+      message: tr('Opening hours: {max} openings a week at most.', { max: MAX_OPENINGS }),
     });
   return inOrder(slots);
 }
@@ -324,7 +324,7 @@ export function readDraft(draft: RecordDraft): Reading {
   if ((record.description?.length ?? 0) > MAX_DESCRIPTION)
     problems.push({
       field: 'description',
-      message: tr('Sa présentation est trop longue : {max} caractères au plus.', {
+      message: tr('The “About them” text is too long: {max} characters at most.', {
         max: MAX_DESCRIPTION,
       }),
     });

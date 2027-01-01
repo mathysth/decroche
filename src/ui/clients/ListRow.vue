@@ -83,10 +83,10 @@ function onClick(event: MouseEvent): void {
       <span class="text">
         <b class="ellipsis">{{ name }}</b>
         <span v-if="calling" class="line-on"
-          ><Handset :size="15" />{{ calling === 'live' ? tr('En ligne') : tr('À noter') }}</span
+          ><Handset :size="15" />{{ calling === 'live' ? tr('On the line') : tr('To log') }}</span
         >
         <span v-if="unsent" class="about ellipsis"
-          ><b>{{ tr('Brouillon :') }}</b> {{ unsent }}</span
+          ><b>{{ tr('Draft:') }}</b> {{ unsent }}</span
         >
         <span v-else class="about ellipsis" :class="{ said: line.said }">{{ line.text }}</span>
         <span v-if="dates.length || lead.linkSentAt || opened" class="dates">
@@ -103,7 +103,7 @@ function onClick(event: MouseEvent): void {
             >{{ dayAndHour(todo) }}</span
           >
           <span v-if="lead.linkSentAt" class="when"
-            ><Icon name="link" :size="14" />{{ tr('Lien envoyé') }}</span
+            ><Icon name="link" :size="14" />{{ tr('Link sent') }}</span
           >
           <span v-if="opened" class="when"><Icon name="eye" :size="14" />{{ opened }}</span>
         </span>
@@ -114,7 +114,7 @@ function onClick(event: MouseEvent): void {
       class="tick"
       role="checkbox"
       :aria-checked="isSelected"
-      :aria-label="tr('Choisir {name}', { name })"
+      :aria-label="tr('Select {name}', { name })"
       @click="toggleSelected(lead.id, $event.shiftKey)"
     >
       <Icon v-if="isSelected" name="check" :size="14" />
@@ -123,8 +123,8 @@ function onClick(event: MouseEvent): void {
       v-if="callable && !selecting"
       type="button"
       class="btn call round quick"
-      :aria-label="tr('Appeler {name}', { name })"
-      :title="tr('Appeler')"
+      :aria-label="tr('Call {name}', { name })"
+      :title="tr('Call')"
       @click="emit('call')"
     >
       <Handset :size="20" />

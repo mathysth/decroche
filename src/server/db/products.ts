@@ -63,7 +63,7 @@ export function createProduct(input: ProductInput): number {
 
 export function updateProduct(id: number, input: ProductInput): void {
   const current = listProducts().find((product) => product.id === id);
-  if (!current) throw new NotFoundError('Produit introuvable');
+  if (!current) throw new NotFoundError('Product not found');
   db()
     .prepare(
       `UPDATE products SET name = ?, description = ?, price_min_cents = ?, price_max_cents = ?, billing = ?,
@@ -86,5 +86,5 @@ export function setProductArchived(id: number, archived: boolean): void {
   const result = db()
     .prepare('UPDATE products SET archived = ?, updated_at = ? WHERE id = ?')
     .run(Number(archived), nowIso(), id);
-  if (!result.changes) throw new NotFoundError('Produit introuvable');
+  if (!result.changes) throw new NotFoundError('Product not found');
 }

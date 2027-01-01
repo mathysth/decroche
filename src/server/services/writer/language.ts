@@ -17,8 +17,11 @@ const FRENCH_SPEAKING = new Set([
   'PF',
 ]);
 
-/** French by default; English if the lead's country is known and not French-speaking */
-export function textLanguage(country: string | null | undefined): TextLanguage {
-  if (!country) return 'fr';
+/** That of the client's country; `usual` when it isn't known */
+export function textLanguage(
+  country: string | null | undefined,
+  usual: TextLanguage,
+): TextLanguage {
+  if (!country) return usual;
   return FRENCH_SPEAKING.has(country.trim().toUpperCase()) ? 'fr' : 'en';
 }

@@ -25,9 +25,7 @@ function parsedBody({ method, body }: RequestConfig): unknown {
   try {
     return JSON.parse(body);
   } catch {
-    throw new BadRequestError(
-      'Ce qu’on envoie n’est pas du JSON. Les variables aussi se mettent entre guillemets : "{lat}".',
-    );
+    throw new BadRequestError('What we send isn’t JSON. Variables go between quotes too: "{lat}".');
   }
 }
 function checkKeys(value: unknown): void {
@@ -39,19 +37,19 @@ function checkKeys(value: unknown): void {
   }
 }
 const KEY_IN_CLEAR =
-  'Ne mets pas ta clé dans l’adresse ni dans ce qu’on envoie : écris-la dans « Clé », elle y est gardée chiffrée.';
+  'Don’t put your key in the address or in what we send: write it in “Key”, where it is kept encrypted.';
 
 /** Rejects a badly written request, before anything is sent. The key does not need to be known. */
 export function checkRequest(config: RequestConfig): void {
   const { url, body, auth } = config;
   if (!ORIGIN.test(url))
     throw new BadRequestError(
-      'L’adresse doit commencer par https:// et le nom du site, sans variable dedans.',
+      'The address must start with https:// and the site’s name, with no variable in it.',
     );
   const unknown = variablesIn(url + (config.method === 'POST' ? body : '')).find(
     (name) => !VARIABLES.includes(name as Variable),
   );
-  if (unknown) throw new BadRequestError(`Variable inconnue : {${unknown}}`);
+  if (unknown) throw new BadRequestError(`Unknown variable: {${unknown}}`);
   // Numbers go anywhere a word goes
   const example = Object.fromEntries(VARIABLES.map((name) => [name, '1'])) as Values;
   const target = checkUrlShape(fillUrl(url, example));
@@ -61,15 +59,15 @@ export function checkRequest(config: RequestConfig): void {
   checkKeys(parsedBody(config));
   if (auth.place === 'none') return;
   if (target.protocol !== 'https:')
-    throw new BadRequestError('Avec une clé, l’adresse doit commencer par https://');
+    throw new BadRequestError('With a key, the address must start with https://');
   if (auth.place === 'header') {
     if (!/^[a-z0-9!#$%&'*+.^_`|~-]{1,60}$/i.test(auth.name) || OWN_HEADERS.test(auth.name))
-      throw new BadRequestError('Ce nom d’en-tête ne va pas. Il ressemble à X-Api-Key.');
+      throw new BadRequestError('This header name isn’t right. It looks like X-Api-Key.');
   } else if (auth.place === 'query') {
     if (!/^[\w.[\]-]{1,60}$/.test(auth.name))
-      throw new BadRequestError('Ce nom de paramètre ne va pas. Il ressemble à api_key.');
+      throw new BadRequestError('This parameter name isn’t right. It looks like api_key.');
     if (target.searchParams.has(auth.name))
-      throw new BadRequestError(`« ${auth.name} » est déjà dans l’adresse : enlève-le.`);
+      throw new BadRequestError(`“${auth.name}” is already in the address: remove it.`);
   }
 }
 
@@ -77,7 +75,7 @@ export function checkRequest(config: RequestConfig): void {
 export function checkKey(key: string): string {
   const clean = key.trim();
   if (!/^[\x20-\x7e]{6,2000}$/.test(clean))
-    throw new BadRequestError('Cette clé ne va pas : vérifie que tu l’as copiée en entier.');
+    throw new BadRequestError('This key isn’t right: check that you copied all of it.');
   return clean;
 }
 
@@ -111,7 +109,7 @@ export function buildRequest(
   const { auth, method } = config;
   const url = new URL(fillUrl(config.url, values));
   if (url.origin !== new URL(ORIGIN.exec(config.url)![0]).origin)
-    throw new BadRequestError('L’adresse ne mène plus au même site.');
+    throw new BadRequestError('The address no longer leads to the same site.');
   const body = parsedBody(config);
   const headers: Record<string, string> = {};
   if (key && auth.place === 'bearer') headers.authorization = `Bearer ${key}`;

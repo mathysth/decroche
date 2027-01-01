@@ -53,15 +53,15 @@ const notices = computed<ModuleNotice[]>(() => {
   const list: ModuleNotice[] = [];
   if (budget.exhausted)
     list.push({
-      text: tr('Le budget IA du mois est atteint : plus de recherche ni de texte proposé.'),
-      link: tr('Changer le budget'),
+      text: tr('This month’s AI budget is used up: no more searches or suggested texts.'),
+      link: tr('Change the budget'),
       to: '/settings/models',
       danger: true,
     });
   if (!claudeConfigured)
     list.push({
-      text: tr('Il manque la clé de Claude : pas de recherche ni de texte proposé.'),
-      link: tr('Ajouter la clé'),
+      text: tr('The Claude key is missing: no searches or suggested texts.'),
+      link: tr('Add the key'),
       to: '/settings/models#keys',
     });
   // A salesperson can do nothing about it: they learn it where it matters to them
@@ -159,9 +159,7 @@ onUnmounted(() => {
           >{{ notice.text }}
           <RouterLink v-if="isAdmin" :to="notice.to" class="link">{{
             notice.link
-          }}</RouterLink><template v-else>{{
-            tr('Un administrateur peut régler ça.')
-          }}</template></span
+          }}</RouterLink><template v-else>{{ tr('An admin can sort this out.') }}</template></span
         >
       </div>
       <!-- viewKey: keep the same page mounted from one client to another, from one settings page to another -->

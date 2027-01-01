@@ -12,167 +12,167 @@ export interface KitEntry {
 export const KIT_COMPONENTS = [
   {
     name: 'Page',
-    use: '<Page title="…" text="…" back="page"> <template #actions>boutons</template> contenu </Page>',
+    use: '<Page title="…" text="…" back="page"> <template #actions>buttons</template> content </Page>',
     about:
-      'Le cadre d’une page : titre, une phrase (text, ou un slot #text), boutons à droite, puis le contenu. Une par vue. `v-model:title` : le titre se corrige sur place. `back` : page du module où revenir.',
+      'The frame of a page: title, one sentence (text, or a #text slot), buttons on the right, then the content. One per view. `v-model:title`: the title is edited in place. `back`: the module page to go back to.',
   },
   {
     name: 'Split',
-    use: '<Split label="Messages" :open="!!opened" title="…" back=""> <template #side> la liste </template> <template #actions/> le contenu </Split>',
+    use: '<Split label="Messages" :open="!!opened" title="…" back=""> <template #side> the list </template> <template #actions/> the content </Split>',
     about:
-      'Une liste à gauche, un contenu à droite, à la place de Page. Sur téléphone, l’une puis l’autre : `open` dit que le contenu est ouvert, `back` la page du module où revenir. Sans `title`, le contenu n’a pas d’en-tête. La liste défile dans class="scroll".',
+      'A list on the left, content on the right, instead of Page. On a phone, one then the other: `open` says the content is open, `back` the module page to go back to. Without `title`, the content has no header. The list scrolls in class="scroll".',
   },
   {
     name: 'Grid',
     use: '<Grid :columns="3" :min="260"> … </Grid>',
     about:
-      'Une grille qui passe à la ligne toute seule. `columns` : colonnes au plus ; `min` : largeur minimale en pixels. Un enfant prend deux colonnes avec class="wide", toute la ligne avec class="full".',
+      'A grid that wraps by itself. `columns`: columns at most; `min`: minimum width in pixels. A child takes two columns with class="wide", the whole row with class="full".',
   },
   {
     name: 'Card',
-    use: '<Card title="…" text="…"> <template #actions/> contenu </Card>',
-    about: 'Un bloc encadré. Jamais un bloc dans un bloc.',
+    use: '<Card title="…" text="…"> <template #actions/> content </Card>',
+    about: 'A framed block. Never a block inside a block.',
   },
   {
     name: 'Stat',
-    use: '<Stat label="Vendu ce mois-ci" :value="money(cents)" hint="…" :delta="12" />',
+    use: '<Stat label="Sold this month" :value="money(cents)" hint="…" :delta="12" />',
     about:
-      'Un chiffre à retenir. `delta` : évolution en %, avec sa couleur ; `down-is-good` l’inverse.',
+      'A figure to remember. `delta`: change in %, with its colour; `down-is-good` reverses it.',
   },
   {
     name: 'DataTable',
-    use: `<DataTable :rows="rows" :columns="[{ key: 'name', label: 'Nom' }, { key: 'total', label: 'Total', format: 'money' }]" searchable :sort="{ key: 'total', desc: true }" @open="(row) => …"> <template #name="{ row, value }">…</template> <template #actions="{ row }">…</template> </DataTable>`,
+    use: `<DataTable :rows="rows" :columns="[{ key: 'name', label: 'Name' }, { key: 'total', label: 'Total', format: 'money' }]" searchable :sort="{ key: 'total', desc: true }" @open="(row) => …"> <template #name="{ row, value }">…</template> <template #actions="{ row }">…</template> </DataTable>`,
     about:
-      'Un tableau trié, cherché et paginé. `format` : text, number, money (centimes), percent, date, datetime, boolean, ou une fonction (valeur, ligne) => texte. Un slot au nom d’une colonne remplace sa cellule. `empty` : phrase quand il n’y a rien. `page-size` (50). `selected` (v-model) : tableau d’id, ajoute des cases à cocher.',
+      'A sorted, searchable and paginated table. `format`: text, number, money (cents), percent, date, datetime, boolean, or a function (value, row) => text. A slot named after a column replaces its cell. `empty`: sentence shown when there is nothing. `page-size` (50). `selected` (v-model): array of ids, adds checkboxes.',
   },
   {
     name: 'Chart',
-    use: `<Chart type="bar" :rows="rows" x="month" :series="[{ key: 'sold', label: 'Vendu' }]" format="money" :height="280" />`,
+    use: `<Chart type="bar" :rows="rows" x="month" :series="[{ key: 'sold', label: 'Sold' }]" format="money" :height="280" />`,
     about:
-      'Un graphique. `type` : bar, line, area, pie, donut. `rows` : objets ; `x` : clé des libellés ; `series` : clés des valeurs (une seule pour pie et donut, une couleur par ligne). `stacked`, `horizontal` pour bar. `format` comme DataTable. `target` : { value, label }, une ligne de repère. Infobulle, légende et tableau des valeurs compris.',
+      'A chart. `type`: bar, line, area, pie, donut. `rows`: objects; `x`: key of the labels; `series`: keys of the values (only one for pie and donut, one colour per row). `stacked`, `horizontal` for bar. `format` as in DataTable. `target`: { value, label }, a reference line. Tooltip, legend and table of values included.',
   },
   {
     name: 'Sheet',
     use: '<Sheet v-model="sheet" :rows="40" :columns="12" />',
-    about: `Un tableur comme Excel : saisie, sélection, copier-coller avec Excel, formules (=SOMME(A1:A9), =SUM, MOYENNE, MIN, MAX, NB, SI, ARRONDI, + - * / ^ & comparaisons). Valeur : { cells: { A1: { v: 'texte, nombre ou =formule', bold?, format?: 'number' | 'money' | 'percent' | 'date' } }, widths?: { A: 160 } }. \`readonly\`. À enregistrer avec core.data.`,
+    about: `A spreadsheet like Excel: typing, selection, copy and paste with Excel, formulas (=SUM(A1:A9), AVERAGE, MIN, MAX, COUNT, IF, ROUND, + - * / ^ & comparisons). Value: { cells: { A1: { v: 'text, number or =formula', bold?, format?: 'number' | 'money' | 'percent' | 'date' } }, widths?: { A: 160 } }. \`readonly\`. To be saved with core.data.`,
   },
   {
     name: 'Slides',
     use: '<Slides v-model="slides" />',
-    about: `Une présentation comme PowerPoint : liste, mise en page, texte modifiable sur la diapo, plein écran, PDF. Valeur : tableau de { id, layout, title?, text?, bullets?: string[], left?: string[], right?: string[], value?, chart?: { type, rows, x, series, format }, notes? }. layout : title, bullets, columns, chart, number, quote. \`readonly\`.`,
+    about: `A presentation like PowerPoint: list, layout, text editable on the slide, full screen, PDF. Value: array of { id, layout, title?, text?, bullets?: string[], left?: string[], right?: string[], value?, chart?: { type, rows, x, series, format }, notes? }. layout: title, bullets, columns, chart, number, quote. \`readonly\`.`,
   },
   {
     name: 'Board',
-    use: `<Board :items="items" :columns="[{ key: 'todo', label: 'À faire' }]" by="step" @move="(item, key) => …"> <template #default="{ item }">…</template> </Board>`,
+    use: `<Board :items="items" :columns="[{ key: 'todo', label: 'To do' }]" by="step" @move="(item, key) => …"> <template #default="{ item }">…</template> </Board>`,
     about:
-      'Un tableau en colonnes : les cartes se glissent d’une colonne à l’autre. `by` : clé de l’objet qui dit sa colonne.',
+      'A board in columns: cards are dragged from one column to another. `by`: the object key that says its column.',
   },
   {
     name: 'ClientLink',
     use: '<ClientLink :id="row.clientId" :name="row.clientName" />',
-    about: 'Le nom d’un client, qui ouvre sa page.',
+    about: 'A client’s name, which opens their page.',
   },
   {
     name: 'Link',
-    use: '<Link to="detail/12">Voir</Link>, <Link to="https://exemple.com">son site</Link>',
+    use: '<Link to="detail/12">Open</Link>, <Link to="https://example.com">their website</Link>',
     about:
-      'Un lien vers une page du module, une page de Décroche (« /clients/12 »), ou un site dans un nouvel onglet (permission « web »).',
+      'A link to a page of the module, a page of Décroche (“/clients/12”), or a website in a new tab (“web” permission).',
   },
   {
     name: 'Status',
     use: '<Status :client="client" />',
-    about: 'L’étape d’un client rendu par core.clients : son point de couleur et son nom.',
+    about: 'The stage of a client returned by core.clients: its colour dot and its name.',
   },
   {
     name: 'Face',
     use: '<Face :name="client.name" :size="42" />',
-    about: 'Un rond avec l’initiale d’un nom.',
+    about: 'A circle with the initial of a name.',
   },
   {
     name: 'Html',
-    use: '<Html :html="mail.html" title="Son message" :images="images" @remote="(urls) => …" />',
+    use: '<Html :html="mail.html" title="Their message" :images="images" @remote="(urls) => …" />',
     about:
-      'Du HTML écrit par quelqu’un d’autre, un e-mail : nettoyé, isolé, à sa hauteur. Rien ne s’y exécute, rien ne vient du web. `remote` donne les adresses des images qui manquent ; `images` : { adresse: "data:…" }, ce que rend core.mail.images. Avec la permission « web », ses liens s’ouvrent.',
+      'HTML written by someone else, such as an email: cleaned, isolated, at its own height. Nothing runs in it, nothing comes from the web. `remote` gives the addresses of the missing images; `images`: { address: "data:…" }, what core.mail.images returns. With the “web” permission, its links open.',
   },
   {
     name: 'EditableText',
     use: '<EditableText title="Notes" placeholder="…" :value="text" @save="(text) => …" />',
     about:
-      'Un long texte sous son titre, mis en forme (**gras**, listes) : il se lit comme une page, se corrige en cliquant dedans et s’enregistre en sortant. `level` : 2 ou 3.',
+      'A long text under its title, formatted (**bold**, lists): it reads like a page, is edited by clicking into it and is saved on leaving. `level`: 2 or 3.',
   },
   {
     name: 'RichText',
     use: '<RichText :value="text" />',
-    about: 'Le même texte mis en forme, à lire seulement.',
+    about: 'The same formatted text, read only.',
   },
   {
     name: 'Paper',
-    use: '<Paper ref="paper" title="Contrat Alma"> le document </Paper>, puis paper.value.print()',
+    use: '<Paper ref="paper" title="Alma contract"> the document </Paper>, then paper.value.print()',
     about:
-      'Un document en pages A4 : il se lit à l’écran, et `print()` n’imprime que lui, ou l’enregistre en PDF. `title` : le nom du fichier. class="keep" sur ce qui ne se coupe pas entre deux pages.',
+      'A document in A4 pages: it reads on screen, and `print()` prints only it, or saves it as a PDF. `title`: the file name. class="keep" on what must not be split between two pages.',
   },
   {
     name: 'Company',
     use: '<Company v-model="company" :name="row.name" :website="row.website" />',
     about:
-      'L’entreprise derrière un nom : forme, effectif, chiffre d’affaires, lus au registre français. La valeur est l’objet rendu par core.companies.get, à enregistrer. Permission « web ».',
+      'The company behind a name: legal form, headcount, revenue, read from the French company register. The value is the object returned by core.companies.get, to be saved. “web” permission.',
   },
   {
     name: 'Chip',
     use: '<Chip :name="tag" @remove="…">{{ tag }}</Chip>',
-    about: 'Une pastille qu’on peut retirer.',
+    about: 'A tag that can be removed.',
   },
   {
     name: 'Fold',
-    use: '<Fold title="Jour par jour" hint="…"> contenu </Fold>',
-    about: 'Un titre qui s’ouvre sur place : le détail qui peut attendre un clic de plus.',
+    use: '<Fold title="Day by day" hint="…"> content </Fold>',
+    about: 'A title that opens in place: the detail that can wait one more click.',
   },
   {
     name: 'Dialog',
-    use: '<Dialog v-if="open" title="…" submit-label="Enregistrer" :submit="save" @close="open = false"> champs </Dialog>',
+    use: '<Dialog v-if="open" title="…" submit-label="Save" :submit="save" @close="open = false"> fields </Dialog>',
     about:
-      'Une fenêtre avec un formulaire. `submit` est une fonction async : une erreur s’affiche dedans et la fenêtre reste ouverte ; ferme-la toi-même quand c’est fait. `disabled`, `danger`, `hint`.',
+      'A window with a form. `submit` is an async function: an error is shown inside and the window stays open; close it yourself when it’s done. `disabled`, `danger`, `hint`.',
   },
   {
     name: 'Field',
-    use: '<Field label="Nom" hint="…"> <input v-model="name" /> </Field>',
+    use: '<Field label="Name" hint="…"> <input v-model="name" /> </Field>',
     about:
-      'Un champ et son libellé. input, textarea et select sont déjà habillés. class="fields" autour de plusieurs champs les met en grille.',
+      'A field and its label. input, textarea and select are already styled. class="fields" around several fields lays them out in a grid.',
   },
   {
     name: 'Select',
     use: `<Select v-model="value" :options="[{ value: 'a', label: 'A' }]" placeholder="…" />`,
-    about: 'Une liste déroulante, cherchable si elle est longue.',
+    about: 'A drop-down list, searchable if it is long.',
   },
   {
     name: 'Segmented',
-    use: `<Segmented v-model="view" label="Affichage" :options="[{ value: 'week', label: 'Semaine' }]" />`,
-    about: 'Deux à cinq choix côte à côte : une période, une vue.',
+    use: `<Segmented v-model="view" label="Display" :options="[{ value: 'week', label: 'Week' }]" />`,
+    about: 'Two to five choices side by side: a period, a view.',
   },
-  { name: 'Switch', use: '<Switch v-model="on" label="…" />', about: 'Oui ou non, tout de suite.' },
-  { name: 'Checkbox', use: '<Checkbox v-model="done" label="…" />', about: 'Une case à cocher.' },
+  { name: 'Switch', use: '<Switch v-model="on" label="…" />', about: 'Yes or no, right away.' },
+  { name: 'Checkbox', use: '<Checkbox v-model="done" label="…" />', about: 'A checkbox.' },
   {
     name: 'Menu',
-    use: `<Menu :items="[{ key: 'edit', label: 'Modifier', icon: 'edit' }]" icon="more" aria-label="…" button-class="btn ghost icon" @select="(key) => …" />`,
-    about: 'Un menu d’actions. `danger: true` sur ce qui supprime.',
+    use: `<Menu :items="[{ key: 'edit', label: 'Edit', icon: 'edit' }]" icon="more" aria-label="…" button-class="btn ghost icon" @select="(key) => …" />`,
+    about: 'A menu of actions. `danger: true` on what deletes.',
   },
   {
     name: 'FileThumb',
     use: '<FileThumb :file="file" class="thumb" />',
     about:
-      'La vignette d’un fichier de core.files : la première page d’un PDF, l’image, le haut d’un tableau ; une icône sinon. Donne-lui une hauteur.',
+      'The thumbnail of a core.files file: the first page of a PDF, the image, the top of a spreadsheet; otherwise an icon. Give it a height.',
   },
   {
     name: 'Icon',
     use: '<Icon name="plus" :size="17" />',
-    about: 'Une icône de l’application.',
+    about: 'An icon of the app.',
   },
   {
     name: 'Empty',
-    use: '<Empty title="Rien pour l’instant" text="…"> bouton </Empty>',
-    about: 'Un écran vide, avec ce qu’il faut faire.',
+    use: '<Empty title="Nothing yet" text="…"> button </Empty>',
+    about: 'An empty screen, with what to do.',
   },
-  { name: 'Spinner', use: '<Spinner />', about: 'Un travail en cours.' },
+  { name: 'Spinner', use: '<Spinner />', about: 'Work in progress.' },
 ] as const satisfies readonly KitEntry[];
 
 export const KIT_FUNCTIONS = [
@@ -180,98 +180,102 @@ export const KIT_FUNCTIONS = [
     name: 'core',
     use: 'await core.clients.list({ search })',
     about:
-      'Toute l’application, par ses méthodes (voir plus bas). Toujours async. Une erreur est une Error au message lisible.',
+      'The whole app, through its methods (see below). Always async. An error is an Error with a readable message.',
   },
   {
     name: 'on',
     use: "on('lead.created', ({ clientId, data }) => reload())",
     about:
-      'Écoute un événement pendant que la vue est ouverte. Les siens s’écoutent avec leur nom complet, « <module>.<nom> ».',
+      'Listens to an event while the view is open. The module’s own events are listened to with their full name, “<module>.<name>”.',
   },
   {
     name: 'useAsync',
     use: 'const { data, error, loading, reload } = useAsync(() => core.clients.list(), [])',
     about:
-      'Lit une donnée en ouvrant la vue. `data` commence avec la deuxième valeur. `reload()` relit sans effacer.',
+      'Reads data when the view opens. `data` starts with the second value. `reload()` reads again without clearing.',
   },
   {
     name: 'useClient',
     use: 'const client = useClient()',
-    about: 'Dans la vue `client` : ref de { id, name }, le client à l’écran. Null ailleurs.',
+    about: 'In the `client` view: ref of { id, name }, the client on screen. Null elsewhere.',
   },
   {
     name: 'useFound',
     use: 'const found = useFound()',
     about:
-      'Dans la vue `found` : ref de { id, clientId }, l’entreprise trouvée à l’écran ; clientId reste null tant qu’elle n’est pas gardée.',
+      'In the `found` view: ref of { id, clientId }, the company found on screen; clientId stays null until it is kept.',
   },
   {
     name: 'useSale',
     use: 'const sale = useSale()',
     about:
-      'Dans la vue `sale` : ref de { id, clientId, clientName }, la vente à l’écran. Le reste avec core.sales.get.',
+      'In the `sale` view: ref of { id, clientId, clientName }, the sale on screen. Get the rest with core.sales.get.',
   },
   {
     name: 'useUnsaved',
     use: 'useUnsaved(() => JSON.stringify(form) !== saved.value)',
-    about: 'Vrai : quitter la page demande d’abord si on perd ce qui est écrit.',
+    about: 'True: leaving the page asks first if what is written would be lost.',
   },
   {
     name: 'kept',
     use: "const draft = kept('draft', { subject: '', body: '' })",
     about:
-      'ref gardée dans le navigateur de la personne, d’une visite à l’autre : un brouillon, un choix d’affichage. Le deuxième argument est sa valeur de départ. Ce qui compte vraiment va dans core.data.',
+      'ref kept in the person’s browser, from one visit to the next: a draft, a display choice. The second argument is its starting value. What really matters goes in core.data.',
   },
   {
     name: 'usePlace',
     use: 'const place = usePlace()',
     about:
-      'ref de { page, rest, query } : après ui.go("detail/12"), page vaut "detail" et rest ["12"].',
+      'ref of { page, rest, query }: after ui.go("detail/12"), page is "detail" and rest ["12"].',
   },
   {
     name: 'useSettings',
     use: 'const settings = useSettings()',
-    about: 'ref des réglages déclarés dans module.json.',
+    about: 'ref of the settings declared in module.json.',
   },
   {
     name: 't',
-    use: "t('{count:appel|appels} notés', { count })",
+    use: "t('{count:call|calls} logged', { count })",
     about:
-      'Le texte dans la langue de la personne. La traduction est dans locales/en.json (ou fr.json) : { "texte écrit ici": "sa traduction" } ; sans elle, le texte reste tel quel. {nom} pose une valeur, {count:un|plusieurs} le bon mot selon le nombre. Les noms de module.json s’y traduisent aussi.',
+      'The text in the person’s language. The translation is in locales/en.json (or fr.json): { "text written here": "its translation" }; without it, the text stays as is. {name} inserts a value, {count:one|many} the right word for the number. The names in module.json are translated there too.',
   },
-  { name: 'money', use: 'money(12990) → « 129,90 € »', about: 'Des centimes en euros.' },
+  { name: 'money', use: 'money(12990) → “€129.90”', about: 'Cents as euros.' },
   {
     name: 'cents',
     use: "cents('12,50') → 1250",
-    about: 'Un montant tapé dans un champ, en centimes ; null si ce n’en est pas un.',
+    about: 'An amount typed in a field, in cents; null if it isn’t one.',
   },
-  { name: 'number', use: 'number(1234.5, 1)', about: 'Un nombre lisible, avec tant de décimales.' },
-  { name: 'percent', use: 'percent(12.5) → « 12,5 % »', about: 'Un pourcentage.' },
+  {
+    name: 'number',
+    use: 'number(1234.5, 1)',
+    about: 'A readable number, with that many decimals.',
+  },
+  { name: 'percent', use: 'percent(12.5) → “12.5%”', about: 'A percentage.' },
   {
     name: 'date',
     use: "date('2026-03-01', 'weekday')",
     about:
-      'Une date lisible. Style : short (2 déc. 2026, sans rien dire), long (2 décembre 2026), weekday (mercredi 2 décembre), weekdayShort (mer. 2 déc.), dayMonth (2 déc.), monthYear.',
+      'A readable date. Style: short (2 Dec 2026, the default), long (2 December 2026), weekday (Wednesday 2 December), weekdayShort (Wed 2 Dec), dayMonth (2 Dec), monthYear.',
   },
   {
     name: 'ago',
-    use: 'ago(iso) → « il y a 3 jours »',
-    about: 'Depuis combien de temps, ou dans combien.',
+    use: 'ago(iso) → “3 days ago”',
+    about: 'How long ago, or how long from now.',
   },
   {
     name: 'moment',
-    use: 'moment(iso) → « hier à 14 h 30 »',
-    about: 'Un moment dans une phrase : aujourd’hui, hier, demain, ou le jour, et l’heure.',
+    use: 'moment(iso) → “yesterday at 14:30”',
+    about: 'A moment inside a sentence: today, yesterday, tomorrow, or the day, and the time.',
   },
-  { name: 'fileSize', use: 'fileSize(file.size) → « 1,2 Mo »', about: 'Le poids d’un fichier.' },
-  { name: 'dateTime', use: 'dateTime(iso)', about: 'Une date et son heure.' },
+  { name: 'fileSize', use: 'fileSize(file.size) → “1.2 MB”', about: 'The size of a file.' },
+  { name: 'dateTime', use: 'dateTime(iso)', about: 'A date and its time.' },
   {
     name: 'month',
-    use: "month('2026-03') → « mars 2026 »",
-    about: 'Un mois lisible ; « déc. » avec month(value, "short").',
+    use: "month('2026-03') → “March 2026”",
+    about: 'A readable month; “Dec” with month(value, "short").',
   },
-  { name: 'today', use: 'today() → « 2026-03-01 »', about: 'Le jour d’aujourd’hui, AAAA-MM-JJ.' },
-  { name: 'locale', use: "locale === 'fr'", about: 'La langue de la personne : « fr » ou « en ».' },
+  { name: 'today', use: 'today() → “2026-03-01”', about: 'Today’s date, YYYY-MM-DD.' },
+  { name: 'locale', use: "locale === 'fr'", about: 'The person’s language: “fr” or “en”.' },
 ] as const satisfies readonly KitEntry[];
 
 export type KitName =
@@ -286,28 +290,28 @@ export const SERVER_FUNCTIONS = [
   {
     name: 'core',
     use: 'await core.data.list({ collection })',
-    about: 'Le même core que dans une page, sans core.ui.',
+    about: 'The same core as in a page, without core.ui.',
   },
   {
     name: 'on',
     use: "on('sale.changed', async ({ clientId, data }) => { … })",
-    about: 'Réagit à un événement, même quand personne n’a le module ouvert.',
+    about: 'Reacts to an event, even when nobody has the module open.',
   },
   {
     name: 'action',
-    use: "action('importer', async (input) => { … return { count } })",
-    about: 'Ce que tes pages demandent avec core.server.run({ name, input }).',
+    use: "action('import', async (input) => { … return { count } })",
+    about: 'What your pages request with core.server.run({ name, input }).',
   },
   {
     name: 'service',
     use: "service('total', async (input) => { … })",
     about:
-      'Ce que les autres modules demandent avec core.modules.ask({ service: "<module>.total", input }).',
+      'What other modules request with core.modules.ask({ service: "<module>.total", input }).',
   },
   {
     name: 'task',
     use: "task('resume', 'day', async () => { … })",
-    about: 'Un travail régulier : « hour » ou « day ».',
+    about: 'A recurring task: “hour” or “day”.',
   },
 ] as const satisfies readonly KitEntry[];
 export const SERVER_NAMES = SERVER_FUNCTIONS.map(({ name }) => name);

@@ -152,13 +152,13 @@ const pitches = computed<MenuItem[]>(() =>
     (product) => ({
       key: String(product.id),
       label: product.name,
-      hint: planned.value.includes(product) ? tr('Prévu pour lui') : undefined,
+      hint: planned.value.includes(product) ? tr('Planned for them') : undefined,
     }),
   ),
 );
 function pitch(key: string): void {
   const product = activeProducts.value.find(({ id }) => String(id) === key);
-  if (product) void ask(`Écris un e-mail pour lui vendre ce produit : ${product.name}.`);
+  if (product) void ask(`Write an email to sell them this product: ${product.name}.`);
 }
 const wasWritten = computed(() =>
   lead.value.events.some(({ kind: event }) => event === 'email_sent' || event === 'message_sent'),
@@ -182,14 +182,14 @@ watch(
 /* ---- Which message --- */
 function stateOf(step: EmailKind): string {
   const text = mail.textOf(step);
-  if (text?.sentAt) return tr('Envoyé {day}', { day: dayInText(text.sentAt) });
-  return text ? tr('Prêt') : tr('À écrire');
+  if (text?.sentAt) return tr('Sent {day}', { day: dayInText(text.sentAt) });
+  return text ? tr('Ready') : tr('To write');
 }
 const JOURNEY_HINTS: Record<Journey, string> = {
-  call_first: tr('L’e-mail suit l’appel'),
-  email_requested: tr('Le texte le lui rappelle'),
-  email_first: tr('Le texte te présente'),
-  form_first: tr('Le texte se colle sur son site'),
+  call_first: tr('The email follows the call'),
+  email_requested: tr('The text reminds them of it'),
+  email_first: tr('The text introduces you'),
+  form_first: tr('The text is pasted on their website'),
 };
 const messages = computed<MenuItem[]>(() => [
   ...EMAIL_KINDS.map((step) => ({
@@ -200,15 +200,15 @@ const messages = computed<MenuItem[]>(() => [
   })),
   {
     key: 'free',
-    label: tr('Message libre'),
-    hint: tr('Une réponse, un mot en plus'),
+    label: tr('Your own message'),
+    hint: tr('A reply, an extra word'),
     on: isFree.value,
   },
   ...(lead.value.record && EMAIL_KINDS.filter((step) => !mail.textOf(step)).length > 1
     ? [
         {
           key: 'all',
-          label: tr('Écrire tous ceux qui manquent'),
+          label: tr('Write all the missing ones'),
           icon: 'sparkles' as const,
           separated: true,
         },
@@ -221,12 +221,12 @@ const messages = computed<MenuItem[]>(() => [
         label: LEAD_JOURNEY_LABELS[journey],
         hint: JOURNEY_HINTS[journey],
         on: lead.value.journey === journey,
-        ...(index ? {} : { separated: true, group: tr('Où vous en êtes') }),
+        ...(index ? {} : { separated: true, group: tr('Where you two stand') }),
       }))
     : []),
 ]);
 const messageLabel = computed(() =>
-  isFree.value ? tr('Message libre') : emailStepLabel(kind.value as EmailKind, lead.value),
+  isFree.value ? tr('Your own message') : emailStepLabel(kind.value as EmailKind, lead.value),
 );
 async function writeAll(): Promise<void> {
   if (await mail.prepareAll()) void write();
@@ -242,9 +242,9 @@ function pickMessage(key: string): void {
 
 /* ---- Another version --- */
 const TONES: Record<EmailVariant, string> = {
-  short: tr('Courte et directe'),
-  warm: tr('Chaleureuse'),
-  benefit: tr('Un bénéfice pour lui'),
+  short: tr('Short and direct'),
+  warm: tr('Warm'),
+  benefit: tr('One benefit for them'),
 };
 const versions = computed<MenuItem[]>(() => [
   ...(Object.keys(TONES) as EmailVariant[]).map((variant) => ({
@@ -252,7 +252,7 @@ const versions = computed<MenuItem[]>(() => [
     label: TONES[variant],
     on: !!draft.value && mail.textOf(draft.value.kind)?.variant === variant,
   })),
-  { key: 'again', label: tr('Trois nouvelles versions'), icon: 'refresh', separated: true },
+  { key: 'again', label: tr('Three new versions'), icon: 'refresh', separated: true },
 ]);
 function pickVersion(key: string): void {
   if (key === 'again') void mail.suggest({ again: true });
@@ -266,7 +266,7 @@ const addressField = ref<HTMLInputElement | null>(null);
 const toLabel = computed(() => {
   const [first = '', ...others] = recipients.value;
   return others.length
-    ? tr('{first} et {count} {count:autre|autres}', { first, count: others.length })
+    ? tr('{first} and {count} {count:other|others}', { first, count: others.length })
     : first;
 });
 const addresses = computed<MenuItem[]>(() => {
@@ -278,17 +278,17 @@ const addresses = computed<MenuItem[]>(() => {
       label: email,
       hint:
         contactNameOf(lead.value, email) ??
-        (index === 0 && emails.length > 1 ? tr('Adresse principale') : undefined),
+        (index === 0 && emails.length > 1 ? tr('Main address') : undefined),
       on: !all && recipients.value.includes(email),
     })),
-    ...(emails.length > 1 ? [{ key: 'all', label: tr('Toutes ses adresses'), on: all }] : []),
-    { key: 'add', label: tr('Ajouter une adresse'), icon: 'plus' as const, separated: true },
-    { key: 'copy', label: tr('Copier l’adresse'), icon: 'copy' as const },
+    ...(emails.length > 1 ? [{ key: 'all', label: tr('All their addresses'), on: all }] : []),
+    { key: 'add', label: tr('Add an address'), icon: 'plus' as const, separated: true },
+    { key: 'copy', label: tr('Copy the address'), icon: 'copy' as const },
   ];
 });
 async function pickAddress(key: string): Promise<void> {
   if (key === 'all') mail.writeTo(lead.value.emails);
-  else if (key === 'copy') void copyText(recipients.value.join(', '), tr('Adresse copiée'));
+  else if (key === 'copy') void copyText(recipients.value.join(', '), tr('Address copied'));
   else if (key === 'add') {
     addingAddress.value = true;
     await nextTick();
@@ -324,7 +324,7 @@ const FROM = 'from:';
 const sendings = computed<MenuItem[]>(() => [
   {
     key: 'callBack',
-    label: tr('Envoyer, et le rappeler dans 3 jours'),
+    label: tr('Send, and call them back in 3 days'),
     icon: 'phone',
     disabled: !canSend.value || !lead.value.phoneToCall,
   },
@@ -332,12 +332,12 @@ const sendings = computed<MenuItem[]>(() => [
     ? [
         {
           key: lead.value.automaticSending ? 'letGo' : 'connect',
-          label: tr('Laisser Décroche envoyer les quatre'),
+          label: tr('Let Décroche send all four'),
           hint: lead.value.automaticSending
-            ? tr('Aux bonnes dates. Tout s’arrête s’il répond.')
+            ? tr('On the right dates. Everything stops if they reply.')
             : isAdmin.value
-              ? tr('Branche d’abord une boîte d’envoi')
-              : tr('Un administrateur doit d’abord brancher une boîte d’envoi'),
+              ? tr('Connect a sending mailbox first')
+              : tr('An admin has to connect a sending mailbox first'),
           icon: 'clock' as const,
           disabled: !lead.value.automaticSending && !isAdmin.value,
         },
@@ -348,8 +348,8 @@ const sendings = computed<MenuItem[]>(() => [
     ? [
         {
           key: 'elsewhere',
-          label: tr('Ouvrir dans ma messagerie'),
-          hint: tr('Tu ne sauras pas s’il l’ouvre'),
+          label: tr('Open in my mail app'),
+          hint: tr('You won’t know if they open it'),
           icon: 'external' as const,
           disabled: !canSend.value,
         },
@@ -357,12 +357,12 @@ const sendings = computed<MenuItem[]>(() => [
     : []),
   {
     key: 'sent',
-    label: tr('C’est déjà parti'),
+    label: tr('Already sent'),
     icon: 'check',
     disabled: !canSend.value,
     separated: true,
   },
-  { key: 'preview', label: tr('Voir ce qu’il recevra'), icon: 'eye' },
+  { key: 'preview', label: tr('See what they’ll get'), icon: 'eye' },
   ...emailTokens.value
     .filter(({ canAdd, words }) => canAdd(lead.value) && !body.value.includes(words))
     .map(({ words, menu }) => ({ key: words, ...menu })),
@@ -372,7 +372,7 @@ const sendings = computed<MenuItem[]>(() => [
         label: box.address,
         hint: box.displayName,
         on: mail.from.value?.id === box.id,
-        ...(index ? {} : { separated: true, group: tr('Envoyer depuis') }),
+        ...(index ? {} : { separated: true, group: tr('Send from') }),
       }))
     : []),
 ]);
@@ -414,8 +414,8 @@ async function addNote(): Promise<void> {
   const added = Math.max(
     ...lead.value.events.filter((event) => event.kind === 'note').map((event) => event.id),
   );
-  toast(tr('Note ajoutée'), 'ok', undefined, {
-    label: tr('Annuler'),
+  toast(tr('Note added'), 'ok', undefined, {
+    label: tr('Cancel'),
     run: () => void mail.act('note', () => api.delete<LeadDetail>(`/leads/${id}/notes/${added}`)),
   });
   emit('done', 'note');
@@ -437,7 +437,7 @@ function onKey(event: KeyboardEvent): void {
     (document.activeElement as HTMLElement | null)?.blur();
   }
 }
-const sendKeys = navigator.platform.startsWith('Mac') ? '⌘ ↵' : tr('Ctrl Entrée');
+const sendKeys = navigator.platform.startsWith('Mac') ? '⌘ ↵' : tr('Ctrl Enter');
 
 defineExpose({ write, note });
 </script>
@@ -445,7 +445,7 @@ defineExpose({ write, note });
 <template>
   <form
     class="composer on-soft"
-    :aria-label="writesNote ? tr('Notes') : tr('Écrire à {who}', { who })"
+    :aria-label="writesNote ? tr('Notes') : tr('Write to {who}', { who })"
     @submit.prevent="submit"
     @keydown.capture="onKey"
     @focusout="onLeave"
@@ -454,14 +454,14 @@ defineExpose({ write, note });
     <!-- Sent to the mail app, or copied for their form: a single question -->
     <div v-if="draft?.out && !writesNote" class="out" role="status">
       <p v-if="draft.out.how === 'mail'">
-        <b>{{ tr('Envoie depuis ta messagerie, puis confirme ici.') }}</b>
+        <b>{{ tr('Send it from your email app, then confirm here.') }}</b>
       </p>
       <p v-else>
-        <b>{{ tr('Message copié. Colle-le dans le formulaire de son site.') }}</b>
+        <b>{{ tr('Message copied. Paste it into the form on their website.') }}</b>
       </p>
       <div class="row">
         <button type="button" class="btn primary" :disabled="busy !== null" @click="sent">
-          {{ tr('C’est envoyé') }}
+          {{ tr('It’s sent') }}
         </button>
         <a
           v-if="draft.out.formUrl"
@@ -469,18 +469,18 @@ defineExpose({ write, note });
           target="_blank"
           rel="noopener noreferrer"
           class="btn"
-          ><Icon name="external" :size="16" />{{ tr('Ouvrir son site') }}</a
+          ><Icon name="external" :size="16" />{{ tr('Open their website') }}</a
         >
         <button
           v-if="draft.out.how === 'form'"
           type="button"
           class="btn ghost"
-          @click="copyText(draft.subject, tr('Objet copié'))"
+          @click="copyText(draft.subject, tr('Subject copied'))"
         >
-          {{ tr('Copier l’objet') }}
+          {{ tr('Copy the subject') }}
         </button>
         <button type="button" class="btn ghost" @click="draft.out = null">
-          {{ tr('Pas encore') }}
+          {{ tr('Not yet') }}
         </button>
       </div>
     </div>
@@ -489,15 +489,15 @@ defineExpose({ write, note });
       <template v-if="!writesNote">
         <div v-if="draft" class="to">
           <span v-if="mail.viaForm.value" class="muted">{{
-            tr('Par le formulaire de son site')
+            tr('Through the form on their website')
           }}</span>
           <template v-else-if="recipients.length">
-            <span class="muted">{{ tr('À') }}</span>
+            <span class="muted">{{ tr('To') }}</span>
             <span v-if="mail.locked.value" class="address ellipsis">{{ toLabel }}</span>
             <UiMenu
               v-else
               :items="addresses"
-              :aria-label="tr('À quelle adresse')"
+              :aria-label="tr('Which address')"
               class="whom"
               @select="pickAddress"
             >
@@ -515,10 +515,10 @@ defineExpose({ write, note });
               </template>
             </UiMenu>
           </template>
-          <span v-else class="muted">{{ tr('Je n’ai pas son adresse') }}</span>
+          <span v-else class="muted">{{ tr('I don’t have their address') }}</span>
           <UiMenu
             :items="messages"
-            :aria-label="tr('Quel message')"
+            :aria-label="tr('Which message')"
             class="what"
             align="end"
             @select="pickMessage"
@@ -538,8 +538,8 @@ defineExpose({ write, note });
           <button
             type="button"
             class="fold tap"
-            :aria-label="tr('Replier, le texte est gardé')"
-            :title="tr('Replier, le texte est gardé')"
+            :aria-label="tr('Fold away, the text is kept')"
+            :title="tr('Fold away, the text is kept')"
             @click="mail.close()"
           >
             <Icon name="x" :size="17" />
@@ -549,8 +549,8 @@ defineExpose({ write, note });
             type="text"
             class="subject"
             maxlength="300"
-            :placeholder="tr('Objet')"
-            :aria-label="tr('Objet')"
+            :placeholder="tr('Subject')"
+            :aria-label="tr('Subject')"
             :disabled="writing"
             @keydown.enter.exact.prevent="area?.focus()"
           />
@@ -560,10 +560,10 @@ defineExpose({ write, note });
           <p>
             {{
               preparing
-                ? tr('J’écris les messages : {done} sur {total}…', { ...preparing })
+                ? tr('Writing the messages: {done} of {total}…', { ...preparing })
                 : busy === 'ask'
-                  ? tr('J’écris ton e-mail…')
-                  : tr('J’écris trois versions à partir de son site…')
+                  ? tr('Writing your email…')
+                  : tr('Writing three versions from their website…')
             }}
           </p>
           <span
@@ -578,8 +578,8 @@ defineExpose({ write, note });
           ref="area"
           v-model="body"
           rows="1"
-          :placeholder="tr('Écris ton message ici')"
-          :aria-label="tr('E-mail')"
+          :placeholder="tr('Write your message here')"
+          :aria-label="tr('Email')"
           @focus="onFocus"
         ></textarea>
 
@@ -591,8 +591,8 @@ defineExpose({ write, note });
               v-model="address"
               type="email"
               autocomplete="off"
-              :placeholder="tr('Son adresse e-mail')"
-              :aria-label="tr('Son adresse e-mail')"
+              :placeholder="tr('Their email address')"
+              :aria-label="tr('Their email address')"
               @keydown.enter.prevent="saveAddress"
               @keydown.esc="addingAddress = false"
             />
@@ -602,7 +602,7 @@ defineExpose({ write, note });
               :disabled="!address.trim() || busy !== null"
               @click="saveAddress"
             >
-              {{ tr('Ajouter') }}
+              {{ tr('Add') }}
             </button>
           </div>
           <p v-else-if="problem" class="help">
@@ -611,7 +611,7 @@ defineExpose({ write, note });
               problem.link.label
             }}</RouterLink>
             <button type="button" class="link" @click="mail.removeLinks">
-              {{ tr('Retirer le lien') }}
+              {{ tr('Remove the link') }}
             </button>
           </p>
           <p v-else-if="mail.stale.value" class="help">
@@ -620,21 +620,21 @@ defineExpose({ write, note });
           <p v-else-if="mail.lostLink.value" class="help">
             <span>{{ mail.lostLink.value.text }}</span>
             <button type="button" class="link" @click="mail.addLink(mail.lostLink.value!.words)">
-              {{ tr('Le remettre') }}
+              {{ tr('Put it back') }}
             </button>
           </p>
         </template>
         <p v-if="asksRecord" class="help">
-          <template v-if="readingSite">{{ tr('Je lis son site, encore un instant…') }}</template>
+          <template v-if="readingSite">{{ tr('Reading their website, just a moment…') }}</template>
           <template v-else>
             <span>{{
-              tr('Pour écrire un texte qui parle de lui, je dois d’abord le connaître.')
+              tr('To write a text that talks about them, I need to know them first.')
             }}</span>
             <button v-if="lead.website" type="button" class="link" @click="readSite">
-              {{ tr('Lire son site') }}
+              {{ tr('Read their website') }}
             </button>
             <RouterLink :to="`/clients/${lead.id}/record`" class="link">{{
-              tr('Remplir sa fiche')
+              tr('Fill in their profile')
             }}</RouterLink>
           </template>
         </p>
@@ -650,10 +650,12 @@ defineExpose({ write, note });
               maxlength="2000"
               :placeholder="
                 isEmpty
-                  ? tr('Dis-moi quoi écrire à {who}…', { who })
-                  : tr('Que changer ? Plus court, parle du site…')
+                  ? tr('Tell me what to write to {who}…', { who })
+                  : tr('What should change? Shorter, mention the website…')
               "
-              :aria-label="isEmpty ? tr('Ce que l’IA doit écrire') : tr('Ce que l’IA doit changer')"
+              :aria-label="
+                isEmpty ? tr('What the AI should write') : tr('What the AI should change')
+              "
               @keydown="onAskKey"
             ></textarea>
             <UiSelect
@@ -663,11 +665,11 @@ defineExpose({ write, note });
               size="sm"
               class="language"
               :options="[
-                { value: '', label: tr('Sa langue') },
-                { value: 'fr', label: tr('En français') },
-                { value: 'en', label: tr('En anglais') },
+                { value: '', label: tr('Their language') },
+                { value: 'fr', label: tr('In French') },
+                { value: 'en', label: tr('In English') },
               ]"
-              :aria-label="tr('Langue du texte')"
+              :aria-label="tr('Language of the text')"
             />
             <button
               type="button"
@@ -675,7 +677,7 @@ defineExpose({ write, note });
               :disabled="!wish.trim() || busy !== null"
               @click="ask(wish)"
             >
-              {{ isEmpty ? tr('Écrire') : tr('Réécrire') }}
+              {{ isEmpty ? tr('Write') : tr('Rewrite') }}
             </button>
           </div>
           <div v-if="isEmpty" class="chips">
@@ -686,16 +688,16 @@ defineExpose({ write, note });
               :disabled="busy !== null"
               @click="propose"
             >
-              {{ stepReady ? tr('Relire l’e-mail prévu') : tr('L’e-mail prévu') }}
+              {{ stepReady ? tr('Check the planned email') : tr('The planned email') }}
             </button>
             <button
               v-if="lead.replyAt"
               type="button"
               class="chip sm"
               :disabled="busy !== null"
-              @click="ask('Réponds à son dernier message.')"
+              @click="ask('Reply to their last message.')"
             >
-              {{ tr('Lui répondre') }}
+              {{ tr('Reply to them') }}
             </button>
             <button
               v-for="product in planned.slice(0, 2)"
@@ -705,12 +707,12 @@ defineExpose({ write, note });
               :disabled="busy !== null"
               @click="pitch(String(product.id))"
             >
-              {{ tr('Vendre : {product}', { product: product.name }) }}
+              {{ tr('Sell: {product}', { product: product.name }) }}
             </button>
             <UiMenu
               v-if="pitches.length"
               :items="pitches"
-              :aria-label="tr('Vendre un produit')"
+              :aria-label="tr('Sell a product')"
               @select="pitch"
             >
               <template #trigger="{ open, toggle }">
@@ -722,7 +724,7 @@ defineExpose({ write, note });
                   :disabled="busy !== null"
                   @click="toggle"
                 >
-                  {{ planned.length ? tr('Vendre autre chose') : tr('Vendre un produit')
+                  {{ planned.length ? tr('Sell something else') : tr('Sell a product')
                   }}<Icon name="chevronDown" :size="14" />
                 </button>
               </template>
@@ -732,9 +734,9 @@ defineExpose({ write, note });
               type="button"
               class="chip sm"
               :disabled="busy !== null"
-              @click="ask('Relance-le en quelques mots sur le dernier e-mail envoyé.')"
+              @click="ask('Follow up with them in a few words on the last email sent.')"
             >
-              {{ tr('Le relancer') }}
+              {{ tr('Follow up') }}
             </button>
             <button
               v-if="!draft"
@@ -742,7 +744,7 @@ defineExpose({ write, note });
               class="chip sm"
               @click="write(stepReady ? 'free' : undefined)"
             >
-              {{ tr('L’écrire moi-même') }}
+              {{ tr('Write it myself') }}
             </button>
           </div>
         </div>
@@ -756,7 +758,7 @@ defineExpose({ write, note });
         :rows="1"
         :maxlength="5000"
         :label="tr('Note')"
-        :placeholder="tr('Une note pour toi, il ne la verra pas')"
+        :placeholder="tr('A note for you, they won’t see it')"
         class="note"
       />
 
@@ -765,14 +767,14 @@ defineExpose({ write, note });
         v-else-if="draft && !writing && !isEmpty && mail.from.value && !mail.locked.value"
         v-model="track"
         class="small track"
-        :label="tr('Savoir s’il l’ouvre')"
+        :label="tr('Know if they open it')"
       />
       <div v-if="writesNote || (draft && !writing)" class="foot">
         <template v-if="!writesNote">
           <UiMenu
             v-if="!isFree && !isEmpty && lead.record"
             :items="versions"
-            :aria-label="tr('Autre version')"
+            :aria-label="tr('Other version')"
             @select="pickVersion"
           >
             <template #trigger="{ open, toggle }">
@@ -784,7 +786,7 @@ defineExpose({ write, note });
                 :disabled="busy !== null"
                 @click="toggle"
               >
-                {{ tr('Autre version') }}<Icon name="chevronDown" :size="15" />
+                {{ tr('Other version') }}<Icon name="chevronDown" :size="15" />
               </button>
             </template>
           </UiMenu>
@@ -795,7 +797,7 @@ defineExpose({ write, note });
             :disabled="busy !== null"
             @click="mail.goBack"
           >
-            <Icon name="undo" :size="15" />{{ tr('Texte d’avant') }}
+            <Icon name="undo" :size="15" />{{ tr('Previous text') }}
           </button>
         </template>
         <span class="grow"></span>
@@ -805,15 +807,15 @@ defineExpose({ write, note });
           class="btn primary sm"
           @click="mail.close()"
         >
-          {{ tr('Garder ce texte') }}
+          {{ tr('Keep this text') }}
         </button>
         <template v-else>
           <button
             v-if="!writesNote && !isEmpty"
             type="button"
             class="ways tap"
-            :aria-label="tr('Copier l’e-mail')"
-            :title="tr('Copier l’e-mail')"
+            :aria-label="tr('Copy the email')"
+            :title="tr('Copy the email')"
             :disabled="busy !== null"
             @click="mail.copyMail"
           >
@@ -822,7 +824,7 @@ defineExpose({ write, note });
           <UiMenu
             v-if="!writesNote && !isEmpty"
             :items="sendings"
-            :aria-label="tr('Autres façons d’envoyer')"
+            :aria-label="tr('Other ways to send')"
             align="end"
             @select="pickSending"
           >
@@ -832,8 +834,8 @@ defineExpose({ write, note });
                 class="ways tap"
                 aria-haspopup="menu"
                 :aria-expanded="open"
-                :aria-label="tr('Autres façons d’envoyer')"
-                :title="tr('Autres façons d’envoyer')"
+                :aria-label="tr('Other ways to send')"
+                :title="tr('Other ways to send')"
                 @click="toggle"
               >
                 <Icon name="more" :size="18" />
@@ -845,7 +847,7 @@ defineExpose({ write, note });
             class="btn primary sm"
             :disabled="!noteText.trim() || busy !== null"
           >
-            {{ tr('Ajouter la note') }}
+            {{ tr('Add note') }}
           </button>
           <button
             v-else
@@ -855,19 +857,21 @@ defineExpose({ write, note });
               mail.viaForm.value
                 ? undefined
                 : mail.from.value
-                  ? tr('Part tout de suite de {address} ({keys})', {
+                  ? tr('Goes out right away from {address} ({keys})', {
                       address: mail.from.value.address,
                       keys: sendKeys,
                     })
-                  : tr('Ouvre ta messagerie, tout est rempli ({keys})', { keys: sendKeys })
+                  : tr('Opens your email app with everything filled in ({keys})', {
+                      keys: sendKeys,
+                    })
             "
           >
             {{
               mail.viaForm.value
-                ? tr('Copier pour son site')
+                ? tr('Copy for their website')
                 : busy === 'sent'
-                  ? tr('Envoi…')
-                  : tr('Envoyer')
+                  ? tr('Sending…')
+                  : tr('Send')
             }}
           </button>
         </template>

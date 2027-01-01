@@ -139,7 +139,7 @@ export function leadOrigin(leadId: number): LeadOrigin | null {
 export function getSearchRow(id: number): SearchRow {
   const row = db().prepare('SELECT * FROM discovery_searches WHERE id = ?').get(id) as
     SearchRow | undefined;
-  if (!row) throw new NotFoundError('Recherche introuvable');
+  if (!row) throw new NotFoundError('Search not found');
   return row;
 }
 
@@ -277,7 +277,7 @@ export function isQualified(item: DiscoveryItem): boolean {
   return (
     item.status !== 'duplicate' &&
     item.status !== 'blocked' &&
-    item.qualification?.status === 'qualifie'
+    item.qualification?.status === 'qualified'
   );
 }
 
@@ -358,10 +358,10 @@ export function toSearchSummary(row: SearchRow, items: DiscoveryItem[]): Discove
       blocked: count('blocked'),
       qualified: items.filter(isQualified).length,
       toReview: items.filter(
-        (item) => item.status === 'pending' && item.qualification?.status === 'a_verifier',
+        (item) => item.status === 'pending' && item.qualification?.status === 'to_check',
       ).length,
       notQualified: items.filter(
-        (item) => item.status === 'pending' && item.qualification?.status === 'non_qualifie',
+        (item) => item.status === 'pending' && item.qualification?.status === 'not_qualified',
       ).length,
       verifying: items.filter(
         (item) =>

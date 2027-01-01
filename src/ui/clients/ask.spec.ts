@@ -17,11 +17,11 @@ const NOW = new Date(2026, 11, 25, 12);
 const day = (offset: number, hour = 10) => new Date(2026, 11, 25 + offset, hour).toISOString();
 
 const STEPS: Step[] = [
-  ['new', 'À contacter', ['a_appeler']],
-  ['contacted', 'Contacté', ['rappeler', 'pas_de_reponse', 'lien_envoye']],
-  ['interested', 'Intéressé', ['interesse']],
-  ['won', 'Client converti', ['converti']],
-  ['lost', 'Perdu', ['pas_interesse', 'ne_plus_contacter']],
+  ['new', 'To contact', ['to_call']],
+  ['contacted', 'Contacted', ['call_back', 'no_answer', 'emailed']],
+  ['interested', 'Interested', ['interested']],
+  ['won', 'Client converted', ['converted']],
+  ['lost', 'Lost', ['not_interested', 'do_not_contact']],
 ].map(([key, label, statuses]) => ({
   key: key as string,
   label: label as string,
@@ -35,8 +35,8 @@ const mirabel = lead({
   name: 'Villa Mirabel',
   city: 'Lyon 3e Arrondissement',
   website: 'https://villa-mirabel.fr',
-  status: 'interesse',
-  role: 'interesse',
+  status: 'interested',
+  role: 'interested',
   nextActionAt: day(-2),
   lastContactAt: day(-12),
   phone: '+33612345678',
@@ -46,8 +46,8 @@ const alma = lead({
   id: 2,
   name: 'Pavillon Alma',
   city: 'Paris',
-  status: 'rappeler',
-  role: 'rappeler',
+  status: 'call_back',
+  role: 'call_back',
   nextActionAt: day(1),
   lastContactAt: day(-1),
   lastNote: 'Préfère les appels le matin',
@@ -65,10 +65,10 @@ const leads: LeadSummary[] = [mirabel, alma, vauban];
 const CHEZ = {
   key: 'competitor',
   id: 'competitors:competitor',
-  label: 'Déjà chez',
+  label: 'Already with',
   options: () => [{ value: 7, label: 'Privateaser' }],
   values: (one: LeadSummary) => (one.facts.competitors?.ids ?? []) as number[],
-  say: (name: string) => `Chez ${name}`,
+  say: (name: string) => `With ${name}`,
 };
 setUiModules([{ id: 'competitors', filters: [CHEZ] }]);
 setEnabledModules({
@@ -83,7 +83,7 @@ setEnabledModules({
 const context = (locale: Locale = 'fr', extra: Partial<AskContext> = {}): AskContext => ({
   leads,
   steps: STEPS,
-  statuses: [{ key: 'pas_de_reponse', label: 'Pas de réponse', role: 'pas_de_reponse' }],
+  statuses: [{ key: 'no_answer', label: 'No answer', role: 'no_answer' }],
   tags: [{ id: 4, label: 'Château' }],
   modules: [CHEZ],
   products: [],
@@ -101,10 +101,10 @@ const names = (query: string, locale?: Locale, found: number[] = []) =>
   );
 
 describe('ask', () => {
-  it('réunit une étape, un site et un rappel', () => {
+  it('combines a stage, a website and a callback', () => {
     const asked = ask('intéressés avec un site à rappeler', context());
     expect(asked.filters).toMatchObject({
-      statuses: ['interesse'],
+      statuses: ['interested'],
       website: 'with',
       todos: ['callback'],
     });
@@ -112,32 +112,30 @@ describe('ask', () => {
     expect(names('intéressés avec un site à rappeler')).toEqual(['Villa Mirabel']);
   });
 
-  it('comprend « pas intéressé » avant « intéressé », et « sans nouvelles » avant « nouvelles »', () => {
-    expect(labels('pas intéressés')).toEqual(['Perdu']);
-    expect(labels('sans nouvelles depuis deux semaines')).toEqual([
-      'Sans nouvelles depuis 14 jours',
-    ]);
+  it('understands “pas intéressé” before “intéressé”, and “sans nouvelles” before “nouvelles”', () => {
+    expect(labels('pas intéressés')).toEqual(['Lost']);
+    expect(labels('sans nouvelles depuis deux semaines')).toEqual(['No news for 14 days']);
     expect(names('sans nouvelles depuis 10 jours')).toEqual(['Villa Mirabel']);
   });
 
-  it('trouve une ville avec ses arrondissements, une étiquette et un concurrent', () => {
+  it('finds a city with its districts, a tag and a competitor', () => {
     expect(names('lyon')).toEqual(['Villa Mirabel', 'Studio Vauban']);
     expect(names('châteaux')).toEqual(['Villa Mirabel']);
     expect(names('chez privateaser')).toEqual(['Studio Vauban']);
   });
 
-  it('croise l’avis du client et le lien envoyé', () => {
+  it('combines the client’s opinion and the link sent', () => {
     const asked = ask('intéressés lien envoyé', context());
-    expect(asked.filters).toMatchObject({ statuses: ['interesse'], link: 'sent' });
+    expect(asked.filters).toMatchObject({ statuses: ['interested'], link: 'sent' });
     expect(asked.words).toEqual([]);
     expect(ask('lien pas encore envoyé', context()).filters).toMatchObject({ link: 'not_sent' });
     expect(ask('pas intéressés lien envoyé', context()).filters).toMatchObject({
-      statuses: ['pas_interesse', 'ne_plus_contacter'],
+      statuses: ['not_interested', 'do_not_contact'],
       link: 'sent',
     });
   });
 
-  it('ne perd jamais un client dont on tape le nom', () => {
+  it('never loses a client whose name is typed', () => {
     expect(names('pavillon alma')).toEqual(['Pavillon Alma']);
     expect(names('vauban studio')).toEqual(['Studio Vauban']);
     for (const number of ['06 12 34 56 78', '+33 6 12 34 56 78', '0033612345678', '0612', '345678'])
@@ -147,18 +145,18 @@ describe('ask', () => {
     expect(names('le matin')).toEqual(['Pavillon Alma']);
   });
 
-  it('ajoute ce que le serveur a trouvé dans les fiches', () => {
+  it('adds what the server found in the records', () => {
     expect(names('verrière', 'fr', [3])).toEqual(['Studio Vauban']);
   });
 
-  it('attend la fin du dernier mot avant de filtrer', () => {
+  it('waits for the end of the last word before filtering', () => {
     expect(names('lyon intér')).toEqual(['Villa Mirabel', 'Studio Vauban']);
   });
 
-  it('se retire critère par critère', () => {
+  it('can be removed criterion by criterion', () => {
     const query = 'intéressés  à Lyon à rappeler';
     const [first] = ask(query, context()).parts;
-    expect(first).toEqual({ label: 'Intéressé', words: 'interesses' });
+    expect(first).toEqual({ label: 'Interested', words: 'interesses' });
     expect(without(query, 'interesses')).toBe('à Lyon à rappeler');
   });
 
@@ -168,20 +166,20 @@ describe('ask', () => {
     'pas encore de site',
     'qui n’ont pas de site internet',
     'sans leur propre site',
-  ])('comprend « %s »', (query) => {
+  ])('understands “%s”', (query) => {
     expect(ask(query, context()).filters.website).toBe('without');
     expect(names(query)).toEqual(['Pavillon Alma', 'Studio Vauban']);
   });
 
-  it('ne met pas dans « à faire » ceux qu’on n’a jamais appelés, comme l’onglet', () => {
+  it('doesn’t put those never called in “to do”, like the tab', () => {
     expect(names('à faire')).toEqual(['Villa Mirabel']);
   });
 
-  it('comprend la même chose en anglais', () => {
+  it('understands the same thing in English', () => {
     for (const query of ['no website', 'who don’t have a website', 'without their own site'])
       expect(ask(query, context('en')).filters.website).toBe('without');
     expect(ask('interested with a website to call back', context('en')).filters).toMatchObject({
-      statuses: ['interesse'],
+      statuses: ['interested'],
       website: 'with',
       todos: ['callback'],
     });
@@ -234,7 +232,7 @@ describe('produits', () => {
     ['site web avec un lien du site', [5]],
     ['site web à Lyon, avec lien du site', [5]],
     ['sites en ligne à Lyon', [5]],
-  ])('sépare les sites déjà faits de ceux qui restent à remplir : %s', (query, ids) => {
+  ])('separates the websites already done from those left to fill in: %s', (query, ids) => {
     expect(found(query)).toEqual(ids);
   });
 
@@ -243,18 +241,18 @@ describe('produits', () => {
     ['vidéos de présentation livrées', [8]],
     ['vidéos à finir', [9]],
     ['avec date du tournage sans lien de la vidéo', [9]],
-  ])('comprend pareil un autre produit et tous ses champs : %s', (query, ids) => {
+  ])('understands another product and all its fields the same way: %s', (query, ids) => {
     expect(found(query)).toEqual(ids);
   });
 
-  it('ne confond pas le site du client et le produit', () => {
+  it('doesn’t confuse the client’s website with the product', () => {
     expect(found('avec un site web')).toEqual([7]);
     expect(found('sans site web')).toEqual([5, 6, 8, 9]);
   });
 });
 
 describe('ordres', () => {
-  it('prévoit un appel ou un e-mail à la date dite', () => {
+  it('plans a call or an email on the said date', () => {
     const [order] = ask('rappeler Alma lundi à 14 h 30', context()).orders;
     expect(order).toMatchObject({ kind: 'call', lead: { id: 2 } });
     expect(order?.kind === 'call' && order.at).toEqual(new Date(2026, 11, 28, 14, 30));
@@ -268,7 +266,7 @@ describe('ordres', () => {
     });
   });
 
-  it('change d’étape avec un nom et une étape, sauf s’il y est déjà', () => {
+  it('changes stage with a name and a stage, unless the client is already there', () => {
     expect(ask('alma intéressé', context()).orders[0]).toMatchObject({
       kind: 'step',
       lead: { id: 2 },
@@ -277,7 +275,7 @@ describe('ordres', () => {
     expect(ask('mirabel intéressé', context()).orders).toEqual([]);
   });
 
-  it('ne prend pas une recherche pour un ordre', () => {
+  it('doesn’t take a search for an order', () => {
     expect(ask('intéressés à rappeler demain', context()).orders).toEqual([]);
     expect(ask('lyon intéressé', context()).orders).toEqual([]);
   });
@@ -285,7 +283,7 @@ describe('ordres', () => {
 
 describe('dateIn', () => {
   const at = (text: string, locale: Locale = 'fr') => dateIn(plain(text), locale, NOW).at;
-  it('lit les dates de tous les jours', () => {
+  it('reads everyday dates', () => {
     expect(at('après-demain à 9h')).toEqual(new Date(2026, 11, 27, 9));
     expect(at('dans deux semaines')).toEqual(new Date(2027, 0, 8, 10));
     // Said on a Friday, “Friday” is the next one
@@ -296,7 +294,7 @@ describe('dateIn', () => {
     expect(at('Alma')).toBeNull();
   });
 
-  it('lit un jour du mois', () => {
+  it('reads a day of the month', () => {
     expect(at('le 3 janvier à 14 h 30')).toEqual(new Date(2027, 0, 3, 14, 30));
     expect(at('lundi 4 janvier')).toEqual(new Date(2027, 0, 4, 10));
     expect(at('le 3')).toEqual(new Date(2027, 0, 3, 10));
@@ -307,7 +305,7 @@ describe('dateIn', () => {
     expect(at('January 3 at 3pm', 'en')).toEqual(new Date(2027, 0, 3, 15));
   });
 
-  it('ne propose jamais une heure passée', () => {
+  it('never suggests a time in the past', () => {
     expect(at('aujourd’hui')).toEqual(new Date(2026, 11, 25, 13));
     expect(at('ce soir')).toEqual(new Date(2026, 11, 25, 18));
     expect(at('dans 2 h')).toEqual(new Date(2026, 11, 25, 14));

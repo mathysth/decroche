@@ -22,9 +22,9 @@ async function save(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Clés du module')"
-    :hint="tr('Elles restent sur le serveur. Ni l’IA ni les pages du module ne les lisent.')"
-    :submit-label="tr('Enregistrer')"
+    :title="tr('Module keys')"
+    :hint="tr('They stay on the server. Neither the AI nor the module’s pages can read them.')"
+    :submit-label="tr('Save')"
     :submit="save"
     :disabled="!Object.values(typed).some((value) => value.trim())"
     @close="emit('close')"
@@ -34,7 +34,7 @@ async function save(): Promise<void> {
         v-model="typed[name]"
         type="password"
         autocomplete="off"
-        :placeholder="set ? tr('Déjà en place') : ''"
+        :placeholder="set ? tr('Already set') : ''"
       />
     </UiField>
   </FormDialog>

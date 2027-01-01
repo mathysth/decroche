@@ -6,7 +6,7 @@ const main = 'https://studio.fr/';
 const page = 'https://www.concurrent.com/lieux/studio';
 
 describe('changeWebsites', () => {
-  it('ajoute un lien une seule fois, jamais le site principal', () => {
+  it('adds a link only once, never the main website', () => {
     expect(changeWebsites(main, [], { add: page })).toEqual([page]);
     expect(changeWebsites(main, [page], { add: 'http://concurrent.com/lieux/studio/' })).toEqual([
       page,
@@ -14,17 +14,17 @@ describe('changeWebsites', () => {
     expect(changeWebsites(main, [], { add: 'http://www.studio.fr' })).toEqual([]);
   });
 
-  it('garde deux pages différentes du même site', () => {
+  it('keeps two different pages of the same website', () => {
     const second = 'https://concurrent.com/lieux/studio-2';
     expect(changeWebsites(main, [page], { add: second })).toEqual([page, second]);
   });
 
-  it('retire le lien demandé', () => {
+  it('removes the requested link', () => {
     expect(changeWebsites(main, [page], { remove: page })).toEqual([]);
   });
 });
 
-it('écarte un lien qui n’est pas une adresse web', () => {
+it('discards a link that isn’t a web address', () => {
   expect(parseWebsites(JSON.stringify(['javascript:alert(1)', page]))).toEqual([page]);
   expect(parseWebsites(null)).toEqual([]);
 });

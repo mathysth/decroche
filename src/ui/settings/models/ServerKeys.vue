@@ -18,14 +18,14 @@ const emit = defineEmits<{ changed: [] }>();
 const CORE: ServerKey[] = [
   {
     env: 'ANTHROPIC_API_KEY',
-    name: tr('Claude, d’Anthropic'),
-    use: tr('Pour chercher, lire et écrire'),
+    name: tr('Claude, by Anthropic'),
+    use: tr('To search, read and write'),
     url: 'https://platform.claude.com/settings/keys',
   },
   {
     env: 'OPENAI_API_KEY',
     name: 'OpenAI',
-    use: tr('Pour choisir aussi ses modèles'),
+    use: tr('To choose its models as well'),
     url: 'https://platform.openai.com/api-keys',
   },
 ];
@@ -68,7 +68,7 @@ async function save(env: string): Promise<void> {
   error.value = '';
   try {
     applied(await api.put<KeyState[]>(`/keys/${env}`, { value: draft.value.trim() }));
-    toast(tr('Clé enregistrée'), 'ok');
+    toast(tr('Key saved'), 'ok');
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
@@ -77,9 +77,9 @@ async function save(env: string): Promise<void> {
 }
 async function remove(env: string, name: string): Promise<void> {
   const sure = await confirmAction({
-    title: tr('Retirer la clé de {name} ?', { name }),
-    message: tr('Ce qui s’en sert s’arrête tout de suite. Tu pourras en coller une autre.'),
-    confirmLabel: tr('Retirer'),
+    title: tr('Remove the {name} key?', { name }),
+    message: tr('Whatever uses it stops right away. You can paste another one later.'),
+    confirmLabel: tr('Remove'),
     danger: true,
   });
   if (!sure) return;
@@ -104,10 +104,10 @@ watch(
   <Fold
     id="keys"
     v-model:open="open"
-    :title="tr('Tes clés')"
+    :title="tr('Your keys')"
     :hint="
       keys.length
-        ? tr('{done} sur {total} en place', {
+        ? tr('{done} of {total} in place', {
             done: keys.filter(({ from }) => from).length,
             total: keys.length,
           })
@@ -124,24 +124,22 @@ watch(
         <span v-if="from" class="muted here"
           ><Icon name="check" :size="17" />{{
             from === 'server'
-              ? tr('Donnée par le serveur')
+              ? tr('Set on the server')
               : hint
-                ? tr('En place, finit par {hint}', { hint })
-                : tr('En place')
+                ? tr('In place, ends in {hint}', { hint })
+                : tr('In place')
           }}</span
         >
         <button
           type="button"
           class="btn"
           :aria-label="
-            from
-              ? tr('Changer la clé de {name}', { name })
-              : tr('Ajouter la clé de {name}', { name })
+            from ? tr('Change the {name} key', { name }) : tr('Add the {name} key', { name })
           "
           :aria-expanded="unfolded === env"
           @click="unfold(env)"
         >
-          {{ from ? tr('Changer') : tr('Ajouter') }}
+          {{ from ? tr('Change') : tr('Add') }}
         </button>
         <form v-if="unfolded === env" class="how stack" @submit.prevent="save(env)">
           <div class="line">
@@ -152,22 +150,22 @@ watch(
               autocomplete="off"
               spellcheck="false"
               maxlength="500"
-              :aria-label="tr('Clé de {name}', { name })"
-              :placeholder="tr('Colle ta clé ici')"
+              :aria-label="tr('{name} key', { name })"
+              :placeholder="tr('Paste your key here')"
               :disabled="saving"
               @keydown.esc="unfold(env)"
             />
             <button type="submit" class="btn primary" :disabled="saving || !draft.trim()">
-              {{ saving ? tr('Vérification…') : tr('Enregistrer') }}
+              {{ saving ? tr('Checking…') : tr('Save') }}
             </button>
           </div>
           <p v-if="error" class="field-error" role="alert">{{ error }}</p>
           <p class="muted small links">
             <a v-if="url" :href="url" target="_blank" rel="noopener" class="link">{{
-              tr('Créer une clé')
+              tr('Create a key')
             }}</a>
             <button v-if="from === 'app'" type="button" class="link" @click="remove(env, name)">
-              {{ tr('Retirer cette clé') }}
+              {{ tr('Remove this key') }}
             </button>
           </p>
         </form>
@@ -176,7 +174,7 @@ watch(
     <p class="muted small after">
       {{
         tr(
-          'Tu paies directement ton fournisseur, au prix coûtant. Tes clés sont chiffrées et ne s’affichent plus, même à toi.',
+          'You pay your provider directly, at cost. Your keys are encrypted and never shown again, even to you.',
         )
       }}
     </p>

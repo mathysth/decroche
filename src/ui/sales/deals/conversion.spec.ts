@@ -6,14 +6,16 @@ import { conversion } from './conversion';
 const of = (...roles: StatusRole[]) => conversion(roles.map((role) => ({ role })));
 
 describe('conversion', () => {
-  it('ne compte ni ceux jamais contactés, ni les statuts libres', () => {
-    expect(of('a_appeler', 'libre', 'converti', 'interesse', 'pas_interesse', 'rappeler')).toEqual({
+  it('counts neither those never contacted nor the free statuses', () => {
+    expect(
+      of('to_call', 'custom', 'converted', 'interested', 'not_interested', 'call_back'),
+    ).toEqual({
       contacted: 4,
       converted: 1,
       percent: 25,
     });
   });
-  it('personne à compter : zéro', () => {
-    expect(of('a_appeler')).toEqual({ contacted: 0, converted: 0, percent: 0 });
+  it('nobody to count: zero', () => {
+    expect(of('to_call')).toEqual({ contacted: 0, converted: 0, percent: 0 });
   });
 });

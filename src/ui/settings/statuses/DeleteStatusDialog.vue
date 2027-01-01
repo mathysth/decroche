@@ -25,15 +25,13 @@ const replacement = ref((others.value.find(({ isDefault }) => isDefault) ?? othe
 
 <template>
   <FormDialog
-    :title="tr('Supprimer {name} ?', { name: statusLabel(status.key) })"
+    :title="tr('Delete {name}?', { name: statusLabel(status.key) })"
     :hint="
       status.isDefault
-        ? tr(
-            'Les nouveaux clients y arrivent aujourd’hui : ils iront aussi dans celui que tu choisis.',
-          )
+        ? tr('New clients start here for now: they’ll go to the one you choose as well.')
         : undefined
     "
-    :submit-label="tr('Supprimer')"
+    :submit-label="tr('Delete')"
     danger
     :submit="() => remove(replacement)"
     @close="emit('close')"
@@ -41,14 +39,14 @@ const replacement = ref((others.value.find(({ isDefault }) => isDefault) ?? othe
     <UiField
       :label="
         count > 1
-          ? tr('Ses {count} clients passent dans', { count })
+          ? tr('Its {count} clients move to', { count })
           : count
-            ? tr('Son client passe dans')
-            : tr('Le statut qui le remplace')
+            ? tr('Its client moves to')
+            : tr('The status that replaces it')
       "
       :hint="
         tr(
-          'Sa liste disparaît de Clients. Les autres listes qui l’utilisent prennent ce statut à la place.',
+          'Its list disappears from Clients. Other lists that use it switch to this status instead.',
         )
       "
       group
@@ -56,7 +54,7 @@ const replacement = ref((others.value.find(({ isDefault }) => isDefault) ?? othe
       <UiSelect
         v-model="replacement"
         :options="options"
-        :aria-label="tr('Le statut qui le remplace')"
+        :aria-label="tr('The status that replaces it')"
       >
         <template #value="{ option }">
           <span class="status-dot" :style="{ color: statusDot(replacement) }"></span>

@@ -174,33 +174,33 @@ const tools = computed(() => {
   const all: { icon: IconName; label: string; active: boolean; run: () => void; mark?: true }[] = [
     {
       icon: 'bold',
-      label: tr('Gras'),
+      label: tr('Bold'),
       mark: true,
       active: current.isActive('bold'),
       run: () => chain().toggleBold().run(),
     },
     {
       icon: 'italic',
-      label: tr('Italique'),
+      label: tr('Italic'),
       mark: true,
       active: current.isActive('italic'),
       run: () => chain().toggleItalic().run(),
     },
     {
       icon: 'heading',
-      label: tr('Titre'),
+      label: tr('Heading'),
       active: current.isActive('heading'),
       run: () => chain().toggleHeading({ level: 2 }).run(),
     },
     {
       icon: 'list',
-      label: tr('Liste à puces'),
+      label: tr('Bulleted list'),
       active: current.isActive('bulletList'),
       run: () => chain().toggleBulletList().run(),
     },
     {
       icon: 'listOrdered',
-      label: tr('Liste numérotée'),
+      label: tr('Numbered list'),
       active: current.isActive('orderedList'),
       run: () => chain().toggleOrderedList().run(),
     },
@@ -236,7 +236,7 @@ defineExpose({ focus: () => editor.value?.commands.focus('end') });
       v-if="tools.length && !disabled"
       class="tools"
       role="toolbar"
-      :aria-label="tr('Mise en forme : {label}', { label })"
+      :aria-label="tr('Formatting: {label}', { label })"
       @keydown="onToolKey"
     >
       <button

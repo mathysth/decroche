@@ -25,7 +25,7 @@ function client(status: LeadStatus, payments = 1) {
     soldOn: '2026-12-22',
     depositPercent: 50,
     lines: [
-      { productId: 2, label: 'Site', description: null, amountCents: 49_000, billing: 'once' },
+      { productId: 2, label: 'Website', description: null, amountCents: 49_000, billing: 'once' },
     ],
     notes: null,
   });
@@ -40,24 +40,24 @@ function client(status: LeadStatus, payments = 1) {
   return { leadId, removePayment };
 }
 
-describe('client converti', () => {
-  it('le devient au premier paiement, et le reste tant qu’il en a un', () => {
-    const { leadId, removePayment } = client('interesse', 2);
-    expect(statusOf(leadId)).toBe('converti');
+describe('client converted', () => {
+  it('becomes one on the first payment, and stays one as long as a payment remains', () => {
+    const { leadId, removePayment } = client('interested', 2);
+    expect(statusOf(leadId)).toBe('converted');
     removePayment();
-    expect(statusOf(leadId)).toBe('converti');
+    expect(statusOf(leadId)).toBe('converted');
     removePayment();
-    expect(statusOf(leadId)).toBe('interesse');
+    expect(statusOf(leadId)).toBe('interested');
   });
 
-  it('garde le statut choisi depuis, même sans paiement', () => {
-    const { leadId, removePayment } = client('interesse');
-    updateLead(leadId, { status: statusFor('pas_interesse') });
+  it('keeps the status chosen since then, even with no payment', () => {
+    const { leadId, removePayment } = client('interested');
+    updateLead(leadId, { status: statusFor('not_interested') });
     removePayment();
-    expect(statusOf(leadId)).toBe('pas_interesse');
+    expect(statusOf(leadId)).toBe('not_interested');
   });
 
-  it('ne touche pas à « Ne plus contacter »', () => {
-    expect(statusOf(client('ne_plus_contacter').leadId)).toBe('ne_plus_contacter');
+  it('leaves “Do not contact” alone', () => {
+    expect(statusOf(client('do_not_contact').leadId)).toBe('do_not_contact');
   });
 });

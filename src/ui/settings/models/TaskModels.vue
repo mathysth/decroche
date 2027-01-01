@@ -26,13 +26,13 @@ const emit = defineEmits<{ pick: [task: AiTask, choice: ModelChoice] }>();
 const CORE: AiTaskRow[] = [
   {
     task: 'extraction',
-    label: tr('Lire le site d’un client'),
-    hint: tr('Elle y passe souvent : un modèle économique suffit.'),
+    label: tr('Reading a client’s website'),
+    hint: tr('It does this a lot: a low-cost model is enough.'),
   },
   {
     task: 'writing',
-    label: tr('Écrire pour toi'),
-    hint: tr('E-mails, scripts d’appel, résumés'),
+    label: tr('Writing for you'),
+    hint: tr('Emails, call scripts, summaries'),
   },
 ];
 const rows = computed(() =>
@@ -46,9 +46,10 @@ const OTHER = 'other';
 const keyOf = ({ provider, model }: ModelChoice) => `${provider}|${model}`;
 
 function hintOf(entry: ModelCatalogEntry, task: AiTask): string {
-  if (entry.provider === 'openai' && !props.models.openaiConfigured) return tr('Il manque sa clé');
+  if (entry.provider === 'openai' && !props.models.openaiConfigured)
+    return tr('Its key is missing');
   const advised = props.models.suggested[entry.provider][task] === entry.model;
-  return advised ? tr('Conseillé ici. {price}', { price: priceHint(entry) }) : priceHint(entry);
+  return advised ? tr('Recommended here. {price}', { price: priceHint(entry) }) : priceHint(entry);
 }
 
 function optionsOf(task: AiTask) {
@@ -61,9 +62,9 @@ function optionsOf(task: AiTask) {
   }));
   const listed = known.some(({ value }) => value === keyOf(current));
   return [
-    ...(listed ? [] : [{ value: keyOf(current), label: current.model, hint: tr('Prix inconnu') }]),
+    ...(listed ? [] : [{ value: keyOf(current), label: current.model, hint: tr('Price unknown') }]),
     ...known,
-    { value: OTHER, label: tr('Un autre modèle…') },
+    { value: OTHER, label: tr('Another model…') },
   ];
 }
 
@@ -86,10 +87,10 @@ async function saveTyped(choice: ModelChoice): Promise<void> {
 
 <template>
   <section>
-    <h2 class="section-title">{{ tr('Quel modèle fait quoi') }}</h2>
+    <h2 class="section-title">{{ tr('Which model does what') }}</h2>
     <p v-if="!models.openaiConfigured" class="muted">
-      {{ tr('Pour choisir aussi un modèle d’OpenAI,') }}
-      <RouterLink to="#keys">{{ tr('ajoute sa clé') }}</RouterLink>.
+      {{ tr('To choose an OpenAI model as well,') }}
+      <RouterLink to="#keys">{{ tr('add its key') }}</RouterLink>.
     </p>
     <ul class="cells">
       <li v-for="{ task, label, hint } in rows" :key="task" class="cell">

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { dialablePhone, formatPhone, phoneList, splitPhones, splitList } from './phones.js';
 
-describe('numéros d’une fiche', () => {
-  it('sépare une liste collée en un numéro par ligne', () => {
+describe('a record’s numbers', () => {
+  it('splits a pasted list into one number per line', () => {
     expect(splitPhones('05 36 49 57 71, 06 39 98 25 73')).toEqual([
       '05 36 49 57 71',
       '06 39 98 25 73',
@@ -18,7 +18,7 @@ describe('numéros d’une fiche', () => {
     expect(splitPhones(' , ')).toEqual([]);
   });
 
-  it('écrit un numéro français par paires, garde les autres tels quels', () => {
+  it('writes a French number in pairs, keeps the others as they are', () => {
     expect(formatPhone('0536495771')).toBe('05 36 49 57 71');
     expect(formatPhone('05.36.49.57.71')).toBe('05 36 49 57 71');
     expect(formatPhone('+33 5 36 49 57 71')).toBe('05 36 49 57 71');
@@ -28,19 +28,19 @@ describe('numéros d’une fiche', () => {
     expect(formatPhone('+33536495771', 'CH')).toBe('+33 5 36 49 57 71');
   });
 
-  it('numéro à composer en E.164 quand on sait le lire', () => {
+  it('number to dial in E.164 when it can be read', () => {
     expect(dialablePhone('05 36 49 57 71')).toBe('+33536495771');
     expect(dialablePhone('079 123 45 67', 'CH')).toBe('+41791234567');
   });
 
-  it('une fiche d’avant avec deux numéros sur une ligne en donne deux', () => {
+  it('an older record with two numbers on one line gives two', () => {
     expect(phoneList(['05 36 49 57 71, 06 39 98 25 73', '06 39 98 25 73'])).toEqual([
       '05 36 49 57 71',
       '06 39 98 25 73',
     ]);
   });
 
-  it('sépare une liste d’adresses', () => {
+  it('splits a list of addresses', () => {
     expect(splitList('a@b.fr, c@d.fr; mailto:e@f.fr')).toEqual(['a@b.fr', 'c@d.fr', 'e@f.fr']);
   });
 });

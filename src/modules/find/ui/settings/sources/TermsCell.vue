@@ -21,7 +21,7 @@ async function change(terms: string[]): Promise<void> {
   try {
     await props.save(terms);
     error.value = '';
-    toast(tr('C’est noté'));
+    toast(tr('Noted'));
   } catch (e) {
     error.value = errorMessage(e);
   }

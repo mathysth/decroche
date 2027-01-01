@@ -31,7 +31,6 @@ export const saveQuoteSeller = (seller: QuoteSeller): void =>
 /** For a document to be sent: the address is required on it */
 export function sellerForQuote(): QuoteSeller {
   const seller = quoteSeller();
-  if (!seller.address)
-    throw new BadRequestError('Renseigne d’abord ton adresse dans « Mes coordonnées ».');
+  if (!seller.address) throw new BadRequestError('First fill in your address in “My details”.');
   return seller;
 }

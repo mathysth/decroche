@@ -29,25 +29,27 @@ const router = useRouter();
 type Area = 'menu' | LayoutArea;
 const AREAS: { value: Area; label: string }[] = [
   { value: 'menu', label: tr('Menu') },
-  { value: 'lead-tabs', label: tr('Onglets d’un client') },
-  { value: 'lead-blocks', label: tr('Blocs d’un client') },
+  { value: 'lead-tabs', label: tr('Client tabs') },
+  { value: 'lead-blocks', label: tr('Client blocks') },
 ];
 const OWNERS: { value: LayoutOwner; label: string }[] = [
-  { value: 'team', label: tr('Toute l’équipe') },
-  { value: 'mine', label: tr('Moi') },
+  { value: 'team', label: tr('Whole team') },
+  { value: 'mine', label: tr('Me') },
 ];
 const owner = ref<LayoutOwner>(isAdmin.value && !props.menuOnly ? 'team' : 'mine');
 const area = ref<Area>('menu');
 const text = computed(() => {
   if (area.value === 'menu')
     return owner.value === 'team'
-      ? tr('C’est le menu que tout le monde a au départ. Chacun peut ensuite arranger le sien.')
-      : tr('Crée tes espaces et mets-y ce que tu veux : ça ne change que ton écran.');
+      ? tr('This is the menu everyone starts with. Each person can then arrange their own.')
+      : tr(
+          'Create your own spaces and put whatever you want in them: it only changes your screen.',
+        );
   return owner.value === 'team'
     ? tr(
-        'C’est ce que tout le monde voit au départ. Chacun peut ensuite arranger la sienne. Cacher ne bloque l’accès à personne.',
+        'This is what everyone sees to begin with. Each person can then arrange their own. Hiding doesn’t block anyone’s access.',
       )
-    : tr('Range, renomme ou cache ce que tu veux : ça ne change que ton écran.');
+    : tr('Reorder, rename or hide whatever you want: it only changes your screen.');
 });
 const items = computed<readonly Placed[]>(() =>
   area.value === 'lead-tabs' ? leadTabs.value : infoBlocks.value,
@@ -65,10 +67,10 @@ async function reset(): Promise<void> {
   const [whose, place] = [owner.value, area.value];
   const said =
     whose === 'team'
-      ? tr('Tout est revenu comme au départ')
+      ? tr('Everything is back to how it was')
       : place === 'menu'
-        ? tr('Tu as de nouveau le menu de l’équipe')
-        : tr('Tu as de nouveau la disposition de l’équipe');
+        ? tr('You’re back to the team’s menu')
+        : tr('You’re back to the team’s layout');
   if (place === 'menu') return resetSpaces(whose, said);
   const before = layouts.value[whose][place]!;
   const put = (entries: typeof before | null) =>
@@ -77,7 +79,7 @@ async function reset(): Promise<void> {
       return true;
     });
   if (await put(null))
-    toast(said, 'ok', undefined, { label: tr('Annuler'), run: () => void put(before) });
+    toast(said, 'ok', undefined, { label: tr('Cancel'), run: () => void put(before) });
 }
 
 /** We return to where we were */
@@ -89,7 +91,7 @@ function done(): void {
 
 <template>
   <SectionPage
-    :title="menuOnly ? tr('Ranger le menu') : tr('Menu, onglets et blocs')"
+    :title="menuOnly ? tr('Arrange the menu') : tr('Menu, tabs and blocks')"
     :text="text"
     :wide="area === 'menu'"
   >
@@ -97,19 +99,19 @@ function done(): void {
       <button v-if="isArranged(owner)" type="button" class="btn" :disabled="!!busy" @click="reset">
         {{
           owner === 'team'
-            ? tr('Remettre comme au départ')
+            ? tr('Reset to default')
             : area === 'menu'
-              ? tr('Reprendre celui de l’équipe')
-              : tr('Reprendre celle de l’équipe')
+              ? tr('Use the team’s menu')
+              : tr('Use the team’s layout')
         }}
       </button>
       <button v-if="menuOnly" type="button" class="btn primary" @click="done">
-        {{ tr('Terminé') }}
+        {{ tr('Done') }}
       </button>
     </template>
     <div class="choices">
-      <UiSegmented v-if="isAdmin" v-model="owner" :options="OWNERS" :label="tr('Pour qui')" />
-      <UiSegmented v-if="!menuOnly" v-model="area" :options="AREAS" :label="tr('Endroit')" />
+      <UiSegmented v-if="isAdmin" v-model="owner" :options="OWNERS" :label="tr('For whom')" />
+      <UiSegmented v-if="!menuOnly" v-model="area" :options="AREAS" :label="tr('Where')" />
       <button
         v-if="area === 'menu'"
         type="button"
@@ -117,10 +119,10 @@ function done(): void {
         :disabled="!canAddSpace(owner)"
         @click="board?.create()"
       >
-        <Icon name="plus" :size="16" />{{ tr('Créer un espace') }}
+        <Icon name="plus" :size="16" />{{ tr('Create a space') }}
       </button>
       <p v-if="owner === 'team' && isArranged('mine')" class="muted">
-        {{ tr('Tu as arrangé cet endroit pour toi : ton écran garde tes choix.') }}
+        {{ tr('You arranged this place for yourself: your screen keeps your choices.') }}
       </p>
     </div>
     <SpacesEditor v-if="area === 'menu'" ref="board" :key="owner" :owner="owner" />

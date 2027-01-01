@@ -9,7 +9,7 @@ import { createBackup, backupPath } from './services/backup/index.js';
 
 const { base, signIn } = startApp();
 
-it('protège ses réponses', async () => {
+it('protects its responses', async () => {
   const response = await fetch(`${base()}/auth/state`);
   const policy = response.headers.get('content-security-policy');
   expect(policy).toContain("default-src 'self'");
@@ -19,16 +19,16 @@ it('protège ses réponses', async () => {
   expect(response.headers.get('strict-transport-security')).toBeNull();
 });
 
-it('ne restaure pas pendant un travail, puis ferme la session et liste les comptes actifs', async () => {
+it('refuses to restore while a job is running, then closes the session and lists the active accounts', async () => {
   const { headers: session } = await signIn('admin');
   const headers = { ...session, 'content-type': 'application/octet-stream' };
   const body = readFileSync(backupPath(createBackup('manuelle'))!);
   const restore = () => fetch(`${base()}/data/restore?pause=1`, { method: 'POST', headers, body });
 
-  const end = beginActivity('recherche de clients');
+  const end = beginActivity('client search');
   const refused = await restore();
   expect(refused.status).toBe(409);
-  expect(((await refused.json()) as { message: string }).message).toContain('recherche de clients');
+  expect(((await refused.json()) as { message: string }).message).toContain('client search');
   end();
 
   const done = await restore();

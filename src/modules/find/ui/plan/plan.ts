@@ -12,7 +12,8 @@ export const MAX_QUERIES = 15;
 export const MAX_TARGET = 100;
 /** Always filled in: the server puts them back if they are removed */
 export const isRemovable = ({ key }: DiscoveryEnrichment): boolean =>
-  key !== 'avis_google' && !trade().columns.some((column) => column.always && column.key === key);
+  key !== 'google_reviews' &&
+  !trade().columns.some((column) => column.always && column.key === key);
 
 const saysTheSame = ({ matches }: SearchColumn, { key, label }: DiscoveryEnrichment): boolean =>
   !!matches && new RegExp(matches, 'i').test(`${key} ${label}`);

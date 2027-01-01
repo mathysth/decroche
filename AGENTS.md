@@ -17,7 +17,7 @@ errors of `server.js` included, with `t('…')` around every displayed text and 
 
 Write a code module only when it needs its own tables or a place inside another screen:
 
-1. Run `pnpm module:new <id> "<Nom>" "<Une phrase qui dit ce que ça apporte.>"`. The folder is discovered by itself:
+1. Run `pnpm module:new <id> "<Name>" "<What it brings, in one sentence.>"`. The folder is discovered by itself:
    there is nothing to register.
 2. Pick the smallest entry point that does the job in [docs/modules/entry-points.md](docs/modules/entry-points.md). A field or a block
    needs no interface code. `find` uses nearly every entry point.
@@ -25,7 +25,7 @@ Write a code module only when it needs its own tables or a place inside another 
    it from the SDK: do not reach around it.
 4. To work with another module, use an event, a service, a hook or a slot, never an import:
    [docs/modules/communication.md](docs/modules/communication.md).
-5. Write displayed texts in French through `tr()`, with their English in `src/modules/<id>/ui/locales/en.ts`.
+5. Write displayed texts in English through `tr()`, with their French in `src/modules/<id>/ui/locales/fr.ts`.
 6. Add specs next to pure logic (`*.spec.ts`, vitest).
 7. Run `pnpm typecheck`. It checks translations, module boundaries, the documentation and types, and says what to fix.
 
@@ -62,7 +62,8 @@ Restart `pnpm dev` after creating a module: folders are read at startup.
 - A change to a sale goes through `auditedSale`, so it is written in the journal (`audit_log`) in the same transaction.
 - Never put a secret in `status`, in a log or in an answer. Read environment variables in the module, declare them in `env`.
 - Fetch addresses you did not choose with the SDK's `fetchImage`, which refuses private networks.
-- Code, files and routes are named in English. Displayed texts of `src/` are in French first, with "tu"; those of `modules/` are in
-  English first. Both languages are always there.
+- Everything is in English: code, comments, file names, routes, stored values, displayed texts, server messages. French lives only
+  in the translation files, with "tu", and is always there. The server always answers in English; the screens translate with
+  `trServer`.
 - Server and shared imports end in `.js`; imports in `ui/` have no extension.
 - Never run against `~/.decroche`, the real database. Use `DATA_DIR=$(mktemp -d) PORT=4399 pnpm start`.

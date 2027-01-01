@@ -29,7 +29,7 @@ export const OpeningSlotSchema = z
     startMin: z.number().int().min(0).max(1440),
     endMin: z.number().int().min(1).max(1920),
   })
-  .refine((slot) => slot.endMin > slot.startMin, { message: 'Fin avant le début' });
+  .refine((slot) => slot.endMin > slot.startMin, { message: 'End before start' });
 
 export const LeadRecordSchema = z.object({
   activity: z.string().max(40).nullable(),
@@ -52,7 +52,7 @@ export const LeadRecordSchema = z.object({
   studioPhotoUrls: z.array(z.string()).max(10),
   custom: z
     .record(z.string().max(70), z.union([z.string().max(2000), z.number(), z.boolean(), z.null()]))
-    .refine((custom) => Object.keys(custom).length <= 200, { message: 'Trop de champs' })
+    .refine((custom) => Object.keys(custom).length <= 200, { message: 'Too many fields' })
     .optional(),
   confidence: z.number().min(0).max(1),
   notes: z.array(z.string().max(500)).max(30),
@@ -67,8 +67,8 @@ export const CoreExtractionSchema = z.object({
   description: z
     .string()
     .nullable()
-    .describe('2 à 4 phrases factuelles en français, sans superlatifs inventés'),
-  address: z.string().nullable().describe('Rue et code postal'),
+    .describe("2 to 4 factual sentences in the user's language, without made-up superlatives"),
+  address: z.string().nullable().describe('Street and postcode'),
   city: z.string().nullable(),
   country: z.string().nullable().describe('Code ISO 3166-1 alpha-2 (FR, BE, CH…)'),
   phones: z.array(z.string()),
@@ -76,18 +76,18 @@ export const CoreExtractionSchema = z.object({
   contactName: z
     .string()
     .nullable()
-    .describe('Prénom et nom du gérant ou du contact, s’il est nommé'),
-  siret: z.string().nullable().describe('SIRET (14 chiffres) ou SIREN (9 chiffres) tel qu’écrit'),
+    .describe('First and last name of the manager or contact, if named'),
+  siret: z.string().nullable().describe('SIRET (14 digits) or SIREN (9 digits) as written'),
   legalName: z.string().nullable(),
   instagram: z.string().nullable(),
   website: z.string().nullable(),
   studioPhotoUrls: z
     .array(z.string())
-    .describe('Jusqu’à 10 URL prises dans la liste des photos candidates'),
-  confidence: z.number().describe('Confiance globale de 0 à 1'),
+    .describe('Up to 10 URLs taken from the list of candidate photos'),
+  confidence: z.number().describe('Overall confidence from 0 to 1'),
   notes: z
     .array(z.string())
-    .describe('Données manquantes, incertaines ou contradictoires, en français'),
+    .describe("Missing, uncertain or contradictory data, in the user's language"),
 });
 
 export type CoreExtraction = z.infer<typeof CoreExtractionSchema>;
@@ -124,13 +124,13 @@ export function extractionSchema(): z.ZodType<ExtractionOutput> {
   return CoreExtractionSchema.extend({
     activity: z
       .enum(kinds.map(({ id }) => id) as [string, ...string[]])
-      .describe(kinds.map(({ id, about }) => `${id} : ${about}`).join(' ; ')),
+      .describe(kinds.map(({ id, about }) => `${id}: ${about}`).join('; ')),
     ...sectionShapes(),
     ...(fields.length
       ? {
           custom: z
             .object(Object.fromEntries(fields.map(({ id, field }) => [id, fieldSchema(field)])))
-            .describe('null pour tout ce que le site ne dit pas'),
+            .describe('null for anything the website doesn’t say'),
         }
       : {}),
   }) as unknown as z.ZodType<ExtractionOutput>;

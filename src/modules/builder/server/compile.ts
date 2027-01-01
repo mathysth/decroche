@@ -16,7 +16,6 @@ import {
 } from '../../../sdk/server.js';
 
 import { LIMITS, type AppFiles, type AppManifest, type CodeError } from '../shared/app.js';
-import { backFromFrench, inFrench } from '../shared/french.js';
 import { readManifest } from './manifest-schema.js';
 import { PAGE_SECRET } from './methods.js';
 
@@ -113,14 +112,14 @@ function compileVue(path: string, source: string): { js: string; css: string } {
   ) ?? [null, null];
   if (unknown)
     throw new SourceError(
-      `<${unknown}> n’existe pas : importe ce composant, ou prends-en un du kit.`,
+      `<${unknown}> does not exist: import this component, or use one from the kit.`,
       lineIn(source, `<${unknown}`),
     );
   const css = descriptor.styles
     .map((style) => {
       if (style.lang && style.lang !== 'css')
         throw new SourceError(
-          'Écris les styles en CSS simple, sans « lang ».',
+          'Write the styles in plain CSS, without “lang”.',
           style.loc.start.line,
         );
       const compiled = compileStyle({
@@ -165,12 +164,12 @@ function moduleFiles(files: AppFiles, side: 'ui' | 'server', entry: string): Plu
         if (kind === 'url-token' || kind === 'import-rule')
           return path.startsWith('data:')
             ? { path, external: true }
-            : { errors: [{ text: `Les styles ne chargent rien de l’extérieur : ${path}` }] };
+            : { errors: [{ text: `Styles load nothing from outside: ${path}` }] };
         if (path === 'decroche') return { path, namespace: 'kit' };
         if (path === 'vue') {
           if (side === 'ui') return { path, external: true };
           return {
-            errors: [{ text: 'Le fichier serveur n’a pas d’interface : pas de « vue » ici.' }],
+            errors: [{ text: 'The server file has no interface: no “vue” here.' }],
           };
         }
         if (styles.has(path)) return { path, namespace: 'style' };
@@ -178,7 +177,7 @@ function moduleFiles(files: AppFiles, side: 'ui' | 'server', entry: string): Plu
           return {
             errors: [
               {
-                text: `« ${path} » ne s’importe pas ici. Un module a « vue », « decroche » et ses propres fichiers.`,
+                text: `“${path}” cannot be imported here. A module has “vue”, “decroche” and its own files.`,
               },
             ],
           };
@@ -189,7 +188,7 @@ function moduleFiles(files: AppFiles, side: 'ui' | 'server', entry: string): Plu
             : EXTENSIONS.map((end) => base + end).find((file) => file in files);
         return found
           ? { path: found, namespace: 'app' }
-          : { errors: [{ text: `« ${path} » n’existe pas dans ce module.` }] };
+          : { errors: [{ text: `“${path}” does not exist in this module.` }] };
       });
       compiler.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         contents: entry,
@@ -210,7 +209,7 @@ function moduleFiles(files: AppFiles, side: 'ui' | 'server', entry: string): Plu
         if (type !== 'vue') return { contents: source, loader: LOADERS[type] ?? 'text' };
         if (side === 'server')
           return {
-            errors: [{ text: 'Le fichier serveur n’a pas d’interface : pas de .vue ici.' }],
+            errors: [{ text: 'The server file has no interface: no .vue here.' }],
           };
         try {
           const { js, css } = compileVue(path, source);
@@ -243,7 +242,7 @@ const toErrors = (messages: readonly Message[]): CodeError[] =>
     file: location?.file.replace(/^(?:app|entry|kit|style):/, '') ?? 'module.json',
     line: location?.line || null,
     message: /^No matching export in "kit:decroche" for import "(.+)"$/.test(text)
-      ? `« ${/import "(.+)"$/.exec(text)![1]} » n’est pas dans « decroche ».`
+      ? `“${/import "(.+)"$/.exec(text)![1]}” is not in “decroche”.`
       : text,
   }));
 
@@ -292,7 +291,7 @@ const deafTo = (files: AppFiles, { permissions }: AppManifest): CodeError[] =>
         return {
           file,
           line: source.slice(0, index).split('\n').length,
-          message: `Pour écouter « ${name} », ajoute « ${wanted} » aux permissions de module.json.`,
+          message: `To listen to “${name}”, add “${wanted}” to permissions in module.json.`,
         };
       }),
     );
@@ -311,7 +310,7 @@ const secretsOnPages = (files: AppFiles, { secrets }: AppManifest): CodeError[] 
         })),
     );
 
-/** `locales/fr.json`, `locales/en.json`: { "le texte écrit dans le module": "sa traduction" } */
+/** `locales/fr.json`, `locales/en.json`: { "text written in the module": "its translation" } */
 function readTexts(files: AppFiles): { texts: LocaleTexts; errors: CodeError[] } {
   const texts: LocaleTexts = {};
   const errors: CodeError[] = [];
@@ -331,20 +330,20 @@ function readTexts(files: AppFiles): { texts: LocaleTexts; errors: CodeError[] }
       errors.push({
         file,
         line: null,
-        message: 'Écris un objet JSON : { "texte du module": "sa traduction" }.',
+        message: 'Write a JSON object: { "text in the module": "its translation" }.',
       });
     }
   }
-  return { texts: texts.fr ? { ...texts, en: backFromFrench(texts) } : texts, errors };
+  return { texts, errors };
 }
 
 /** Too many files, too heavy: the reason, or null */
 export function filesProblem(files: AppFiles): string | null {
   const sizes = Object.values(files).map((text) => Buffer.byteLength(text));
-  if (sizes.length > LIMITS.files) return `Un module a ${LIMITS.files} fichiers au plus.`;
-  if (sizes.some((size) => size > LIMITS.fileBytes)) return 'Un de ces fichiers est trop lourd.';
+  if (sizes.length > LIMITS.files) return `A module has ${LIMITS.files} files at most.`;
+  if (sizes.some((size) => size > LIMITS.fileBytes)) return 'One of these files is too large.';
   return sizes.reduce((sum, size) => sum + size, 0) > LIMITS.totalBytes
-    ? 'Ce module est trop lourd.'
+    ? 'This module is too large.'
     : null;
 }
 
@@ -368,7 +367,7 @@ export const views = { ${views.map(({ key }, at) => `${JSON.stringify(key)}: V${
   const misused = [...deafTo(files, manifest), ...secretsOnPages(files, manifest), ...textErrors];
   const all = [...ui.errors, ...(server?.errors ?? []), ...misused];
   return {
-    manifest: texts.fr ? inFrench(manifest, texts.fr) : manifest,
+    manifest,
     code:
       ui.errors.length || misused.length
         ? null

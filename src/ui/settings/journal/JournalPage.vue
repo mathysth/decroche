@@ -27,7 +27,7 @@ async function loadMore(): Promise<void> {
 const actionLabel = (action: string): string =>
   (AUDIT_LABELS as Record<string, string>)[action] ?? moduleAuditLabel(action) ?? action;
 const who = ({ userName, at }: AuditEntry): string =>
-  tr('{name}, {moment}', { name: userName ?? tr('Automatique'), moment: momentInText(at) });
+  tr('{name}, {moment}', { name: userName ?? tr('Automatic'), moment: momentInText(at) });
 
 /** Nothing before and nothing after once read: no point showing it */
 const changesOf = (entry: AuditEntry) =>
@@ -50,7 +50,7 @@ function toggle(id: number): void {
 <template>
   <SectionPage
     :title="tr('Journal')"
-    :text="tr('Qui a supprimé un client ou touché à une vente. Personne ne peut le modifier.')"
+    :text="tr('Who deleted a client or changed a sale. Nobody can edit it.')"
   >
     <LoadState :ready="!!page" :error="error" @retry="load">
       <ul v-if="rows.length" class="cells">
@@ -72,7 +72,7 @@ function toggle(id: number): void {
             :aria-expanded="opened.has(entry.id)"
             @click="toggle(entry.id)"
           >
-            {{ opened.has(entry.id) ? tr('Masquer') : plural(changes.length, 'changement') }}
+            {{ opened.has(entry.id) ? tr('Hide') : plural(changes.length, 'change') }}
           </button>
           <dl v-if="opened.has(entry.id)">
             <div v-for="change in changes" :key="change.label">
@@ -80,19 +80,17 @@ function toggle(id: number): void {
               <dd>
                 <del v-if="change.before">{{ change.before }}</del>
                 <ins v-if="change.after">{{ change.after }}</ins>
-                <span v-else class="muted">{{ tr('Retiré') }}</span>
+                <span v-else class="muted">{{ tr('Removed') }}</span>
               </dd>
             </div>
           </dl>
         </li>
       </ul>
       <p v-else class="muted">
-        {{
-          tr('Rien pour l’instant. Les suppressions et les ventes s’inscrivent ici toutes seules.')
-        }}
+        {{ tr('Nothing yet. Deletions and sales are recorded here by themselves.') }}
       </p>
       <button v-if="page?.next" type="button" class="btn more" :disabled="!!busy" @click="loadMore">
-        {{ tr('Voir la suite') }}
+        {{ tr('See more') }}
       </button>
     </LoadState>
   </SectionPage>

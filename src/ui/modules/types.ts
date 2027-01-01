@@ -199,7 +199,7 @@ export interface LeadFilter {
  * side)
  */
 export interface UiEmailToken {
-  /** Placeholder written in the saved text: `{{lien_de_la_page}}` */
+  /** Placeholder written in the saved text: `{{page_link}}` */
   token: string;
   /** What you read instead while writing: “[link to their page]” */
   words: string;

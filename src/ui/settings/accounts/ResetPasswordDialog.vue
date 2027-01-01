@@ -15,7 +15,7 @@ const password = ref('');
 
 async function submit(): Promise<void> {
   if (password.value && password.value.length < 12)
-    throw new Error(tr('Il faut 12 caractères au moins.'));
+    throw new Error(tr('It needs at least 12 characters.'));
   const result = await api.post<AccountPasswordResult>(`/accounts/${props.person.id}/password`, {
     password: password.value || null,
   });
@@ -25,15 +25,15 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Nouveau mot de passe pour {name}', { name: person.name })"
-    :hint="tr('L’ancien ne marche plus, et il faudra se reconnecter partout.')"
-    :submit-label="tr('Changer')"
+    :title="tr('New password for {name}', { name: person.name })"
+    :hint="tr('The old one stops working, and they’ll have to log in again everywhere.')"
+    :submit-label="tr('Change')"
     :submit="submit"
     @close="emit('close')"
   >
     <UiField
-      :label="tr('Mot de passe')"
-      :hint="tr('Laisse vide, on en crée un. Sinon, 12 caractères au moins.')"
+      :label="tr('Password')"
+      :hint="tr('Leave it empty and we’ll create one. Otherwise, at least 12 characters.')"
     >
       <input v-model="password" maxlength="200" autocomplete="off" />
     </UiField>

@@ -35,12 +35,12 @@ const found = computed(() =>
     <p v-if="outcomeText(search)">
       {{ outcomeText(search) }}
       <RouterLink v-if="monthSpent && isAdmin" class="link" to="/settings/models">{{
-        tr('Changer le budget')
+        tr('Change the budget')
       }}</RouterLink>
     </p>
     <p v-if="found">{{ found }}</p>
     <button type="button" class="link small" :aria-expanded="open" @click="open = !open">
-      {{ open ? tr('Cacher le déroulé') : tr('Voir le déroulé') }}
+      {{ open ? tr('Hide the details') : tr('See the details') }}
     </button>
   </div>
   <RunDetails v-if="open" :search="search" :active="false" @reload="emit('reload')" />
@@ -51,7 +51,7 @@ const found = computed(() =>
       :usual-usd="search.estimate.capUsd"
       :hint="
         spent
-          ? tr('J’ai déjà dépensé {cost} : mets plus pour que je continue.', {
+          ? tr('I’ve already spent {cost}: put in more so I can keep going.', {
               cost: formatMoney(search.costUsd),
             })
           : undefined
@@ -65,7 +65,7 @@ const found = computed(() =>
       :disabled="busy || spent"
       @click="emit('resume')"
     >
-      {{ tr('Reprendre la recherche') }}
+      {{ tr('Resume the search') }}
     </button>
   </div>
 </template>

@@ -12,6 +12,6 @@ it.each([
   ['nepasrepondre@banque.fr', '', null],
   ['notification.paris@alma.fr', '', null],
   ['norah@alma.fr', '', 'norah@alma.fr'],
-])('de %s, répondre à %s', (from, replyTo, expected) => {
+])('from %s, reply to %s', (from, replyTo, expected) => {
   expect(personalAddress({ from: at(from), replyTo: at(replyTo) })).toBe(expected);
 });

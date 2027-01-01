@@ -6,19 +6,19 @@ import { tr } from '../../../../../../sdk/ui';
 const WAYS = [
   {
     to: '/find/import',
-    label: tr('Un fichier'),
-    hint: tr('Une liste que tu as déjà, d’Excel ou d’un autre logiciel. Tu l’importes une fois.'),
+    label: tr('A file'),
+    hint: tr('A list you already have, from Excel or another tool. You import it once.'),
   },
   {
     to: '/settings/sources/add/api',
-    label: tr('Une API'),
-    hint: tr('Un annuaire ou un service qui répond à une adresse, avec ou sans clé.'),
+    label: tr('An API'),
+    hint: tr('A directory or a service that answers at an address, with or without a key.'),
   },
   {
     to: '/settings/modules',
-    label: tr('Un service'),
+    label: tr('A service'),
     hint: tr(
-      'Un module distant qui propose des clients, écrit par toi ou par quelqu’un d’autre. Il se branche dans Modules, puis apparaît tout seul dans Sources.',
+      'A remote module that suggests clients, written by you or someone else. You plug it in from Modules, then it shows up in Sources by itself.',
     ),
   },
 ];
@@ -26,15 +26,15 @@ const WAYS = [
 
 <template>
   <SectionPage
-    :title="tr('Ajouter une source')"
+    :title="tr('Add a source')"
     :text="
       tr(
-        'Elle servira à chaque recherche, à côté des autres. Son nom reste sur les clients qu’elle trouve.',
+        'It will be used in every search, next to the others. Its name stays on the clients it finds.',
       )
     "
     :back="{ to: '/settings/sources', label: tr('Sources') }"
   >
-    <nav class="cells" :aria-label="tr('Ajouter une source')">
+    <nav class="cells" :aria-label="tr('Add a source')">
       <RouterLink v-for="{ to, label, hint } in WAYS" :key="to" class="cell" :to="to">
         <span class="label">
           {{ label }}

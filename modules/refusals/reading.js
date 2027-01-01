@@ -80,7 +80,7 @@ export function normalizeReading(output, note, reasons) {
 }
 
 /* ---- Summary ----------------------------------------------------------------------------------------------------- */
-export const SYNTHESIS_SYSTEM = `You help a person who sells to learn from the refusals of their clients. What they sell is described in the block about their business (“Activité de l’utilisateur”), if they filled it in.
+export const SYNTHESIS_SYSTEM = `You help a person who sells to learn from the refusals of their clients. What they sell is described in the block about their business (“User's business”), if they filled it in.
 
 You are given a list of refusals: for each one, the date, the kind of client, the city, a sentence that sums it up, its reasons and sometimes an exact quote from the client.
 
@@ -162,7 +162,7 @@ export const RECONTACT_SYSTEM = `You write a short email to contact again a clie
 - explains in one or two sentences what has changed, relying only on the answer provided (add no feature, no price, no date);
 - suggests a small step without pressure: replying to the email, or a ten-minute call if they would like one;
 - is 60 to 120 words long, with a short and precise subject, without link or attachment;
-- is signed with the signature given in the block about the user's business (“Activité de l’utilisateur”), without any other contact detail. If no signature is given, do not sign.
+- is signed with the signature given in the block about the user's business (“User's business”), without any other contact detail. If no signature is given, do not sign.
 
 Style:
 - Natural, direct, warm, without marketing jargon, without emoji, without repeated exclamation marks. Short sentences. In French, use “vous”.

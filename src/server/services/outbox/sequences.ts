@@ -66,7 +66,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Status behaviors where we no longer write to the lead (via roleOf) */
-export const CLOSED_FOR_SENDING: LeadStatus[] = ['converti', 'pas_interesse', 'ne_plus_contacter'];
+export const CLOSED_FOR_SENDING: LeadStatus[] = ['converted', 'not_interested', 'do_not_contact'];
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -85,15 +85,15 @@ export function sendingBlocker(row: LeadRow): { reason: StopReason; message: str
   const role = roleOf(row.status);
   if ((CLOSED_FOR_SENDING as readonly string[]).includes(role))
     return {
-      reason: role === 'ne_plus_contacter' ? 'do_not_contact' : 'lead_closed',
-      message: `Il est à l’étape « ${statusLabel(row.status)} ».`,
+      reason: role === 'do_not_contact' ? 'do_not_contact' : 'lead_closed',
+      message: `They are at the step “${statusLabel(row.status)}”.`,
     };
-  if (isWonByModule(row.id)) return { reason: 'lead_closed', message: 'C’est déjà un client.' };
+  if (isWonByModule(row.id)) return { reason: 'lead_closed', message: 'They’re already a client.' };
   const blocked = blockingReasons(leadIdentifiers(row));
   if (blocked.length > 0)
     return {
       reason: 'do_not_contact',
-      message: `Dans « Ne plus contacter » : ${blocked.join(', ')}.`,
+      message: `On the “Do not contact” list: ${blocked.join(', ')}.`,
     };
   return null;
 }
@@ -125,29 +125,29 @@ function assertQueueable(leadId: number): LeadRow {
   const blocker = sendingBlocker(row);
   if (blocker) throw new ConflictError(blocker.message);
   if (openSequence(leadId))
-    throw new ConflictError('Ses e-mails sont déjà prêts ou en train de partir.');
+    throw new ConflictError('Their emails are already queued or going out.');
   const texts = getTexts(leadId);
   if (texts.find((text) => text.kind === 'email_after_call')?.sentAt)
     throw new ConflictError(
-      'Le premier e-mail est déjà parti à la main. Envoie les suivants toi-même, depuis sa conversation.',
+      'The first email was already sent by hand. Send the next ones yourself, from their conversation.',
     );
   const missing = EMAIL_KINDS.filter((kind) => !texts.some((text) => text.kind === kind));
   if (missing.length > 0)
     throw new EmailNotReadyError(
-      `Choisis d’abord une version de : ${missing.map((kind) => TEXT_KIND_LABELS[kind]).join(', ')}.`,
+      `First choose a version of: ${missing.map((kind) => TEXT_KIND_LABELS[kind]).join(', ')}.`,
     );
   if (
     row.journey === 'form_first' &&
     !texts.find((text) => text.kind === 'email_after_call')?.sentAt
   )
     throw new ConflictError(
-      'Le premier message se colle dans le formulaire de son site. Les suivants s’envoient à la main, depuis sa conversation.',
+      'The first message gets pasted into the form on their website. Send the next ones by hand, from their conversation.',
     );
   if (row.journey === 'call_first') {
-    const positiveCall = getCalls(leadId).some((call) => call.outcome === 'interesse');
-    if (!positiveCall && roleOf(row.status) !== 'interesse')
+    const positiveCall = getCalls(leadId).some((call) => call.outcome === 'interested');
+    if (!positiveCall && roleOf(row.status) !== 'interested')
       throw new ConflictError(
-        'Les e-mails partent après un appel positif. Appelle-le, ou dis où vous en êtes dans le menu des messages : « M’a demandé un e-mail » ou « Jamais eu au téléphone ».',
+        'Emails go out after a good call. Call them, or say where you stand in the message menu: “Asked me for an email” or “Never spoken on the phone”.',
       );
   }
   return row;
@@ -160,7 +160,8 @@ async function enqueueOne(leadId: number, settings: SendingSettings): Promise<vo
   transaction(() => {
     // During the wait: queued by someone else, closed, “Do not contact”…
     const to = emailToWrite(assertQueueable(leadId));
-    if (!to) throw new EmailNotReadyError('Je n’ai pas son adresse e-mail : ajoute-la à sa fiche.');
+    if (!to)
+      throw new EmailNotReadyError('I don’t have their email address: add it to their profile.');
     const sequenceId = insertSequence(leadId, settings.dryRun);
     insertOutgoing({
       sequenceId,
@@ -172,7 +173,7 @@ async function enqueueOne(leadId: number, settings: SendingSettings): Promise<vo
       scheduledFor: null,
       dryRun: settings.dryRun,
     });
-    addEvent(leadId, 'sequence_queued', `Quatre e-mails à ${to}, en attente de validation`);
+    addEvent(leadId, 'sequence_queued', `Four emails to ${to}, waiting for approval`);
   });
 }
 
@@ -201,17 +202,17 @@ function activeMailboxes(): MailboxRow[] {
 function awaitingApproval(outgoingId: number): { email: OutgoingRow; sequence: SequenceRow } {
   const email = getOutgoingRow(outgoingId);
   if (!email || email.status !== 'pending_approval')
-    throw new ConflictError('Cet e-mail n’attend plus de validation.');
+    throw new ConflictError('This email is no longer waiting for approval.');
   const sequence = getSequenceRow(email.sequence_id);
   if (!sequence || sequence.status !== 'pending_approval')
-    throw new ConflictError('Ces e-mails n’attendent plus ton accord.');
+    throw new ConflictError('These emails no longer need your OK.');
   const blocker = sendingBlocker(getLeadRow(email.lead_id));
   if (blocker) throw new ConflictError(blocker.message);
   return { email, sequence };
 }
 
 const approvalText = (settings: SendingSettings, mailbox: MailboxRow, at: Date): string =>
-  `${settings.dryRun ? 'Mode essai · ' : ''}Depuis ${mailbox.address}, premier envoi prévu le ${at.toLocaleString('fr-FR', { timeZone: SENDING_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })}`;
+  `${settings.dryRun ? 'Dry run · ' : ''}From ${mailbox.address}, first email scheduled for ${at.toLocaleString('en-GB', { timeZone: SENDING_TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' })}`;
 
 async function approveOne(outgoingId: number, settings: SendingSettings): Promise<void> {
   const resolved = await resolvedEmail(
@@ -222,9 +223,7 @@ async function approveOne(outgoingId: number, settings: SendingSettings): Promis
   const { email, sequence } = awaitingApproval(outgoingId);
   const mailboxes = activeMailboxes();
   if (mailboxes.length === 0)
-    throw new ConflictError(
-      'Aucune boîte d’envoi allumée : ajoute-en une dans Réglages, « Boîtes d’envoi ».',
-    );
+    throw new ConflictError('No sending mailbox is on: add one in Settings, “Sending mailboxes”.');
   // The default address of the person approving; without a choice, they share the work
   const preferred = preferredMailboxId(currentUserId());
   const mailbox =
@@ -233,7 +232,7 @@ async function approveOne(outgoingId: number, settings: SendingSettings): Promis
   const at = mailbox ? planForMailbox(mailbox, settings, new Date()) : null;
   if (!mailbox || !at)
     throw new ConflictError(
-      'Aucun créneau d’envoi dans les 30 prochains jours : vérifie la fenêtre d’envoi et les plafonds.',
+      'No sending slot in the next 30 days: check the sending window and the caps.',
     );
   const now = nowIso();
   transaction(() => {
@@ -248,7 +247,7 @@ async function approveOne(outgoingId: number, settings: SendingSettings): Promis
       },
       'pending_approval',
     );
-    if (!approved) throw new ConflictError('Ces e-mails n’attendent plus ton accord.');
+    if (!approved) throw new ConflictError('These emails no longer need your OK.');
     const scheduled = updateOutgoing(
       email.id,
       {
@@ -261,7 +260,7 @@ async function approveOne(outgoingId: number, settings: SendingSettings): Promis
       },
       'pending_approval',
     );
-    if (!scheduled) throw new ConflictError('Cet e-mail n’attend plus de validation.');
+    if (!scheduled) throw new ConflictError('This email is no longer waiting for approval.');
   });
   addEvent(email.lead_id, 'sequence_approved', approvalText(settings, mailbox, at));
 }
@@ -295,11 +294,11 @@ export async function startFollowUps(leadId: number): Promise<void> {
     const blocker = sendingBlocker(row);
     if (blocker) throw new ConflictError(blocker.message);
     if (openSequence(leadId))
-      throw new ConflictError('Ses e-mails sont déjà prêts ou en train de partir.');
-    if (row.reply_at) throw new ConflictError('Il t’a répondu : réponds-lui avant de le relancer.');
+      throw new ConflictError('Their emails are already queued or going out.');
+    if (row.reply_at) throw new ConflictError('They replied: answer them before following up.');
     const { stage, next, steps } = leadFollowUp(row);
     if (stage !== 'active' || !next)
-      throw new ConflictError('Il n’y a pas de relance à envoyer à ce client.');
+      throw new ConflictError('There is no follow-up to send to this client.');
     const index = EMAIL_KINDS.indexOf(next.kind);
     const last = steps[index - 1]!;
     return { row, last: { step: last.kind, sentAt: last.sentAt! }, left: EMAIL_KINDS.slice(index) };
@@ -308,13 +307,12 @@ export async function startFollowUps(leadId: number): Promise<void> {
   for (const kind of check().left) await resolvedEmail(leadId, kind);
   const { row, last } = check();
   const to = emailToWrite(row);
-  if (!to) throw new EmailNotReadyError('Je n’ai pas son adresse e-mail : ajoute-la à sa fiche.');
+  if (!to)
+    throw new EmailNotReadyError('I don’t have their email address: add it to their profile.');
   // Their default address, otherwise the mailbox of the last e-mail
   const mailbox = mailboxesFor(leadId, currentUser())[0];
   if (!mailbox)
-    throw new ConflictError(
-      'Aucune boîte d’envoi allumée : ajoute-en une dans Réglages, « Boîtes d’envoi ».',
-    );
+    throw new ConflictError('No sending mailbox is on: add one in Settings, “Sending mailboxes”.');
   transaction(() => {
     const id = insertSequence(leadId, settings.dryRun);
     const now = nowIso();
@@ -332,7 +330,7 @@ export async function startFollowUps(leadId: number): Promise<void> {
     });
     if (!at)
       throw new ConflictError(
-        'Aucun créneau d’envoi dans les 30 prochains jours : vérifie la fenêtre d’envoi et les plafonds.',
+        'No sending slot in the next 30 days: check the sending window and the caps.',
       );
     addEvent(leadId, 'sequence_approved', approvalText(settings, mailbox, at));
   });
@@ -359,7 +357,7 @@ export function stopSequence({ id }: SequenceRow, reason: StopReason, detail?: s
 
 export function stopSequenceById(id: number, reason: StopReason = 'manual'): SequenceRow {
   const sequence = getSequenceRow(id);
-  if (!sequence) throw new NotFoundError('Envois introuvables');
+  if (!sequence) throw new NotFoundError('Emails not found');
   stopSequence(sequence, reason);
   return getSequenceRow(id)!;
 }
@@ -373,34 +371,31 @@ export function stopOpenSequence(leadId: number, reason: StopReason, detail?: st
 /** Cancels an e-mail awaiting approval (and its sequence) */
 export function cancelEmail(id: number): void {
   const email = getOutgoingRow(id);
-  if (!email) throw new NotFoundError('E-mail introuvable');
+  if (!email) throw new NotFoundError('Email not found');
   const sequence = getSequenceRow(email.sequence_id);
-  if (!sequence) throw new NotFoundError('Envois introuvables');
+  if (!sequence) throw new NotFoundError('Emails not found');
   if (email.status !== 'pending_approval' && email.status !== 'scheduled')
-    throw new ConflictError('Cet e-mail est déjà parti ou arrêté.');
+    throw new ConflictError('This email has already gone out or been stopped.');
   stopSequence(sequence, 'manual');
 }
 
 /** New attempt for a failed e-mail: the sequence resumes, the e-mail is rescheduled at the next slot */
 export function retryEmail(id: number): void {
   const email = getOutgoingRow(id);
-  if (!email || email.status !== 'failed')
-    throw new ConflictError('Cet e-mail n’est pas en échec.');
+  if (!email || email.status !== 'failed') throw new ConflictError('This email hasn’t failed.');
   const sequence = getSequenceRow(email.sequence_id);
-  if (!sequence) throw new NotFoundError('Envois introuvables');
+  if (!sequence) throw new NotFoundError('Emails not found');
   if (sequence.status !== 'stopped' || sequence.stop_reason !== 'failed')
-    throw new ConflictError(
-      'Les envois se sont arrêtés pour une autre raison : ils ne reprennent pas.',
-    );
+    throw new ConflictError('The emails stopped for another reason: they don’t start again.');
   // Queued again since: resuming the old series would write to them twice
   if (openSequence(email.lead_id))
-    throw new ConflictError('Ses e-mails sont déjà prêts ou en train de partir.');
+    throw new ConflictError('Their emails are already queued or going out.');
   const blocker = sendingBlocker(getLeadRow(email.lead_id));
   if (blocker) throw new ConflictError(blocker.message);
   const mailbox = email.mailbox_id !== null ? getMailboxRow(email.mailbox_id) : null;
-  if (!mailbox) throw new ConflictError('La boîte qui envoyait ces e-mails a été supprimée.');
+  if (!mailbox) throw new ConflictError('The mailbox that sent these emails was deleted.');
   const at = planForMailbox(mailbox, sendingSettings(), new Date());
-  if (!at) throw new ConflictError('Aucun créneau d’envoi dans les 30 prochains jours.');
+  if (!at) throw new ConflictError('No sending slot in the next 30 days.');
   transaction(() => {
     updateSequence(sequence.id, { status: 'active', stopped_at: null, stop_reason: null });
     updateOutgoing(email.id, { status: 'scheduled', scheduled_for: at.toISOString(), error: null });
@@ -453,7 +448,7 @@ export function scheduleNextStep(
   });
   if (!at) {
     updateSequence(sequence.id, { status: 'stopped', stopped_at: nowIso(), stop_reason: 'failed' });
-    addEvent(sequence.lead_id, 'email_failed', 'Aucun créneau d’envoi pour la relance suivante');
+    addEvent(sequence.lead_id, 'email_failed', 'No sending slot for the next follow-up');
   }
   return at;
 }
@@ -488,10 +483,10 @@ function finishSequence(sequence: SequenceRow, now: Date): void {
   addEvent(
     lead.id,
     'sequence_finished',
-    toCall ? 'Aucune réponse : à appeler' : 'Les quatre e-mails sont partis, sans réponse',
+    toCall ? 'No reply: to call' : 'All four emails have gone out, no reply',
   );
   if (toCall)
-    updateLead(lead.id, { status: statusFor('a_appeler'), next_action_at: now.toISOString() });
+    updateLead(lead.id, { status: statusFor('to_call'), next_action_at: now.toISOString() });
 }
 
 // ---- Received messages --------------------------------------------------------------------------------------------
@@ -514,12 +509,12 @@ export function onUnsubscribe(email: AnsweredEmail, excerpt: string): void {
   const sequence = email.sequence_id !== null ? getSequenceRow(email.sequence_id) : null;
   if (sequence) stopSequence(sequence, 'unsubscribed');
   addEvent(email.lead_id, 'email_unsubscribe', excerpt || null);
-  doNotContactLead(email.lead_id, 'A répondu « stop » à un e-mail');
+  doNotContactLead(email.lead_id, 'Replied “stop” to an email');
 }
 
 /** Bounce: the address goes to “Do not contact” (invalid address), the sequence stops */
 export function onBounce(email: AnsweredEmail, address: string): void {
-  addDnc('email', address.toLowerCase(), 'Adresse invalide (e-mail revenu)');
+  addDnc('email', address.toLowerCase(), 'Invalid address (email returned)');
   const sequence = email.sequence_id !== null ? getSequenceRow(email.sequence_id) : null;
   if (sequence) stopSequence(sequence, 'bounced', address);
   addEvent(email.lead_id, 'email_bounced', address);
@@ -532,7 +527,7 @@ export function onBounce(email: AnsweredEmail, address: string): void {
     !(CLOSED_FOR_SENDING as readonly string[]).includes(roleOf(lead.status)) &&
     !isWonByModule(lead.id)
   )
-    updateLead(lead.id, { status: statusFor('a_appeler'), next_action_at: nowIso() });
+    updateLead(lead.id, { status: statusFor('to_call'), next_action_at: nowIso() });
 }
 
 export function onAutoReply(email: AnsweredEmail, excerpt: string): void {

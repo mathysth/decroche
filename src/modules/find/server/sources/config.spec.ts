@@ -59,7 +59,7 @@ function legacyDefaults(): LegacySourcesConfig {
 }
 
 describe('effectiveSourcesConfig', () => {
-  it('réunit les codes, tags et catégories des types cochés', () => {
+  it('combines the codes, tags and categories of the ticked types', () => {
     const effective = effectiveSourcesConfig(defaultSourcesConfig());
     const codes = effective.sirene.naf.map((rule) => rule.code);
     expect(codes).toContain('59.20Z');
@@ -70,14 +70,14 @@ describe('effectiveSourcesConfig', () => {
     expect(effective.foursquare.categories.studio).toEqual(['Rehearsal', 'Recording Studio']);
   });
 
-  it('fusionne les mots du nom de deux types qui partagent un code', () => {
+  it('merges the name words of two types that share a code', () => {
     const effective = effectiveSourcesConfig(defaultSourcesConfig());
     const studio = effective.sirene.naf.filter((rule) => rule.code === '59.20Z');
     expect(studio).toHaveLength(1);
     expect(studio[0]!.keywords).toEqual(['studio', 'répétition', 'enregistrement', 'recording']);
   });
 
-  it('ajoute les réglages faits à la main, sans doublon', () => {
+  it('adds the hand-made settings, without duplicates', () => {
     const config = defaultSourcesConfig();
     config.osm.tags.venue = ['amenity=theatre', 'amenity=music_venue'];
     config.sirene.naf = [
@@ -91,7 +91,7 @@ describe('effectiveSourcesConfig', () => {
     expect(effective.sirene.naf.map((rule) => rule.code)).toContain('90.01Z');
   });
 
-  it('ne cherche rien quand aucun type n’est coché', () => {
+  it('searches for nothing when no type is ticked', () => {
     const config = defaultSourcesConfig();
     for (const id of Object.keys(config.placeKinds) as (keyof typeof config.placeKinds)[])
       config.placeKinds[id] = false;
@@ -103,7 +103,7 @@ describe('effectiveSourcesConfig', () => {
 });
 
 describe('cleanTerms', () => {
-  it('écarte ce que l’IA écrit de travers, garde le reste', () => {
+  it('discards what the AI writes wrong, keeps the rest', () => {
     expect(
       cleanTerms({
         words: ['garage', 'x', ' garage '],
@@ -121,7 +121,7 @@ describe('cleanTerms', () => {
 });
 
 describe('migrateLegacyConfig', () => {
-  it('coche les types recouverts par l’ancienne configuration et vide les listes recouvertes', () => {
+  it('ticks the types covered by the old configuration and empties the covered lists', () => {
     const migrated = migrateLegacyConfig(legacyDefaults());
     expect(migrated.placeKinds).toMatchObject({
       rehearsal_studio: true,
@@ -139,13 +139,13 @@ describe('migrateLegacyConfig', () => {
     expect(migrated.overture.minConfidence).toBe(0.5);
   });
 
-  it('garde en ajout à la main ce qu’aucun type ne recouvre', () => {
+  it('keeps as manual additions what no type covers', () => {
     const legacy = legacyDefaults();
     legacy.osm.tags.venue!.push('amenity=theatre');
     legacy.sirene.naf.push(
       {
         code: '90.01Z',
-        label: 'Arts du spectacle',
+        label: 'Performing arts',
         entityType: 'venue',
         keywords: [],
         enabled: true,
@@ -157,7 +157,7 @@ describe('migrateLegacyConfig', () => {
     expect(migrated.sirene.naf.map((rule) => rule.code)).toEqual(['90.01Z']);
   });
 
-  it('complète un type de lieu ajouté après l’enregistrement avec sa valeur par défaut', () => {
+  it('fills in a place type added after saving with its default value', () => {
     const config = defaultSourcesConfig();
     const partial: Partial<typeof config.placeKinds> = { ...config.placeKinds };
     delete partial.music_school;
@@ -165,7 +165,7 @@ describe('migrateLegacyConfig', () => {
     expect(migrated.placeKinds.music_school).toBe(false);
   });
 
-  it('est appliquée à la lecture d’une configuration enregistrée', () => {
+  it('is applied when reading a saved configuration', () => {
     const { config, stored } = resolveSourcesConfig(JSON.stringify(legacyDefaults()));
     expect(stored).toBe(true);
     expect(config.placeKinds.concert_venue).toBe(true);

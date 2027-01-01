@@ -32,7 +32,7 @@ const setPlan = (plan: SalesPlan) =>
 </script>
 
 <template>
-  <Fold v-model:open="open" small name="prep" :title="tr('Préparer l’appel')">
+  <Fold v-model:open="open" small name="prep" :title="tr('Prepare the call')">
     <SalesPlanPicker :plan="item.salesPlan" :disabled="saving" @change="setPlan" />
     <ModuleSlot
       :id="item.id"

@@ -23,7 +23,7 @@ const outOf = computed(() => {
   const { onceCents, paidOnceCents, dueCents, monthlyCents, yearlyCents } = totals.value;
   if (!dueCents) return '';
   return [
-    paidOnceCents > 0 && tr('sur {onceCents}', { onceCents: formatShortCents(onceCents) }),
+    paidOnceCents > 0 && tr('of {onceCents}', { onceCents: formatShortCents(onceCents) }),
     monthlyCents + yearlyCents > 0 &&
       `+ ${totalsText({ onceCents: 0, monthlyCents, yearlyCents })}`,
   ]
@@ -43,14 +43,14 @@ const expired = computed(
 const since = (day: string) => ago(`${day}T12:00`);
 const story = computed(() => {
   const { status, soldOn } = props.sale;
-  if (quote.value?.signedAt) return tr('PDF signé');
+  if (quote.value?.signedAt) return tr('Signed PDF');
   if (quote.value)
     return expired.value
-      ? tr('expiré {ago}', { ago: since(quote.value.validUntil) })
-      : tr('fait {ago}', { ago: since(quote.value.issuedOn) });
-  if (status === 'proposed') return tr('pas encore de devis');
+      ? tr('expired {ago}', { ago: since(quote.value.validUntil) })
+      : tr('created {ago}', { ago: since(quote.value.issuedOn) });
+  if (status === 'proposed') return tr('no quote yet');
   if (status === 'lost' || !soldOn) return SALE_STATUS_LABELS[status].toLowerCase();
-  const sold = tr('vendu {ago}', { ago: since(soldOn) });
+  const sold = tr('sold {ago}', { ago: since(soldOn) });
   return status === 'sold' ? sold : `${SALE_STATUS_LABELS[status].toLowerCase()}, ${sold}`;
 });
 </script>
@@ -64,15 +64,15 @@ const story = computed(() => {
         }}</RouterLink>
         <template v-else>
           <span class="name">{{ sale.clientName }}</span>
-          <span class="muted small">{{ ` ${tr('client supprimé')}` }}</span>
+          <span class="muted small">{{ ` ${tr('client deleted')}` }}</span>
         </template>
         <p class="muted small facts">
           <span class="ellipsis" :title="what">{{ `${what},` }}</span>
           <template v-if="quote">
             <a v-if="isAdmin" :href="quoteUrl(quote)" class="link" target="_blank" rel="noopener">{{
-              tr('devis {number}', { number: quote.number })
+              tr('quote {number}', { number: quote.number })
             }}</a>
-            <span v-else>{{ tr('devis {number}', { number: quote.number }) }}</span>
+            <span v-else>{{ tr('quote {number}', { number: quote.number }) }}</span>
           </template>
           <span :class="{ 'danger-text': expired }">{{ story }}</span>
         </p>
@@ -96,7 +96,7 @@ const story = computed(() => {
         <UiMenu
           :items="menu.others"
           icon="more"
-          :aria-label="tr('Autres actions pour {name}', { name: sale.clientName })"
+          :aria-label="tr('More actions for {name}', { name: sale.clientName })"
           align="end"
           button-class="btn ghost icon sm"
           :disabled="busy"

@@ -52,8 +52,8 @@ const builtin = new Map<string, SourceDefinition>();
 const providers: (() => readonly SourceDefinition[])[] = [];
 
 export function registerSource(source: SourceDefinition): void {
-  if (!isSourceId(source.id)) throw new Error(`Source « ${source.id} » : identifiant refusé`);
-  if (builtin.has(source.id)) throw new Error(`Source « ${source.id} » déjà rangée`);
+  if (!isSourceId(source.id)) throw new Error(`Source “${source.id}”: ID refused`);
+  if (builtin.has(source.id)) throw new Error(`Source “${source.id}” already registered`);
   builtin.set(source.id, source);
 }
 /** A list that changes while the application is running */
@@ -84,7 +84,7 @@ export function provideRemovedNames(read: (id: string) => string | null): void {
   removedName = read;
 }
 export const sourceName = (id: string): string =>
-  findSource(id)?.name ?? removedName(id) ?? 'Source retirée';
+  findSource(id)?.name ?? removedName(id) ?? 'Removed source';
 
 /** A removed source ranks after all the others, without losing anything it provided */
 const LAST = 1_000;

@@ -54,8 +54,8 @@ export function installments(contract) {
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
 }
 
-/** In French, like everything the core keeps about a sale: its screens translate it */
-const LABELS = { deposit: 'Acompte', balance: 'Solde', once: 'Paiement unique' };
+/** In English, like everything the core keeps about a sale: its screens translate it */
+const LABELS = { deposit: 'Deposit', balance: 'Balance', once: 'Single payment' };
 /** Once accepted, it tells the sale what is due and when (`plan` in core.sales.update) */
 export const planOf = (contract) => ({
   startsOn: contract.startsOn,

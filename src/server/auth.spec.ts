@@ -15,7 +15,7 @@ import {
 } from './auth.js';
 
 describe('hashPassword / verifyPassword', () => {
-  it('vérifie le bon mot de passe et refuse les autres', async () => {
+  it('accepts the right password and refuses the others', async () => {
     const hash = await hashPassword('un-long-mot-de-passe');
     expect(hash.startsWith('scrypt$32768$8$1$')).toBe(true);
     expect(await verifyPassword('un-long-mot-de-passe', hash)).toBe(true);
@@ -23,42 +23,42 @@ describe('hashPassword / verifyPassword', () => {
     expect(await verifyPassword('', hash)).toBe(false);
   });
 
-  it('tire un sel différent à chaque fois', async () => {
+  it('draws a different salt every time', async () => {
     const [a, b] = await Promise.all([
-      hashPassword('même-mot-de-passe'),
-      hashPassword('même-mot-de-passe'),
+      hashPassword('the-same-password'),
+      hashPassword('the-same-password'),
     ]);
     expect(a).not.toBe(b);
   });
 
-  it('refuse une empreinte illisible ou aux paramètres démesurés', async () => {
-    expect(await verifyPassword('x', 'n’importe quoi')).toBe(false);
+  it('refuses an unreadable hash or one with oversized parameters', async () => {
+    expect(await verifyPassword('x', 'anything at all')).toBe(false);
     expect(await verifyPassword('x', 'bcrypt$1$2$3$4$5')).toBe(false);
     expect(await verifyPassword('x', 'scrypt$999999999$8$1$c2Fs$a2V5')).toBe(false);
   });
 
-  it('normalise les caractères composés (NFKC)', async () => {
+  it('normalizes composed characters (NFKC)', async () => {
     const hash = await hashPassword('mot-de-passe-\u00e9t\u00e9');
     expect(await verifyPassword('mot-de-passe-e\u0301te\u0301', hash)).toBe(true);
   });
 });
 
 describe('passwordProblem / generatePassword', () => {
-  it('exige 12 caractères au moins', () => {
-    expect(passwordProblem('a'.repeat(MIN_PASSWORD_LENGTH - 1))).toContain('trop court');
+  it('requires at least 12 characters', () => {
+    expect(passwordProblem('a'.repeat(MIN_PASSWORD_LENGTH - 1))).toContain('too short');
     expect(passwordProblem('a'.repeat(MIN_PASSWORD_LENGTH))).toBeNull();
-    expect(passwordProblem('a'.repeat(201))).toContain('trop long');
+    expect(passwordProblem('a'.repeat(201))).toContain('too long');
   });
 
-  it('génère des mots de passe valables et différents', () => {
+  it('generates passwords that are valid and different', () => {
     const a = generatePassword();
     expect(passwordProblem(a)).toBeNull();
     expect(a).not.toBe(generatePassword());
   });
 });
 
-describe('cookie de session', () => {
-  it('est HttpOnly, SameSite=Lax, et Secure avec le préfixe __Host- derrière HTTPS', () => {
+describe('session cookie', () => {
+  it('is HttpOnly, SameSite=Lax, and Secure with the __Host- prefix behind HTTPS', () => {
     const token = newSessionToken();
     const secure = serializeSessionCookie(token, { secure: true, maxAgeMs: 60_000 });
     expect(secure).toBe(
@@ -70,17 +70,17 @@ describe('cookie de session', () => {
     expect(clearSessionCookie(false)).toContain('Max-Age=0');
   });
 
-  it('lit le jeton et ignore une valeur malformée', () => {
+  it('reads the token and ignores a malformed value', () => {
     const token = newSessionToken();
     const name = sessionCookieName(false);
     expect(readCookie(`a=1; ${name}=${token}; b=2`, name)).toBe(token);
     expect(readCookie(`${name}=court`, name)).toBeNull();
     expect(readCookie(`${name}=${token};x`, name)).toBe(token);
     expect(readCookie(undefined, name)).toBeNull();
-    expect(readCookie(`autre=${token}`, name)).toBeNull();
+    expect(readCookie(`other=${token}`, name)).toBeNull();
   });
 
-  it('n’enregistre que l’empreinte du jeton', () => {
+  it('only stores the hash of the token', () => {
     const token = newSessionToken();
     expect(sessionTokenHash(token)).toMatch(/^[a-f0-9]{64}$/);
     expect(sessionTokenHash(token)).toBe(sessionTokenHash(token));

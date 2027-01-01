@@ -38,7 +38,7 @@ const label = computed(() =>
     <button
       type="button"
       class="thumb"
-      :aria-label="tr('Agrandir la photo : {label}', { label })"
+      :aria-label="tr('Enlarge the photo: {label}', { label })"
       :title="label"
       @click="emit('open')"
     >
@@ -50,7 +50,7 @@ const label = computed(() =>
         referrerpolicy="no-referrer"
         @error="broken = true"
       />
-      <span v-else class="missing"><Icon name="alert" :size="16" />{{ tr('Indisponible') }}</span>
+      <span v-else class="missing"><Icon name="alert" :size="16" />{{ tr('Unavailable') }}</span>
       <span v-if="badge" class="badge" :class="badge.tone">{{ badge.text }}</span>
     </button>
     <div v-if="$slots.default" class="corner"><slot /></div>

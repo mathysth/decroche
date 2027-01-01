@@ -31,14 +31,14 @@ export type DiscoverySearchStatus =
   'draft' | 'queued' | 'running' | 'done' | 'stopped' | 'stopped_budget' | 'interrupted' | 'error';
 
 export const DISCOVERY_STATUS_LABELS: Record<DiscoverySearchStatus, string> = {
-  draft: tr('À lancer'),
-  queued: tr('En attente'),
-  running: tr('En cours'),
-  done: tr('Terminée'),
-  stopped: tr('Arrêtée'),
-  stopped_budget: tr('Arrêtée (budget atteint)'),
-  interrupted: tr('Interrompue'),
-  error: tr('Erreur'),
+  draft: tr('To start'),
+  queued: tr('Waiting'),
+  running: tr('In progress'),
+  done: tr('Finished'),
+  stopped: tr('Search stopped'),
+  stopped_budget: tr('Stopped (budget reached)'),
+  interrupted: tr('Interrupted'),
+  error: tr('Error'),
 };
 
 export interface DiscoveryPlan {
@@ -148,18 +148,18 @@ export interface DiscoveryEnrichmentValue {
  */
 export const DISCOVERY_MANDATORY_CRITERIA = {
   active: {
-    label: 'Établissement en activité',
+    label: 'Business is operating',
     description:
-      'Pas marqué « définitivement fermé » ; activité récente (avis, publications, agenda ou tarifs à jour).',
+      'Not marked “permanently closed”; recent activity (reviews, posts, calendar or prices up to date).',
   },
   area: {
-    label: 'Correspond à la zone demandée',
-    description: 'Adresse dans la zone du plan (ou zone libre).',
+    label: 'Matches the requested area',
+    description: 'Address in the plan’s area (or any area).',
   },
 } as const;
 
 /** Automatic qualification of a verified candidate (computed on read with the threshold from the settings) */
-export type DiscoveryQualification = 'qualifie' | 'a_verifier' | 'non_qualifie';
+export type DiscoveryQualification = 'qualified' | 'to_check' | 'not_qualified';
 
 export interface QualificationReason {
   /** ok: check passed; warn: to be checked; danger: blocking */
@@ -640,13 +640,13 @@ export interface SourcesOverviewResponse {
 
 /** Quick reasons offered when you reject a candidate, in the order of keys 1 to 7 */
 export const REJECT_REASONS = [
-  { code: 'not_target', label: tr('Pas le genre de client que je cherche') },
-  { code: 'closed', label: tr('Fermé / n’existe plus') },
-  { code: 'too_big', label: tr('Trop grand ou chaîne') },
-  { code: 'has_booking_tool', label: tr('A déjà un logiciel de réservation') },
-  { code: 'out_of_area', label: tr('Hors zone') },
-  { code: 'duplicate', label: tr('Doublon') },
-  { code: 'other', label: tr('Autre') },
+  { code: 'not_target', label: tr('Not the kind of client I’m looking for') },
+  { code: 'closed', label: tr('Closed / no longer exists') },
+  { code: 'too_big', label: tr('Too big or a chain') },
+  { code: 'has_booking_tool', label: tr('Already has booking software') },
+  { code: 'out_of_area', label: tr('Outside the area') },
+  { code: 'duplicate', label: tr('A duplicate') },
+  { code: 'other', label: tr('Other') },
 ] as const;
 export type RejectReasonCode = (typeof REJECT_REASONS)[number]['code'];
 export const REJECT_REASON_CODES = REJECT_REASONS.map((reason) => reason.code) as [

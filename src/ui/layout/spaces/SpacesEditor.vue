@@ -38,8 +38,8 @@ const tray = computed(() =>
 
 /* ---- Who a team space is for ------------- */
 const ROLES: Record<UserRole, string> = {
-  admin: tr('Les administrateurs'),
-  sales: tr('Les commerciaux'),
+  admin: tr('Admins'),
+  sales: tr('Salespeople'),
 };
 onMounted(() => {
   if (props.owner === 'team') void loadAccountOptions().catch(() => undefined);
@@ -79,8 +79,8 @@ const { drag, grab, nudge } = useBoard(root, {
       total: keys.length,
     };
     announced.value = space
-      ? tr('{name}, place {place} sur {total} dans {space}', { ...fields, space: space.name })
-      : tr('{name}, place {place} sur {total}', fields);
+      ? tr('{name}, {place} of {total} in {space}', { ...fields, space: space.name })
+      : tr('{name}, position {place} of {total}', fields);
   },
 });
 const ghost = computed(() => {
@@ -104,17 +104,17 @@ const canAdd = computed(() => canAddSpace(props.owner));
 const choicesFor = (page: MenuPage) =>
   spaceChoices(props.owner, page).filter(({ key }) => key !== 'new' || canAdd.value);
 const spaceMenu = (at: number): MenuItem[] => [
-  { key: 'edit', label: tr('Modifier'), icon: 'edit' },
-  { key: 'before', label: tr('Vers la gauche'), icon: 'chevronLeft', disabled: !at },
+  { key: 'edit', label: tr('Edit'), icon: 'edit' },
+  { key: 'before', label: tr('Move left'), icon: 'chevronLeft', disabled: !at },
   {
     key: 'after',
-    label: tr('Vers la droite'),
+    label: tr('Move right'),
     icon: 'chevronRight',
     disabled: at === spaces.value.length - 1,
   },
   {
     key: 'delete',
-    label: tr('Supprimer l’espace'),
+    label: tr('Delete this space'),
     icon: 'trash',
     danger: true,
     separated: true,
@@ -131,18 +131,18 @@ function onSpace(space: MenuSpace, key: string): void {
     arrangeSpaces(
       props.owner,
       (list) => list.filter(({ id }) => id !== space.id),
-      tr('L’espace {name} est supprimé. Ses pages restent dans Tout.', { name: space.name }),
+      tr('{name} is deleted. Its pages are still in All.', { name: space.name }),
     );
 }
 
 const pageMenu = (page: MenuPage, space?: MenuSpace): MenuItem[] => [
-  { key: 'dress', label: tr('Nom et icône'), icon: 'edit' },
-  ...(space ? [{ key: 'out', label: tr('Enlever de cet espace'), icon: 'x' as const }] : []),
+  { key: 'dress', label: tr('Name and icon'), icon: 'edit' },
+  ...(space ? [{ key: 'out', label: tr('Take out of this space'), icon: 'x' as const }] : []),
   ...choicesFor(page)
     .filter(({ key }) => key !== `put:${space?.id}`)
     .map((item, index) => ({
       ...item,
-      ...(!index && item.key !== 'new' && { group: tr('Dans ces espaces') }),
+      ...(!index && item.key !== 'new' && { group: tr('In these spaces') }),
     })),
 ];
 function onPage(page: MenuPage, key: string, space?: MenuSpace): void {
@@ -159,7 +159,7 @@ const missing = (space: MenuSpace): MenuItem[] =>
 
 <template>
   <div ref="root" class="board" :class="{ dragging: drag.held }">
-    <ul class="spaces" data-list="spaces" :aria-label="tr('Espaces')">
+    <ul class="spaces" data-list="spaces" :aria-label="tr('Spaces')">
       <li
         v-for="(space, at) in spaces"
         :key="space.id"
@@ -176,8 +176,8 @@ const missing = (space: MenuSpace): MenuItem[] =>
           <button
             type="button"
             class="open"
-            :aria-label="tr('Modifier {name}', { name: space.name })"
-            :title="tr('Nom, icône et page qui s’ouvre')"
+            :aria-label="tr('Edit {name}', { name: space.name })"
+            :title="tr('Name, icon and page that opens')"
             @click="editing = { space }"
           >
             <Icon :name="space.glyph" :size="19" /><span class="ellipsis">{{ space.name }}</span>
@@ -187,7 +187,7 @@ const missing = (space: MenuSpace): MenuItem[] =>
             icon="more"
             align="end"
             button-class="more"
-            :aria-label="tr('Autres actions pour {name}', { name: space.name })"
+            :aria-label="tr('More actions for {name}', { name: space.name })"
             @select="onSpace(space, $event)"
           />
         </div>
@@ -210,8 +210,8 @@ const missing = (space: MenuSpace): MenuItem[] =>
             <button
               type="button"
               class="open"
-              :aria-label="tr('Modifier {name}', { name: page.label })"
-              :title="tr('Nom et icône')"
+              :aria-label="tr('Edit {name}', { name: page.label })"
+              :title="tr('Name and icon')"
               @click="dressing = page"
             >
               <Icon :name="page.icon" :size="18" /><span class="ellipsis">{{ page.label }}</span>
@@ -221,18 +221,18 @@ const missing = (space: MenuSpace): MenuItem[] =>
               icon="more"
               align="end"
               button-class="more"
-              :aria-label="tr('Autres actions pour {name}', { name: page.label })"
+              :aria-label="tr('More actions for {name}', { name: page.label })"
               @select="onPage(page, $event, space)"
             />
           </li>
-          <li v-if="!space.pages.length" class="empty">{{ tr('Glisse des pages ici') }}</li>
+          <li v-if="!space.pages.length" class="empty">{{ tr('Drag pages here') }}</li>
         </ul>
         <UiMenu
           class="add"
           :items="missing(space)"
           :disabled="!missing(space).length"
-          :heading="tr('Ajouter à {name}', { name: space.name })"
-          :aria-label="tr('Ajouter à {name}', { name: space.name })"
+          :heading="tr('Add to {name}', { name: space.name })"
+          :aria-label="tr('Add to {name}', { name: space.name })"
           @select="placePage(owner, $event, { to: space.id })"
         >
           <template #trigger="{ open, toggle }">
@@ -244,20 +244,16 @@ const missing = (space: MenuSpace): MenuItem[] =>
               :disabled="!missing(space).length"
               @click="toggle"
             >
-              <Icon name="plus" :size="16" />{{ tr('Ajouter') }}
+              <Icon name="plus" :size="16" />{{ tr('Add') }}
             </button>
           </template>
         </UiMenu>
       </li>
     </ul>
 
-    <h2 class="section-title">{{ tr('Tout ce qui est allumé') }}</h2>
+    <h2 class="section-title">{{ tr('Everything that’s on') }}</h2>
     <p class="muted small">
-      {{
-        tr(
-          'Glisse une page dans un ou plusieurs espaces. Repose-la ici pour l’enlever d’un espace.',
-        )
-      }}
+      {{ tr('Drag a page into one or more spaces. Put it back here to take it out of a space.') }}
     </p>
     <ul class="tray" data-list="out">
       <li
@@ -275,14 +271,14 @@ const missing = (space: MenuSpace): MenuItem[] =>
         />
         <Icon :name="page.icon" :size="18" /><span class="grow ellipsis">{{ page.label }}</span
         ><span v-if="!placesOf(page.key)" class="nowhere">{{
-          isNew(page.key) ? tr('Nouveau') : tr('Nulle part')
+          isNew(page.key) ? tr('New') : tr('Nowhere')
         }}</span>
         <UiMenu
           :items="pageMenu(page)"
           icon="more"
           align="end"
           button-class="more"
-          :aria-label="tr('Autres actions pour {name}', { name: page.label })"
+          :aria-label="tr('More actions for {name}', { name: page.label })"
           @select="onPage(page, $event)"
         />
       </li>

@@ -23,7 +23,7 @@ src/modules/weather/
   shared/manifest.ts     identity card, and everything that needs no code
   server/index.ts        what it does on the server
   ui/index.ts            what it adds to the interface (optional)
-  ui/locales/en.ts       English texts
+  ui/locales/fr.ts       French texts
 ```
 
 The folder name is the module id: lowercase letters, digits and dashes. It is stored in databases, so it never changes.
@@ -62,7 +62,7 @@ lead: {
 pnpm typecheck
 ```
 
-It checks the types, the English texts, and that your module stays [within its boundaries](./rules.md). Each message says what to
+It checks the types, the French translations, and that your module stays [within its boundaries](./rules.md). Each message says what to
 fix.
 
 ## Written by an assistant

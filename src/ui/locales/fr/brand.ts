@@ -1,0 +1,117 @@
+/** Décroche brand guidelines (/brand) */
+export const brand: Record<string, string> = {
+  'Brand guide': 'La charte',
+  'At the end of the line, a client.': 'Au bout du fil, un client.',
+  'The idea': 'L’idée',
+  'The mark': 'Le signe',
+  'The cord': 'Le fil',
+  'The green': 'Le vert',
+  'The type': 'Les lettres',
+  'The objects': 'Les objets',
+  'The app': 'L’appli',
+  'The voice': 'La voix',
+  'Hang up': 'Raccrocher',
+  'The phone rings: {word}.': 'Le téléphone sonne : {word}.',
+  'A château hesitates: {word} it.': 'Un château hésite : {word}-le.',
+  'You have 1 overdue task.': 'Vous avez 1 tâche en retard.',
+  'Hélène has been waiting for your call since yesterday.': 'Hélène attend ton appel depuis hier.',
+  'No results match your query.': 'Aucun résultat ne correspond à votre requête.',
+  'Nobody with those words. Drop the city?': 'Personne avec ces mots. Enlève la ville ?',
+  'Operation completed successfully.': 'Opération effectuée avec succès.',
+  'Noted. Next one.': 'C’est noté. Au suivant.',
+  'All your tasks have been completed.': 'Toutes vos tâches ont été complétées.',
+  'You can hang up.': 'Tu peux raccrocher.',
+  'In French, décrocher means picking up the phone. It also means landing what you were after. To find clients you need both, in that order.':
+    'Décrocher, c’est répondre au téléphone. C’est aussi obtenir ce qu’on voulait. Pour trouver des clients il faut faire les deux, dans cet ordre.',
+  'The whole brand fits in that word: a handset you lift, a cord you follow, and green when you can call.':
+    'Toute la marque tient dans ce mot : un combiné qu’on lève, un fil qu’on suit, et du vert quand on peut appeler.',
+  'One line, never cut.': 'Un seul trait, jamais coupé.',
+  'It comes in from the left and leaves on the right. Two pictures side by side always join up.':
+    'Il entre par la gauche et sort à droite. Deux images posées côte à côte se prolongent toujours.',
+  'Three details are enough. Two towers and a door: it’s a château, no need for windows.':
+    'Trois détails suffisent. Deux tours et une porte : c’est un château, pas besoin de fenêtres.',
+  'Green on green, lit from the top left. The cord is never any other colour.':
+    'Vert sur vert, avec la lumière en haut à gauche. Le fil n’a jamais d’autre couleur.',
+  'In the app, only the button is left.': 'Dans l’appli, il ne reste que le bouton.',
+  'The inbox is white and only talks about the client. Green only shows up where you can call.':
+    'La messagerie est blanche et ne parle que du client. Le vert n’apparaît que là où l’on peut appeler.',
+  'The client list and the conversation with one of them':
+    'La liste des clients et la conversation avec l’un d’eux',
+  'A conversation on a phone, with the green button to call':
+    'Une conversation sur téléphone, avec le bouton vert pour appeler',
+  'Open the app': 'Ouvrir l’appli',
+  'We write the way we talk on the phone.': 'On écrit comme on parle au téléphone.',
+  'On the left, what other software says. On the right, us.':
+    'À gauche, ce que disent les autres logiciels. À droite, nous.',
+  'Pick up': 'Décrocher',
+  'See you tomorrow.': 'À demain.',
+  'Press the word to hang up.': 'Appuie sur le mot pour raccrocher.',
+  'Back to the start': 'Revenir au début',
+  Contents: 'Sommaire',
+  'Back to the app': 'Retour à l’appli',
+  'Found it.': 'Trouvé.',
+  'Found in {time} seconds.': 'Trouvé en {time} s.',
+  Green: 'Vert',
+  'You can call': 'On peut appeler',
+  Forest: 'Forêt',
+  'Text on green': 'Le texte sur le vert',
+  Ink: 'Encre',
+  'Text, buttons': 'Le texte, les boutons',
+  Mist: 'Brume',
+  'What we receive': 'Ce qu’on reçoit',
+  Mint: 'Menthe',
+  'What we send': 'Ce qu’on envoie',
+  Brick: 'Brique',
+  'Green, you can call.': 'Vert, tu peux appeler.',
+  'One green button per screen. You don’t need to read to know where to press. Try it.':
+    'Un seul bouton vert par écran. On n’a pas besoin de lire pour savoir où appuyer. Essaie.',
+  'Copy {value}': 'Copier {value}',
+  'Forest on green, 7 to 1. Readable in full sun.':
+    'Forêt sur vert, 7 pour 1. Lisible en plein soleil.',
+  'White on green, 2 to 1. Never.': 'Blanc sur vert, 2 pour 1. Jamais.',
+  'A number reads at a glance.': 'Un numéro se lit d’un coup d’œil.',
+  'One family, Onest. Its figures are round and all different: a 6 never passes for an 8, even by the side of a road.':
+    'Une seule famille, Onest. Ses chiffres sont ronds et tous différents : un 6 ne passe pas pour un 8, même au bord d’une route.',
+  'The name, weight 650': 'Le nom, graisse 650',
+  'The number, weight 600': 'Le numéro, graisse 600',
+  'Call back after 2 pm, she’s showing someone round.': 'Rappelle après 14 h, elle est en visite.',
+  'The text, weight 400': 'Le texte, graisse 400',
+  'A green handset off the hook, its cord running to the left':
+    'Un combiné vert décroché, son fil part vers la gauche',
+  'A château drawn with the telephone cord': 'Un château dessiné avec le fil du téléphone',
+  'a château.': 'un château.',
+  'A barge drawn with the same cord': 'Une péniche dessinée avec le même fil',
+  'a barge.': 'une péniche.',
+  'A market hall drawn with the same cord': 'Une halle dessinée avec le même fil',
+  'a hall.': 'une halle.',
+  'Two glasses clinking, still with the same cord':
+    'Deux coupes qui trinquent, toujours avec le même fil',
+  'a party.': 'une soirée.',
+  'Hello?': 'Allô ?',
+  'Wednesday 23 December': 'Mercredi 23 décembre',
+  'Hélène is waiting for your call.': 'Hélène attend ton appel.',
+  'Call any time.': 'Appelle quand tu veux.',
+  'Thank you for picking up.': 'Merci d’avoir décroché.',
+  'The word “allo” written in one stroke with a telephone cord':
+    'Le mot « allo » écrit d’un seul trait avec un fil de téléphone',
+  'One stroke. That’s the whole idea.': 'Un seul trait. C’est tout le principe.',
+  'Your turn: draw a venue without lifting your finger.':
+    'À toi : dessine un lieu sans lever le doigt.',
+  'Keep the picture': 'Garder l’image',
+  Draw: 'Dessiner',
+  'Write “allo” again': 'Réécrire « allo »',
+  'Resting, it’s a telephone.': 'Posé, c’est un téléphone.',
+  'It rings, someone is calling.': 'Il sonne, quelqu’un appelle.',
+  'Off the hook, it’s an accent.': 'Décroché, c’est un accent.',
+  White: 'Blanc',
+  'Lift or rest the handset': 'Lever ou poser le combiné',
+  Background: 'Fond',
+  'Mark as SVG': 'Signe en SVG',
+  'Word as SVG': 'Mot en SVG',
+  'The handset and the letter turn around the same centre. That’s why it rests so well.':
+    'Le combiné et la lettre tournent autour du même centre. C’est pour ça qu’il se pose si bien.',
+  'Around it, leave the length of an earpiece. Nothing enters that space.':
+    'Autour, on laisse la longueur d’un écouteur. Rien n’entre dans cet espace.',
+  'Under 24 pixels the letter goes. The handset stays, drawn thicker.':
+    'Sous 24 pixels, la lettre disparaît. Il reste le combiné, dessiné plus épais.',
+};

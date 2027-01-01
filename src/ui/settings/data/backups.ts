@@ -3,9 +3,9 @@ import { tr } from '../../../shared/i18n';
 import type { BackupFile } from '../../../shared/types';
 
 export function originOf({ name }: BackupFile): string {
-  if (name.endsWith('-manuelle.sqlite')) return tr('Faite à la main');
-  if (name.endsWith('-avant-restauration.sqlite')) return tr('Juste avant une restauration');
-  return tr('Automatique');
+  if (name.endsWith('-manual.sqlite')) return tr('Made by hand');
+  if (name.endsWith('-before-restore.sqlite')) return tr('Just before a restore');
+  return tr('Automatic');
 }
 
 export const downloadUrl = ({ name }: BackupFile): string =>

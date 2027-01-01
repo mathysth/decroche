@@ -20,16 +20,14 @@ const bytes = shallowRef<Uint8Array | null>(null);
 const image = ref<string | null>(null);
 const text = ref<string | null>(null);
 const error = ref<string | null>(null);
-const unreadable = computed(() =>
-  tr('Ce fichier ne s’affiche pas ici : enregistre-le pour l’ouvrir.'),
-);
+const unreadable = computed(() => tr('This file can’t be shown here: save it to open it.'));
 const stop = new AbortController();
 
 async function load(): Promise<void> {
   error.value = null;
   try {
     const response = await fetch(props.url, { signal: stop.signal });
-    if (!response.ok) throw new Error(tr('Ce fichier n’a pas pu être lu. Réessaie.'));
+    if (!response.ok) throw new Error(tr('This file couldn’t be read. Try again.'));
     const content = new Uint8Array(await response.arrayBuffer());
     if (kind.value === 'image') {
       const type = imageType(content);
@@ -63,13 +61,13 @@ function onClick({ target }: MouseEvent): void {
         <span class="muted small">{{ formatBytes(file.size) }}</span>
       </p>
       <a class="btn" :href="url" :download="file.name"
-        ><Icon name="download" :size="17" /><span class="wide">{{ tr('Enregistrer') }}</span></a
+        ><Icon name="download" :size="17" /><span class="wide">{{ tr('Save') }}</span></a
       >
       <button
         type="button"
         class="btn icon"
-        :aria-label="tr('Fermer (Échap)')"
-        :title="tr('Fermer (Échap)')"
+        :aria-label="tr('Close (Esc)')"
+        :title="tr('Close (Esc)')"
         @click="dialog?.close()"
       >
         <Icon name="x" :size="20" />

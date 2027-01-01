@@ -25,13 +25,13 @@ export function loadLimited(html: string): cheerio.CheerioAPI {
       createElement(...args) {
         elements += 1;
         if (loading && elements > MAX_HTML_ELEMENTS)
-          throw new FetchError('Page trop lourde à lire : elle a trop d’éléments.');
+          throw new FetchError('Page too heavy to read: it has too many elements.');
         return baseAdapter.createElement(...args);
       },
       onItemPush() {
         depth += 1;
         if (loading && depth > MAX_HTML_DEPTH)
-          throw new FetchError('Page trop compliquée à lire : ses éléments sont trop imbriqués.');
+          throw new FetchError('Page too complex to read: its elements are nested too deeply.');
       },
       onItemPop() {
         depth -= 1;

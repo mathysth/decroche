@@ -19,5 +19,5 @@ export function dated(text: string, todo?: Todo): { when: string; late: boolean;
 export function callText(id: number): string {
   const state = callState(id);
   if (!state) return '';
-  return state === 'live' ? tr('En ligne') : tr('Appel à noter');
+  return state === 'live' ? tr('On the line') : tr('Call to log');
 }

@@ -56,7 +56,7 @@ export async function saveMeeting(
 ): Promise<void> {
   await send(meeting ? 'patch' : 'post', pathOf(lead.id, meeting?.id), fields);
   toast(
-    tr('Rendez-vous avec {name} {when}', {
+    tr('Meeting with {name} {when}', {
       name: leadName(lead),
       when: momentInText(fields.at),
     }),
@@ -71,20 +71,20 @@ async function attempt(gesture: () => Promise<void>): Promise<void> {
   }
 }
 const undo = (gesture: () => Promise<unknown>) => ({
-  label: tr('Annuler'),
+  label: tr('Cancel'),
   run: () =>
     void attempt(async () => {
       await gesture();
-      toast(tr('C’est annulé'));
+      toast(tr('Undone'));
     }),
 });
 
 /** Il a eu lieu : ce qu'on en a retenu rejoint la conversation */
 export async function meetingHeld(lead: LeadSummary, meeting: Meeting): Promise<void> {
   const summary = await ask({
-    title: tr('Comment s’est passé le rendez-vous ?'),
-    input: { label: tr('Ce qu’il faut retenir (facultatif)'), value: '', maxLength: 2000 },
-    confirmLabel: tr('Noter le rendez-vous'),
+    title: tr('How did the meeting go?'),
+    input: { label: tr('What to remember (optional)'), value: '', maxLength: 2000 },
+    confirmLabel: tr('Save the meeting'),
   });
   if (summary !== null) await settle(lead, meeting, 'held', summary.trim());
 }
@@ -100,7 +100,7 @@ const settle = (
     const path = pathOf(lead.id, meeting.id);
     await send('patch', path, { status, summary });
     toast(
-      status === 'held' ? tr('Rendez-vous noté') : tr('C’est noté, il n’est pas venu'),
+      status === 'held' ? tr('Meeting saved') : tr('Noted, they didn’t show up'),
       'ok',
       undefined,
       undo(() => send('patch', path, { status: 'planned' })),
@@ -112,7 +112,7 @@ export const removeMeeting = (lead: LeadSummary, meeting: Meeting): Promise<void
     upsertLead(await api.delete<LeadDetail>(pathOf(lead.id, meeting.id)));
     const { at, place, contactName, note } = meeting;
     toast(
-      tr('Rendez-vous retiré'),
+      tr('Meeting removed'),
       'ok',
       undefined,
       undo(() => send('post', pathOf(lead.id), { at, place, contactName, note })),

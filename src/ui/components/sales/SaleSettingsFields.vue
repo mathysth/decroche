@@ -24,8 +24,8 @@ const share = computed(() => readDeposit(deposit.value));
 </script>
 
 <template>
-  <UiField :label="tr('Où ça en est')" group>
-    <div class="chips" role="group" :aria-label="tr('Où ça en est')">
+  <UiField :label="tr('Where it stands')" group>
+    <div class="chips" role="group" :aria-label="tr('Where it stands')">
       <button
         v-for="choice in SALE_STATUSES"
         :key="choice"
@@ -39,15 +39,15 @@ const share = computed(() => readDeposit(deposit.value));
     </div>
   </UiField>
   <div class="fields">
-    <UiField v-if="isConcluded(status)" :label="tr('Vendu le')">
+    <UiField v-if="isConcluded(status)" :label="tr('Sold on')">
       <input v-model="soldOn" type="date" :max="latestDay()" required />
     </UiField>
     <UiField
       v-if="onceCents"
-      :label="tr('Acompte à la commande (%)')"
+      :label="tr('Deposit on order (%)')"
       :hint="
         share
-          ? tr('Soit {amount}', {
+          ? tr('That’s {amount}', {
               amount: formatShortCents(depositCents(onceCents, share)),
             })
           : undefined
@@ -63,7 +63,7 @@ const share = computed(() => readDeposit(deposit.value));
     </UiField>
   </div>
   <div class="sale-notes">
-    <span>{{ tr('Notes (pour toi)') }}</span>
-    <RichTextEditor v-model="notes" :label="tr('Notes (pour toi)')" :rows="2" :maxlength="5000" />
+    <span>{{ tr('Notes (for you)') }}</span>
+    <RichTextEditor v-model="notes" :label="tr('Notes (for you)')" :rows="2" :maxlength="5000" />
   </div>
 </template>

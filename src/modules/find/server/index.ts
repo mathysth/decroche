@@ -26,7 +26,7 @@ export default defineServerModule({
   search: { engine },
   services: { 'find.assert_items': assertItemsAccess },
   start: () =>
-    watchActivity('recherche de clients', () => discoveryQueue.running + discoveryQueue.queued > 0),
+    watchActivity('client search', () => discoveryQueue.running + discoveryQueue.queued > 0),
   resume: markInterruptedSearches,
   status: () => ({
     foursquare: Boolean(env.fsqHfToken),
@@ -48,55 +48,51 @@ export default defineServerModule({
     steps: [
       {
         id: 'search_plan',
-        language: 'en',
         base: PLANNER_SYSTEM,
         learnedRules: true,
         moment: 'search',
-        label: 'Comprendre ta demande',
-        text: 'Elle en tire une zone, des critères et les recherches à faire.',
-        example: 'Pense aussi aux communes voisines.',
+        label: 'Understanding your request',
+        text: 'It turns it into an area, criteria and the searches to run.',
+        example: 'Think of the neighbouring towns too.',
       },
       {
         id: 'discovery',
-        language: 'en',
         base: DISCOVERY_SYSTEM,
         learnedRules: true,
         moment: 'search',
-        label: 'Chercher sur le web',
-        text: 'Elle repère des lieux qui pourraient convenir, sans encore les vérifier.',
-        example: 'Laisse de côté les chaînes d’hôtels.',
+        label: 'Searching the web',
+        text: 'It spots places that could fit, without checking them yet.',
+        example: 'Leave out hotel chains.',
       },
       {
         id: 'verification',
-        language: 'en',
         base: VERIFY_SYSTEM,
         learnedRules: true,
         moment: 'search',
-        label: 'Vérifier un lieu trouvé',
-        text: 'Elle lit son site, contrôle tes critères et lui donne une note.',
-        example: 'Sans numéro de téléphone, jamais plus de 50 sur 100.',
+        label: 'Checking a place it found',
+        text: 'It reads the website, checks your criteria and gives the place a score.',
+        example: 'Without a phone number, never more than 50 out of 100.',
       },
       {
         id: 'learning_rules',
-        language: 'en',
         base: LEARNING_SYSTEM,
         moment: 'review',
-        label: 'Apprendre de tes choix',
-        text: 'Elle transforme tes raisons d’écarter un lieu en consignes pour la suite.',
-        example: 'Des consignes courtes, une seule idée chacune.',
+        label: 'Learning from your choices',
+        text: 'It turns your reasons for rejecting a place into rules for next time.',
+        example: 'Short rules, one idea each.',
       },
     ],
     tables: [
       {
         name: 'searches',
         about:
-          'searches(id, title, prompt, status, target_count, cost_usd, created_at) : recherches de nouveaux clients faites dans « Trouver ».',
+          'searches(id, title, prompt, status, target_count, cost_usd, created_at): searches for new clients run in “Find”.',
         sql: 'SELECT id, title, prompt, status, target_count, cost_usd, created_at FROM app.discovery_searches WHERE $ME(user_id)',
       },
       {
         name: 'search_results',
         about:
-          'search_results(id, search_id, name, website, city, country, phone, email, fit_score, fit_reason, status, status_reason, client_id) : lieux trouvés. status : pending (à trier), accepted (devenu client), rejected, duplicate, blocked.',
+          'search_results(id, search_id, name, website, city, country, phone, email, fit_score, fit_reason, status, status_reason, client_id): places found. status: pending (to sort), accepted (now a client), rejected, duplicate, blocked.',
         sql: `SELECT i.id, i.search_id, i.name, i.website, i.city, i.country, i.phone, i.email, i.fit_score, i.fit_reason, i.status, i.status_reason, CASE WHEN $MINE(i.lead_id) THEN i.lead_id END AS client_id
       FROM app.discovery_items i JOIN app.discovery_searches s ON s.id = i.search_id WHERE $ME(s.user_id)`,
       },

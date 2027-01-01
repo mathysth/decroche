@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { collectFetchedUrls, collectSearchQueries, collectUrls } from './web-content.js';
 
 describe('collectUrls', () => {
-  it('relève les résultats de recherche, les pages lues et les citations, pas les erreurs', () => {
+  it('picks up the search results, the pages read and the citations, not the errors', () => {
     const content = [
       {
         type: 'web_search_tool_result',
@@ -61,7 +61,7 @@ describe('provenance', () => {
       type: 'server_tool_use',
       id: 's1',
       name: 'web_search',
-      input: { query: 'studio répétition Lyon' },
+      input: { query: 'band practice room Lyon' },
     },
     {
       type: 'web_search_tool_result',
@@ -88,7 +88,7 @@ describe('provenance', () => {
       type: 'server_tool_use',
       id: 's2',
       name: 'web_search',
-      input: { query: 'local de répète Villeurbanne' },
+      input: { query: 'practice space Villeurbanne' },
     },
     {
       type: 'web_search_tool_result',
@@ -126,17 +126,17 @@ describe('provenance', () => {
     },
   ] as unknown as Anthropic.ContentBlock[];
 
-  it('relève les requêtes lancées et leurs résultats, dans l’ordre, sans requête vide', () => {
+  it('picks up the queries run and their results, in order, without empty queries', () => {
     expect(collectSearchQueries(content)).toEqual([
       {
-        query: 'studio répétition Lyon',
+        query: 'band practice room Lyon',
         urls: ['https://www.annuaire.fr/lyon', 'https://studio-b.fr/'],
       },
-      { query: 'local de répète Villeurbanne', urls: ['https://c.fr/tarifs'] },
+      { query: 'practice space Villeurbanne', urls: ['https://c.fr/tarifs'] },
     ]);
   });
 
-  it('relève les pages lues en entier, sans les erreurs ni les doublons', () => {
+  it('picks up the pages read in full, without errors or duplicates', () => {
     expect(collectFetchedUrls(content)).toEqual(['https://d.fr/']);
   });
 });

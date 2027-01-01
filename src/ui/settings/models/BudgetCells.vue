@@ -40,14 +40,12 @@ const used = computed(() => {
   <div class="cells">
     <div class="cell spent">
       <div class="label">
-        {{ tr('Dépensé en {month}', { month: monthName(budget.month) }) }}
+        {{ tr('Spent in {month}', { month: monthName(budget.month) }) }}
         <small v-if="budget.exhausted" class="over">{{
-          tr(
-            'Le budget est atteint : l’IA s’arrête jusqu’au mois prochain. Augmente-le pour continuer.',
-          )
+          tr('The budget is used up: the AI stops until next month. Raise it to carry on.')
         }}</small>
         <small v-else>{{
-          tr('Il reste {amount}', { amount: formatMoney(budget.remainingUsd) })
+          tr('{amount} left', { amount: formatMoney(budget.remainingUsd) })
         }}</small>
       </div>
       <strong class="num">{{ formatMoney(budget.spentUsd) }}</strong>
@@ -55,12 +53,12 @@ const used = computed(() => {
         class="meter"
         mode="budget"
         :value="used"
-        :label="tr('Part du budget du mois déjà dépensée')"
+        :label="tr('Share of the month’s budget already spent')"
       />
     </div>
     <InputCell
-      :label="tr('Budget du mois')"
-      :hint="tr('Une fois dépensé, l’IA s’arrête jusqu’au mois suivant.')"
+      :label="tr('Monthly budget')"
+      :hint="tr('Once it’s spent, the AI stops until the next month.')"
       :unit="currencySymbol"
       inputmode="decimal"
       :value="amountText(values.monthlyBudgetUsd)"
@@ -75,13 +73,13 @@ const used = computed(() => {
     />
     <div class="cell">
       <div class="label">
-        {{ tr('Monnaie') }}
-        <small>{{ tr('L’IA se paie en dollars.') }}</small>
+        {{ tr('Currency') }}
+        <small>{{ tr('The AI is paid for in dollars.') }}</small>
       </div>
       <UiSegmented
         :model-value="values.displayCurrency"
         :options="CURRENCIES"
-        :label="tr('Monnaie')"
+        :label="tr('Currency')"
         @update:model-value="emit('currency', $event)"
       />
     </div>

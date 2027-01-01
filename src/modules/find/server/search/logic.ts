@@ -34,10 +34,10 @@ export const defaultEnrichments = (): readonly DiscoveryEnrichment[] => [
     .columns.filter(({ always }) => always)
     .map(({ key, label, description }) => ({ key, label, description })),
   {
-    key: 'avis_google',
+    key: 'google_reviews',
     label: 'Avis Google',
     description:
-      'Note et nombre d’avis Google (« 4,7 / 5, 132 avis »), avec la date du plus récent si visible.',
+      'Rating and number of Google reviews (“4.7 / 5, 132 reviews”), with the date of the latest if visible.',
   },
 ];
 
@@ -63,7 +63,7 @@ const cleanLines = (values: readonly string[], max: number, maxLength: number): 
 
 /** Enrichment key: ASCII snake_case, 40 characters at most */
 export function enrichmentKey(raw: string): string {
-  return simplifyText(raw).replace(/\s+/g, '_').slice(0, 40) || 'colonne';
+  return simplifyText(raw).replace(/\s+/g, '_').slice(0, 40) || 'column';
 }
 
 /**
@@ -221,7 +221,7 @@ export function alignCriteria(
     const match = index >= 0 ? results[index] : undefined;
     return match
       ? { ...match, criterion }
-      : { criterion, verdict: 'unclear', evidence: 'Non vérifié', sources: [] };
+      : { criterion, verdict: 'unclear', evidence: 'Not verified', sources: [] };
   });
 }
 
@@ -269,7 +269,7 @@ export interface FoundEntry {
  * inflate the prompt; duplicates that still get through are removed by dedupeCandidates.
  */
 export function buildExclusionText(found: readonly FoundEntry[], max = 200): string {
-  if (found.length === 0) return 'Aucun établissement trouvé pour l’instant.';
+  if (found.length === 0) return 'No businesses found yet.';
   const domains = [...new Set(found.map((entry) => entry.domain).filter((d): d is string => !!d))];
   const namesOnly = found
     .filter((entry) => !entry.domain)
@@ -277,7 +277,7 @@ export function buildExclusionText(found: readonly FoundEntry[], max = 200): str
   const lines = [...domains, ...namesOnly];
   const shown = lines.slice(0, max);
   const rest = lines.length - shown.length;
-  return `${shown.map((line) => `- ${line}`).join('\n')}${rest > 0 ? `\n(et ${rest} autres déjà trouvés)` : ''}`;
+  return `${shown.map((line) => `- ${line}`).join('\n')}${rest > 0 ? `\n(and ${rest} more already found)` : ''}`;
 }
 
 /** Candidates requested from a discovery round: enough to cover the rest despite discards, between 5 and 15 */

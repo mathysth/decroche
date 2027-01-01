@@ -33,7 +33,7 @@ function look(): void {
   changed.value = html !== saved.value;
 }
 
-const LOST = tr('Une image n’a pas pu suivre : ajoute-la avec « Ajouter une image ».');
+const LOST = tr('An image could not be copied: add it with “Add an image”.');
 async function editCode(): Promise<void> {
   code.value = written().html;
   look();
@@ -104,7 +104,7 @@ async function addLogo(file: File): Promise<void> {
   try {
     insert(await logoHtml(file));
   } catch {
-    toast(tr('Je n’arrive pas à lire cette image.'), 'danger');
+    toast(tr('I can’t read this image.'), 'danger');
   }
 }
 function onPick(): void {
@@ -122,7 +122,7 @@ async function save(): Promise<void> {
     await api.patch(`/outbox/mailboxes/${props.mailboxId}`, { signature: html });
     saved.value = html;
     look();
-    toast(tr('C’est noté'));
+    toast(tr('Noted'));
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
@@ -136,7 +136,7 @@ async function save(): Promise<void> {
     <p class="muted">
       {{
         tr(
-          'Ajoutée en bas de chaque e-mail envoyé de cette adresse. Pour reprendre celle que tu as déjà : ouvre un de tes e-mails envoyés, copie la signature, colle-la ici. Son code HTML marche aussi.',
+          'Added at the bottom of every email sent from this address. To reuse the one you already have: open one of your sent emails, copy the signature, paste it here. Its HTML code works too.',
         )
       }}
     </p>
@@ -147,8 +147,8 @@ async function save(): Promise<void> {
       class="code"
       rows="12"
       spellcheck="false"
-      :aria-label="tr('Signature en HTML')"
-      :placeholder="tr('Colle le HTML de ta signature')"
+      :aria-label="tr('Signature in HTML')"
+      :placeholder="tr('Paste your signature’s HTML')"
       @input="look"
     ></textarea>
     <div v-show="code === null" class="sheet">
@@ -164,28 +164,28 @@ async function save(): Promise<void> {
         @drop.prevent
       ></div>
       <p v-if="ready && empty" class="hint" aria-hidden="true">
-        {{ tr('Colle ou écris ta signature') }}
+        {{ tr('Paste or write your signature') }}
       </p>
     </div>
     <p v-if="error" class="danger-text" role="alert">{{ error }}</p>
     <div class="row">
       <button type="button" class="btn" :disabled="!changed || saving" @click="save">
-        {{ tr('Enregistrer la signature') }}
+        {{ tr('Save signature') }}
       </button>
       <template v-if="code === null">
         <button type="button" class="btn ghost" :disabled="!ready" @click="editCode()">
-          {{ tr('Modifier en HTML') }}
+          {{ tr('Edit as HTML') }}
         </button>
         <button type="button" class="btn ghost" :disabled="!ready" @click="picker?.click()">
-          <Icon name="image" :size="18" />{{ tr('Ajouter une image') }}
+          <Icon name="image" :size="18" />{{ tr('Add an image') }}
         </button>
       </template>
       <template v-else>
         <button type="button" class="btn ghost" @click="seeResult">
-          <Icon name="eye" :size="18" />{{ tr('Voir le rendu') }}
+          <Icon name="eye" :size="18" />{{ tr('See the result') }}
         </button>
         <button type="button" class="btn ghost" @click="filePicker?.click()">
-          <Icon name="upload" :size="18" />{{ tr('Choisir un fichier HTML') }}
+          <Icon name="upload" :size="18" />{{ tr('Choose an HTML file') }}
         </button>
       </template>
       <input ref="filePicker" type="file" accept=".html,.htm,text/html" hidden @change="onFile" />

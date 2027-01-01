@@ -43,7 +43,7 @@ function toggle(id: RecordAmenity): void {
       </div>
     </fieldset>
     <fieldset>
-      <legend>{{ tr('Tabac') }}</legend>
+      <legend>{{ tr('Smoking') }}</legend>
       <div class="chips">
         <button
           v-for="value in SMOKING_VALUES"

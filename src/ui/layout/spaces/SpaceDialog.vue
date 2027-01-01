@@ -31,13 +31,13 @@ const icon = ref<IconName>(props.space?.glyph ?? 'briefcase');
 const LAST = '';
 const home = ref(props.space?.home ?? LAST);
 const doors = computed(() => [
-  { value: LAST, label: tr('La dernière ouverte') },
+  { value: LAST, label: tr('The last one opened') },
   ...(props.space?.pages ?? []).map((page) => ({ value: page.key, label: page.label })),
 ]);
 
 const ROLES: Record<UserRole, string> = {
-  admin: tr('Les administrateurs'),
-  sales: tr('Les commerciaux'),
+  admin: tr('Admins'),
+  sales: tr('Salespeople'),
 };
 const audience = props.space?.audience;
 const kept = ref<'all' | 'some'>(audience ? 'some' : 'all');
@@ -71,31 +71,31 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="space ? space.name : tr('Nouvel espace')"
-    :submit-label="space ? tr('Enregistrer') : tr('Créer l’espace')"
+    :title="space ? space.name : tr('New space')"
+    :submit-label="space ? tr('Save') : tr('Create this space')"
     :disabled="!label.trim() || (kept === 'some' && !someone)"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('Nom')">
+    <UiField :label="tr('Name')">
       <input
         v-model="label"
         type="text"
         :maxlength="LAYOUT_LABEL_MAX"
-        :placeholder="tr('Rendez-vous, chantiers, caisse…')"
+        :placeholder="tr('Meetings, job sites, till…')"
       />
     </UiField>
-    <IconPicker v-model="icon" :label="tr('Icône')" />
-    <UiField v-if="doors.length > 2" :label="tr('Page qui s’ouvre')" group>
-      <UiSelect v-model="home" :options="doors" :aria-label="tr('Page qui s’ouvre')" />
+    <IconPicker v-model="icon" :label="tr('Icon')" />
+    <UiField v-if="doors.length > 2" :label="tr('Page that opens')" group>
+      <UiSelect v-model="home" :options="doors" :aria-label="tr('Page that opens')" />
     </UiField>
-    <UiField v-if="owner === 'team'" :label="tr('Qui le voit')" group>
+    <UiField v-if="owner === 'team'" :label="tr('Who sees it')" group>
       <UiSegmented
         v-model="kept"
-        :label="tr('Qui le voit')"
+        :label="tr('Who sees it')"
         :options="[
-          { value: 'all', label: tr('Toute l’équipe') },
-          { value: 'some', label: tr('Certains') },
+          { value: 'all', label: tr('Whole team') },
+          { value: 'some', label: tr('Some people') },
         ]"
       />
       <template v-if="kept === 'some'">
@@ -116,7 +116,9 @@ async function submit(): Promise<void> {
           />
         </div>
         <span class="hint">{{
-          tr('Ça range le menu, ça ne ferme aucun accès : les autres gardent ses pages dans Tout.')
+          tr(
+            'This tidies the menu, it doesn’t block any access: everyone else still has its pages in All.',
+          )
         }}</span>
       </template>
     </UiField>

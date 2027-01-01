@@ -18,8 +18,8 @@ const phone = useMediaQuery(PHONE_QUERY);
       class="split-toggle"
       :aria-controls="controls"
       :aria-expanded="!collapsed"
-      :aria-label="collapsed ? tr('Afficher le panneau') : tr('Replier le panneau')"
-      :title="collapsed ? tr('Afficher le panneau') : tr('Replier le panneau')"
+      :aria-label="collapsed ? tr('Show sidebar') : tr('Collapse sidebar')"
+      :title="collapsed ? tr('Show sidebar') : tr('Collapse sidebar')"
       @click="collapsed = !collapsed"
     >
       <Icon name="panelLeft" :size="20" />

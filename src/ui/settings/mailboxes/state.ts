@@ -9,7 +9,7 @@ export interface MailboxState {
 }
 
 const sentToday = (sent: number, cap: number): string =>
-  tr('{sent} {sent:parti|partis} aujourd’hui sur {cap} au plus', { sent, cap });
+  tr('{sent} sent today, out of {cap} at most', { sent, cap });
 
 /**
  * A failed test counts until the next test; reading replies runs again every five minutes, even when paused: a stopped
@@ -23,17 +23,15 @@ export function mailboxState(box: MailboxView): MailboxState {
   });
   if (lastCheck && !lastCheck.ok)
     return active
-      ? problem(tr('Le dernier test a échoué'), lastCheck.message)
-      : { text: tr('En pause : le dernier test a échoué'), broken: false };
+      ? problem(tr('The last test failed'), lastCheck.message)
+      : { text: tr('Paused: the last test failed'), broken: false };
   if (lastPoll && !lastPoll.ok)
     return problem(
-      active
-        ? tr('On n’arrive pas à lire ses réponses')
-        : tr('En pause, et on n’arrive pas à lire ses réponses'),
+      active ? tr('Its replies can’t be read') : tr('Paused, and its replies can’t be read'),
       lastPoll.message,
     );
-  if (!active) return { text: tr('En pause'), broken: false };
-  if (!lastCheck) return { text: tr('Pas encore testée'), broken: false };
+  if (!active) return { text: tr('Paused'), broken: false };
+  if (!lastCheck) return { text: tr('Not tested yet'), broken: false };
   return { text: sentToday(box.sentToday, box.capToday), broken: false };
 }
 
@@ -47,13 +45,13 @@ export function mailboxesState(boxes: MailboxView[]): MailboxState & { title: st
   const total = (count: (box: MailboxView) => number) =>
     active.reduce((sum, box) => sum + count(box), 0);
   return {
-    title: tr('{count} boîtes d’envoi', { count: boxes.length }),
+    title: tr('{count} sending mailboxes', { count: boxes.length }),
     text: active.length
       ? sentToday(
           total((box) => box.sentToday),
           total((box) => box.capToday),
         )
-      : tr('En pause'),
+      : tr('Paused'),
     broken: false,
   };
 }

@@ -16,16 +16,16 @@ const { data: clients, error, load } = useLoad(() => api.get<TrashedClient[]>('/
 const { busy, run } = useAction();
 const { shown, more, all } = useFirst(() => clients.value ?? [], 100);
 
-const nameOf = (client: TrashedClient): string => client.name ?? tr('Sans nom');
+const nameOf = (client: TrashedClient): string => client.name ?? tr('No name');
 
 function about({ deletedAt, deletedBy, erasedAt }: TrashedClient): string {
   const dates = { date: formatDate(deletedAt), end: formatDate(erasedAt) };
   return deletedBy
-    ? tr('Supprimé par {name} le {date}. Effacé pour de bon le {end}.', {
+    ? tr('Deleted by {name} on {date}. Erased for good on {end}.', {
         ...dates,
         name: deletedBy,
       })
-    : tr('Supprimé le {date}. Effacé pour de bon le {end}.', dates);
+    : tr('Deleted on {date}. Erased for good on {end}.', dates);
 }
 
 async function restore(client: TrashedClient): Promise<void> {
@@ -33,8 +33,8 @@ async function restore(client: TrashedClient): Promise<void> {
   if (!list) return;
   clients.value = list;
   void loadLeads();
-  toast(tr('{name} est de retour', { name: nameOf(client) }), 'ok', undefined, {
-    label: tr('Ouvrir'),
+  toast(tr('{name} is back', { name: nameOf(client) }), 'ok', undefined, {
+    label: tr('Open'),
     to: `/clients/${client.id}`,
   });
 }
@@ -42,10 +42,10 @@ async function restore(client: TrashedClient): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Clients supprimés')"
+    :title="tr('Deleted clients')"
     :text="
       tr(
-        'Tu as {days} jours pour en récupérer un, avec tout son historique. Ses envois automatiques restent arrêtés.',
+        'You have {days} days to restore one, with their whole history. Their automatic emails stay stopped.',
         { days: TRASH_DAYS },
       )
     "
@@ -64,16 +64,16 @@ async function restore(client: TrashedClient): Promise<void> {
             type="button"
             class="btn"
             :disabled="busy !== null"
-            :aria-label="tr('Récupérer {name}', { name: nameOf(client) })"
+            :aria-label="tr('Restore {name}', { name: nameOf(client) })"
             @click="restore(client)"
           >
-            {{ tr('Récupérer') }}
+            {{ tr('Restore') }}
           </button>
         </li>
       </ul>
-      <p v-else class="muted">{{ tr('Aucun client supprimé.') }}</p>
+      <p v-else class="muted">{{ tr('No deleted clients.') }}</p>
       <button v-if="more" type="button" class="btn more" @click="all = true">
-        {{ tr('Tout afficher ({count})', { count: clients?.length ?? 0 }) }}
+        {{ tr('Show all ({count})', { count: clients?.length ?? 0 }) }}
       </button>
     </LoadState>
   </SectionPage>

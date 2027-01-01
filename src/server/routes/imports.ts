@@ -34,7 +34,7 @@ importsRouter.post('/rows', (req, res) => {
     }),
     req.body,
   );
-  res.json(importRows(body.rows, 'manuel', body.autoCollect, body.journey));
+  res.json(importRows(body.rows, 'manual', body.autoCollect, body.journey));
 });
 
 importsRouter.post('/csv', (req, res) => {

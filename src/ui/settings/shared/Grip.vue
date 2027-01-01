@@ -13,8 +13,8 @@ const emit = defineEmits<{ grab: [event: PointerEvent]; nudge: [event: KeyboardE
     class="grip"
     :class="{ dragging }"
     data-grip
-    :aria-label="tr('Déplacer {name}', { name })"
-    :title="tr('Glisse, ou utilise les flèches du clavier')"
+    :aria-label="tr('Move {name}', { name })"
+    :title="tr('Drag, or use the arrow keys')"
     @pointerdown="emit('grab', $event)"
     @keydown="emit('nudge', $event)"
   >

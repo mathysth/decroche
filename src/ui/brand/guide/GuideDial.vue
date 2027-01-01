@@ -62,14 +62,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <nav ref="root" class="dial" :aria-label="tr('Sommaire')">
-    <RouterLink to="/clients" class="leave">{{ tr('Retour à l’appli') }}</RouterLink>
+  <nav ref="root" class="dial" :aria-label="tr('Contents')">
+    <RouterLink to="/clients" class="leave">{{ tr('Back to the app') }}</RouterLink>
     <button
       ref="toggle"
       type="button"
       class="toggle"
       :aria-expanded="open"
-      :aria-label="tr('Sommaire')"
+      :aria-label="tr('Contents')"
       @click="open = !open"
     >
       <Icon v-if="open" name="x" :size="22" />

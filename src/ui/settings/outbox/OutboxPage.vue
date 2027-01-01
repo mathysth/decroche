@@ -53,7 +53,7 @@ const failed = computed(() => outbox.value!.recent.filter(({ status }) => status
 const past = computed(() => outbox.value!.recent.filter(({ status }) => status !== 'failed'));
 /** An administrator reads them, and changes them, at the bottom of the page */
 const hours = computed(() =>
-  tr('Du lundi au vendredi, de {start} à {end}, heure de Paris', {
+  tr('Monday to Friday, {start} to {end}, Paris time', {
     start: clock(outbox.value!.settings.windowStart),
     end: clock(outbox.value!.settings.windowEnd),
   }),
@@ -72,11 +72,11 @@ async function approve(emails: OutgoingEmailView[]): Promise<void> {
     emails.length > 1 &&
     !outbox.value!.settings.dryRun &&
     !(await confirmAction({
-      title: tr('Envoyer à {count} clients ?', { count: emails.length }),
+      title: tr('Send to {count} clients?', { count: emails.length }),
       message: tr(
-        'Le premier e-mail part dès que possible, puis les relances suivent toutes seules, jusqu’à une réponse.',
+        'The first email goes out as soon as possible, then the follow-ups go out on their own until there’s a reply.',
       ),
-      confirmLabel: tr('Tout envoyer'),
+      confirmLabel: tr('Send all'),
     }))
   )
     return;
@@ -88,7 +88,7 @@ async function approve(emails: OutgoingEmailView[]): Promise<void> {
   refreshElsewhere();
   if (report.skipped.length)
     toast(
-      tr('{count} pas {count:validé|validés} : la raison est écrite sous le nom.', {
+      tr('{count} not approved: the reason is under the name.', {
         count: report.skipped.length,
       }),
       'danger',
@@ -98,16 +98,17 @@ async function approve(emails: OutgoingEmailView[]): Promise<void> {
 
 function approvedText(emails: OutgoingEmailView[]): string {
   const { settings, scheduled } = outbox.value!;
-  if (settings.dryRun) return tr('Validé, en essai : rien ne partira vraiment.');
-  if (settings.paused) return tr('Validé. Ça partira à la fin de la pause.');
-  if (emails.length > 1) return tr('{count} clients validés.', { count: emails.length });
+  if (settings.dryRun) return tr('Approved as a test: nothing will really go out.');
+  if (settings.paused) return tr('Approved. It will go out when the pause ends.');
+  if (emails.length > 1)
+    return tr('Emails approved for {count} clients.', { count: emails.length });
   const at = scheduled.find(({ id }) => id === emails[0]?.id)?.scheduledFor;
-  return at ? tr('Validé. Départ {when}.', { when: departure(at) }) : tr('Validé');
+  return at ? tr('Approved. Going out {when}.', { when: departure(at) }) : tr('Approved');
 }
 
 function sayApproved(emails: OutgoingEmailView[]): void {
   const [email, ...others] = emails;
-  const undo = { label: tr('Annuler'), run: () => void remove(email!, { andPutBack: true }) };
+  const undo = { label: tr('Cancel'), run: () => void remove(email!, { andPutBack: true }) };
   toast(approvedText(emails), 'ok', undefined, others.length ? undefined : undo);
 }
 
@@ -121,8 +122,8 @@ async function remove(
   if (andPutBack) return putBack(leadId);
   outbox.value = next;
   refreshElsewhere();
-  toast(tr('Rien ne partira pour {name}.', { name: leadName }), 'ok', undefined, {
-    label: tr('Annuler'),
+  toast(tr('Nothing will go out to {name}.', { name: leadName }), 'ok', undefined, {
+    label: tr('Cancel'),
     run: () => void putBack(leadId),
   });
 }
@@ -140,9 +141,9 @@ async function putBack(leadId: number): Promise<void> {
 /* ---- Stop, retry ------------------------------------------------------------------------------------------------------ */
 async function stop({ id, leadName }: OutgoingEmailView): Promise<void> {
   const ok = await confirmAction({
-    title: tr('Arrêter d’écrire à {name} ?', { name: leadName }),
-    message: tr('Les e-mails qui restent ne partiront pas.'),
-    confirmLabel: tr('Arrêter'),
+    title: tr('Stop writing to {name}?', { name: leadName }),
+    message: tr('The remaining emails won’t go out.'),
+    confirmLabel: tr('Stop'),
     danger: true,
   });
   if (!ok) return;
@@ -150,7 +151,7 @@ async function stop({ id, leadName }: OutgoingEmailView): Promise<void> {
   if (!next) return;
   outbox.value = next;
   refreshElsewhere();
-  toast(tr('Arrêté'));
+  toast(tr('Stopped'));
 }
 
 async function retry({ id }: OutgoingEmailView): Promise<void> {
@@ -159,7 +160,7 @@ async function retry({ id }: OutgoingEmailView): Promise<void> {
   outbox.value = next;
   refreshElsewhere();
   const at = next.scheduled.find((email) => email.id === id)?.scheduledFor;
-  toast(at ? tr('Nouvel essai {when}.', { when: departure(at) }) : tr('C’est noté'));
+  toast(at ? tr('Trying again {when}.', { when: departure(at) }) : tr('Noted'));
 }
 
 /* ---- Settings --------------------------------------------------------------------------------------------------------- */
@@ -176,30 +177,30 @@ async function setSending(on: boolean): Promise<void> {
     on &&
     late.length &&
     !(await confirmAction({
-      title: tr('Reprendre les envois ?'),
+      title: tr('Resume sending?'),
       message: tr(
-        '{count} {count:e-mail en retard part dès que possible|e-mails en retard partent dès que possible, l’un après l’autre}.',
+        '{count} overdue {count:email goes out as soon as possible|emails go out as soon as possible, one after the other}.',
         { count: late.length },
       ),
-      confirmLabel: tr('Reprendre les envois'),
+      confirmLabel: tr('Resume sending'),
     }))
   )
     return;
   const saved = await run('pause', () => save({ paused: !on }).then(() => true));
-  if (saved) toast(on ? tr('C’est reparti') : tr('C’est en pause'));
+  if (saved) toast(on ? tr('Sending again') : tr('Paused'));
 }
 async function setDryRun(on: boolean): Promise<void> {
   const saved = await run('dry-run', () => save({ dryRun: on }).then(() => true));
-  if (saved) toast(on ? tr('C’est en mode essai') : tr('Maintenant, ça part pour de vrai'));
+  if (saved) toast(on ? tr('Test mode is on') : tr('From now on, emails really go out'));
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Envois automatiques')"
+    :title="tr('Automatic sending')"
     :text="
       tr(
-        'Tu valides, le premier e-mail part, puis les relances suivent toutes seules jusqu’à une réponse.',
+        'You approve, the first email goes out, then the follow-ups go out on their own until there’s a reply.',
       )
     "
   >
@@ -217,7 +218,7 @@ async function setDryRun(on: boolean): Promise<void> {
             <UiSwitch
               v-else-if="isAdmin"
               :model-value="!outbox.settings.paused"
-              :aria-label="tr('Envois automatiques')"
+              :aria-label="tr('Automatic sending')"
               @update:model-value="setSending"
             />
           </div>
@@ -235,7 +236,7 @@ async function setDryRun(on: boolean): Promise<void> {
           </component>
           <div v-if="!isAdmin" class="cell">
             <div class="label">
-              {{ tr('Quand ça part') }}
+              {{ tr('When emails go out') }}
               <small>{{ hours }}</small>
             </div>
           </div>
@@ -254,19 +255,19 @@ async function setDryRun(on: boolean): Promise<void> {
         <EmailList
           v-if="failed.length"
           v-slot="{ email }"
-          :title="tr('Pas partis')"
+          :title="tr('Not sent')"
           :emails="failed"
           :from="several"
         >
           <button type="button" class="btn" :disabled="!!busy" @click="retry(email)">
-            {{ tr('Réessayer') }}
+            {{ tr('Try again') }}
           </button>
         </EmailList>
 
         <EmailList
           v-if="outbox.scheduled.length"
           v-slot="{ email }"
-          :title="onHold ? tr('Prévus après la pause') : tr('Bientôt')"
+          :title="onHold ? tr('Scheduled after the pause') : tr('Coming up')"
           :emails="outbox.scheduled"
           :from="several"
         >
@@ -277,16 +278,11 @@ async function setDryRun(on: boolean): Promise<void> {
             :disabled="!!busy"
             @click="stop(email)"
           >
-            {{ tr('Arrêter') }}
+            {{ tr('Stop') }}
           </button>
         </EmailList>
 
-        <EmailList
-          v-if="past.length"
-          :title="tr('Derniers e-mails')"
-          :emails="past"
-          :from="several"
-        />
+        <EmailList v-if="past.length" :title="tr('Latest emails')" :emails="past" :from="several" />
 
         <SendingRules
           v-if="isAdmin"

@@ -60,14 +60,14 @@
   --danger-bright: #ff9d86; /* Brique on Encre */
 
   /* Original statuses: a colored dot, never a solid fill. The admin's ones keep their colors. */
-  --st-a_appeler: #6f8a7a;
-  --st-pas_de_reponse: #93a399;
-  --st-rappeler: #c98a12;
-  --st-interesse: #2ba843;
-  --st-lien_envoye: #14804a;
-  --st-converti: #0a3314;
-  --st-pas_interesse: #a3aea7;
-  --st-ne_plus_contacter: #c4351c;
+  --st-to_call: #6f8a7a;
+  --st-no_answer: #93a399;
+  --st-call_back: #c98a12;
+  --st-interested: #2ba843;
+  --st-emailed: #14804a;
+  --st-converted: #0a3314;
+  --st-not_interested: #a3aea7;
+  --st-do_not_contact: #c4351c;
 
   /* Chart series, always in this order: far enough apart two by two for a color-blind person, on white */
   --chart-1: #14804a;

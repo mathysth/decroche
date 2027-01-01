@@ -12,8 +12,8 @@ import { parseBody, parseId } from './http.js';
 
 export const tagsRouter = Router();
 
-const Label = z.string().trim().min(1, 'Donne un nom au tag.').max(40);
-const Color = z.string().regex(HEX_COLOR, 'Couleur invalide');
+const Label = z.string().trim().min(1, 'Give the tag a name.').max(40);
+const Color = z.string().regex(HEX_COLOR, 'Invalid colour');
 
 function payload() {
   return { tags: listTags(salesScope()) };

@@ -24,7 +24,7 @@ export interface BenchmarkSearch {
   replayOf: number | null;
   /** Total spend, plan included */
   costUsd: number;
-  /** Plan spend (“recherche : plan” calls) */
+  /** Plan spend (“search: plan” calls) */
   planCostUsd: number;
   items: { status: DiscoveryItemStatus; qualification: DiscoveryQualification | null }[];
   /** First and last model call after the plan */
@@ -45,9 +45,9 @@ function tally(search: BenchmarkSearch) {
   );
   const count = (status: DiscoveryQualification) =>
     fresh.filter((item) => item.qualification === status).length;
-  const qualified = count('qualifie');
-  const toConfirm = count('a_verifier');
-  const notQualified = count('non_qualifie');
+  const qualified = count('qualified');
+  const toConfirm = count('to_check');
+  const notQualified = count('not_qualified');
   return {
     candidates: fresh.length,
     qualified,

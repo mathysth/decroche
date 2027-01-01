@@ -50,7 +50,7 @@ async function change(what: SourcesChange): Promise<boolean> {
 /* ---- Where to search ----------------------------------------------------------------------------------------------------- */
 async function use(source: DiscoverySourceId, on: boolean): Promise<void> {
   if (await change(({ enabled }) => ({ enabled: { ...enabled, [source]: on } })))
-    toast(tr('C’est noté'));
+    toast(tr('Noted'));
 }
 
 /* ---- Which clients -------------------------------------------------------------------------------------------------------- */
@@ -62,7 +62,7 @@ const kinds = computed(() =>
 );
 async function lookFor(kind: PlaceKindId, on: boolean): Promise<void> {
   if (await change(({ placeKinds }) => ({ placeKinds: { ...placeKinds, [kind]: on } })))
-    toast(tr('C’est noté'));
+    toast(tr('Noted'));
 }
 
 /** Type being written; `new` for a new one */
@@ -81,13 +81,13 @@ async function saveType(input: BusinessTypeInput): Promise<void> {
       ? await api.put<SourcesSettingsResponse>(`${TYPES}/${type.id}`, input)
       : await api.post<SourcesSettingsResponse>(TYPES, input),
   );
-  toast(tr('C’est noté'));
+  toast(tr('Noted'));
 }
 async function removeType({ id, label }: BusinessType): Promise<void> {
   const sure = await confirmAction({
-    title: tr('Supprimer {name} ?', { name: label }),
-    message: tr('On ne le cherchera plus. Les clients de ce type restent.'),
-    confirmLabel: tr('Supprimer'),
+    title: tr('Delete {name}?', { name: label }),
+    message: tr('We won’t look for it any more. The clients of this type stay.'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!sure) return;
@@ -102,8 +102,8 @@ const KM_PER_DEGREE = 111;
 async function reset(): Promise<void> {
   const before = data.value!.settings.config;
   if (await change(() => null))
-    toast(tr('C’est remis comme au départ'), 'ok', undefined, {
-      label: tr('Annuler'),
+    toast(tr('Back to how it was at the start'), 'ok', undefined, {
+      label: tr('Cancel'),
       run: () => void change(() => before),
     });
 }
@@ -112,24 +112,24 @@ async function reset(): Promise<void> {
 <template>
   <SectionPage
     :title="tr('Sources')"
-    :text="tr('Où chercher de nouveaux clients. Ça se change aussi pour une seule recherche.')"
+    :text="tr('Where to look for new clients. You can also change this for a single search.')"
   >
     <template v-if="data" #actions>
       <RouterLink class="btn" to="/settings/sources/add">
-        <Icon name="plus" :size="17" />{{ tr('Ajouter une source') }}
+        <Icon name="plus" :size="17" />{{ tr('Add a source') }}
       </RouterLink>
       <UiMenu
         :items="[
           {
             key: 'reset',
-            label: tr('Remettre les réglages de départ'),
+            label: tr('Go back to the original settings'),
             disabled: !data.settings.stored,
           },
         ]"
         icon="more"
         button-class="btn ghost icon"
         align="end"
-        :aria-label="tr('Autres actions')"
+        :aria-label="tr('More actions')"
         @select="reset"
       />
     </template>
@@ -160,14 +160,14 @@ async function reset(): Promise<void> {
         </ul>
         <p v-if="findsNothing(switches)" class="notice after">
           <Icon name="alert" :size="16" />
-          {{ tr('Aucune source ne cherche : une recherche ne trouvera rien.') }}
+          {{ tr('No source is searching: a search won’t find anything.') }}
         </p>
 
-        <h2 class="section-title">{{ tr('Quels clients chercher') }}</h2>
+        <h2 class="section-title">{{ tr('Which clients to look for') }}</h2>
         <p class="muted before">
           {{
             tr(
-              'Décris un métier pour que les bases gratuites le trouvent mieux. Sans rien ici, elles prennent les mots de ta demande.',
+              'Describe a trade so the free databases find it better. With nothing here, they use the words of your request.',
             )
           }}
         </p>
@@ -192,46 +192,48 @@ async function reset(): Promise<void> {
           </li>
           <li class="cell">
             <button type="button" class="btn" @click="editing = 'new'">
-              <Icon name="plus" :size="17" />{{ tr('Ajouter un type de clients') }}
+              <Icon name="plus" :size="17" />{{ tr('Add a type of client') }}
             </button>
           </li>
         </ul>
         <p v-if="asksNothing(data.settings)" class="notice after">
           <Icon name="alert" :size="16" />
-          {{ tr('Rien n’est choisi : les bases gratuites ne trouveront rien.') }}
+          {{ tr('Nothing is chosen: the free databases won’t find anything.') }}
         </p>
 
         <div class="cells compare">
           <RouterLink class="cell" to="/settings/sources/comparison">
             <span class="label">
-              {{ tr('Claude ou OpenAI ?') }}
+              {{ tr('Claude or OpenAI?') }}
               <small v-if="comparison">{{ answer(comparison) }}</small>
             </span>
             <Icon name="chevronRight" :size="18" />
           </RouterLink>
           <RouterLink class="cell" to="/settings/models#keys">
             <span class="label">
-              {{ tr('Clés') }}
-              <small>{{ tr('Dans Modèles et budget') }}</small>
+              {{ tr('Keys') }}
+              <small>{{ tr('In Models and budget') }}</small>
             </span>
             <Icon name="chevronRight" :size="18" />
           </RouterLink>
         </div>
 
-        <Fold :title="tr('Plus de réglages')">
+        <Fold :title="tr('More settings')">
           <div class="cells">
             <InputCell
-              :label="tr('Garder les réponses')"
+              :label="tr('Keep the answers')"
               :hint="
-                tr('Pour ne pas redemander la même zone aux bases gratuites. 0 : on redemande.')
+                tr(
+                  'So the free databases aren’t asked about the same area again. 0: ask every time.',
+                )
               "
-              :unit="tr('jours')"
+              :unit="tr('days')"
               :value="String(data.settings.config.cacheDays)"
               :save="(text) => save(() => ({ cacheDays: wholeNumber(text, 0, 365) }))"
             />
             <InputCell
-              :label="tr('Plus grande zone')"
-              :hint="tr('D’un bord à l’autre. Plus large, seuls le web et Sirene sont interrogés.')"
+              :label="tr('Largest area')"
+              :hint="tr('From edge to edge. Any wider, and only the web and Sirene are searched.')"
               unit="km"
               :value="String(Math.round(data.settings.config.maxAreaDegrees * KM_PER_DEGREE))"
               :save="

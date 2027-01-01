@@ -232,7 +232,7 @@ on('sale.changed', async ({ clientId, data }) => {
 ```
 
 The text you write is the key. This covers the texts in `t('…')`, those of `module.json`, and the errors of `server.js`. Values go in
-braces: `t('{count} {count:visit|visits}', { count })`. The other way round works too: write in French and add `locales/en.json`.
+braces: `t('{count} {count:visit|visits}', { count })`.
 
 ## Try it
 

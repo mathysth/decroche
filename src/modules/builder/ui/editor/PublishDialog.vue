@@ -13,9 +13,9 @@ const emit = defineEmits<{ close: []; done: [] }>();
 const { draft, publish } = props.editor;
 const rights = computed(() => [
   ...(draft.value?.missing.permissions ?? []).map(permissionText),
-  ...(draft.value?.missing.hosts ?? []).map((host) => tr('Parler au site {host}', { host })),
+  ...(draft.value?.missing.hosts ?? []).map((host) => tr('Talk to the site {host}', { host })),
   ...(draft.value?.missing.reads ?? []).map((id) =>
-    tr('Lire les données de « {name} », sans pouvoir y toucher', {
+    tr('Read the data of “{name}”, without changing it', {
       name: tr(liveApps.value.find((app) => app.id === id)?.name ?? id),
     }),
   ),
@@ -27,9 +27,9 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Mettre {name} en ligne ?', { name: draft?.manifest?.name ?? '' })"
-    :hint="tr('Toute l’équipe le verra. Voici ce qu’il pourra faire :')"
-    :submit-label="tr('Accepter et mettre en ligne')"
+    :title="tr('Publish {name}?', { name: draft?.manifest?.name ?? '' })"
+    :hint="tr('The whole team will see it. Here is what it will be able to do:')"
+    :submit-label="tr('Accept and publish')"
     :submit="submit"
     @close="emit('close')"
   >
@@ -37,7 +37,7 @@ async function submit(): Promise<void> {
       <li v-for="right in rights" :key="right">{{ right }}</li>
     </ul>
     <p class="muted small">
-      {{ tr('Chacun n’y voit que ses clients, comme partout ailleurs.') }}
+      {{ tr('Each person only sees their own clients in it, as everywhere else.') }}
     </p>
   </FormDialog>
 </template>

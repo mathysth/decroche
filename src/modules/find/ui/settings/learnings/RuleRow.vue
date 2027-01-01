@@ -17,8 +17,8 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [enabled: boolean]; remove: [] }>();
 
 const ACTIONS: MenuItem[] = [
-  { key: 'edit', label: tr('Corriger le texte'), icon: 'edit' },
-  { key: 'remove', label: tr('Supprimer'), icon: 'trash', danger: true },
+  { key: 'edit', label: tr('Correct the text'), icon: 'edit' },
+  { key: 'remove', label: tr('Delete'), icon: 'trash', danger: true },
 ];
 
 const origin = computed(() => {
@@ -26,10 +26,10 @@ const origin = computed(() => {
   const date = formatDate(createdAt);
   if (!feedbackIds.length)
     return from === 'manual'
-      ? tr('Écrite à la main le {date}', { date })
-      : tr('Proposée par l’IA le {date}', { date });
-  return tr('Vient de {places}', {
-    places: plural(feedbackIds.length, 'lieu écarté', 'lieux écartés'),
+      ? tr('Written by hand on {date}', { date })
+      : tr('Suggested by the AI on {date}', { date });
+  return tr('Comes from {places}', {
+    places: plural(feedbackIds.length, 'rejected place'),
   });
 });
 const unfolded = ref(false);
@@ -68,14 +68,14 @@ async function commit(): Promise<void> {
         v-model="draft"
         rows="2"
         maxlength="300"
-        :aria-label="tr('Consigne')"
+        :aria-label="tr('Rule')"
         @keydown.enter.prevent="commit"
       ></textarea>
       <div class="row">
         <button type="submit" class="btn" :disabled="saving || !draft.trim()">
-          {{ tr('Enregistrer') }}
+          {{ tr('Save') }}
         </button>
-        <button type="button" class="btn ghost" @click="close">{{ tr('Annuler') }}</button>
+        <button type="button" class="btn ghost" @click="close">{{ tr('Cancel') }}</button>
       </div>
     </form>
 
@@ -102,7 +102,7 @@ async function commit(): Promise<void> {
           </li>
           <li v-if="sources.length < rule.feedbackIds.length" class="muted">
             {{
-              tr('Et {count} plus {count:ancien|anciens}, qu’on ne garde plus.', {
+              tr('And {count} older {count:one|ones}, no longer kept.', {
                 count: rule.feedbackIds.length - sources.length,
               })
             }}
@@ -111,7 +111,7 @@ async function commit(): Promise<void> {
       </div>
       <UiSwitch
         :model-value="rule.enabled"
-        :aria-label="tr('Suivre la consigne {text}', { text: quoted(rule.text) })"
+        :aria-label="tr('Follow the rule {text}', { text: quoted(rule.text) })"
         @update:model-value="emit('toggle', $event)"
       />
       <UiMenu
@@ -119,7 +119,7 @@ async function commit(): Promise<void> {
         icon="more"
         button-class="btn ghost icon"
         align="end"
-        :aria-label="tr('Autres actions pour {name}', { name: quoted(rule.text) })"
+        :aria-label="tr('More actions for {name}', { name: quoted(rule.text) })"
         @select="$event === 'edit' ? edit() : emit('remove')"
       />
     </template>

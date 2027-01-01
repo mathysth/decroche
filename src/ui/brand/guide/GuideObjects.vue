@@ -11,16 +11,16 @@ import hand from './assets/hand.webp';
 <template>
   <section class="things">
     <article class="poster" :style="{ backgroundImage: `url(${hand})` }">
-      <p>{{ tr('Allô ?') }}</p>
+      <p>{{ tr('Hello?') }}</p>
       <BrandWord />
     </article>
     <article class="phone">
       <div :style="{ backgroundImage: `url(${castle})` }">
-        <p class="day">{{ tr('Mercredi 23 décembre') }}</p>
+        <p class="day">{{ tr('Wednesday 23 December') }}</p>
         <p class="hour">14:30</p>
         <div class="push">
           <span class="icon"><BrandMark :size="24" /></span>
-          <p><b>Château de Mirebelle</b>{{ tr('Hélène attend ton appel.') }}</p>
+          <p><b>Château de Mirebelle</b>{{ tr('Hélène is waiting for your call.') }}</p>
         </div>
       </div>
     </article>
@@ -28,12 +28,12 @@ import hand from './assets/hand.webp';
       <article class="visit">
         <p class="number">06 39 98 41 07</p>
         <p>
-          Camille Renaud<br /><span class="muted">{{ tr('Appelle quand tu veux.') }}</span>
+          Camille Renaud<br /><span class="muted">{{ tr('Call any time.') }}</span>
         </p>
         <BrandWord />
       </article>
       <article class="thanks" :style="{ backgroundImage: `url(${bow})` }">
-        <p>{{ tr('Merci d’avoir décroché.') }}</p>
+        <p>{{ tr('Thank you for picking up.') }}</p>
       </article>
     </div>
   </section>

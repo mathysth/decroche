@@ -14,10 +14,10 @@ const emit = defineEmits<{ added: [result: AccountPasswordResult]; close: [] }>(
 const ROLES: { value: UserRole; label: string; hint: string }[] = [
   {
     value: 'sales',
-    label: tr('Commercial'),
-    hint: tr('Ses clients, ses recherches, ses ventes'),
+    label: tr('Salesperson'),
+    hint: tr('Their own clients, searches and sales'),
   },
-  { value: 'admin', label: tr('Administrateur'), hint: tr('Tout, y compris les réglages') },
+  { value: 'admin', label: tr('Administrator'), hint: tr('Everything, including the settings') },
 ];
 const form = reactive<{ name: string; email: string; role: UserRole; password: string }>({
   name: '',
@@ -28,7 +28,7 @@ const form = reactive<{ name: string; email: string; role: UserRole; password: s
 
 async function submit(): Promise<void> {
   if (form.password && form.password.length < 12)
-    throw new Error(tr('Il faut 12 caractères au moins.'));
+    throw new Error(tr('It needs at least 12 characters.'));
   const result = await api.post<AccountPasswordResult>('/accounts', {
     ...form,
     password: form.password || null,
@@ -39,24 +39,24 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Ajouter quelqu’un')"
-    :submit-label="tr('Ajouter')"
+    :title="tr('Add someone')"
+    :submit-label="tr('Add')"
     :disabled="!form.name.trim() || !form.email.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('Nom')">
+    <UiField :label="tr('Name')">
       <input v-model="form.name" maxlength="120" autocomplete="off" />
     </UiField>
-    <UiField :label="tr('E-mail')" :hint="tr('Pour se connecter')">
+    <UiField :label="tr('Email')" :hint="tr('To log in')">
       <input v-model="form.email" type="email" maxlength="254" autocomplete="off" />
     </UiField>
-    <UiField :label="tr('Rôle')" group>
-      <UiRadioGroup v-model="form.role" :options="ROLES" :label="tr('Rôle')" />
+    <UiField :label="tr('Role')" group>
+      <UiRadioGroup v-model="form.role" :options="ROLES" :label="tr('Role')" />
     </UiField>
     <UiField
-      :label="tr('Mot de passe')"
-      :hint="tr('Laisse vide, on en crée un. Sinon, 12 caractères au moins.')"
+      :label="tr('Password')"
+      :hint="tr('Leave it empty and we’ll create one. Otherwise, at least 12 characters.')"
     >
       <input v-model="form.password" maxlength="200" autocomplete="off" />
     </UiField>

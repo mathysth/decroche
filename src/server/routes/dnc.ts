@@ -22,7 +22,7 @@ dncRouter.post('/', (req, res) => {
     req.body,
   );
   const value = normalizeDncValue(body.kind, body.value);
-  if (!value) throw new BadRequestError(`Valeur illisible pour ce type : ${body.value}`);
+  if (!value) throw new BadRequestError(`Value can’t be read for this type: ${body.value}`);
   addDnc(body.kind, value, body.reason?.trim() || null);
   res.json(listDnc());
 });

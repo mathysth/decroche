@@ -10,8 +10,8 @@ import {
 
 const KEY_HEX = 'a'.repeat(64);
 
-describe('chiffrement des mots de passe des boîtes', () => {
-  it('chiffre puis déchiffre (aller-retour), avec un IV différent à chaque fois', () => {
+describe('encryption of mailbox passwords', () => {
+  it('encrypts then decrypts (round trip), with a different IV each time', () => {
     const key = parseEncryptionKey(KEY_HEX);
     const first = encryptSecret('abcd efgh ijkl mnop', key);
     const second = encryptSecret('abcd efgh ijkl mnop', key);
@@ -21,7 +21,7 @@ describe('chiffrement des mots de passe des boîtes', () => {
     expect(decryptSecret(first, key)).toBe('abcd efgh ijkl mnop');
   });
 
-  it('refuse une autre clé ou un texte abîmé', () => {
+  it('refuses another key or a damaged text', () => {
     const stored = encryptSecret('secret', parseEncryptionKey(KEY_HEX));
     expect(() => decryptSecret(stored, parseEncryptionKey('b'.repeat(64)))).toThrow(
       EncryptionKeyError,
@@ -29,7 +29,7 @@ describe('chiffrement des mots de passe des boîtes', () => {
     expect(() => decryptSecret('v1:abc', parseEncryptionKey(KEY_HEX))).toThrow(EncryptionKeyError);
   });
 
-  it('vérifie la clé : 64 caractères hexadécimaux', () => {
+  it('checks the key: 64 hexadecimal characters', () => {
     expect(encryptionKeyReady(KEY_HEX)).toBe(true);
     expect(encryptionKeyReady(undefined)).toBe(false);
     expect(encryptionKeyReady('abc')).toBe(false);

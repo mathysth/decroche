@@ -18,14 +18,14 @@ export async function resolveArea(
   countries: readonly string[],
 ): Promise<ResolvedArea> {
   const query = rawQuery.replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!query) throw new AreaError('Zone vide : précise une ville, un département ou une région.');
+  if (!query) throw new AreaError('Empty area: give a city, a department or a region.');
   const codes = countries
     .map((code) => code.trim().toLowerCase())
     .filter((code) => /^[a-z]{2}$/.test(code));
   const cacheKey = `${query.toLowerCase()}|${codes.join(',')}`;
   const cached = cachedGeocode(cacheKey);
   if (cached !== undefined) {
-    if (!cached) throw new AreaError(`Zone introuvable sur OpenStreetMap : « ${query} ».`);
+    if (!cached) throw new AreaError(`Area not found on OpenStreetMap: “${query}”.`);
     return cached;
   }
   const params = new URLSearchParams({
@@ -41,7 +41,7 @@ export async function resolveArea(
   );
   const area = places[0] ? areaFromNominatim(query, places[0]) : null;
   saveGeocode(cacheKey, area);
-  if (!area) throw new AreaError(`Zone introuvable sur OpenStreetMap : « ${query} ».`);
+  if (!area) throw new AreaError(`Area not found on OpenStreetMap: “${query}”.`);
   return area;
 }
 

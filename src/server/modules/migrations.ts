@@ -44,7 +44,7 @@ export function migrateModules(database: DatabaseSync): void {
         database.exec('COMMIT');
       } catch (error) {
         database.exec('ROLLBACK');
-        throw new Error(`Module « ${manifest.id} », étape ${version} : ${String(error)}`, {
+        throw new Error(`Module “${manifest.id}”, step ${version}: ${String(error)}`, {
           cause: error,
         });
       }

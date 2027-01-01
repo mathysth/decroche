@@ -42,22 +42,22 @@ watch([() => route.path, code], () => (problem.value = ''));
 <template>
   <section class="app-page">
     <p v-if="problem" class="notice danger" role="alert">
-      {{ tr('Ce module a rencontré une erreur : {reason}', { reason: problem }) }}
+      {{ tr('This module ran into an error: {reason}', { reason: problem }) }}
       <button v-if="isAdmin" type="button" class="btn sm" @click="router.push(editPageOf(id))">
-        {{ tr('Le corriger') }}
+        {{ tr('Fix it') }}
       </button>
     </p>
     <EmptyState
       v-if="!app"
-      :title="tr('Ce module n’est pas allumé.')"
-      :text="tr('Un administrateur l’allume dans Réglages, Modules.')"
+      :title="tr('This module is not turned on.')"
+      :text="tr('An administrator turns it on in Settings, Modules.')"
     />
     <EmptyState
       v-else-if="!app.pages.length"
-      :title="tr('Cette page est réservée aux administrateurs.')"
+      :title="tr('This page is for administrators only.')"
     />
-    <EmptyState v-else-if="error" :title="tr('Ce module ne s’ouvre pas.')" :text="error">
-      <button type="button" class="btn" @click="load">{{ tr('Réessayer') }}</button>
+    <EmptyState v-else-if="error" :title="tr('This module does not open.')" :text="error">
+      <button type="button" class="btn" @click="load">{{ tr('Try again') }}</button>
     </EmptyState>
     <ModuleFrame
       v-else-if="code"

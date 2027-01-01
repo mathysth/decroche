@@ -64,10 +64,10 @@ const naming = ref<{ from: string | null; path: string } | null>(null);
 const badName = computed(() => {
   const path = naming.value?.path.trim() ?? '';
   if (!path) return '';
-  if (path !== naming.value?.from && path in files.value) return tr('Ce fichier existe déjà.');
+  if (path !== naming.value?.from && path in files.value) return tr('This file already exists.');
   return isFilePath(path)
     ? ''
-    : tr('Un nom sans espace, qui finit par {types}.', {
+    : tr('A name without spaces, ending in {types}.', {
         types: FILE_TYPES.map((type) => `.${type}`).join(', '),
       });
 });
@@ -89,14 +89,14 @@ async function saveName(): Promise<void> {
   naming.value = null;
 }
 const actions = computed<MenuItem[]>(() => [
-  { key: 'new', label: tr('Nouveau fichier'), icon: 'plus' },
+  { key: 'new', label: tr('New file'), icon: 'plus' },
   ...(open.value === 'module.json'
     ? []
     : [
-        { key: 'rename', label: tr('Renommer'), icon: 'edit' as const },
+        { key: 'rename', label: tr('Rename'), icon: 'edit' as const },
         {
           key: 'delete',
-          label: tr('Supprimer'),
+          label: tr('Delete'),
           icon: 'trash' as const,
           danger: true,
           separated: true,
@@ -108,8 +108,8 @@ async function act(key: string): Promise<void> {
   else if (key === 'rename') naming.value = { from: open.value, path: open.value };
   else if (
     await confirmAction({
-      title: tr('Supprimer {name} ?', { name: open.value }),
-      confirmLabel: tr('Supprimer'),
+      title: tr('Delete {name}?', { name: open.value }),
+      confirmLabel: tr('Delete'),
       danger: true,
     })
   ) {
@@ -130,7 +130,7 @@ function show({ file, line }: { file: string; line: number | null }): void {
 <template>
   <div class="code-side">
     <div class="files">
-      <nav :aria-label="tr('Fichiers')">
+      <nav :aria-label="tr('Files')">
         <button
           v-for="path in paths"
           :key="path"
@@ -148,7 +148,7 @@ function show({ file, line }: { file: string; line: number | null }): void {
         button-class="btn ghost icon sm"
         align="end"
         :disabled="!!live"
-        :aria-label="tr('Fichiers')"
+        :aria-label="tr('Files')"
         @select="act"
       />
     </div>
@@ -167,7 +167,7 @@ function show({ file, line }: { file: string; line: number | null }): void {
           <button type="button" class="link danger-text" @click="show(error)">
             {{
               error.line
-                ? tr('{file}, ligne {line}', { file: error.file, line: error.line })
+                ? tr('{file}, line {line}', { file: error.file, line: error.line })
                 : error.file
             }}
           </button>
@@ -175,21 +175,21 @@ function show({ file, line }: { file: string; line: number | null }): void {
         </li>
       </ul>
       <span v-else class="muted">
-        <template v-if="live">{{ tr('L’IA écrit, tu pourras corriger après.') }}</template>
-        <template v-else-if="dirty">{{ tr('Enregistrement…') }}</template>
-        <template v-else><Icon name="check" :size="15" />{{ tr('Enregistré') }}</template>
+        <template v-if="live">{{ tr('The AI is writing, you can edit afterwards.') }}</template>
+        <template v-else-if="dirty">{{ tr('Saving…') }}</template>
+        <template v-else><Icon name="check" :size="15" />{{ tr('Saved') }}</template>
       </span>
     </div>
 
     <FormDialog
       v-if="naming"
-      :title="naming.from ? tr('Renommer le fichier') : tr('Nouveau fichier')"
-      :submit-label="naming.from ? tr('Renommer') : tr('Créer')"
+      :title="naming.from ? tr('Rename the file') : tr('New file')"
+      :submit-label="naming.from ? tr('Rename') : tr('Create')"
       :disabled="!naming.path.trim() || !!badName"
       :submit="saveName"
       @close="naming = null"
     >
-      <UiField :label="tr('Nom')" :hint="badName || tr('Par exemple pages/Stats.vue')">
+      <UiField :label="tr('Name')" :hint="badName || tr('For example pages/Stats.vue')">
         <input v-model="naming.path" spellcheck="false" autocapitalize="off" />
       </UiField>
     </FormDialog>

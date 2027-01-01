@@ -136,7 +136,7 @@ export async function proposeRules(): Promise<RuleProposal> {
   const { feedback, rules, prompt } = pendingPrompt();
   if (feedback.length === 0)
     throw new StateError(
-      'Aucun nouvel écart expliqué : écarte des candidats en donnant une raison, puis reviens ici.',
+      'No new rejections with a reason: reject candidates and give a reason, then come back here.',
     );
   const model = modelFor('learning');
   const sentIds = feedback.map((entry) => entry.id);
@@ -147,7 +147,7 @@ export async function proposeRules(): Promise<RuleProposal> {
     user: prompt,
     schema: RuleProposalOutputSchema,
     leadId: null,
-    purpose: 'apprentissages : consignes',
+    purpose: 'learning: instructions',
     maxTokens: 8_000,
   });
   const proposal: RuleProposal = {
@@ -195,7 +195,7 @@ export function applyRuleChanges(
       }
     }
     if (listRules().length > MAX_STORED_RULES)
-      throw new StateError(`Trop de consignes : garde-en ${MAX_STORED_RULES} au plus.`);
+      throw new StateError(`Too many instructions: keep at most ${MAX_STORED_RULES}.`);
     markFeedbackProcessed(processedFeedbackIds);
     saveProposal(null);
     setSuggestionDismissedAt(0);
@@ -204,15 +204,17 @@ export function applyRuleChanges(
 
 export function addManualRule(text: string): number {
   const clean = cleanRuleText(text);
-  if (!clean) throw new StateError('Écris la consigne.');
+  if (!clean) throw new StateError('Write the instruction.');
   if (listRules().length >= MAX_STORED_RULES)
-    throw new StateError(`Déjà ${MAX_STORED_RULES} consignes : retires-en une avant d’en ajouter.`);
+    throw new StateError(
+      `Already ${MAX_STORED_RULES} instructions: remove one before adding more.`,
+    );
   return insertRule({ text: clean, origin: 'manual', feedbackIds: [] });
 }
 
 export function editRule(id: number, fields: { text?: string; enabled?: boolean }): void {
   const text = fields.text === undefined ? undefined : cleanRuleText(fields.text);
-  if (text !== undefined && !text) throw new StateError('Écris la consigne.');
+  if (text !== undefined && !text) throw new StateError('Write the instruction.');
   updateRule(id, { text, enabled: fields.enabled });
 }
 

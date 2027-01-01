@@ -40,9 +40,7 @@ const emit = defineEmits<{
 const ctx = useLead();
 const lead = computed(() => ctx.lead.value as LeadDetail);
 /** Do not contact: the thread already says so */
-const over = computed(
-  () => lead.value.role === 'ne_plus_contacter' || !!lead.value.blockedBy.length,
-);
+const over = computed(() => lead.value.role === 'do_not_contact' || !!lead.value.blockedBy.length);
 const auto = computed(() => (isAutomatic(lead.value) ? lead.value.autoSequenceDetail : null));
 
 /**
@@ -71,8 +69,10 @@ const { closeFile } = useGestures();
 const canWrite = computed(() => !isOnCall(lead.value.id));
 
 function whenOf(todo: Todo): string {
-  if (!todo.at) return tr('dès que possible');
-  return isLate(todo) ? tr('prévu {day}', { day: dayInText(todo.at) }) : momentInText(todo.at);
+  if (!todo.at) return tr('as soon as possible');
+  return isLate(todo)
+    ? tr('planned for {day}', { day: dayInText(todo.at) })
+    : momentInText(todo.at);
 }
 
 /* ---- Plan, move, remove ------------ */
@@ -88,8 +88,8 @@ const addable = computed<Planned[]>(() => {
 });
 /** When only one choice is left, the button says which */
 const addLabel = computed(() => {
-  if (addable.value.length > 1) return tr('Prévoir un appel ou un e-mail');
-  return addable.value[0] === 'call' ? tr('Prévoir un appel') : tr('Prévoir un e-mail');
+  if (addable.value.length > 1) return tr('Plan a call or an email');
+  return addable.value[0] === 'call' ? tr('Plan a call') : tr('Plan an email');
 });
 watch(
   () => ctx.id.value,
@@ -112,13 +112,12 @@ async function choose(kind: Planned, at: string): Promise<void> {
 const canRemove = (kind: Planned) =>
   kind === 'email'
     ? !!lead.value.emailDueAt
-    : !!lead.value.nextActionAt &&
-      !['a_appeler', 'pas_de_reponse', 'rappeler'].includes(lead.value.role);
+    : !!lead.value.nextActionAt && !['to_call', 'no_answer', 'call_back'].includes(lead.value.role);
 
 /* ---- The e-mail: which one, and whether it's already written --- */
 const message = computed(() => nextMessage(lead.value));
 const labelOf = (kind: Written) =>
-  kind === 'free' ? tr('Message libre') : emailStepLabel(kind, lead.value);
+  kind === 'free' ? tr('Your own message') : emailStepLabel(kind, lead.value);
 const written = computed(() => {
   const text = lead.value.texts.find(({ kind }) => kind === message.value);
   return text && !text.sentAt ? text : null;
@@ -126,27 +125,27 @@ const written = computed(() => {
 const about = computed(() => {
   const label = labelOf(message.value);
   if (written.value?.subject)
-    return tr('{message} : « {subject} »', { message: label, subject: written.value.subject });
-  return message.value === 'free' ? label : tr('{message}, pas encore écrit', { message: label });
+    return tr('{message}: “{subject}”', { message: label, subject: written.value.subject });
+  return message.value === 'free' ? label : tr('{message}, not written yet', { message: label });
 });
 
 /* ---- Automatic sending ---------- */
 const autoNext = computed(() => {
   const next = auto.value?.next;
   return next
-    ? tr('Prochain : {message}, {when}', {
+    ? tr('Next: {message}, {when}', {
         message: labelOf(next.step).toLowerCase(),
         when: momentInText(next.scheduledFor),
       })
-    : tr('Tous sont partis, on attend sa réponse.');
+    : tr('All sent. Now we wait for their reply.');
 });
 /** The first e-mail went out, they haven't replied: the follow-ups can go out on their own, if needed */
 const canAutomate = computed(
   () =>
     !auto.value &&
     // They still get called back, but receive no more follow-ups
-    lead.value.role !== 'converti' &&
-    lead.value.role !== 'pas_interesse' &&
+    lead.value.role !== 'converted' &&
+    lead.value.role !== 'not_interested' &&
     lead.value.automaticSending &&
     !lead.value.replyAt &&
     lead.value.sequence.stage === 'active' &&
@@ -159,7 +158,7 @@ async function stopSending(): Promise<void> {
   await ctx.act(
     'stop',
     () => api.post<LeadDetail>(`/outbox/sequences/${current.id}/stop`),
-    current.status === 'active' ? tr('Relances éteintes') : tr('E-mails retirés'),
+    current.status === 'active' ? tr('Follow-ups off') : tr('Emails removed'),
   );
 }
 /** E-mails already sent keep their tracking */
@@ -173,7 +172,7 @@ async function setTracking(track: boolean): Promise<void> {
 </script>
 
 <template>
-  <section v-if="!over" class="plan" :aria-label="tr('Prévu')">
+  <section v-if="!over" class="plan" :aria-label="tr('Planned')">
     <div
       v-for="{ at, meeting } in meetings"
       :key="meeting.id"
@@ -185,8 +184,8 @@ async function setTracking(track: boolean): Promise<void> {
         <span class="what"
           ><b>{{
             meeting.contactName
-              ? tr('Rendez-vous avec {name}', { name: meeting.contactName })
-              : tr('Rendez-vous')
+              ? tr('Meeting with {name}', { name: meeting.contactName })
+              : tr('Meeting')
           }}</b>
           {{ momentInText(at) }}</span
         >
@@ -201,21 +200,21 @@ async function setTracking(track: boolean): Promise<void> {
           target="_blank"
           rel="noopener"
           class="link tap"
-          >{{ tr('Rejoindre') }}</a
+          >{{ tr('Join') }}</a
         >
         <template v-if="isPast(at)">
           <button type="button" class="link tap" @click="meetingHeld(lead, meeting)">
-            {{ tr('C’est fait') }}
+            {{ tr('It’s done') }}
           </button>
           <button type="button" class="link tap" @click="meetingMissed(lead, meeting)">
-            {{ tr('Il n’est pas venu') }}
+            {{ tr('They didn’t show up') }}
           </button>
         </template>
         <button type="button" class="link tap" @click="openMeeting(lead, meeting)">
-          {{ tr('Modifier') }}
+          {{ tr('Edit') }}
         </button>
         <button type="button" class="link tap" @click="removeMeeting(lead, meeting)">
-          {{ tr('Retirer') }}
+          {{ tr('Remove') }}
         </button>
       </div>
     </div>
@@ -226,14 +225,14 @@ async function setTracking(track: boolean): Promise<void> {
         <span class="what"
           ><b>{{ verbOf(silent, lead) }}</b></span
         >
-        <span class="about">{{ tr('Relance-le, ou ferme son dossier.') }}</span>
+        <span class="about">{{ tr('Chase them, or close their file.') }}</span>
       </p>
       <div class="acts">
         <button v-if="canWrite" type="button" class="link tap" @click="emit('write', message)">
-          {{ tr('Écrire maintenant') }}
+          {{ tr('Write it now') }}
         </button>
         <button type="button" class="link tap" @click="closeFile(lead)">
-          {{ tr('Fermer le dossier') }}
+          {{ tr('Close the file') }}
         </button>
       </div>
     </div>
@@ -254,7 +253,7 @@ async function setTracking(track: boolean): Promise<void> {
           class="link tap"
           @click="emit('write', todo.kind === 'reply' || isAutomatic(lead) ? undefined : message)"
         >
-          {{ todo.kind === 'email' && written ? tr('Relire et envoyer') : tr('Écrire maintenant') }}
+          {{ todo.kind === 'email' && written ? tr('Check and send') : tr('Write it now') }}
         </button>
         <template v-if="todo.kind !== 'reply'">
           <button
@@ -263,7 +262,7 @@ async function setTracking(track: boolean): Promise<void> {
             :aria-expanded="choosing === todo.kind"
             @click="toggleMove(todo.kind)"
           >
-            {{ todo.at ? tr('Déplacer') : tr('Choisir une date') }}
+            {{ todo.at ? tr('Reschedule') : tr('Pick a date') }}
           </button>
           <button
             v-if="canRemove(todo.kind)"
@@ -271,7 +270,7 @@ async function setTracking(track: boolean): Promise<void> {
             class="link tap"
             @click="plan(lead, todo.kind, null)"
           >
-            {{ tr('Retirer') }}
+            {{ tr('Remove') }}
           </button>
         </template>
       </div>
@@ -280,7 +279,7 @@ async function setTracking(track: boolean): Promise<void> {
         confirm
         class="dates"
         :model-value="toLocalInput(todo.at)"
-        :label="tr('Quand ?')"
+        :label="tr('When?')"
         :today="todo.kind === 'email'"
         @update:model-value="choose(todo.kind, $event)"
       />
@@ -290,21 +289,20 @@ async function setTracking(track: boolean): Promise<void> {
       <Icon name="mail" :size="18" />
       <p>
         <span v-if="auto.status === 'pending_approval'" class="what"
-          ><b>{{ tr('Quatre e-mails sont prêts.') }}</b>
-          {{ tr('Ils partent quand tu le dis.') }}</span
+          ><b>{{ tr('Four emails are ready.') }}</b> {{ tr('They go out when you say so.') }}</span
         >
         <span v-else class="what"
-          ><b>{{ tr('Relances automatiques') }}</b></span
+          ><b>{{ tr('Automatic follow-ups') }}</b></span
         >
         <span v-if="auto.status === 'active'" class="about">{{ autoNext }}</span>
         <span v-if="auto.dryRun" class="about">{{
-          tr('Mode essai : rien ne part vraiment.')
+          tr('Test mode: nothing really goes out.')
         }}</span>
       </p>
       <div class="acts">
         <template v-if="auto.status === 'pending_approval'">
           <button type="button" class="link tap" @click="approveEmails([lead])">
-            {{ tr('Envoyer') }}
+            {{ tr('Send') }}
           </button>
           <button
             v-if="canWrite"
@@ -312,7 +310,7 @@ async function setTracking(track: boolean): Promise<void> {
             class="link tap"
             @click="emit('write', 'email_after_call')"
           >
-            {{ tr('Relire') }}
+            {{ tr('Review') }}
           </button>
         </template>
         <button
@@ -321,7 +319,7 @@ async function setTracking(track: boolean): Promise<void> {
           class="link tap"
           @click="emit('write', auto.next.step)"
         >
-          {{ tr('Relire le prochain') }}
+          {{ tr('Check the next one') }}
         </button>
         <button
           v-if="auto.status === 'pending_approval'"
@@ -329,12 +327,12 @@ async function setTracking(track: boolean): Promise<void> {
           class="link tap"
           @click="stopSending"
         >
-          {{ tr('Retirer') }}
+          {{ tr('Remove') }}
         </button>
         <UiCheckbox
           :model-value="auto.trackOpens"
           :disabled="!!ctx.busy.value"
-          :label="tr('Savoir s’il les ouvre')"
+          :label="tr('Know if they open them')"
           @update:model-value="setTracking"
         />
       </div>
@@ -342,7 +340,7 @@ async function setTracking(track: boolean): Promise<void> {
         v-if="auto.status === 'active'"
         :model-value="true"
         :disabled="!!ctx.busy.value"
-        :aria-label="tr('Relances automatiques')"
+        :aria-label="tr('Automatic follow-ups')"
         @update:model-value="stopSending"
       />
     </div>
@@ -350,18 +348,18 @@ async function setTracking(track: boolean): Promise<void> {
       <Icon name="mail" :size="18" />
       <p>
         <span class="what"
-          ><b>{{ tr('Relances automatiques') }}</b></span
+          ><b>{{ tr('Automatic follow-ups') }}</b></span
         >
         <span class="about" role="status">{{
           preparing
-            ? tr('J’écris les relances… {done} sur {total}', preparing)
-            : tr('Éteintes. Allumées, elles partent seules jusqu’à sa réponse.')
+            ? tr('Writing the follow-ups… {done} of {total}', preparing)
+            : tr('Off. When on, they go out on their own until they reply.')
         }}</span>
       </p>
       <UiSwitch
         :model-value="false"
         :disabled="!!ctx.busy.value"
-        :aria-label="tr('Relances automatiques')"
+        :aria-label="tr('Automatic follow-ups')"
         @update:model-value="startFollowUps"
       />
     </div>
@@ -377,21 +375,21 @@ async function setTracking(track: boolean): Promise<void> {
         <Icon name="plus" :size="15" />{{ addLabel }}
       </button>
       <button type="button" class="btn ghost sm" @click="openMeeting(lead)">
-        <Icon name="calendar" :size="15" />{{ tr('Prévoir un rendez-vous') }}
+        <Icon name="calendar" :size="15" />{{ tr('Plan a meeting') }}
       </button>
       <UiCheckbox
         class="sent"
         :model-value="!!lead.linkSentAt"
         :label="
           lead.linkSentAt
-            ? tr('Lien envoyé, {day}', { day: shortDay(lead.linkSentAt).toLowerCase() })
-            : tr('Lien envoyé')
+            ? tr('Link sent, {day}', { day: shortDay(lead.linkSentAt).toLowerCase() })
+            : tr('Link sent')
         "
         @update:model-value="setLinkSent(lead, $event)"
       />
     </div>
     <div v-if="adding" class="new">
-      <div v-if="addable.length > 1" class="segmented" role="group" :aria-label="tr('Prévoir')">
+      <div v-if="addable.length > 1" class="segmented" role="group" :aria-label="tr('Schedule')">
         <button
           v-for="kind in addable"
           :key="kind"
@@ -400,14 +398,14 @@ async function setTracking(track: boolean): Promise<void> {
           @click="adding = kind"
         >
           <Handset v-if="kind === 'call'" :size="15" /><Icon v-else name="mail" :size="15" />{{
-            kind === 'call' ? tr('Un appel') : tr('Un e-mail')
+            kind === 'call' ? tr('A call') : tr('An email address')
           }}
         </button>
       </div>
       <WhenChips
         confirm
         model-value=""
-        :label="adding === 'call' ? tr('Prévoir un appel') : tr('Prévoir un e-mail')"
+        :label="adding === 'call' ? tr('Plan a call') : tr('Plan an email')"
         :today="adding === 'email'"
         @update:model-value="choose(adding, $event)"
       />

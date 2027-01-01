@@ -48,11 +48,11 @@ import {
 export type Tab = 'todo' | 'calls' | 'emails' | 'new' | 'all';
 export type Display = 'chats' | 'steps' | 'table';
 export const TAB_LABELS: Record<Tab, string> = {
-  todo: tr('À faire'),
-  calls: tr('Appels'),
-  emails: tr('E-mails'),
-  new: tr('Nouveaux'),
-  all: tr('Tous'),
+  todo: tr('To do'),
+  calls: tr('Calls'),
+  emails: tr('Emails'),
+  new: tr('New ones'),
+  all: tr('All'),
 };
 type Sort = NonNullable<ViewFilters['sort']>;
 export type SortKey = Sort['key'];
@@ -297,17 +297,17 @@ export interface Group {
   color?: string;
 }
 const DUE_TITLES: Record<DueKind, string> = {
-  meeting: tr('Rendez-vous'),
-  reply: tr('Ils ont répondu'),
-  silent: tr('Sans nouvelles'),
-  call: tr('À appeler'),
-  email: tr('À écrire'),
-  approve: tr('E-mails à valider'),
+  meeting: tr('Meeting'),
+  reply: tr('Who replied'),
+  silent: tr('No news'),
+  call: tr('To call'),
+  email: tr('To write'),
+  approve: tr('Emails to approve'),
 };
 const PERIOD_TITLES: Record<Period, string> = {
-  late: tr('En retard'),
-  today: tr('Aujourd’hui'),
-  later: tr('À venir'),
+  late: tr('Overdue'),
+  today: tr('Today'),
+  later: tr('Upcoming'),
 };
 const dated = (kind: 'call' | 'email', lists: Record<Period, LeadSummary[]>): Group[] =>
   PERIODS.map((period) => ({
@@ -375,9 +375,9 @@ export const groups = computed<Group[]>(() => {
         { key: 'reply', kind: 'reply', title: DUE_TITLES.reply, leads: due.value.reply },
         { key: 'approve', kind: 'approve', title: DUE_TITLES.approve, leads: toApprove.value },
         ...dated('email', emails.value),
-        { key: 'opened', title: tr('Ont ouvert, sans répondre'), leads: openedEmails.value },
-        { key: 'maybe-opened', title: tr('Ont peut-être ouvert'), leads: maybeOpenedEmails.value },
-        { key: 'never-opened', title: tr('N’ont jamais ouvert'), leads: neverOpenedEmails.value },
+        { key: 'opened', title: tr('Opened, no reply'), leads: openedEmails.value },
+        { key: 'maybe-opened', title: tr('Maybe opened'), leads: maybeOpenedEmails.value },
+        { key: 'never-opened', title: tr('Never opened'), leads: neverOpenedEmails.value },
       ];
     case 'new':
       return [{ key: 'new', title: '', leads: fresh.value }];
@@ -449,9 +449,9 @@ export const leaveView = (): void => show(tab.value);
 /** True if it was deleted */
 export async function removeView(view: LeadView): Promise<boolean> {
   const ok = await confirmAction({
-    title: tr('Supprimer « {name} » ?', { name: trServer(view.name) }),
-    message: tr('Seule la liste disparaît : ses clients ne changent pas.'),
-    confirmLabel: tr('Supprimer la liste'),
+    title: tr('Delete “{name}”?', { name: trServer(view.name) }),
+    message: tr('Only the list goes: its clients don’t change.'),
+    confirmLabel: tr('Delete the list'),
     danger: true,
   });
   if (!ok) return false;

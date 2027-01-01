@@ -18,24 +18,24 @@ export type Journey = (typeof JOURNEYS)[number];
 export const NEW_LEAD_JOURNEYS = ['call_first', 'email_first', 'form_first'] as const;
 
 export const JOURNEY_LABELS: Record<Journey, string> = {
-  call_first: tr('Appeler d’abord'),
-  email_requested: tr('M’a demandé un e-mail'),
-  email_first: tr('E-mail d’abord'),
-  form_first: tr('Formulaire de contact'),
+  call_first: tr('Call first'),
+  email_requested: tr('Asked me for an email'),
+  email_first: tr('Email first'),
+  form_first: tr('Contact form'),
 };
 
 export const JOURNEY_HINTS: Record<(typeof NEW_LEAD_JOURNEYS)[number], string> = {
-  call_first: tr('Les e-mails partent après un appel positif.'),
-  email_first: tr('Les e-mails partent d’abord. Sans réponse, tu l’appelles.'),
+  call_first: tr('Emails go out after a positive call.'),
+  email_first: tr('The emails go first. No reply, and you call them.'),
   form_first: tr(
-    'Un premier message à coller dans le formulaire de son site, puis des e-mails si tu as son adresse.',
+    'A first message to paste into the form on their website, then emails if you have their address.',
   ),
 };
 
 /** The same ones, worded for a specific client */
 export const LEAD_JOURNEY_LABELS: Record<Journey, string> = {
   ...JOURNEY_LABELS,
-  email_first: tr('Jamais eu au téléphone'),
+  email_first: tr('Never spoken on the phone'),
 };
 
 /** What the prospect knows about us at the time of the first email: decides what the AI writes */
@@ -55,9 +55,7 @@ export function emailContextOf(lead: {
   if (lead.journey === 'form_first') return 'contact_form';
   if (lead.journey === 'email_first') return 'first_contact';
   if (lead.journey === 'email_requested') return 'email_requested';
-  return lead.calls.some((call) => call.outcome !== 'pas_de_reponse')
-    ? 'after_call'
-    : 'first_contact';
+  return lead.calls.some((call) => call.outcome !== 'no_answer') ? 'after_call' : 'first_contact';
 }
 
 /** The email assumes we spoke on the phone */
@@ -84,13 +82,13 @@ export function shouldWriteFirst(lead: {
 }): boolean {
   // They already have the link, sent one way or another
   if (lead.linkSentAt) return false;
-  if (lead.role === 'interesse' || lead.role === 'lien_envoye') return true;
+  if (lead.role === 'interested' || lead.role === 'emailed') return true;
   if (lead.journey === 'call_first') return false;
   return (
-    lead.role === 'a_appeler' ||
-    lead.role === 'pas_de_reponse' ||
+    lead.role === 'to_call' ||
+    lead.role === 'no_answer' ||
     // They asked for an email: that is what they expect, even if a callback was noted
-    (lead.journey === 'email_requested' && lead.role === 'rappeler')
+    (lead.journey === 'email_requested' && lead.role === 'call_back')
   );
 }
 
@@ -222,14 +220,14 @@ export const STOP_REASONS = [
 export type StopReason = (typeof STOP_REASONS)[number];
 
 export const STOP_REASON_LABELS: Record<StopReason, string> = {
-  replied: tr('le prospect a répondu'),
-  unsubscribed: tr('le prospect a répondu « stop »'),
-  bounced: tr('adresse invalide (rebond)'),
-  do_not_contact: tr('prospect dans « Ne plus contacter »'),
-  lead_closed: tr('prospect clos (repris, pas intéressé…)'),
-  manual: tr('arrêtée à la main'),
-  failed: tr('échec d’envoi'),
-  mailbox_removed: tr('boîte d’envoi supprimée'),
+  replied: tr('the client replied'),
+  unsubscribed: tr('the client replied “stop”'),
+  bounced: tr('invalid address (bounce)'),
+  do_not_contact: tr('client on the “Do not contact” list'),
+  lead_closed: tr('client closed (claimed, not interested…)'),
+  manual: tr('stopped by hand'),
+  failed: tr('sending failed'),
+  mailbox_removed: tr('sending mailbox deleted'),
 };
 
 /** A prospect's automatic sequence, seen from their record */
@@ -308,6 +306,6 @@ export function emailStepLabel(
 ): string {
   if (kind !== 'email_after_call') return TEXT_KIND_LABELS[kind];
   const context = emailContextOf(lead);
-  if (context === 'contact_form') return tr('Message du formulaire');
-  return spokeByPhone(context) ? tr('E-mail après l’appel') : TEXT_KIND_LABELS.email_after_call;
+  if (context === 'contact_form') return tr('Contact form message');
+  return spokeByPhone(context) ? tr('Email after the call') : TEXT_KIND_LABELS.email_after_call;
 }

@@ -126,7 +126,9 @@ export async function webAgentCall<T>(call: WebAgentCall<T>): Promise<WebAgentRe
       try {
         data = call.parse(submit.input);
       } catch {
-        throw new ClaudeError('Réponse de Claude illisible (ne respecte pas le schéma attendu).');
+        throw new ClaudeError(
+          'Unreadable response from Claude (doesn’t match the expected format).',
+        );
       }
       return {
         data,
@@ -146,23 +148,22 @@ export async function webAgentCall<T>(call: WebAgentCall<T>): Promise<WebAgentRe
         });
         continue;
       case 'refusal':
-        throw new ClaudeError('Claude a refusé de traiter cette demande.');
+        throw new ClaudeError('Claude refused to process this request.');
       case 'max_tokens':
-        throw new ClaudeError('Réponse de Claude tronquée (max_tokens atteint).');
+        throw new ClaudeError('Claude’s response was cut off (max_tokens reached).');
       default:
-        if (nudged)
-          throw new ClaudeError(`Claude n'a pas rendu de résultat (${call.submitTool.name}).`);
+        if (nudged) throw new ClaudeError(`Claude returned no result (${call.submitTool.name}).`);
         nudged = true;
         messages.push(
           { role: 'assistant', content: response.content as Anthropic.ContentBlockParam[] },
           {
             role: 'user',
-            content: `Appelle maintenant l'outil ${call.submitTool.name} avec ce que tu as trouvé (liste vide si rien), sans nouvelle recherche.`,
+            content: `Now call the ${call.submitTool.name} tool with what you found (empty list if nothing), without any new search.`,
           },
         );
     }
   }
   throw new ClaudeError(
-    `Claude n'a pas terminé en ${maxRequests} requêtes (${call.submitTool.name}).`,
+    `Claude didn’t finish within ${maxRequests} requests (${call.submitTool.name}).`,
   );
 }

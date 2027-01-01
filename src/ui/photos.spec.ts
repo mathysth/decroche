@@ -6,7 +6,7 @@ import { allLeadPhotos, pageName, photoOrigin, recordPhotos } from './photos';
 const pages: CollectionSummary['pages'] = [
   { url: 'https://studio.fr/', title: 'Studio — Accueil', chars: 100 },
   { url: 'https://studio.fr/nos-salles.html', title: 'Nos salles', chars: 100 },
-  { url: 'https://studio.fr/?p=12', title: 'Tarifs', chars: 100 },
+  { url: 'https://studio.fr/?p=12', title: 'Prices', chars: 100 },
 ];
 
 const collection: CollectionSummary = {
@@ -17,7 +17,7 @@ const collection: CollectionSummary = {
   photos: [
     {
       url: 'https://studio.fr/a.jpg',
-      alt: 'Salle A',
+      alt: 'Room A',
       width: 1200,
       height: 800,
       source: 'img',
@@ -37,9 +37,9 @@ const collection: CollectionSummary = {
 };
 
 describe('pageName', () => {
-  it('names the first page read « Accueil », even with a trailing slash difference', () => {
-    expect(pageName('https://studio.fr', pages)).toBe('Accueil');
-    expect(pageName('https://studio.fr/#top', pages)).toBe('Accueil');
+  it('names the first page read “Home”, even with a trailing slash difference', () => {
+    expect(pageName('https://studio.fr', pages)).toBe('Home');
+    expect(pageName('https://studio.fr/#top', pages)).toBe('Home');
   });
 
   it('turns the last path segment into words', () => {
@@ -49,8 +49,8 @@ describe('pageName', () => {
   });
 
   it('falls back on the page title when the path says nothing', () => {
-    expect(pageName('https://studio.fr/?p=12', pages)).toBe('Tarifs');
-    expect(pageName('https://other.fr/', [])).toBe('Accueil');
+    expect(pageName('https://studio.fr/?p=12', pages)).toBe('Prices');
+    expect(pageName('https://other.fr/', [])).toBe('Home');
   });
 });
 
@@ -59,18 +59,18 @@ describe('photoOrigin', () => {
     const origin = photoOrigin('https://studio.fr/b.jpg', collection);
     expect(origin).toMatchObject({
       kind: 'site',
-      label: 'Leur site, page Nos salles',
+      label: 'Their website, Nos salles page',
       pageUrl: 'https://studio.fr/nos-salles.html',
     });
     expect(photoOrigin('https://studio.fr/a.jpg', collection).label).toBe(
-      'Leur site, page Accueil',
+      'Their website, Home page',
     );
   });
 
-  it('says only « Leur site » for photos collected before pages were noted', () => {
+  it('says only “Their website” for photos collected before pages were noted', () => {
     expect(photoOrigin('https://studio.fr/old.jpg', collection)).toMatchObject({
       kind: 'site',
-      label: 'Leur site',
+      label: 'Their website',
       pageUrl: null,
     });
   });
@@ -78,7 +78,7 @@ describe('photoOrigin', () => {
   it('does not guess for photos missing from the collection', () => {
     expect(photoOrigin('https://cdn.test/x.jpg', collection)).toMatchObject({
       kind: 'unknown',
-      label: 'Origine inconnue',
+      label: 'Unknown source',
     });
     expect(photoOrigin('https://cdn.test/x.jpg', null).kind).toBe('unknown');
   });
@@ -88,16 +88,16 @@ describe('recordPhotos / allLeadPhotos', () => {
   const record = {
     studioPhotoUrls: ['https://studio.fr/a.jpg'],
     rooms: [
-      { name: 'Salle Bleue', photoUrls: ['https://studio.fr/b.jpg', 'https://studio.fr/a.jpg'] },
+      { name: 'Blue Room', photoUrls: ['https://studio.fr/b.jpg', 'https://studio.fr/a.jpg'] },
       { name: ' ', photoUrls: ['https://cdn.test/x.jpg'] },
     ],
   } as unknown as LeadRecord;
 
   it('lists the chosen photos once, with their room', () => {
     expect(recordPhotos(record)).toEqual([
-      { url: 'https://studio.fr/a.jpg', caption: 'Établissement' },
-      { url: 'https://studio.fr/b.jpg', caption: 'Salle Bleue' },
-      { url: 'https://cdn.test/x.jpg', caption: 'Salle 2' },
+      { url: 'https://studio.fr/a.jpg', caption: 'Business' },
+      { url: 'https://studio.fr/b.jpg', caption: 'Blue Room' },
+      { url: 'https://cdn.test/x.jpg', caption: 'Room 2' },
     ]);
   });
 

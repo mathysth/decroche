@@ -18,17 +18,14 @@ import {
 import { config } from '../../config.js';
 import { NotFoundError, StateError } from '../../lib/errors.js';
 
-const GONE = 'Ce fichier n’est plus dans le stockage.';
+const GONE = 'This file is no longer in storage.';
 const named = (error: unknown, name: string): boolean =>
   error instanceof Error && error.name === name;
 
 /** The address and the key stay in the server log, never on screen */
 function unreachable(error: unknown): never {
-  console.error(
-    '[decroche] Stockage des fichiers :',
-    error instanceof Error ? error.message : error,
-  );
-  throw new StateError('Le stockage des fichiers ne répond pas. Réessaie dans un instant.');
+  console.error('[decroche] File storage:', error instanceof Error ? error.message : error);
+  throw new StateError('File storage isn’t responding. Try again in a moment.');
 }
 
 /* ---- Next to the database ------------------------------------------------------------------------------------------- */
@@ -62,7 +59,7 @@ async function reach<T>(work: (s3: S3Client, Bucket: string) => Promise<T>): Pro
   const { bucket, accessKeyId, secretAccessKey, ...options } = config.filesS3 ?? {};
   if (!bucket || !accessKeyId || !secretAccessKey)
     throw new StateError(
-      'Le stockage des fichiers n’est pas branché : il manque des variables DOCUMENTS_S3_ sur le serveur.',
+      'File storage isn’t connected: DOCUMENTS_S3_ variables are missing on the server.',
     );
   client ??= new S3Client({
     ...options,

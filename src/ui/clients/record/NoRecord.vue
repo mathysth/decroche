@@ -19,8 +19,10 @@ const failed = computed(() => lead.value.jobState === 'error');
 const text = computed(() => {
   if (failed.value) return trServer(lead.value.jobError) ?? '';
   return lead.value.website
-    ? tr('Je peux lire son site et la remplir. Tu n’auras plus qu’à relire.')
-    : tr('Donne-moi son site : je le lis et je la remplis. Tu n’auras plus qu’à relire.');
+    ? tr('I can read their website and fill it in. All you’ll have to do is check it.')
+    : tr(
+        'Give me their website: I’ll read it and fill this in. All you’ll have to do is check it.',
+      );
 });
 
 /** Empty as long as the known address isn't corrected: it is then not sent back */
@@ -50,12 +52,12 @@ async function fill(): Promise<void> {
   <EmptyState
     v-if="reading"
     role="status"
-    :title="tr('Je lis son site…')"
-    :text="trServer(lead.jobStep) || tr('Sa fiche s’affichera ici.')"
+    :title="tr('Reading their website…')"
+    :text="trServer(lead.jobStep) || tr('Their profile will show up here.')"
   />
   <EmptyState
     v-else
-    :title="failed ? tr('Je n’ai pas réussi à lire son site') : tr('Pas encore de fiche')"
+    :title="failed ? tr('I couldn’t read their website') : tr('No profile yet')"
     :text="text"
   >
     <form @submit.prevent="read">
@@ -65,15 +67,15 @@ async function fill(): Promise<void> {
         inputmode="url"
         autocomplete="off"
         maxlength="300"
-        :aria-label="tr('Son site')"
-        :placeholder="tr('www.exemple.fr')"
+        :aria-label="tr('Their website')"
+        :placeholder="tr('www.example.com')"
       />
       <button type="submit" class="btn primary" :disabled="busy !== null || !site.trim()">
-        {{ failed ? tr('Réessayer') : tr('Lire son site') }}
+        {{ failed ? tr('Try again') : tr('Read their website') }}
       </button>
     </form>
     <button type="button" class="btn" :disabled="busy !== null" @click="fill">
-      {{ tr('Remplir à la main') }}
+      {{ tr('Fill in by hand') }}
     </button>
   </EmptyState>
 </template>

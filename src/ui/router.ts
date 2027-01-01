@@ -38,11 +38,6 @@ const LEAD_PAGES: Record<string, string> = {
 function leadPath(id: unknown, tab: unknown): string {
   return `/clients/${String(id)}${typeof tab === 'string' ? (LEAD_PAGES[tab] ?? '') : ''}`;
 }
-/** Parts of the old “Data & budget” page */
-const DATA_PAGES: Record<string, string> = {
-  '#modeles': '/settings/models',
-  '#envoi': '/settings/mailboxes',
-};
 const moved = (path: string, to: string | ((from: RouteLocation) => RouteLocationRaw)) => ({
   path,
   redirect:
@@ -52,7 +47,6 @@ const moved = (path: string, to: string | ((from: RouteLocation) => RouteLocatio
 });
 const oldRoutes: RouteRecordRaw[] = [
   moved('/today', HOME),
-  moved('/a-appeler', HOME),
   moved('/session', ({ query }) => ({ path: HOME, query: { ...query, run: '1' } })),
   moved('/prospects', ({ query }) =>
     // `client`: preview opened in the list
@@ -66,28 +60,10 @@ const oldRoutes: RouteRecordRaw[] = [
   })),
   moved('/outbox', '/settings/outbox'),
   moved('/import', '/clients/import'),
-  moved('/recherche', '/find'),
-  moved(
-    '/recherche/:id(\\d+)/:review(review)?',
-    ({ params, query: { item, candidat, view, filter } }) => {
-      // The list review and its filters became the board; “To approve” is what gets sorted on arrival
-      const inTable = view === 'list' || (filter && filter !== 'review');
-      return {
-        path: `/find/${String(params.id)}`,
-        query: { item: item ?? candidat, ...(inTable ? { view: 'all', filter } : {}) },
-      };
-    },
-  ),
-  moved('/ne-plus-contacter', '/settings/do-not-contact'),
-  moved('/apprentissages', '/settings/learnings'),
   ...['/refusals', '/sales/refusals'].map((path) => moved(path, '/m/refusals')),
   moved('/sales/refusals/synthesis', '/m/refusals/synthesis'),
   moved('/ai-instructions', '/settings/instructions'),
-  moved('/sources', ({ hash }) =>
-    hash === '#reglages'
-      ? { path: '/settings/models', hash: '#keys' }
-      : { path: '/settings/sources', hash: '' },
-  ),
+  moved('/sources', '/settings/sources'),
   moved('/calls', '/m/call-stats'),
   moved('/sales/calls', '/m/call-stats'),
   moved('/sales/calls/:person(\\d+|none)', ({ params }) => ({
@@ -114,7 +90,6 @@ const oldRoutes: RouteRecordRaw[] = [
   ...['/competitors', '/competitors/:id', '/sales/competitors', '/sales/competitors/:id'].map(
     (path) => moved(path, '/m/competitors'),
   ),
-  moved('/donnees', ({ hash }) => ({ path: DATA_PAGES[hash] ?? '/settings/data', hash: '' })),
   moved('/accounts', () => (isAdmin.value ? '/settings/accounts' : '/settings/profile')),
 ];
 
@@ -153,10 +128,10 @@ const NOT_LOADED =
 router.onError((error: unknown, to) => {
   if (!NOT_LOADED.test(String(error))) return;
   toast(
-    tr('Cette page ne s’ouvre pas : tu es hors ligne, ou Décroche vient d’être mis à jour.'),
+    tr('This page won’t open: you’re offline, or Décroche has just been updated.'),
     'danger',
     undefined,
-    { label: tr('Recharger'), run: () => window.location.assign(to.fullPath) },
+    { label: tr('Reload'), run: () => window.location.assign(to.fullPath) },
   );
 });
 

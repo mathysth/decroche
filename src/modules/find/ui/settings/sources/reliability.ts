@@ -2,9 +2,13 @@
 import { tr } from '../../../../../sdk/ui';
 
 export const LEVELS = [
-  { value: 0, label: tr('Tous'), hint: tr('Certains sont fermés ou mal placés') },
-  { value: 0.5, label: tr('La plupart'), hint: tr('Sans les moins sûrs. Conseillé.') },
-  { value: 0.8, label: tr('Les plus sûrs'), hint: tr('Moins de lieux, presque tous vrais') },
+  { value: 0, label: tr('All'), hint: tr('Some are closed or in the wrong place') },
+  {
+    value: 0.5,
+    label: tr('Most of them'),
+    hint: tr('Without the least certain ones. Recommended.'),
+  },
+  { value: 0.8, label: tr('The most certain'), hint: tr('Fewer places, almost all of them real') },
 ];
 
 /** A score saved between two choices shows the closest one */

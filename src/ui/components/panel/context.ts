@@ -22,6 +22,6 @@ export const LEAD_CONTEXT: InjectionKey<LeadContext> = Symbol('lead-context');
 
 export function useLead(): LeadContext {
   const context = inject(LEAD_CONTEXT);
-  if (!context) throw new Error('useLead() hors de la page d’un client');
+  if (!context) throw new Error('useLead() outside a client’s page');
   return context;
 }

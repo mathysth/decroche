@@ -398,17 +398,17 @@ export function prefilterReason(
   candidate: MergedCandidate,
   input: { area: Pick<ResolvedArea, 'bbox'>; kinds: readonly EntityKind[]; minConfidence: number },
 ): string | null {
-  if (!candidate.name.trim()) return 'Sans nom';
+  if (!candidate.name.trim()) return 'No name';
   if (candidate.closed)
-    return `Fermé selon ${candidate.closedBy ? sourceName(candidate.closedBy) : 'une source'}`;
-  if (!inArea(input.area, candidate.latitude, candidate.longitude)) return 'Hors de la zone';
+    return `Closed according to ${candidate.closedBy ? sourceName(candidate.closedBy) : 'a source'}`;
+  if (!inArea(input.area, candidate.latitude, candidate.longitude)) return 'Outside the area';
   if (candidate.entityType && !input.kinds.includes(candidate.entityType))
-    return `${kindLabel(candidate.entityType)} (la recherche vise des ${input.kinds.map((kind) => kindPlural(kind).toLowerCase()).join(' et des ')})`;
+    return `${kindLabel(candidate.entityType)} (the search is for ${input.kinds.map((kind) => kindPlural(kind).toLowerCase()).join(' and ')})`;
   const rejected = excludedReason({ name: candidate.name, kind: candidate.entityType });
   if (rejected) return rejected;
   const onlyOverture = candidate.origins.every((origin) => origin.source === 'overture');
   if (onlyOverture && candidate.confidence !== null && candidate.confidence < input.minConfidence)
-    return 'Confiance Overture trop faible';
+    return 'Overture confidence too low';
   return null;
 }
 
@@ -430,5 +430,5 @@ export function discoveryNoteOf(candidate: MergedCandidate): string {
   const parts = candidate.origins.map(
     (origin) => `${sourceName(origin.source)}${origin.category ? ` (${origin.category})` : ''}`,
   );
-  return `Données ouvertes : ${[...new Set(parts)].join(' ; ')}`.slice(0, 600);
+  return `Open data: ${[...new Set(parts)].join('; ')}`.slice(0, 600);
 }

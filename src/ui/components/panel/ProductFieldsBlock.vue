@@ -41,7 +41,7 @@ function save(field: ProductField): void {
   void act(
     'sales-plan',
     () => api.put<LeadDetail>(`/leads/${id.value}/sales-plan`, body),
-    tr('« {label} » enregistré', { label: field.label }),
+    tr('“{label}” saved', { label: field.label }),
   );
 }
 </script>
@@ -54,7 +54,7 @@ function save(field: ProductField): void {
         :key="field.id"
         :label="
           groups.length > 1
-            ? tr('{product} : {field}', { product: product.name, field: field.label })
+            ? tr('{product}: {field}', { product: product.name, field: field.label })
             : field.label
         "
       >
@@ -65,7 +65,7 @@ function save(field: ProductField): void {
             :inputmode="field.type === 'link' ? 'url' : undefined"
             maxlength="2000"
             autocomplete="off"
-            :placeholder="field.type === 'link' ? 'https://…' : tr('À remplir')"
+            :placeholder="field.type === 'link' ? 'https://…' : tr('To fill in')"
             @change="save(field)"
             @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
           />
@@ -75,8 +75,8 @@ function save(field: ProductField): void {
             :href="safeUrl(savedValue(field)) ?? undefined"
             target="_blank"
             rel="noopener noreferrer"
-            :aria-label="tr('Ouvrir {label}', { label: field.label })"
-            :title="tr('Ouvrir')"
+            :aria-label="tr('Open {label}', { label: field.label })"
+            :title="tr('Open')"
             ><Icon name="external" :size="16"
           /></a>
         </span>

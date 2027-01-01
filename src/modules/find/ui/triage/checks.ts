@@ -20,16 +20,16 @@ export const TONE_ICONS: Record<Tone, IconName> = {
 };
 
 export const VERDICTS: Record<DiscoveryVerdict, { tone: Tone; label: string }> = {
-  yes: { tone: 'ok', label: tr('Oui') },
-  no: { tone: 'danger', label: tr('Non') },
-  unclear: { tone: 'warn', label: tr('Pas sûr') },
+  yes: { tone: 'ok', label: tr('Yes') },
+  no: { tone: 'danger', label: tr('No') },
+  unclear: { tone: 'warn', label: tr('Not sure') },
 };
 
 export interface CheckLine {
   tone: Tone;
   text: string;
 }
-const NOT_YET: CheckLine = { tone: 'none', text: tr('Pas encore contrôlé') };
+const NOT_YET: CheckLine = { tone: 'none', text: tr('Not checked yet') };
 
 /** “Invalid number: too short”, without the colon when the server doesn't say why */
 const because = (text: string, detail: string | null) => {
@@ -40,13 +40,13 @@ const because = (text: string, detail: string | null) => {
 export function websiteLine(check: WebsiteCheck | undefined): CheckLine {
   switch (check?.status) {
     case 'ok':
-      return { tone: 'ok', text: trServer(check.detail) ?? tr('Son site répond') };
+      return { tone: 'ok', text: trServer(check.detail) ?? tr('Their website works') };
     case 'unreachable':
-      return { tone: 'danger', text: because(tr('Son site ne répond pas'), check.detail) };
+      return { tone: 'danger', text: because(tr('Their website doesn’t respond'), check.detail) };
     case 'skipped':
-      return { tone: 'none', text: tr('Page de réseau social, je ne la teste pas') };
+      return { tone: 'none', text: tr('Social media page, I don’t test those') };
     case 'none':
-      return { tone: 'none', text: tr('Pas de site') };
+      return { tone: 'none', text: tr('No website') };
     default:
       return NOT_YET;
   }
@@ -57,26 +57,26 @@ export function phoneLine(check: PhoneCheck | undefined): CheckLine {
     case 'valid':
       return {
         tone: check.detail ? 'warn' : 'ok',
-        text: trServer(check.detail) ?? tr('Numéro valide'),
+        text: trServer(check.detail) ?? tr('Valid number'),
       };
     case 'invalid':
-      return { tone: 'danger', text: because(tr('Numéro invalide'), check.detail) };
+      return { tone: 'danger', text: because(tr('Invalid phone number'), check.detail) };
     default:
-      return check ? { tone: 'none', text: tr('Pas de numéro') } : NOT_YET;
+      return check ? { tone: 'none', text: tr('No number') } : NOT_YET;
   }
 }
 
 export function emailLine(check: EmailCheck | undefined): CheckLine {
   switch (check?.status) {
     case 'valid':
-      return { tone: 'ok', text: tr('Son domaine reçoit bien des e-mails') };
+      return { tone: 'ok', text: tr('Their domain can receive email') };
     case 'no_mx':
     case 'invalid':
-      return { tone: 'danger', text: because(tr('Adresse invalide'), check.detail) };
+      return { tone: 'danger', text: because(tr('Invalid address'), check.detail) };
     case 'unknown':
-      return { tone: 'warn', text: tr('Adresse pas confirmée, son serveur n’a pas répondu') };
+      return { tone: 'warn', text: tr('Address not confirmed, their server didn’t answer') };
     default:
-      return check ? { tone: 'none', text: tr('Pas d’e-mail') } : NOT_YET;
+      return check ? { tone: 'none', text: tr('No email') } : NOT_YET;
   }
 }
 
@@ -87,21 +87,24 @@ export function companyLine(check: CompanyCheck | undefined): CheckLine {
       return byName
         ? {
             tone: 'warn',
-            text: tr('Entreprise ouverte au registre, trouvée par son nom et sa ville'),
+            text: tr('Company active in the register, found by its name and city'),
           }
-        : { tone: 'ok', text: tr('Entreprise ouverte au registre') };
+        : { tone: 'ok', text: tr('Company active in the register') };
     case 'closed':
       return byName
-        ? { tone: 'warn', text: tr('Une entreprise du même nom est fermée au registre') }
-        : { tone: 'danger', text: tr('Entreprise fermée au registre') };
+        ? { tone: 'warn', text: tr('A company with the same name is closed in the register') }
+        : { tone: 'danger', text: tr('Company closed in the register') };
     case 'unknown':
-      return { tone: 'warn', text: tr('Au registre, sans savoir si elle est ouverte') };
+      return {
+        tone: 'warn',
+        text: tr('In the register, but it doesn’t say whether it’s still active'),
+      };
     case 'not_found':
-      return { tone: 'none', text: trServer(check.detail) ?? tr('Pas trouvée au registre') };
+      return { tone: 'none', text: trServer(check.detail) ?? tr('Not found in the register') };
     case 'skipped':
-      return { tone: 'none', text: tr('Hors de France, pas de registre à consulter') };
+      return { tone: 'none', text: tr('Outside France, no register to check') };
     case 'error':
-      return { tone: 'warn', text: trServer(check.detail) ?? tr('Le registre ne répond pas') };
+      return { tone: 'warn', text: trServer(check.detail) ?? tr('The register isn’t answering') };
     default:
       return NOT_YET;
   }

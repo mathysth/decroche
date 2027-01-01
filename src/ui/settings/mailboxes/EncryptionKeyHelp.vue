@@ -7,14 +7,14 @@ import { WHERE_KEYS_GO } from '../shared/server-keys';
 
 <template>
   <section class="card stack">
-    <h2 class="section-title">{{ tr('Il manque la clé qui protège les mots de passe') }}</h2>
-    <p>{{ tr('Crée-la une seule fois, dans un terminal :') }}</p>
+    <h2 class="section-title">{{ tr('The key that protects the passwords is missing') }}</h2>
+    <p>{{ tr('Create it just once, in a terminal:') }}</p>
     <CopyLine text="openssl rand -hex 32" />
-    <p>{{ tr('Puis donne-la au serveur sous ce nom :') }}</p>
+    <p>{{ tr('Then give it to the server under this name:') }}</p>
     <CopyLine text="MAILBOX_ENCRYPTION_KEY=" />
     <p class="muted">
       {{ WHERE_KEYS_GO }}
-      {{ tr('Garde-la : si elle change, il faudra retaper le mot de passe de chaque boîte.') }}
+      {{ tr('Keep it: if it changes, you’ll have to type each mailbox’s password again.') }}
     </p>
   </section>
 </template>

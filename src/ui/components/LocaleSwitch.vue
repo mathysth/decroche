@@ -7,7 +7,7 @@ const current = currentLocale();
 </script>
 
 <template>
-  <div class="segmented" role="group" :aria-label="tr('Langue de l’interface')">
+  <div class="segmented" role="group" :aria-label="tr('Interface language')">
     <button
       v-for="option in LOCALE_OPTIONS"
       :key="option.value"

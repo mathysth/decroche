@@ -129,7 +129,7 @@ export async function askAssistant(
     );
     if (turn.state === 'running') {
       turn.state = 'failed';
-      turn.error = tr('La réponse s’est coupée. Repose ta question.');
+      turn.error = tr('The answer was cut off. Ask again.');
     }
   } catch (error) {
     if (stop.signal.aborted) turn.state = 'stopped';

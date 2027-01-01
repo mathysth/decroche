@@ -13,25 +13,25 @@ const props = defineProps<{
 
 async function saveRampUp(text: string): Promise<void> {
   const days = text.split(/[,;\s]+/).filter(Boolean);
-  if (days.length > 30) throw new Error(tr('30 jours au plus.'));
+  if (days.length > 30) throw new Error(tr('30 days at most.'));
   await props.save({ rampUp: days.map((day) => wholeNumber(day, 0, 100)) });
 }
 </script>
 
 <template>
-  <Fold :title="tr('Plus de réglages')">
+  <Fold :title="tr('More settings')">
     <div class="cells">
       <InputCell
-        :label="tr('E-mails par jour au plus')"
-        :hint="tr('Pour les prochaines boîtes. Celles déjà ajoutées gardent leur nombre.')"
+        :label="tr('Maximum emails per day')"
+        :hint="tr('For the next mailboxes. The ones you’ve already added keep their own number.')"
         :value="String(settings.defaultDailyCap)"
         :save="(text) => save({ defaultDailyCap: wholeNumber(text, 1, 100) })"
       />
       <InputCell
-        :label="tr('Démarrage en douceur')"
+        :label="tr('Gentle start')"
         :hint="
           tr(
-            'Le plus d’e-mails par jour, pour chacun des premiers jours d’une boîte. Vide : elle envoie tout de suite autant que les autres.',
+            'The most emails per day, for each of a mailbox’s first days. Empty: it sends as many as the others straight away.',
           )
         "
         :value="settings.rampUp.join(', ')"
@@ -40,8 +40,8 @@ async function saveRampUp(text: string): Promise<void> {
         :save="saveRampUp"
       />
       <InputCell
-        :label="tr('Temps entre deux e-mails')"
-        :hint="tr('Au moins, depuis la même boîte')"
+        :label="tr('Time between two emails')"
+        :hint="tr('At least, from the same mailbox')"
         :unit="tr('minutes')"
         :value="String(settings.minGapMinutes)"
         :save="(text) => save({ minGapMinutes: wholeNumber(text, 1, 120) })"
@@ -50,7 +50,7 @@ async function saveRampUp(text: string): Promise<void> {
     <p class="muted">
       {{
         tr(
-          'Les départs tombent au hasard dans la journée. Un client garde la même boîte du premier e-mail à la dernière relance.',
+          'Emails go out at random times during the day. A client keeps the same mailbox from the first email to the last follow-up.',
         )
       }}
     </p>

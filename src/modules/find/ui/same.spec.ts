@@ -10,7 +10,7 @@ const search = (names: string[], geography = 'Lyon') =>
   }) as unknown as DiscoverySearchDetail;
 
 describe('keepSame', () => {
-  it('garde les lieux et le plan qui n’ont pas changé', () => {
+  it('keeps the places and the plan that haven’t changed', () => {
     const before = search(['Alma', 'Halle']);
     const next = keepSame(before, search(['Alma', 'Halle Ouest', 'Domaine']));
     expect(next.items[0]).toBe(before.items[0]);
@@ -18,7 +18,7 @@ describe('keepSame', () => {
     expect(next.plan).toBe(before.plan);
   });
 
-  it('prend le nouveau plan quand il a changé', () => {
+  it('takes the new plan when it has changed', () => {
     expect(keepSame(search([]), search([], 'Paris')).plan.geography).toBe('Paris');
     const first = search(['Alma']);
     expect(keepSame(null, first)).toBe(first);

@@ -193,7 +193,7 @@ function identity(searchId: number): Identity {
   const visible = duplicateVisibility(searchId);
   for (const lead of leadIdentityRows()) {
     const reason = visible.lead(lead.id)
-      ? `Déjà dans tes clients (n° ${lead.id})`
+      ? `Already in your clients (no. ${lead.id})`
       : FOLLOWED_BY_TEAM;
     for (const key of leadKeys(lead)) external.set(key, reason);
   }
@@ -205,8 +205,8 @@ function identity(searchId: number): Identity {
         external.set(
           key,
           visible.search(row.search_id)
-            ? `Déjà trouvé par la recherche n° ${row.search_id}`
-            : 'Déjà trouvé par une autre recherche',
+            ? `Already found by search no. ${row.search_id}`
+            : 'Already found by another search',
         );
     }
   }
@@ -254,7 +254,7 @@ function blockedReason(candidate: MergedCandidate): string | null {
     country: candidate.country,
   });
   const rules = matchDoNotContact(ids, dncRules());
-  return rules.length ? `Ne plus contacter : ${rules.map(describeRule).join(', ')}` : null;
+  return rules.length ? `Do not contact: ${rules.map(describeRule).join(', ')}` : null;
 }
 
 export interface FillPoolInput {
@@ -287,14 +287,14 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
   if (finders.length === 0) return summary;
 
   const stats = storedStats(searchId);
-  input.progress('Sources gratuites : recherche de candidats (zone)');
+  input.progress('Free sources: looking for candidates (area)');
   try {
     stats.area = await resolveArea(selection.areaQuery ?? plan.geography, plan.countries);
     stats.areaError = null;
   } catch (error) {
     stats.area = null;
     stats.areaError =
-      error instanceof AreaError ? error.message : `Géocodage impossible : ${String(error)}`;
+      error instanceof AreaError ? error.message : `Couldn’t locate the area: ${String(error)}`;
     saveStats(searchId, stats);
     return { ...summary, areaError: stats.areaError };
   }
@@ -317,7 +317,7 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
       stat(
         'skipped',
         0,
-        `Zone trop large (${areaSpanDegrees(area).toFixed(1)}° > ${config.maxAreaDegrees}°) : précise une ville ou un département`,
+        `Area too large (${areaSpanDegrees(area).toFixed(1)}° > ${config.maxAreaDegrees}°): give a city or a department`,
       );
       continue;
     }
@@ -330,11 +330,11 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
         stat(
           'cached',
           cached.records.length,
-          `réponse du ${cached.fetchedAt.slice(0, 10)} réutilisée`,
+          `answer from ${cached.fetchedAt.slice(0, 10)} reused`,
         );
         continue;
       }
-      input.progress(`Sources gratuites : recherche de candidats (${name})`);
+      input.progress(`Free sources: looking for candidates (${name})`);
       const result = await fetch!(query);
       saveRecords(result.records);
       if (key)
@@ -408,7 +408,7 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
       if (own) {
         attachToItem(own, candidate);
         state = 'duplicate';
-        reason = `Déjà dans cette recherche (« ${own.name} ») : sources ajoutées`;
+        reason = `Already in this search (“${own.name}”): sources added`;
       } else if (blocked) {
         state = 'duplicate';
         reason = blocked;
@@ -467,7 +467,7 @@ const fillingNow = new Set<number>();
 
 export async function fillPoolNow(searchId: number, plan: DiscoveryPlan): Promise<OpenDataSummary> {
   if (fillingNow.has(searchId))
-    throw new OpenDataBusyError('Les sources ouvertes sont déjà en cours d’interrogation.');
+    throw new OpenDataBusyError('The open sources are already being queried.');
   fillingNow.add(searchId);
   try {
     return await fillPool({ searchId, plan, checkStop: () => {}, progress: () => {} });
@@ -506,7 +506,7 @@ export async function insertFromPool(
       attachToItem(own, candidate);
       updatePoolEntry(entry.id, {
         state: 'duplicate',
-        reason: `Déjà dans cette recherche (« ${own.name} ») : sources ajoutées`,
+        reason: `Already in this search (“${own.name}”): sources added`,
         itemId: own.id,
       });
       continue;
@@ -542,7 +542,7 @@ export async function insertFromPool(
         candidate,
         keys,
         state: 'filtered',
-        reason: 'Fermé selon Google',
+        reason: 'Closed according to Google',
       });
       continue;
     }

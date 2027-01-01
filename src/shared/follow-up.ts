@@ -30,10 +30,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function delaysProblem(delays: FollowUpDelays): string | null {
   const { followUpDays1: a, followUpDays2: b, lastMessageDays: c } = delays;
   if (![a, b, c].every((value) => Number.isInteger(value) && value >= 1 && value <= 90))
-    return tr('Délais des relances : nombres entiers de 1 à 90 jours.');
+    return tr('Follow-up delays: whole numbers from 1 to 90 days.');
   if (!(a < b && b < c))
     return tr(
-      'Délais des relances : la relance 2 doit suivre la relance 1, et le dernier message la relance 2.',
+      'Follow-up delays: follow-up 2 must come after follow-up 1, and the last message after follow-up 2.',
     );
   return null;
 }
@@ -91,11 +91,11 @@ export function afterFollowUpOutcome(
 ): { stop: boolean; status?: LeadStatus; nextActionAt?: string | null } {
   switch (outcome) {
     case 'reply_positive':
-      return { stop: true, status: 'interesse', nextActionAt: now.toISOString() };
+      return { stop: true, status: 'interested', nextActionAt: now.toISOString() };
     case 'meeting_booked':
-      return { stop: true, status: 'interesse', nextActionAt: null };
+      return { stop: true, status: 'interested', nextActionAt: null };
     case 'reply_negative':
-      return { stop: true, status: 'pas_interesse', nextActionAt: null };
+      return { stop: true, status: 'not_interested', nextActionAt: null };
     case 'no_reply':
       return stage === 'finished' ? { stop: true, nextActionAt: null } : { stop: false };
   }

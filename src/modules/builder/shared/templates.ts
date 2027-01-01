@@ -23,7 +23,7 @@ const manifestFile = (manifest: object) => `${JSON.stringify(manifest, null, 2)}
 const trade = (tr: Say): AppFiles => ({
   'module.json': manifestFile({
     name: tr('Restaurants'),
-    description: tr('Cherche des restaurants et note leurs couverts.'),
+    description: tr('Looks for restaurants and notes their seats.'),
     icon: 'binoculars',
     category: 'prospect',
     trade: {
@@ -32,9 +32,9 @@ const trade = (tr: Say): AppFiles => ({
           id: 'restaurant',
           label: tr('Restaurant'),
           plural: tr('Restaurants'),
-          about: tr('sert des repas sur place'),
+          about: tr('serves meals on site'),
           usual: true,
-          opening: tr('Bonjour, je suis bien au restaurant {name} ?'),
+          opening: tr('Hi, is this {name}, the restaurant?'),
           words: { fr: 'restaurants?|brasseries?', en: 'restaurants?|diners?' },
           sections: ['hours'],
         },
@@ -42,18 +42,18 @@ const trade = (tr: Say): AppFiles => ({
       fields: [
         {
           key: 'seats',
-          label: tr('Couverts'),
+          label: tr('Seats'),
           type: 'number',
-          ask: tr('Nombre de couverts en salle'),
+          ask: tr('Number of seats in the dining room'),
         },
         {
           key: 'service',
           label: tr('Service'),
           type: 'choice',
-          choices: [tr('Midi'), tr('Soir'), tr('Les deux')],
+          choices: [tr('Lunch'), tr('Dinner'), tr('Both')],
         },
       ],
-      examples: [tr('Des brasseries à Lille avec une terrasse')],
+      examples: [tr('Bistros in Melbourne with outdoor seating')],
       targets: [
         {
           id: 'restaurant',
@@ -72,11 +72,11 @@ const trade = (tr: Say): AppFiles => ({
 function dashboard(tr: Say): AppFiles {
   return {
     'module.json': manifestFile({
-      name: tr('Tableau de bord'),
-      description: tr('Les ventes et les appels des derniers mois, en un coup d’œil.'),
+      name: tr('Dashboard'),
+      description: tr('Sales and calls of the last months, at a glance.'),
       icon: 'chart',
       category: 'manage',
-      pages: [{ path: '', label: tr('Tableau de bord'), file: 'pages/Main.vue' }],
+      pages: [{ path: '', label: tr('Dashboard'), file: 'pages/Main.vue' }],
       permissions: ['sales:read', 'calls:read'],
     }),
     'pages/Main.vue': `<script setup>
@@ -84,7 +84,7 @@ import { computed, ref } from 'vue';
 import { Card, Chart, core, DataTable, Grid, money, month, on, Page, Segmented, Stat, today, useAsync } from 'decroche';
 
 const months = ref(6);
-/** ${tr('Les derniers mois, du plus ancien au plus récent : « 2026-03 »')} */
+/** ${tr('The last months, oldest first: “2026-03”')} */
 const span = computed(() => {
   const [year, last] = today().split('-').map(Number);
   return Array.from({ length: months.value }, (_, at) => {
@@ -121,46 +121,46 @@ const due = computed(() => sales.data.value.reduce((sum, sale) => sum + sale.due
 </script>
 
 <template>
-  <Page title=${quoted(tr('Tableau de bord'))}>
+  <Page title=${quoted(tr('Dashboard'))}>
     <template #actions>
       <Segmented
         v-model="months"
-        label=${quoted(tr('Période'))}
+        label=${quoted(tr('Period'))}
         :options="[
-          { value: 3, label: '${tr('3 mois')}' },
-          { value: 6, label: '${tr('6 mois')}' },
-          { value: 12, label: '${tr('12 mois')}' },
+          { value: 3, label: '${tr('3 months')}' },
+          { value: 6, label: '${tr('6 months')}' },
+          { value: 12, label: '${tr('12 months')}' },
         ]"
         @update:model-value="reload"
       />
     </template>
 
     <Grid :columns="3" :min="200">
-      <Stat label=${quoted(tr('Vendu'))} :value="money(signed)" />
-      <Stat label=${quoted(tr('Reste à encaisser'))} :value="money(due)" />
-      <Stat label=${quoted(tr('Appels passés'))} :value="calls.data.value.length" />
-      <Card title=${quoted(tr('Vendu par mois'))} class="full">
-        <Chart type="bar" :rows="byMonth" x="month" :series="[{ key: 'sold', label: '${tr('Vendu')}' }]" format="money" />
+      <Stat label=${quoted(tr('Sold'))} :value="money(signed)" />
+      <Stat label=${quoted(tr('Still to collect'))} :value="money(due)" />
+      <Stat label=${quoted(tr('Calls made'))} :value="calls.data.value.length" />
+      <Card title=${quoted(tr('Sold per month'))} class="full">
+        <Chart type="bar" :rows="byMonth" x="month" :series="[{ key: 'sold', label: '${tr('Sold')}' }]" format="money" />
       </Card>
-      <Card title=${quoted(tr('Appels par mois'))} class="wide">
-        <Chart type="line" :rows="byMonth" x="month" :series="[{ key: 'calls', label: '${tr('Appels')}' }]" :height="220" />
+      <Card title=${quoted(tr('Calls per month'))} class="wide">
+        <Chart type="line" :rows="byMonth" x="month" :series="[{ key: 'calls', label: '${tr('Calls')}' }]" :height="220" />
       </Card>
-      <Card title=${quoted(tr('Ce que donnent les appels'))}>
-        <Chart type="donut" :rows="outcomes" x="label" :series="[{ key: 'count', label: '${tr('Appels')}' }]" :height="220" />
+      <Card title=${quoted(tr('How calls turn out'))}>
+        <Chart type="donut" :rows="outcomes" x="label" :series="[{ key: 'count', label: '${tr('Calls')}' }]" :height="220" />
       </Card>
     </Grid>
 
-    <Card title=${quoted(tr('Dernières ventes'))}>
+    <Card title=${quoted(tr('Latest sales'))}>
       <DataTable
         :rows="sales.data.value.map((sale) => ({ ...sale, total: total(sale) }))"
         :columns="[
           { key: 'clientName', label: '${tr('Client')}' },
-          { key: 'soldOn', label: '${tr('Vendu le')}', format: 'date' },
-          { key: 'statusLabel', label: '${tr('État')}' },
-          { key: 'total', label: '${tr('Montant')}', format: 'money' },
+          { key: 'soldOn', label: '${tr('Sold on')}', format: 'date' },
+          { key: 'statusLabel', label: '${tr('Status')}' },
+          { key: 'total', label: '${tr('Amount')}', format: 'money' },
         ]"
         :page-size="10"
-        empty=${quoted(tr('Aucune vente sur la période.'))}
+        empty=${quoted(tr('No sale over this period.'))}
       />
     </Card>
   </Page>
@@ -207,7 +207,7 @@ async function create() {
   await core.ui.go({ to: \`doc/\${doc.id}\` });
 }
 async function remove(doc) {
-  const yes = await core.ui.confirm({ title: \`${tr('Supprimer « {title} » ?').replace('{title}', '${doc.title}')}\`, danger: true });
+  const yes = await core.ui.confirm({ title: \`${tr('Delete “{title}”?').replace('{title}', '${doc.title}')}\`, danger: true });
   if (!yes) return;
   await core.data.remove({ collection: 'docs', id: doc.id });
   await reload();
@@ -223,15 +223,15 @@ async function remove(doc) {
       v-if="docs.length"
       :rows="docs"
       :columns="[
-        { key: 'title', label: '${tr('Titre')}' },
-        { key: 'updatedAt', label: '${tr('Modifié')}', format: 'datetime' },
+        { key: 'title', label: '${tr('Heading')}' },
+        { key: 'updatedAt', label: '${tr('Changed')}', format: 'datetime' },
       ]"
       searchable
       @open="(doc) => core.ui.go({ to: \`doc/\${doc.id}\` })"
     >
       <template #actions="{ row }">
         <Menu
-          :items="[{ key: 'remove', label: '${tr('Supprimer')}', icon: 'trash', danger: true }]"
+          :items="[{ key: 'remove', label: '${tr('Delete')}', icon: 'trash', danger: true }]"
           icon="more"
           button-class="btn ghost icon"
           :aria-label="row.title"
@@ -258,7 +258,7 @@ core.data.get({ collection: 'docs', id }).then(
   (error) => (problem.value = error.message),
 );
 
-/** ${tr('Enregistré tout seul, un instant après la dernière frappe')} */
+/** ${tr('Saved on its own, a moment after the last keystroke')} */
 let timer;
 const state = ref('');
 watch(
@@ -266,11 +266,11 @@ watch(
   (now, before) => {
     if (!before) return;
     clearTimeout(timer);
-    state.value = ${quoted(tr('Enregistrement…'))};
+    state.value = ${quoted(tr('Saving…'))};
     timer = setTimeout(async () => {
       try {
         await core.data.update({ collection: 'docs', id, data: { title: now.title, content: now.content } });
-        state.value = ${quoted(tr('Enregistré'))};
+        state.value = ${quoted(tr('Saved'))};
       } catch (error) {
         state.value = error.message;
       }
@@ -294,23 +294,23 @@ function list(tr: Say): AppFiles {
   const step = (key: string, label: string) => `  { value: '${key}', label: ${quoted(label)} },`;
   return {
     'module.json': manifestFile({
-      name: tr('Chantiers'),
-      description: tr('Ce qui est promis à chaque client, et où ça en est.'),
+      name: tr('Job sites'),
+      description: tr('What was promised to each client, and where it stands.'),
       icon: 'briefcase',
       category: 'follow',
-      pages: [{ path: '', label: tr('Chantiers'), file: 'Main.vue' }],
-      client: { label: tr('Chantiers'), file: 'Client.vue' },
+      pages: [{ path: '', label: tr('Job sites'), file: 'Main.vue' }],
+      client: { label: tr('Job sites'), file: 'Client.vue' },
       permissions: ['clients:read'],
-      events: [{ name: 'done', about: tr('Un chantier est terminé.') }],
+      events: [{ name: 'done', about: tr('A job is done.') }],
     }),
     'steps.js': `export const STEPS = [
-${step('todo', tr('À faire'))}
-${step('doing', tr('En cours'))}
-${step('done', tr('Terminé'))}
+${step('todo', tr('To do'))}
+${step('doing', tr('In progress'))}
+${step('done', tr('Done'))}
 ];
 export const stepLabel = (key) => STEPS.find(({ value }) => value === key)?.label ?? '';
 
-/** ${tr('Change l’étape, et prévient les autres modules quand c’est fini')} */
+/** ${tr('Changes the step, and tells the other modules when it is done')} */
 export async function moveTo(core, job, step) {
   await core.data.update({ collection: 'jobs', id: job.id, data: { step } });
   if (step === 'done') await core.events.emit({ name: 'done', clientId: job.clientId, data: { title: job.title } });
@@ -321,7 +321,7 @@ import { reactive } from 'vue';
 import { core, Dialog, Field, Select } from 'decroche';
 import { STEPS } from './steps';
 
-/** job : ${tr('celui qu’on modifie, ou rien pour en créer un')} */
+/** job : ${tr('the one being edited, or nothing to create one')} */
 const props = defineProps({ job: Object, client: Object });
 const emit = defineEmits(['saved', 'close']);
 const form = reactive({
@@ -354,19 +354,19 @@ async function save() {
 
 <template>
   <Dialog
-    :title="job ? ${quoted(tr('Modifier le chantier')).replace(/"/g, "'")} : ${quoted(tr('Nouveau chantier')).replace(/"/g, "'")}"
-    submit-label=${quoted(tr('Enregistrer'))}
+    :title="job ? ${quoted(tr('Edit the job')).replace(/"/g, "'")} : ${quoted(tr('New job')).replace(/"/g, "'")}"
+    submit-label=${quoted(tr('Save'))}
     :submit="save"
     :disabled="!form.title.trim() || !form.clientId"
     @close="emit('close')"
   >
-    <Field label=${quoted(tr('Nom'))}><input v-model="form.title" maxlength="120" /></Field>
+    <Field label=${quoted(tr('Name'))}><input v-model="form.title" maxlength="120" /></Field>
     <div class="fields">
-      <Field label=${quoted(tr('Étape'))}><Select v-model="form.step" :options="STEPS" /></Field>
-      <Field label=${quoted(tr('Pour le'))}><input v-model="form.due" type="date" /></Field>
-      <Field label=${quoted(tr('Montant, en euros'))}><input v-model.number="form.euros" type="number" min="0" step="0.01" /></Field>
+      <Field label=${quoted(tr('Step'))}><Select v-model="form.step" :options="STEPS" /></Field>
+      <Field label=${quoted(tr('Due'))}><input v-model="form.due" type="date" /></Field>
+      <Field label=${quoted(tr('Amount, in euros'))}><input v-model.number="form.euros" type="number" min="0" step="0.01" /></Field>
       <Field v-if="!client" label=${quoted(tr('Client'))}>
-        <button type="button" class="btn" @click="pick">{{ form.clientName || ${quoted(tr('Choisir')).replace(/"/g, "'")} }}</button>
+        <button type="button" class="btn" @click="pick">{{ form.clientName || ${quoted(tr('Choose')).replace(/"/g, "'")} }}</button>
       </Field>
     </div>
   </Dialog>
@@ -397,21 +397,21 @@ async function saved() {
 </script>
 
 <template>
-  <Page title=${quoted(tr('Chantiers'))}>
+  <Page title=${quoted(tr('Job sites'))}>
     <template #actions>
       <Segmented
         v-model="view"
-        label=${quoted(tr('Affichage'))}
+        label=${quoted(tr('Display'))}
         :options="[
-          { value: 'board', label: '${tr('Colonnes')}' },
-          { value: 'table', label: '${tr('Tableau')}' },
+          { value: 'board', label: '${tr('Columns')}' },
+          { value: 'table', label: '${tr('Table')}' },
         ]"
       />
-      <button type="button" class="btn primary" @click="editing = {}"><Icon name="plus" :size="17" />${tr('Nouveau chantier')}</button>
+      <button type="button" class="btn primary" @click="editing = {}"><Icon name="plus" :size="17" />${tr('New job')}</button>
     </template>
 
     <p v-if="error" class="notice danger">{{ error }}</p>
-    <Empty v-else-if="!loading && !jobs.length" title=${quoted(tr('Aucun chantier'))} text=${quoted(tr('Ajoute le premier : il se verra aussi sur la page de son client.'))} />
+    <Empty v-else-if="!loading && !jobs.length" title=${quoted(tr('No jobs'))} text=${quoted(tr('Add the first one: it will also show on its client’s page.'))} />
     <Board v-else-if="view === 'board'" :items="jobs" :columns="columns" by="step" @move="move">
       <template #default="{ item }">
         <button type="button" class="link" @click="editing = item">{{ item.title }}</button>
@@ -423,11 +423,11 @@ async function saved() {
       v-else
       :rows="rows"
       :columns="[
-        { key: 'title', label: '${tr('Nom')}' },
+        { key: 'title', label: '${tr('Name')}' },
         { key: 'clientName', label: '${tr('Client')}' },
-        { key: 'stepLabel', label: '${tr('Étape')}' },
-        { key: 'due', label: '${tr('Pour le')}', format: 'date' },
-        { key: 'cents', label: '${tr('Montant')}', format: 'money' },
+        { key: 'stepLabel', label: '${tr('Step')}' },
+        { key: 'due', label: '${tr('Due')}', format: 'date' },
+        { key: 'cents', label: '${tr('Amount')}', format: 'money' },
       ]"
       searchable
       @open="editing = $event"
@@ -464,7 +464,7 @@ async function saved() {
       <span class="muted">{{ stepLabel(job.step) }}</span>
     </li>
   </ul>
-  <button type="button" class="btn sm" @click="editing = {}"><Icon name="plus" :size="16" />${tr('Nouveau chantier')}</button>
+  <button type="button" class="btn sm" @click="editing = {}"><Icon name="plus" :size="16" />${tr('New job')}</button>
   <JobDialog v-if="editing" :job="editing.id ? editing : undefined" :client="client" @saved="saved" @close="editing = null" />
 </template>
 `,
@@ -474,10 +474,10 @@ async function saved() {
 function blank(tr: Say): AppFiles {
   return {
     'module.json': manifestFile({
-      name: tr('Mon module'),
+      name: tr('My module'),
       description: '',
       icon: 'grid',
-      pages: [{ path: '', label: tr('Mon module'), file: 'pages/Main.vue' }],
+      pages: [{ path: '', label: tr('My module'), file: 'pages/Main.vue' }],
       permissions: [],
     }),
     'pages/Main.vue': `<script setup>
@@ -485,8 +485,8 @@ import { Empty, Page } from 'decroche';
 </script>
 
 <template>
-  <Page title=${quoted(tr('Mon module'))}>
-    <Empty title=${quoted(tr('Une page vide'))} text=${quoted(tr('Demande ce qu’il te faut, ou écris le code.'))} />
+  <Page title=${quoted(tr('My module'))}>
+    <Empty title=${quoted(tr('An empty page'))} text=${quoted(tr('Ask for what you need, or write the code.'))} />
   </Page>
 </template>
 `,
@@ -497,22 +497,22 @@ export const templates = (tr: Say): Template[] => [
   {
     id: 'dashboard',
     icon: 'chart',
-    name: tr('Tableau de bord'),
-    about: tr('Des chiffres et des graphiques sur tes ventes et tes appels.'),
+    name: tr('Dashboard'),
+    about: tr('Numbers and charts about your sales and calls.'),
     files: dashboard(tr),
   },
   {
     id: 'sheet',
     icon: 'table',
-    name: tr('Tableur'),
-    about: tr('Des feuilles de calcul avec des formules, comme Excel.'),
+    name: tr('Spreadsheet'),
+    about: tr('Sheets with formulas, like Excel.'),
     files: documents(tr, {
-      name: tr('Tableur'),
-      about: tr('Des feuilles de calcul avec des formules, comme Excel.'),
+      name: tr('Spreadsheet'),
+      about: tr('Sheets with formulas, like Excel.'),
       icon: 'table',
-      add: tr('Nouvelle feuille'),
-      untitled: tr('Feuille sans titre'),
-      empty: tr('Aucune feuille'),
+      add: tr('New sheet'),
+      untitled: tr('Untitled sheet'),
+      empty: tr('No sheets'),
       component: 'Sheet',
       start: '{ cells: {} }',
     }),
@@ -520,40 +520,40 @@ export const templates = (tr: Say): Template[] => [
   {
     id: 'slides',
     icon: 'image',
-    name: tr('Présentations'),
-    about: tr('Des diapos à montrer en plein écran ou en PDF, comme PowerPoint.'),
+    name: tr('Presentations'),
+    about: tr('Slides to show full screen or as a PDF, like PowerPoint.'),
     files: documents(tr, {
-      name: tr('Présentations'),
-      about: tr('Des diapos à montrer en plein écran ou en PDF, comme PowerPoint.'),
+      name: tr('Presentations'),
+      about: tr('Slides to show full screen or as a PDF, like PowerPoint.'),
       icon: 'image',
-      add: tr('Nouvelle présentation'),
-      untitled: tr('Présentation sans titre'),
-      empty: tr('Aucune présentation'),
+      add: tr('New presentation'),
+      untitled: tr('Untitled presentation'),
+      empty: tr('No presentations'),
       component: 'Slides',
-      start: `[{ id: 'one', layout: 'title', title: ${quoted(tr('Présentation sans titre'))}, text: '' }]`,
+      start: `[{ id: 'one', layout: 'title', title: ${quoted(tr('Untitled presentation'))}, text: '' }]`,
     }),
   },
   {
     id: 'list',
     icon: 'briefcase',
-    name: tr('Suivi par client'),
-    about: tr('Une liste en colonnes, un formulaire, et un bloc sur la page de chaque client.'),
+    name: tr('Client tracking'),
+    about: tr('A list in columns, a form, and a block on each client’s page.'),
     files: list(tr),
   },
   {
     id: 'trade',
     icon: 'binoculars',
-    name: tr('Un métier'),
+    name: tr('A trade'),
     about: tr(
-      'Un type de clients à chercher, ce que tu notes sur eux et où les trouver. À adapter au tien.',
+      'A kind of client to look for, what you note about them and where to find them. Adapt it to yours.',
     ),
     files: trade(tr),
   },
   {
     id: 'blank',
     icon: 'plus',
-    name: tr('Page vide'),
-    about: tr('Rien d’écrit : tu pars du code ou d’une demande.'),
+    name: tr('Empty page'),
+    about: tr('Nothing written: start from code or from a request.'),
     files: blank(tr),
   },
 ];

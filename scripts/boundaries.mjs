@@ -40,35 +40,35 @@ function problem(file, target) {
   const to = place(path);
   // The contract is described only once, in src/sdk, which is allowed to read everything in the core
   if (to.area === 'testing')
-    return spec || from.area === 'testing' ? null : 'src/testing ne sert qu’aux tests';
+    return spec || from.area === 'testing' ? null : 'src/testing is only for tests';
   if (from.area === 'testing') return null;
   if (from.area !== 'module')
     return to.area === 'module'
-      ? 'le noyau ne connaît aucun module : ajoute un point d’entrée dans modules/types.ts'
+      ? 'the core knows no module: add an entry point in modules/types.ts'
       : from.side === 'server' && to.side === 'ui'
-        ? 'le serveur ne lit pas l’interface'
+        ? 'the server does not read the interface'
         : from.side === 'ui' && to.side === 'server'
-          ? 'l’interface ne lit pas le serveur'
+          ? 'the interface does not read the server'
           : from.side === 'shared' && to.side !== 'shared'
-            ? 'src/shared ne lit que src/shared'
+            ? 'src/shared only reads src/shared'
             : null;
 
   if (to.area === 'module') {
     if (to.id !== from.id && !requires.get(from.id)?.includes(to.id))
-      return `ajoute « ${to.id} » à requires dans son manifeste, ou passe-toi de ce module`;
+      return `add “${to.id}” to requires in its manifest, or do without this module`;
     return to.side === from.side || to.side === 'shared'
       ? null
-      : `${from.side}/ ne lit pas ${to.side}/ : mets ce qui est commun dans shared/`;
+      : `${from.side}/ doesn’t read ${to.side}/: put what they share in shared/`;
   }
   if (to.area !== 'sdk')
     return spec && /-fixture(\.js)?$/.test(path)
       ? null
-      : 'un module passe par src/sdk : ajoute-y ce qui manque';
+      : 'a module goes through src/sdk: add what is missing there';
   const door = path.replace(/^sdk\/|\.(js|ts)$/g, '');
   const doors = { server: ['server', 'shared'], ui: ['ui', 'components', 'shared'] };
   return (doors[from.side] ?? ['shared']).includes(door)
     ? null
-    : `sdk/${door} n’est pas fait pour ${from.side}/`;
+    : `sdk/${door} is not meant for ${from.side}/`;
 }
 
 /** 'find.accepted', isModuleOn('find') */
@@ -101,7 +101,7 @@ function silentLinks(file, text) {
   return [...named]
     .filter((other) => other !== id && requires.has(other))
     .filter((other) => ![...requires.get(id), ...uses.get(id)].includes(other))
-    .map((other) => `src/${file}\n  parle à « ${other} » : ajoute-le à uses dans son manifeste`);
+    .map((other) => `src/${file}\n  talks to “${other}”: add it to uses in its manifest`);
 }
 
 const problems = readdirSync(root, { recursive: true })
@@ -112,7 +112,7 @@ const problems = readdirSync(root, { recursive: true })
     return [
       ...[...text.matchAll(IMPORT)].flatMap(([, , target]) => {
         const reason = problem(file, target);
-        return reason ? [`src/${file}\n  importe ${target} : ${reason}`] : [];
+        return reason ? [`src/${file}\n  imports ${target}: ${reason}`] : [];
       }),
       ...silentLinks(file, text),
     ];
@@ -122,4 +122,4 @@ if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`Frontières respectées, ${requires.size} modules.`);
+console.log(`Boundaries respected, ${requires.size} modules.`);

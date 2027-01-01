@@ -29,7 +29,7 @@ const textsOf = (rows: ReturnType<typeof originOf>) =>
   Object.fromEntries(rows.map(({ label, parts }) => [label, parts.map(({ text }) => text)]));
 
 describe('originOf', () => {
-  it('raconte un lieu trouvé sur le web, sans lien dangereux ni page en double', () => {
+  it('tells the story of a place found on the web, with no dangerous link or duplicate page', () => {
     const rows = textsOf(
       originOf(
         item({
@@ -46,22 +46,22 @@ describe('originOf', () => {
           sources: ['https://alma.fr/'],
         }),
         [
-          { key: 'capacite', label: 'Capacité', description: '' },
-          { key: 'prix', label: 'Prix de location', description: '' },
+          { key: 'capacite', label: 'Capacity', description: '' },
+          { key: 'prix', label: 'Hire price', description: '' },
         ],
       ),
     );
-    expect(rows['Trouvé par']).toEqual(['Recherche web IA']);
-    expect(rows['En cherchant']?.[0]).toContain('château Lyon');
-    expect(rows['Vu d’abord sur']).toEqual(['mariages.net']);
-    expect(rows['Son numéro']).toEqual(['vu sur alma.fr/contact']);
-    expect(rows['Son e-mail']).toEqual(['ajouté à la main']);
-    expect(rows['Capacité']).toEqual(['alma.fr/salles']);
-    expect(rows['Prix de location']).toBeUndefined();
-    expect(rows['Pages lues']).toEqual(['alma.fr']);
+    expect(rows['Found by']).toEqual(['AI web search']);
+    expect(rows['Searching for']?.[0]).toContain('château Lyon');
+    expect(rows['First seen on']).toEqual(['mariages.net']);
+    expect(rows['Their number']).toEqual(['seen on alma.fr/contact']);
+    expect(rows['Their email']).toEqual(['added by hand']);
+    expect(rows['Capacity']).toEqual(['alma.fr/salles']);
+    expect(rows['Hire price']).toBeUndefined();
+    expect(rows['Pages read']).toEqual(['alma.fr']);
   });
 
-  it('nomme la base ouverte et ce qu’elle a donné', () => {
+  it('names the open database and what it gave', () => {
     const rows = textsOf(
       originOf(
         item({
@@ -80,9 +80,9 @@ describe('originOf', () => {
         [],
       ),
     );
-    expect(rows['Trouvé par']).toEqual(['OpenStreetMap']);
+    expect(rows['Found by']).toEqual(['OpenStreetMap']);
     expect(rows['OpenStreetMap']).toEqual(['node/12']);
-    expect(rows['Son adresse']).toEqual(['fiche OpenStreetMap']);
-    expect(rows['Son numéro']).toBeUndefined();
+    expect(rows['Their address']).toEqual(['OpenStreetMap record']);
+    expect(rows['Their number']).toBeUndefined();
   });
 });

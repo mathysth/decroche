@@ -37,7 +37,7 @@ export function keptBy(id: string): Ref<Values> {
 }
 export function keep(id: string, key: string, value: unknown): void {
   if (!key || (JSON.stringify(value) ?? '').length > MAX)
-    throw new Error(tr('C’est trop long pour être gardé dans le navigateur.'));
+    throw new Error(tr('This is too long to be kept in the browser.'));
   const store = keptBy(id);
   store.value = { ...store.value, [key]: value };
 }

@@ -48,7 +48,7 @@ const groups = computed(() =>
       title: CATEGORIES[id].label,
       pages: found.value.filter(({ categories }) => categories[0] === id),
     })),
-    { title: tr('Autres'), pages: found.value.filter(({ categories }) => !categories.length) },
+    { title: tr('Others'), pages: found.value.filter(({ categories }) => !categories.length) },
   ].filter((group) => group.pages.length),
 );
 const first = computed(() => (query.value.trim() ? groups.value[0]?.pages[0] : undefined));
@@ -69,7 +69,7 @@ onMounted(() => !phone.value && field.value?.focus());
 </script>
 
 <template>
-  <h1 class="sr-only">{{ tr('Tous les modules') }}</h1>
+  <h1 class="sr-only">{{ tr('All modules') }}</h1>
   <div class="bar">
     <label class="seek">
       <Icon name="search" :size="20" />
@@ -77,8 +77,8 @@ onMounted(() => !phone.value && field.value?.focus());
         ref="field"
         v-model="query"
         type="text"
-        :aria-label="tr('Chercher un module')"
-        :placeholder="tr('Chercher un module')"
+        :aria-label="tr('Search for a module')"
+        :placeholder="tr('Search for a module')"
         enterkeyhint="go"
         autocapitalize="off"
         autocomplete="off"
@@ -88,21 +88,21 @@ onMounted(() => !phone.value && field.value?.focus());
       />
     </label>
     <RouterLink v-if="!phone" :to="ARRANGE_ROOT" class="btn sm"
-      ><Icon name="edit" :size="16" />{{ tr('Ranger le menu') }}</RouterLink
+      ><Icon name="edit" :size="16" />{{ tr('Arrange the menu') }}</RouterLink
     >
   </div>
 
   <div class="scroll">
     <div class="body">
       <section v-if="loose.length && !query.trim()" class="loose">
-        <h2>{{ tr('Dans aucun espace') }}</h2>
+        <h2>{{ tr('In no space') }}</h2>
         <div class="chips">
           <UiMenu
             v-for="page in loose"
             :key="page.key"
             :items="spaceChoices('mine', page)"
-            :heading="tr('Mettre {name} dans', { name: page.label })"
-            :aria-label="tr('Mettre {name} dans', { name: page.label })"
+            :heading="tr('Put {name} in', { name: page.label })"
+            :aria-label="tr('Put {name} in', { name: page.label })"
             @select="choose(page, $event)"
           >
             <template #trigger="{ open, toggle }">
@@ -114,7 +114,7 @@ onMounted(() => !phone.value && field.value?.focus());
                 @click="toggle"
               >
                 <Icon :name="page.icon" :size="16" />{{ page.label
-                }}<span v-if="isNew(page.key)" class="fresh">{{ tr('Nouveau') }}</span
+                }}<span v-if="isNew(page.key)" class="fresh">{{ tr('New') }}</span
                 ><Icon name="plus" :size="14" />
               </button>
             </template>
@@ -141,11 +141,11 @@ onMounted(() => !phone.value && field.value?.focus());
                   class="sr-only"
                   >, {{ page.busy() }}</span
                 ><span v-if="page.count?.()" class="number">{{ page.count() }}</span
-                ><span v-if="isNew(page.key)" class="fresh">{{ tr('Nouveau') }}</span>
+                ><span v-if="isNew(page.key)" class="fresh">{{ tr('New') }}</span>
               </RouterLink>
               <UiMenu
                 :items="spaceChoices('mine', page)"
-                :heading="tr('Mettre {name} dans', { name: page.label })"
+                :heading="tr('Put {name} in', { name: page.label })"
                 align="end"
                 @select="choose(page, $event)"
               >
@@ -155,8 +155,8 @@ onMounted(() => !phone.value && field.value?.focus());
                     class="more"
                     aria-haspopup="menu"
                     :aria-expanded="open"
-                    :aria-label="tr('Choisir les espaces de {name}', { name: page.label })"
-                    :title="tr('Choisir ses espaces')"
+                    :aria-label="tr('Choose the spaces for {name}', { name: page.label })"
+                    :title="tr('Choose its spaces')"
                     @click="toggle"
                   >
                     <Icon name="more" :size="18" />
@@ -168,7 +168,7 @@ onMounted(() => !phone.value && field.value?.focus());
         </section>
       </div>
       <p v-if="!groups.length" class="muted" role="status">
-        {{ tr('Je ne trouve rien avec ces mots.') }}
+        {{ tr('I can’t find anything with those words.') }}
       </p>
 
       <ul v-if="phone && !query.trim()" class="list-plain links">
@@ -176,13 +176,13 @@ onMounted(() => !phone.value && field.value?.focus());
         <li v-for="space in spaces.slice(PHONE_SPACES)" :key="space.id">
           <RouterLink :to="doorOf(space)" @click="chooseSpace(space.id)"
             ><Icon :name="space.glyph" :size="19" />{{
-              tr('Aller dans {space}', { space: space.name })
+              tr('Go to {space}', { space: space.name })
             }}</RouterLink
           >
         </li>
         <li>
           <RouterLink :to="ARRANGE_ROOT"
-            ><Icon name="edit" :size="19" />{{ tr('Ranger le menu') }}</RouterLink
+            ><Icon name="edit" :size="19" />{{ tr('Arrange the menu') }}</RouterLink
           >
         </li>
         <li>
@@ -192,7 +192,7 @@ onMounted(() => !phone.value && field.value?.focus());
         </li>
         <li>
           <button type="button" @click="paletteOpen = true">
-            <Icon name="search" :size="19" />{{ tr('Chercher partout') }}
+            <Icon name="search" :size="19" />{{ tr('Search everything') }}
           </button>
         </li>
       </ul>

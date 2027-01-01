@@ -18,11 +18,11 @@ export class EncryptionKeyError extends Error {
 export function parseEncryptionKey(hex: string | undefined): Buffer {
   if (!hex)
     throw new EncryptionKeyError(
-      'MAILBOX_ENCRYPTION_KEY manque : génère-la avec `openssl rand -hex 32` et ajoute-la aux variables du serveur.',
+      'MAILBOX_ENCRYPTION_KEY is missing: generate it with `openssl rand -hex 32` and add it to the server’s environment.',
     );
   if (!/^[0-9a-fA-F]{64}$/.test(hex))
     throw new EncryptionKeyError(
-      'MAILBOX_ENCRYPTION_KEY invalide : 64 caractères hexadécimaux attendus (`openssl rand -hex 32`).',
+      'MAILBOX_ENCRYPTION_KEY is invalid: 64 hexadecimal characters expected (`openssl rand -hex 32`).',
     );
   return Buffer.from(hex, 'hex');
 }
@@ -53,7 +53,7 @@ export function encryptSecret(plain: string, key: Buffer): string {
 export function decryptSecret(stored: string, key: Buffer): string {
   const [version, iv, tag, data] = stored.split(':');
   if (version !== VERSION || !iv || !tag || data === undefined)
-    throw new EncryptionKeyError('Mot de passe enregistré illisible : ressaisis-le.');
+    throw new EncryptionKeyError('Saved password can’t be read: enter it again.');
   try {
     const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'));
     decipher.setAuthTag(Buffer.from(tag, 'base64'));
@@ -62,7 +62,7 @@ export function decryptSecret(stored: string, key: Buffer): string {
     );
   } catch {
     throw new EncryptionKeyError(
-      'Mot de passe enregistré indéchiffrable : MAILBOX_ENCRYPTION_KEY a changé ? Ressaisis le mot de passe de la boîte.',
+      'Saved password can’t be decrypted: has MAILBOX_ENCRYPTION_KEY changed? Enter the mailbox password again.',
     );
   }
 }

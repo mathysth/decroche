@@ -106,7 +106,7 @@ function load({ js, css }: AppCode): Built {
   Object.assign(globalThis, { __decroche: kit });
   const module = { exports: {} as Built };
   new Function('module', 'exports', 'require', js)(module, module.exports, (name: string) => {
-    if (name !== 'vue') throw new Error(tr('« {name} » n’existe pas ici.', { name }));
+    if (name !== 'vue') throw new Error(tr('“{name}” does not exist here.', { name }));
     return Vue;
   });
   return module.exports;
@@ -136,7 +136,7 @@ export function show(start: Extract<ToFrame, { type: 'start' }>): void {
           [
             view
               ? Vue.h(view, { key: viewKey.value })
-              : Vue.h('p', { class: 'muted' }, tr('Cette page n’existe pas dans ce module.')),
+              : Vue.h('p', { class: 'muted' }, tr('This page does not exist in this module.')),
           ],
         ),
         dialog.open ? Vue.h(ConfirmDialog, { key: dialog.id }) : null,

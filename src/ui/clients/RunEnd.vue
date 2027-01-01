@@ -14,9 +14,9 @@ const router = useRouter();
 
 const title = computed(() => {
   const count = runCalls.value;
-  if (!count || !run.value) return tr('Personne n’a été appelé.');
+  if (!count || !run.value) return tr('Nobody was called.');
   const minutes = Math.max(1, Math.round((run.value.endedAt - run.value.startedAt) / 60_000));
-  return tr('{count} {count:appel|appels} en {minutes} {minutes:minute|minutes}', {
+  return tr('{count} {count:call|calls} in {minutes} {minutes:minute|minutes}', {
     count,
     minutes,
   });
@@ -43,7 +43,7 @@ function close(): void {
     <div class="flow end">
       <BrandMark :size="58" :up="false" />
       <div>
-        <h1>{{ tr('Tu peux raccrocher.') }}</h1>
+        <h1>{{ tr('You can hang up.') }}</h1>
         <p class="muted">{{ title }}</p>
       </div>
       <dl v-if="rows.length" class="cells">
@@ -59,12 +59,12 @@ function close(): void {
         </div>
       </dl>
       <div class="actions">
-        <button type="button" class="btn primary" @click="close">{{ tr('Terminer') }}</button>
+        <button type="button" class="btn primary" @click="close">{{ tr('Finish') }}</button>
         <button v-if="left.length" type="button" class="btn" @click="emit('again', left)">
           {{
             left.length > 1
-              ? tr('Appeler les {count} qui restent', { count: left.length })
-              : tr('Appeler {name}', { name: leadName(left[0]!) })
+              ? tr('Call the {count} left', { count: left.length })
+              : tr('Call {name}', { name: leadName(left[0]!) })
           }}
         </button>
       </div>

@@ -52,9 +52,9 @@ const send = () =>
       :disabled="Object.keys(picked).length < clickable"
       @click="send"
     >
-      {{ tr('Continuer') }}
+      {{ tr('Continue') }}
     </button>
-    <p class="muted small">{{ tr('Ou écris ta réponse en dessous.') }}</p>
+    <p class="muted small">{{ tr('Or type your answer below.') }}</p>
   </div>
 </template>
 

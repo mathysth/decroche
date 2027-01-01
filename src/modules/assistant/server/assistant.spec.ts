@@ -7,7 +7,7 @@ import { actionsReport } from './prompt.js';
 const turn = (values: Partial<AssistantTurn>): AssistantTurn => ({
   id: 1,
   question: 'Question',
-  answer: 'Réponse',
+  answer: 'Answer',
   steps: [],
   actions: [],
   state: 'done',
@@ -17,30 +17,30 @@ const turn = (values: Partial<AssistantTurn>): AssistantTurn => ({
   ...values,
 });
 
-describe('mémoire de l’assistant', () => {
-  it('redonne les échanges d’avant, sans celui qui est en cours', () => {
+describe('assistant memory', () => {
+  it('gives back the earlier exchanges, without the one in progress', () => {
     expect(pastMessages([turn({}), turn({ state: 'running' })], 8)).toEqual([
       { role: 'user', content: 'Question' },
-      { role: 'assistant', content: 'Réponse' },
+      { role: 'assistant', content: 'Answer' },
     ]);
   });
 
-  it('ne redonne que les dernières questions', () => {
-    expect(pastMessages([turn({}), turn({ question: 'La dernière' })], 1)).toHaveLength(2);
+  it('gives back only the latest questions', () => {
+    expect(pastMessages([turn({}), turn({ question: 'The last one' })], 1)).toHaveLength(2);
   });
 
-  it('remplit une réponse vide : l’API refuse un message sans texte', () => {
+  it('fills in an empty answer: the API refuses a message without text', () => {
     expect(pastMessages([turn({ answer: ' ', state: 'stopped' })], 8)[1]?.content).toBe(
-      '(réponse interrompue)',
+      '(answer interrupted)',
     );
   });
 
-  it('dit ce que les actions sont devenues', () => {
-    const action = { type: 'add_note' as const, clientIds: [3], text: 'Rappeler' };
+  it('says what became of the actions', () => {
+    const action = { type: 'add_note' as const, clientIds: [3], text: 'Call back' };
     const report = actionsReport(
-      turn({ actions: [{ action, state: 'failed', outcome: 'Refus' }] }),
+      turn({ actions: [{ action, state: 'failed', outcome: 'Refused' }] }),
     );
-    expect(report).toContain('a échoué (Refus)');
+    expect(report).toContain('failed (Refused)');
     expect(actionsReport(turn({}))).toBe('');
     expect(actionsReport(undefined)).toBe('');
   });

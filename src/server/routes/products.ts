@@ -12,7 +12,7 @@ export const productsRouter = Router();
 const Price = z.number().int().min(0).max(100_000_000).nullable();
 const ProductBody = z
   .object({
-    name: z.string().trim().min(1, 'Donne un nom au produit.').max(200),
+    name: z.string().trim().min(1, 'Give the product a name.').max(200),
     description: z
       .string()
       .trim()
@@ -26,7 +26,7 @@ const ProductBody = z
       .array(
         z.object({
           id: z.string().max(100).optional(),
-          label: z.string().trim().min(1, 'Donne un nom à chaque champ.').max(100),
+          label: z.string().trim().min(1, 'Give each field a name.').max(100),
           type: z.enum(PRODUCT_FIELD_TYPES),
         }),
       )
@@ -34,7 +34,7 @@ const ProductBody = z
   })
   .refine(
     ({ priceMinCents: min, priceMaxCents: max }) => max === null || (min !== null && max > min),
-    'Le prix maximum doit dépasser le prix minimum.',
+    'The highest price has to be above the lowest one.',
   );
 
 productsRouter.get('/', (_req, res) => {

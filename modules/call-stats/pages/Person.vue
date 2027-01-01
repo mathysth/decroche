@@ -70,7 +70,7 @@ const dayTitle = (day) => {
               <p v-if="call.note" class="note">{{ call.note }}</p>
             </div>
             <span class="outcome">
-              <i class="status-dot" :class="{ interested: call.outcome === 'interesse' }"></i
+              <i class="status-dot" :class="{ interested: call.outcome === 'interested' }"></i
               >{{ t(call.outcomeLabel) }}
             </span>
           </li>

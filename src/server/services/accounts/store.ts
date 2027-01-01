@@ -32,7 +32,7 @@ export function countUsers(): number {
 
 export function getUserRow(id: number): UserRow {
   const row = db().prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
-  if (!row) throw new NotFoundError('Compte introuvable');
+  if (!row) throw new NotFoundError('Account not found');
   return row;
 }
 
@@ -50,7 +50,7 @@ export function insertUser(input: {
   role: UserRole;
 }): number {
   const email = normalizeAccountEmail(input.email);
-  if (findUserByEmail(email)) throw new ConflictError('Un compte existe déjà avec cet e-mail.');
+  if (findUserByEmail(email)) throw new ConflictError('An account with this email already exists.');
   const now = nowIso();
   const result = db()
     .prepare(
@@ -108,7 +108,7 @@ export function listAccounts(): AccountView[] {
 export function accountView(id: number): AccountView {
   const row = db().prepare(`${ACCOUNT_SELECT} WHERE users.id = ?`).get(id) as
     (UserRow & { lead_count: number }) | undefined;
-  if (!row) throw new NotFoundError('Compte introuvable');
+  if (!row) throw new NotFoundError('Account not found');
   return toAccountView(row);
 }
 

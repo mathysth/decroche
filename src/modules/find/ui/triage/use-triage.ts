@@ -83,7 +83,7 @@ export function useTriage(items: Ref<DiscoveryItem[]>, table: Table, decisions: 
       place:
         index < 0
           ? ''
-          : tr('{done} sur {total}', { done: done + index + 1, total: done + list.value.length }),
+          : tr('{done} of {total}', { done: done + index + 1, total: done + list.value.length }),
       first: index <= 0,
       last: index < 0 ? !list.value.length : index === list.value.length - 1,
     };

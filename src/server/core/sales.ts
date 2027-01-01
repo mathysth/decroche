@@ -20,12 +20,7 @@ import { defineMethod, MAX_LIST, type CoreMethod } from './method.js';
 const Id = z.number().int().positive();
 const Status = z.enum(SALE_STATUSES);
 const Notes = z.string().max(5000).nullable();
-const Deposit = z
-  .number()
-  .int()
-  .min(0)
-  .max(100)
-  .describe('acompte, en % de ce qui est payé une fois');
+const Deposit = z.number().int().min(0).max(100).describe('deposit, as a % of what is paid once');
 const Lines = z
   .array(
     z.object({
@@ -34,21 +29,21 @@ const Lines = z
       billing: z.enum(BILLINGS).default('once'),
       productId: Id.nullable().default(null),
       description: z.string().max(2000).nullable().default(null),
-      price: z.unknown().optional().describe('ses remises, telles que lues sur une vente'),
+      price: z.unknown().optional().describe('its discounts, as read on a sale'),
     }),
   )
   .min(1)
   .max(20);
 const Plan = z.object({
-  startsOn: Day.nullable().default(null).describe('début de l’abonnement'),
-  endsOn: Day.nullable().default(null).describe('fin de l’abonnement, ce jour exclu'),
+  startsOn: Day.nullable().default(null).describe('start of the subscription'),
+  endsOn: Day.nullable().default(null).describe('end of the subscription, this day excluded'),
   payments: z
     .array(
       z.object({
         dueOn: Day,
         amountCents: z.number().int().min(1),
-        recurring: z.boolean().default(false).describe('échéance d’un abonnement'),
-        label: z.string().trim().max(80).nullable().default(null).describe('« Acompte »'),
+        recurring: z.boolean().default(false).describe('payment of a subscription'),
+        label: z.string().trim().max(80).nullable().default(null).describe('“Deposit”'),
       }),
     )
     .max(500),
@@ -57,7 +52,7 @@ const Plan = z.object({
 const LINES =
   '{ label: string; description: string | null; amountCents: number; billing: "once" | "monthly" | "yearly"; productId: number | null; price?: object }[]';
 const QUOTE = 'id: number; number: string; issuedOn: string; validUntil: string';
-const SALE = `{ id: number; clientId: number | null; clientName: string; status: string; statusLabel: string; soldOn: string | null; lines: ${LINES}; depositPercent: number; notes: string | null; onceCents: number; monthlyCents: number; yearlyCents: number; paidCents: number; dueCents: number; payments: { amountCents: number; paidOn: string; recurring: boolean; note: string | null }[]; plan: { dueOn: string; amountCents: number; recurring: boolean; label: string | null; paidCents: number }[] | null /* échéances convenues */; quotes: { ${QUOTE}; signedAt: string | null }[]; by: string | null }`;
+const SALE = `{ id: number; clientId: number | null; clientName: string; status: string; statusLabel: string; soldOn: string | null; lines: ${LINES}; depositPercent: number; notes: string | null; onceCents: number; monthlyCents: number; yearlyCents: number; paidCents: number; dueCents: number; payments: { amountCents: number; paidOn: string; recurring: boolean; note: string | null }[]; plan: { dueOn: string; amountCents: number; recurring: boolean; label: string | null; paidCents: number }[] | null /* agreed payments */; quotes: { ${QUOTE}; signedAt: string | null }[]; by: string | null }`;
 
 function saleOf(sale: Sale) {
   const { paidOnceCents, paidRecurringCents, ...totals } = saleTotals(sale);
@@ -91,13 +86,13 @@ function assertAdmin(): void {
 export const sales: CoreMethod[] = [
   defineMethod({
     name: 'sales.list',
-    about: 'Les ventes, la plus récente d’abord. Tous les montants sont en centimes.',
+    about: 'Sales, most recent first. All amounts are in cents.',
     permission: 'sales:read',
     input: z.object({
       clientId: Id.optional(),
       status: Status.optional(),
-      from: z.string().max(10).optional().describe('vendu depuis ce jour, AAAA-MM-JJ'),
-      to: z.string().max(10).optional().describe('vendu jusqu’à ce jour, AAAA-MM-JJ'),
+      from: z.string().max(10).optional().describe('sold since this day, YYYY-MM-DD'),
+      to: z.string().max(10).optional().describe('sold up to this day, YYYY-MM-DD'),
       limit: z.number().int().min(1).max(MAX_LIST).default(1000),
       offset: z.number().int().min(0).default(0),
     }),
@@ -115,7 +110,7 @@ export const sales: CoreMethod[] = [
   }),
   defineMethod({
     name: 'sales.get',
-    about: 'Une vente.',
+    about: 'One sale.',
     permission: 'sales:read',
     input: z.object({ id: Id }),
     returns: SALE,
@@ -123,7 +118,7 @@ export const sales: CoreMethod[] = [
   }),
   defineMethod({
     name: 'sales.products',
-    about: 'Ce que l’équipe vend, avec ses prix.',
+    about: 'What the team sells, with its prices.',
     permission: 'sales:read',
     input: z.object({}),
     returns:
@@ -143,9 +138,9 @@ export const sales: CoreMethod[] = [
   defineMethod({
     name: 'sales.quote',
     about:
-      'Un devis d’une vente, tel qu’il a été créé : à qui, quoi, combien. Pour un administrateur.',
+      'A quote from a sale, as it was created: for whom, what, how much. For an administrator.',
     permission: 'sales:read',
-    input: z.object({ id: Id.describe('pris dans quotes d’une vente') }),
+    input: z.object({ id: Id.describe('taken from the quotes of a sale') }),
     returns: `{ ${QUOTE}; client: { name: string; address: string | null; email: string | null; siret: string | null }; lines: ${LINES}; depositPercent: number; details: string | null }`,
     run: ({ id }) => {
       assertAdmin();
@@ -157,7 +152,7 @@ export const sales: CoreMethod[] = [
   defineMethod({
     name: 'sales.seller',
     about:
-      'Les coordonnées de l’équipe, à imprimer sur un document pour un client. Vides tant qu’elles ne sont pas remplies : ui.editSeller les demande. Pour un administrateur.',
+      'The team’s details, to print on a document for a client. Empty until they are filled in: ui.editSeller asks for them. For an administrator.',
     permission: 'sales:read',
     input: z.object({}),
     returns:
@@ -169,7 +164,7 @@ export const sales: CoreMethod[] = [
   }),
   defineMethod({
     name: 'sales.create',
-    about: 'Note une vente à un client.',
+    about: 'Record a sale to a client.',
     permission: 'sales:write',
     input: z.object({
       clientId: Id,
@@ -185,7 +180,7 @@ export const sales: CoreMethod[] = [
   defineMethod({
     name: 'sales.update',
     about:
-      'Corrige une vente. Ce qui n’est pas donné ne change pas. `plan` : les paiements convenus avec le client, qui disent alors ce qui est dû et quand, tant que ce module est allumé ; null l’enlève. Sans lui, tout est dû dès la vente. Seul un administrateur le change.',
+      'Correct a sale. What isn’t given doesn’t change. `plan`: the payments agreed with the client, which then say what is due and when, as long as this module is on; null removes it. Without it, everything is due as soon as the sale is made. Only an administrator can change it.',
     permission: 'sales:write',
     input: z.object({
       id: Id,

@@ -35,13 +35,13 @@ onBeforeUnmount(() => {
   <main>
     <BrandMark :size="72" :ringing="trying" />
     <div role="status">
-      <h1>{{ tr('Ça sonne occupé') }}</h1>
+      <h1>{{ tr('The line’s busy') }}</h1>
       <p class="text-2">
-        {{ tr('Le serveur ne répond pas. Je réessaie toutes les cinq secondes.') }}
+        {{ tr('The server isn’t answering. I’m trying again every five seconds.') }}
       </p>
     </div>
     <button type="button" class="btn" :disabled="trying" @click="retry">
-      {{ tr('Réessayer') }}
+      {{ tr('Try again') }}
     </button>
   </main>
 </template>

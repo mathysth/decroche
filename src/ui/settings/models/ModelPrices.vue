@@ -9,11 +9,11 @@ defineProps<{ models: ModelSettingsResponse }>();
 </script>
 
 <template>
-  <Fold :title="tr('Le prix des modèles')">
+  <Fold :title="tr('What the models cost')">
     <p class="muted">
       {{
         tr(
-          'Pour un million de jetons, des morceaux de mots : ce que l’IA lit, ce qu’elle relit, ce qu’elle écrit. Une recherche sur le web se paie en plus : {claude} les 1 000 avec Claude, {openai} avec OpenAI.',
+          'For a million tokens, which are pieces of words: what the AI reads, reads again and writes. Web searches cost extra: {claude} per 1,000 with Claude, {openai} with OpenAI.',
           {
             claude: dollars(models.webSearchUsd.claude * 1000),
             openai: dollars(models.webSearchUsd.openai * 1000),
@@ -25,10 +25,10 @@ defineProps<{ models: ModelSettingsResponse }>();
       <table class="tbl">
         <thead>
           <tr>
-            <th scope="col">{{ tr('Modèle') }}</th>
-            <th scope="col" class="price">{{ tr('Lu') }}</th>
-            <th scope="col" class="price">{{ tr('Relu') }}</th>
-            <th scope="col" class="price">{{ tr('Écrit') }}</th>
+            <th scope="col">{{ tr('Model') }}</th>
+            <th scope="col" class="price">{{ tr('Read') }}</th>
+            <th scope="col" class="price">{{ tr('Read again') }}</th>
+            <th scope="col" class="price">{{ tr('Written') }}</th>
           </tr>
         </thead>
         <tbody>

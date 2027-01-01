@@ -73,10 +73,7 @@ async function test(): Promise<void> {
     if (reading) {
       form.config = { ...form.config, ...reading };
       answer.value = found;
-    } else
-      failed.value = tr(
-        'Elle répond, mais sans aucune fiche. Essaie un autre mot ou une autre ville.',
-      );
+    } else failed.value = tr('It answers, but with no records. Try another word or another city.');
   } catch (e) {
     failed.value = errorMessage(e);
   } finally {
@@ -103,33 +100,33 @@ async function save(): Promise<void> {
   saved = snapshot();
   // Its name is used everywhere we say where a client comes from
   void loadEnabledModules().catch(() => undefined);
-  toast(props.source ? tr('C’est noté') : tr('Elle servira à ta prochaine recherche'));
+  toast(props.source ? tr('Noted') : tr('It will be used in your next search'));
   await router.push(`${ROOT}/${done.id}`);
 }
 </script>
 
 <template>
   <SectionPage
-    :title="source ? tr('Modifier {name}', { name: before?.name ?? '' }) : tr('Ajouter une API')"
+    :title="source ? tr('Edit {name}', { name: before?.name ?? '' }) : tr('Add an API')"
     :text="
-      tr('Un service qui répond en JSON à une adresse. Sa documentation donne tout ce qu’il faut.')
+      tr('A service that answers in JSON at an address. Its documentation has everything you need.')
     "
     :back="
       source
         ? { to: `${ROOT}/${source}`, label: before?.name ?? tr('Source') }
-        : { to: `${ROOT}/add`, label: tr('Ajouter une source') }
+        : { to: `${ROOT}/add`, label: tr('Add a source') }
     "
   >
     <LoadState :ready="!!data" :error="error" @retry="load">
       <form @submit.prevent="test">
         <section class="card">
-          <UiField :label="tr('Son nom')">
+          <UiField :label="tr('Name')">
             <input
               v-model.trim="form.name"
               maxlength="60"
               required
               autocomplete="off"
-              :placeholder="tr('Annuaire des artisans')"
+              :placeholder="tr('Trades directory')"
             />
           </UiField>
           <RequestFields
@@ -139,9 +136,9 @@ async function save(): Promise<void> {
           />
         </section>
         <section class="card">
-          <h2 class="section-title">{{ tr('Un essai') }}</h2>
+          <h2 class="section-title">{{ tr('Test it') }}</h2>
           <div class="fields">
-            <UiField :label="tr('Mot cherché')">
+            <UiField :label="tr('Word to look for')">
               <input
                 v-model.trim="sample.query"
                 maxlength="100"
@@ -150,13 +147,13 @@ async function save(): Promise<void> {
                 :placeholder="tr('garage')"
               />
             </UiField>
-            <UiField :label="tr('Ville')">
+            <UiField :label="tr('City')">
               <input
                 v-model.trim="sample.city"
                 maxlength="120"
                 required
                 autocomplete="off"
-                :placeholder="tr('Lyon')"
+                :placeholder="tr('London')"
               />
             </UiField>
           </div>
@@ -166,14 +163,14 @@ async function save(): Promise<void> {
             :class="{ primary: !readable }"
             :disabled="testing || !!busy"
           >
-            {{ testing ? tr('J’essaie…') : answer ? tr('Refaire l’essai') : tr('Tester') }}
+            {{ testing ? tr('Trying…') : answer ? tr('Test again') : tr('Test') }}
           </button>
           <p v-if="failed" class="notice danger" role="alert">{{ failed }}</p>
         </section>
       </form>
 
       <section v-if="answer" class="answer">
-        <h2 class="section-title" role="status">{{ tr('Ce qu’elle répond') }}</h2>
+        <h2 class="section-title" role="status">{{ tr('What it answers') }}</h2>
         <SampleAnswer
           :model-value="form.config"
           :lists="answer.lists"
@@ -181,8 +178,8 @@ async function save(): Promise<void> {
         />
       </section>
       <section v-else-if="readable && !testing" class="answer">
-        <h2 class="section-title">{{ tr('Ce qu’on garde de sa réponse') }}</h2>
-        <p class="muted">{{ tr('Fais un essai pour le changer.') }}</p>
+        <h2 class="section-title">{{ tr('What we keep from its answer') }}</h2>
+        <p class="muted">{{ tr('Run a test to change it.') }}</p>
         <ul class="cells">
           <li v-for="{ field, from } in kept" :key="field" class="cell">
             <span class="label">{{ FIELD_NAMES[field] }}</span>
@@ -198,10 +195,10 @@ async function save(): Promise<void> {
           :disabled="!readable || !form.name || !!busy || testing"
           @click="save"
         >
-          {{ source ? tr('Enregistrer') : tr('Ajouter cette source') }}
+          {{ source ? tr('Save') : tr('Add this source') }}
         </button>
         <span v-if="!readable" class="muted">{{
-          tr('Il me faut au moins le nom : touche la ligne où il est.')
+          tr('I need at least the name: tap the line it’s on.')
         }}</span>
       </div>
     </LoadState>

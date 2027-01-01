@@ -16,17 +16,17 @@ export { STAGES };
 export type Stage = (typeof STAGES)[number];
 
 export const STAGE_LABELS: Record<Stage, string> = {
-  to_call: tr('À appeler'),
-  to_email: tr('E-mail à envoyer'),
-  waiting: tr('En attente'),
-  replied: tr('Réponse reçue'),
-  won: tr('Client converti'),
-  closed: tr('Perdu'),
-  other: tr('Autres statuts'),
+  to_call: tr('To call'),
+  to_email: tr('Email to send'),
+  waiting: tr('Waiting'),
+  replied: tr('Reply received'),
+  won: tr('Converted client'),
+  closed: tr('Lost'),
+  other: tr('Other statuses'),
 };
 
 const isCallRole = (role: StatusRole) =>
-  role === 'a_appeler' || role === 'pas_de_reponse' || role === 'rappeler';
+  role === 'to_call' || role === 'no_answer' || role === 'call_back';
 
 /** Callback planned with an interested prospect, to do before any email */
 export function isCallFirst(
@@ -75,24 +75,24 @@ const dated = ({ nextActionAt, emailDueAt }: LeadSummary): Todo[] => [
  * Empty: nothing planned, or a sequence running on its own.
  */
 export function todosOf(lead: LeadSummary, now = new Date()): Todo[] {
-  if (lead.role === 'ne_plus_contacter') return [];
+  if (lead.role === 'do_not_contact') return [];
   const todos = meetingsOf(lead);
   // They paid: we no longer canvass them, but what was planned with them and their replies are still to be handled
-  if (lead.role === 'converti') {
+  if (lead.role === 'converted') {
     if (lead.replyAt) todos.push({ kind: 'reply', at: null });
     return [...todos, ...dated(lead)];
   }
   const silent = silentTodo(lead, now);
   if (silent) return [silent];
   // Not interested, but we promised to call back or write: only what has a date
-  if (lead.role === 'pas_interesse') {
+  if (lead.role === 'not_interested') {
     return [...todos, ...dated(lead)];
   }
   if (lead.replyAt) todos.push({ kind: 'reply', at: null });
 
   const writesFirst = lead.followUpStage === 'not_started' && shouldWriteFirst(lead);
   // A chosen date is always to be done. The new attempt after “No answer” gives way to emails.
-  const agreed = lead.role !== 'pas_de_reponse';
+  const agreed = lead.role !== 'no_answer';
   const emailsInstead =
     !!lead.replyAt ||
     !!lead.followUp ||
@@ -124,7 +124,7 @@ export function dueTodos(lead: LeadSummary, now = new Date()): Todo[] {
 /** Planned callback (“Call back”), except for clients never called */
 export function hasCallback(lead: LeadSummary, now = new Date()): boolean {
   return todosOf(lead, now).some(
-    (todo) => todo.kind === 'call' && (todo.at !== null || lead.role === 'rappeler'),
+    (todo) => todo.kind === 'call' && (todo.at !== null || lead.role === 'call_back'),
   );
 }
 
@@ -137,11 +137,11 @@ export function hasEmailTodo(lead: LeadSummary, now = new Date()): boolean {
 
 /** Main stage, for filing and sorting: the first thing to do, otherwise where they stand */
 export function stageOf(lead: LeadSummary, now = new Date()): Stage {
-  if (lead.role === 'converti') return 'won';
-  if (lead.role === 'pas_interesse' || lead.role === 'ne_plus_contacter') return 'closed';
+  if (lead.role === 'converted') return 'won';
+  if (lead.role === 'not_interested' || lead.role === 'do_not_contact') return 'closed';
   if (lead.replyAt) return 'replied';
   // Custom status: neither a call session nor an email to send
-  if (lead.role === 'libre') return 'other';
+  if (lead.role === 'custom') return 'other';
   if (isCallFirst(lead, now)) return 'to_call';
   if (lead.emailDueAt && isTodoDue({ kind: 'email', at: lead.emailDueAt }, now)) return 'to_email';
   // Automatic sequence to approve in “To send”
@@ -167,7 +167,7 @@ function endOfToday(now: Date): number {
 
 /** Never called, no date: they wait in “New”, not in “To do” */
 export const isFirstCall = (lead: Pick<LeadSummary, 'role'>, todo: Todo): boolean =>
-  todo.kind === 'call' && !todo.at && lead.role === 'a_appeler';
+  todo.kind === 'call' && !todo.at && lead.role === 'to_call';
 
 /** When a call or an email is planned; with no date, it is for today */
 export const PERIODS = ['late', 'today', 'later'] as const;
@@ -198,9 +198,9 @@ export const SEGMENTS = ['all', 'today', ...STAGES] as const;
 export type Segment = (typeof SEGMENTS)[number];
 
 export const SEGMENT_LABELS: Record<Segment, string> = {
-  today: tr('Aujourd’hui'),
+  today: tr('Today'),
   ...STAGE_LABELS,
-  all: tr('Tous'),
+  all: tr('All'),
 };
 
 export function inSegment(lead: LeadSummary, segment: Segment, now = new Date()): boolean {

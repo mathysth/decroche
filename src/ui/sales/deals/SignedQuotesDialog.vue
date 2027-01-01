@@ -34,8 +34,8 @@ onMounted(load);
 
 <template>
   <FormDialog
-    :title="tr('Devis signés')"
-    :submit-label="tr('Fermer')"
+    :title="tr('Signed quotes')"
+    :submit-label="tr('Close')"
     :submit="async () => emit('close')"
     wide
     @close="emit('close')"
@@ -43,14 +43,14 @@ onMounted(load);
     <input
       v-model="filter"
       type="search"
-      :aria-label="tr('Chercher par client ou numéro')"
-      :placeholder="tr('Chercher par client ou numéro')"
+      :aria-label="tr('Search by client or quote number')"
+      :placeholder="tr('Search by client or quote number')"
     />
-    <p v-if="busy" class="muted" role="status">{{ tr('Chargement…') }}</p>
+    <p v-if="busy" class="muted" role="status">{{ tr('Loading…') }}</p>
     <p v-else-if="error" class="notice danger" role="alert">
-      {{ error }} <button class="link" type="button" @click="load">{{ tr('Réessayer') }}</button>
+      {{ error }} <button class="link" type="button" @click="load">{{ tr('Try again') }}</button>
     </p>
-    <p v-else-if="!rows.length" class="muted">{{ tr('Aucun devis signé trouvé.') }}</p>
+    <p v-else-if="!rows.length" class="muted">{{ tr('No signed quotes found.') }}</p>
     <ul v-else class="list-plain signed-list">
       <li v-for="quote in rows" :key="quote.id">
         <div>
@@ -58,7 +58,7 @@ onMounted(load);
           <p class="muted small">{{ quote.number }} · {{ formatDate(quote.issuedOn) }}</p>
         </div>
         <a class="btn sm" :href="`/api/sales/quotes/${quote.id}/signed`" download>{{
-          tr('PDF signé')
+          tr('Signed PDF')
         }}</a>
       </li>
     </ul>

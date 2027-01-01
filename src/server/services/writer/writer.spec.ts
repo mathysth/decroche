@@ -15,20 +15,21 @@ import {
 } from './prompts.js';
 
 describe('textLanguage', () => {
-  it('écrit en français par défaut et dans les pays francophones', () => {
-    expect(textLanguage(null)).toBe('fr');
-    expect(textLanguage('FR')).toBe('fr');
-    expect(textLanguage('be')).toBe('fr');
-    expect(textLanguage('CA')).toBe('fr');
+  it('uses the team’s language by default, and French in French-speaking countries', () => {
+    expect(textLanguage(null, 'fr')).toBe('fr');
+    expect(textLanguage(null, 'en')).toBe('en');
+    expect(textLanguage('FR', 'en')).toBe('fr');
+    expect(textLanguage('be', 'en')).toBe('fr');
+    expect(textLanguage('CA', 'en')).toBe('fr');
   });
 
-  it('écrit en anglais ailleurs', () => {
-    expect(textLanguage('DE')).toBe('en');
-    expect(textLanguage('US')).toBe('en');
+  it('writes in English elsewhere', () => {
+    expect(textLanguage('DE', 'fr')).toBe('en');
+    expect(textLanguage('US', 'fr')).toBe('en');
   });
 });
 
-describe('propositions d’e-mails', () => {
+describe('email suggestions', () => {
   const record: LeadRecord = {
     activity: 'venue',
     name: 'La Halle',
@@ -50,42 +51,42 @@ describe('propositions d’e-mails', () => {
     notes: [],
   };
 
-  it('garde un objet sur une ligne pour chaque proposition', () => {
+  it('keeps a one-line subject for each suggestion', () => {
     const result = finalizeVariants({
-      short: { subject: ' Votre  devis\nest prêt ', body: 'Bonjour' },
-      warm: { subject: 'Bonjour', body: ' Un mot.\n' },
-      benefit: { subject: 'Devis', body: 'Les devis en ligne' },
+      short: { subject: ' Your  quote\nis ready ', body: 'Hello' },
+      warm: { subject: 'Hello', body: ' A word.\n' },
+      benefit: { subject: 'Quote', body: 'Quotes online' },
     });
     expect(result.short).toEqual({
-      subject: 'Votre devis est prêt',
-      body: 'Bonjour',
+      subject: 'Your quote is ready',
+      body: 'Hello',
     });
-    expect(result.warm.body).toBe('Un mot.');
+    expect(result.warm.body).toBe('A word.');
   });
 
-  it('décrit l’e-mail voulu et les e-mails déjà envoyés', () => {
+  it('describes the wanted email and the emails already sent', () => {
     const message = emailVariantsUserMessage({
       kind: 'follow_up_2',
       record,
       language: 'fr',
       callNotes: [],
       context: 'after_call',
-      previous: [{ kind: 'email_after_call', subject: 'Votre devis' }],
+      previous: [{ kind: 'email_after_call', subject: 'Your quote' }],
     });
-    expect(message).toContain('Relance 2');
+    expect(message).toContain('Follow-up 2');
     expect(message).toContain(EMAIL_BRIEFS.follow_up_2);
-    expect(message).toContain(`Longueur : ${EMAIL_MAX_WORDS.follow_up_2} mots au plus`);
-    expect(message).toContain('« Votre devis »');
-    expect(message).not.toContain('Notes des appels');
+    expect(message).toContain(`Length: ${EMAIL_MAX_WORDS.follow_up_2} words at most`);
+    expect(message).toContain('“Your quote”');
+    expect(message).not.toContain('Call notes');
   });
 
-  it('ne remercie pour un échange que si on s’est parlé', () => {
+  it('only thanks for a conversation if we have spoken', () => {
     const message = (context: EmailContext) =>
       emailVariantsUserMessage({
         kind: 'email_after_call',
         record,
         language: 'fr',
-        callNotes: ['Répondeur'],
+        callNotes: ['Voicemail'],
         previous: [],
         context,
       });
@@ -93,27 +94,27 @@ describe('propositions d’e-mails', () => {
     for (const context of ['email_requested', 'first_contact', 'contact_form'] as const)
       expect(message(context)).not.toContain(EMAIL_BRIEFS.email_after_call);
     expect(message('email_requested')).toContain(emailBrief('email_after_call', 'email_requested'));
-    expect(message('first_contact')).toContain('On ne s’est jamais parlé');
-    expect(message('contact_form')).toContain('formulaire de contact de son site');
-    expect(message('first_contact')).toContain('Notes internes');
-    expect(message('email_requested')).toContain('Notes des appels');
+    expect(message('first_contact')).toContain('We have never spoken');
+    expect(message('contact_form')).toContain('contact form on their website');
+    expect(message('first_contact')).toContain('Internal notes');
+    expect(message('email_requested')).toContain('Call notes');
   });
 
-  it('demande les trois tons dans le prompt', () => {
-    expect(EMAIL_VARIANTS_PROMPT).toContain('short :');
-    expect(EMAIL_VARIANTS_PROMPT).toContain('warm :');
-    expect(EMAIL_VARIANTS_PROMPT).toContain('benefit :');
+  it('asks for the three tones in the prompt', () => {
+    expect(EMAIL_VARIANTS_PROMPT).toContain('short: ');
+    expect(EMAIL_VARIANTS_PROMPT).toContain('warm: ');
+    expect(EMAIL_VARIANTS_PROMPT).toContain('benefit: ');
   });
 });
 
-describe('script d’appel', () => {
-  it('interdit les ouvertures qui font raccrocher', () => {
-    expect(CALL_SCRIPT_PROMPT).toContain('Comment allez-vous');
-    expect(CALL_SCRIPT_PROMPT).toContain('exactement 2 variantes');
-    expect(CALL_SCRIPT_PROMPT).toContain("C'est combien ?");
+describe('call script', () => {
+  it('forbids openings that make people hang up', () => {
+    expect(CALL_SCRIPT_PROMPT).toContain('How are you');
+    expect(CALL_SCRIPT_PROMPT).toContain('exactly 2 variants');
+    expect(CALL_SCRIPT_PROMPT).toContain('How much is it?');
   });
 
-  it('transmet la fiche et les notes des appels', () => {
+  it('passes on the record and the call notes', () => {
     const record = {
       activity: 'studio',
       name: 'Studio Bleu',
@@ -137,13 +138,13 @@ describe('script d’appel', () => {
     const message = callScriptUserMessage({
       record,
       language: 'fr',
-      callNotes: ['Rappeler lundi'],
+      callNotes: ['Call back on Monday'],
     });
-    expect(message).toContain('Langue : fr');
-    expect(message).toContain('"nom": "Studio Bleu"');
-    expect(message).toContain('- Rappeler lundi');
+    expect(message).toContain('Language: fr');
+    expect(message).toContain('"name": "Studio Bleu"');
+    expect(message).toContain('- Call back on Monday');
     expect(callScriptUserMessage({ record, language: 'en', callNotes: [] })).not.toContain(
-      'Notes des appels',
+      'Call notes',
     );
   });
 });

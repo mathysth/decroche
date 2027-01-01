@@ -45,17 +45,17 @@ watch(
 </script>
 
 <template>
-  <section class="preview" :aria-label="tr('Aperçu du devis')" :aria-busy="loading">
-    <h3>{{ tr('Aperçu du devis') }}</h3>
+  <section class="preview" :aria-label="tr('Quote preview')" :aria-busy="loading">
+    <h3>{{ tr('Quote preview') }}</h3>
     <p v-if="error" class="notice danger" role="alert">
       {{ error }}
-      <button type="button" class="link" @click="refresh++">{{ tr('Réessayer') }}</button>
+      <button type="button" class="link" @click="refresh++">{{ tr('Try again') }}</button>
     </p>
     <p v-else-if="!draft" class="muted">
-      {{ tr('Renseigne le client et au moins une prestation pour afficher l’aperçu.') }}
+      {{ tr('Enter client details and at least one line item to see a preview.') }}
     </p>
-    <p v-else-if="!html" class="muted" role="status">{{ tr('Chargement…') }}</p>
-    <iframe v-if="html && !error" :title="tr('Aperçu du devis')" :srcdoc="html" sandbox=""></iframe>
+    <p v-else-if="!html" class="muted" role="status">{{ tr('Loading…') }}</p>
+    <iframe v-if="html && !error" :title="tr('Quote preview')" :srcdoc="html" sandbox=""></iframe>
   </section>
 </template>
 

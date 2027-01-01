@@ -52,8 +52,8 @@ async function change(body: { add: string } | { remove: string }): Promise<boole
 }
 async function remove(link: string): Promise<void> {
   if (await change({ remove: link }))
-    toast(tr('Lien retiré'), 'ok', undefined, {
-      label: tr('Annuler'),
+    toast(tr('Link removed'), 'ok', undefined, {
+      label: tr('Cancel'),
       run: () => void change({ add: link }),
     });
 }
@@ -70,26 +70,26 @@ async function remove(link: string): Promise<void> {
         type="button"
         class="remove"
         :disabled="disabled || saving"
-        :aria-label="tr('Retirer {pageLabel}', { pageLabel: pageLabel(link) })"
-        :title="tr('Retirer ce lien')"
+        :aria-label="tr('Remove {pageLabel}', { pageLabel: pageLabel(link) })"
+        :title="tr('Remove this link')"
         @click="remove(link)"
       >
         <Icon name="x" :size="14" />
       </button>
     </span>
     <button v-if="endpoint" type="button" class="add" :disabled="disabled" @click="open">
-      <Icon name="plus" :size="15" />{{ tr('Ajouter un site') }}
+      <Icon name="plus" :size="15" />{{ tr('Add a website') }}
     </button>
     <FormDialog
       v-if="adding"
-      :title="tr('Ajouter un site')"
-      :hint="tr('Son propre site, sa page chez un concurrent, une billetterie…')"
-      :submit-label="tr('Ajouter')"
+      :title="tr('Add a website')"
+      :hint="tr('Their own site, their page on a competitor, a ticketing page…')"
+      :submit-label="tr('Add')"
       :disabled="!url.trim()"
       :submit="add"
       @close="adding = false"
     >
-      <UiField :label="tr('Adresse du site')">
+      <UiField :label="tr('Website address')">
         <input
           v-model="url"
           type="text"

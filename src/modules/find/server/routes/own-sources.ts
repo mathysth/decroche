@@ -36,7 +36,7 @@ ownSourcesRouter.use(['/own', '/types'], requireAdmin);
 
 const Path = z.array(z.string().max(200)).max(8);
 const Request = z.object({
-  url: z.string().trim().min(1, 'Écris son adresse').max(2000),
+  url: z.string().trim().min(1, 'Write its address').max(2000),
   method: z.enum(['GET', 'POST']),
   body: z.string().max(10_000),
   auth: z.object({ place: z.enum(KEY_PLACES), name: z.string().trim().max(60) }),
@@ -45,7 +45,7 @@ const Request = z.object({
 });
 const Key = z.string().max(2000).nullish();
 const Input = z.object({
-  name: z.string().trim().min(1, 'Donne-lui un nom').max(60),
+  name: z.string().trim().min(1, 'Give it a name').max(60),
   config: Request.extend({
     listPath: Path,
     mapping: z.partialRecord(z.enum(OWN_FIELDS), Path.min(1)),
@@ -60,8 +60,8 @@ ownSourcesRouter.post('/own/test', async (req, res) => {
       config: Request,
       key: Key,
       id: z.string().max(60).optional(),
-      query: z.string().trim().min(1, 'Écris un mot à chercher').max(100),
-      city: z.string().trim().min(1, 'Écris une ville').max(120),
+      query: z.string().trim().min(1, 'Write a word to look for').max(100),
+      city: z.string().trim().min(1, 'Write a city').max(120),
     }),
     req.body,
   );
@@ -88,9 +88,9 @@ ownSourcesRouter.delete('/own/:id', (req, res) => {
 });
 
 const TypeInput = z.object({
-  label: z.string().trim().min(1, 'Donne-lui un nom').max(40),
-  plural: z.string().trim().min(1, 'Écris son pluriel').max(40),
-  words: KindTerms.words.min(1, 'Écris au moins un mot'),
+  label: z.string().trim().min(1, 'Give it a name').max(40),
+  plural: z.string().trim().min(1, 'Write its plural').max(40),
+  words: KindTerms.words.min(1, 'Write at least one word'),
   osm: KindTerms.osm,
   naf: KindTerms.naf,
   overture: KindTerms.overture,

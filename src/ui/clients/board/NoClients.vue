@@ -12,21 +12,21 @@ import { parts, query, searching, show, tab } from '../list';
 
 const failed = computed(() => !!leadsError.value && !leads.value.length);
 const title = computed(() => {
-  if (failed.value) return tr('La liste ne s’affiche pas.');
-  if (query.value.trim()) return tr('Personne avec ces mots.');
-  if (searching.value) return tr('Personne avec ces filtres.');
-  if (tab.value === 'todo') return tr('Plus personne n’attend.');
-  if (tab.value === 'new') return tr('Tu as appelé tout le monde.');
-  if (tab.value === 'calls') return tr('Aucun appel prévu.');
-  if (tab.value === 'emails') return tr('Aucun e-mail prévu ni envoyé d’ici.');
-  return tr('Aucun client pour l’instant.');
+  if (failed.value) return tr('The list isn’t loading.');
+  if (query.value.trim()) return tr('No one matches these words.');
+  if (searching.value) return tr('No one matches these filters.');
+  if (tab.value === 'todo') return tr('Nobody is waiting any more.');
+  if (tab.value === 'new') return tr('You’ve called everyone.');
+  if (tab.value === 'calls') return tr('No calls planned.');
+  if (tab.value === 'emails') return tr('No emails planned or sent from here.');
+  return tr('No clients yet.');
 });
 </script>
 
 <template>
   <EmptyState class="nobody" :title="title" :text="failed ? leadsError! : undefined">
     <button v-if="failed" type="button" class="btn" @click="loadLeads">
-      {{ tr('Réessayer') }}
+      {{ tr('Try again') }}
     </button>
     <template v-else-if="searching">
       <button
@@ -34,13 +34,13 @@ const title = computed(() => {
         :key="part.key"
         type="button"
         class="chip"
-        :title="tr('Enlever')"
+        :title="tr('Remove')"
         @click="part.remove()"
       >
         {{ part.label }}<Icon name="x" :size="15" />
       </button>
       <button v-if="!parts.length" type="button" class="btn" @click="query = ''">
-        {{ tr('Effacer la recherche') }}
+        {{ tr('Clear the search') }}
       </button>
     </template>
     <MoreClientsLink v-else-if="!leads.length" />
@@ -50,7 +50,7 @@ const title = computed(() => {
       class="btn"
       @click="show('new')"
     >
-      {{ tr('Voir les nouveaux ({count})', { count: fresh.length }) }}
+      {{ tr('See the new ones ({count})', { count: fresh.length }) }}
     </button>
   </EmptyState>
 </template>

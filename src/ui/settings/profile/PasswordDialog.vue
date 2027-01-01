@@ -14,31 +14,30 @@ const form = reactive({ current: '', next: '', again: '' });
 const incomplete = computed(() => !form.current || !form.next || !form.again);
 
 async function submit(): Promise<void> {
-  if (form.next.length < 12) throw new Error(tr('Il faut 12 caractères au moins.'));
-  if (form.next !== form.again)
-    throw new Error(tr('Tu n’as pas tapé deux fois le même mot de passe.'));
+  if (form.next.length < 12) throw new Error(tr('It needs at least 12 characters.'));
+  if (form.next !== form.again) throw new Error(tr('The two new passwords don’t match.'));
   await api.post('/auth/password', { currentPassword: form.current, newPassword: form.next });
-  toast(tr('Mot de passe changé'));
+  toast(tr('Password changed'));
   emit('close');
 }
 </script>
 
 <template>
   <FormDialog
-    :title="tr('Changer ton mot de passe')"
-    :hint="tr('Cet appareil reste connecté. Sur les autres, il faudra te reconnecter.')"
-    :submit-label="tr('Changer')"
+    :title="tr('Change your password')"
+    :hint="tr('This device stays logged in. On the others, you’ll have to log in again.')"
+    :submit-label="tr('Change')"
     :disabled="incomplete"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('Celui d’aujourd’hui')">
+    <UiField :label="tr('Current password')">
       <input v-model="form.current" type="password" autocomplete="current-password" />
     </UiField>
-    <UiField :label="tr('Le nouveau')" :hint="tr('12 caractères au moins')">
+    <UiField :label="tr('New password')" :hint="tr('At least 12 characters')">
       <input v-model="form.next" type="password" maxlength="200" autocomplete="new-password" />
     </UiField>
-    <UiField :label="tr('Le nouveau, encore une fois')">
+    <UiField :label="tr('New password, once more')">
       <input v-model="form.again" type="password" maxlength="200" autocomplete="new-password" />
     </UiField>
   </FormDialog>

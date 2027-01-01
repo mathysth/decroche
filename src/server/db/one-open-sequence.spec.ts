@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 
 import { migrate } from './index.js';
 
-it('garde la plus récente et arrête les autres', () => {
+it('keeps the most recent one and stops the others', () => {
   const database = new DatabaseSync(':memory:');
   migrate(database);
   // Back to just before the migration
@@ -15,7 +15,7 @@ it('garde la plus récente et arrête les autres', () => {
   const now = '2026-12-01T00:00:00.000Z';
   database.exec(`
     INSERT INTO leads (id, status, source, created_at, updated_at) VALUES
-      (1, 'a_appeler', 'test', '${now}', '${now}'), (2, 'a_appeler', 'test', '${now}', '${now}');
+      (1, 'to_call', 'test', '${now}', '${now}'), (2, 'to_call', 'test', '${now}', '${now}');
     INSERT INTO email_sequences (id, lead_id, status, created_at, updated_at) VALUES
       (1, 1, 'finished', '${now}', '${now}'), (2, 1, 'active', '${now}', '${now}'),
       (3, 1, 'pending_approval', '${now}', '${now}'), (4, 1, 'pending_approval', '${now}', '${now}'),

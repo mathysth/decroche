@@ -109,9 +109,7 @@ export function matchDoNotContact(ids: Identifiers, rules: readonly DncRule[]): 
 
 /** Label of a rule for the interface */
 export function describeRule(rule: DncRule): string {
-  const label = { email: 'e-mail', domain: 'domaine', phone: 'téléphone', siret: 'SIRET' }[
-    rule.kind
-  ];
+  const label = { email: 'email', domain: 'domain', phone: 'phone', siret: 'SIRET' }[rule.kind];
   return `${label} ${rule.value}${rule.reason ? ` (${rule.reason})` : ''}`;
 }
 
@@ -130,13 +128,13 @@ export function findDuplicate(
 ): { lead: KnownLead; reason: string } | null {
   for (const lead of known) {
     if (lead.siteKey && ids.siteKeys.includes(lead.siteKey))
-      return { lead, reason: `même site (${lead.siteKey})` };
+      return { lead, reason: `same website (${lead.siteKey})` };
     const email = [lead.email, ...(lead.otherEmails ?? [])].find(
       (value) => value && ids.emails.includes(value),
     );
-    if (email) return { lead, reason: `même e-mail (${email})` };
+    if (email) return { lead, reason: `same email (${email})` };
     if (lead.phoneKey && ids.phones.includes(lead.phoneKey))
-      return { lead, reason: `même téléphone (${lead.phoneKey})` };
+      return { lead, reason: `same phone number (${lead.phoneKey})` };
   }
   return null;
 }

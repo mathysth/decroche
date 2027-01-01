@@ -24,16 +24,17 @@ function insert(room: RoomDraft, index: number): void {
 
 const root = ref<HTMLElement | null>(null);
 function remove(index: number): void {
-  removeWithUndo(() => draft.value.rooms, index, tr('Salle retirée'));
+  removeWithUndo(() => draft.value.rooms, index, tr('Room removed'));
   void focusAt(root.value, '.line, [aria-haspopup="menu"], :scope > .add', index);
 }
 </script>
 
 <template>
   <section ref="root" data-field="rooms">
-    <h2 class="section-title">{{ tr('Ses salles et ses tarifs') }}</h2>
+    <h2 class="section-title">{{ tr('Their rooms and prices') }}</h2>
     <p class="muted">
-      {{ tr('Mets ses prix TTC, comme sur son site.') }} {{ moduleHint('room-prices') }}
+      {{ tr('Enter their prices including tax, as on their website.') }}
+      {{ moduleHint('room-prices') }}
     </p>
     <ul v-if="draft.rooms.length" class="list-plain">
       <RoomCard
@@ -54,10 +55,10 @@ function remove(index: number): void {
       :disabled="full"
       @click="insert(newRoom(), draft.rooms.length)"
     >
-      <Icon name="plus" :size="17" />{{ tr('Ajouter une salle') }}
+      <Icon name="plus" :size="17" />{{ tr('Add a room') }}
     </button>
     <p v-if="full" class="muted small">
-      {{ tr('{max} salles au plus.', { max: MAX_ROOMS }) }}
+      {{ tr('{max} rooms at most.', { max: MAX_ROOMS }) }}
     </p>
   </section>
 </template>

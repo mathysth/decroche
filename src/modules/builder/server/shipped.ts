@@ -3,7 +3,6 @@
  * Nothing is reserved for them. They install themselves and follow Décroche updates, unless someone has changed them:
  * their version stays, and the original is one click away.
  */
-import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
@@ -11,6 +10,7 @@ import { PACKAGE_ROOT } from '../../../sdk/server.js';
 
 import { isFilePath, type AppFiles } from '../shared/app.js';
 import { compile } from './compile.js';
+import { hashOf } from './hash.js';
 import { readWiring } from './runtime.js';
 import {
   builtVersion,
@@ -49,19 +49,12 @@ export function readFolder(folder: string): AppFiles {
   return Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** The order of the files changes nothing */
-const hashOf = (files: AppFiles): string =>
-  createHash('sha256')
-    .update(JSON.stringify(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1))))
-    .digest('hex')
-    .slice(0, 32);
-
 async function prepare(id: string): Promise<Shipped> {
   const files = readFolder(join(FOLDER, id));
   const { manifest, code, server, errors } = await compile(files);
   const [first] = errors;
   if (first || !manifest || !code)
-    throw new Error(first ? `${first.file}, ligne ${first.line} : ${first.message}` : 'illisible');
+    throw new Error(first ? `${first.file}, line ${first.line}: ${first.message}` : 'unreadable');
   const wiring = server ? await readWiring(server) : null;
   return { id, files, hash: hashOf(files), built: { manifest, code, server, wiring } };
 }
@@ -79,7 +72,7 @@ for (const id of names)
     shipped.set(id, await prepare(id));
   } catch (error) {
     // An unreadable module does not stop the application from starting
-    console.error(`[decroche] Module « ${id} »`, error);
+    console.error(`[decroche] Module “${id}”`, error);
   }
 
 /** Shipped with Décroche; a team module that already had that name remains theirs */

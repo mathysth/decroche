@@ -20,7 +20,7 @@ export { AppError } from '../../shared/errors.js';
 
 /** Client, search, note… that does not exist, or that this account is not allowed to see */
 export class NotFoundError extends Error {
-  constructor(message = 'Client introuvable') {
+  constructor(message = 'Client not found') {
     super(message);
     this.name = 'NotFoundError';
   }

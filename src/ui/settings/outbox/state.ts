@@ -22,62 +22,62 @@ export function sendingState(
 
   if (!outbox.encryptionReady || !mailboxes.length)
     return {
-      title: tr('Rien ne part encore'),
+      title: tr('Nothing is going out yet'),
       ready: false,
       ...(!admin
-        ? { text: tr('Un administrateur doit d’abord ajouter une boîte d’envoi.') }
+        ? { text: tr('An administrator needs to add a sending mailbox first.') }
         : outbox.encryptionReady
           ? {
-              text: tr('Il faut une boîte d’envoi.'),
-              fix: { to: '/settings/mailboxes/new', label: tr('Ajouter une boîte') },
+              text: tr('You need a sending mailbox.'),
+              fix: { to: '/settings/mailboxes/new', label: tr('Add a mailbox') },
             }
           : {
-              text: tr('Il manque la clé qui protège les mots de passe des boîtes.'),
-              fix: { to: '/settings/mailboxes', label: tr('Voir comment faire') },
+              text: tr('The key that protects the mailbox passwords is missing.'),
+              fix: { to: '/settings/mailboxes', label: tr('See how') },
             }),
     };
   if (settings.paused)
     return {
-      title: tr('C’est en pause'),
-      text: tr('Les e-mails prévus attendent. Les réponses, elles, sont toujours lues.'),
+      title: tr('Paused'),
+      text: tr('Scheduled emails are waiting. Replies are still being read.'),
       ready: active.length > 0,
     };
   if (!active.length)
     return {
-      title: tr('Rien ne part'),
-      text: tr('{count:La boîte d’envoi est|Toutes les boîtes d’envoi sont} en pause.', {
+      title: tr('Nothing is going out'),
+      text: tr('{count:The sending mailbox is|All sending mailboxes are} paused.', {
         count: mailboxes.length,
       }),
-      ...(admin && { fix: { to: '/settings/mailboxes', label: tr('Voir les boîtes') } }),
+      ...(admin && { fix: { to: '/settings/mailboxes', label: tr('See the mailboxes') } }),
       ready: false,
     };
   if (settings.dryRun) {
     const real = scheduled.filter((email) => !email.dryRun).length;
     return {
-      title: tr('Mode essai'),
+      title: tr('Test mode'),
       text: real
         ? tr(
-            'Ce que tu valides ne part pas vraiment, sauf {count} {count:e-mail validé|e-mails validés} avant.',
+            'What you approve doesn’t really go out, except for {count} {count:email|emails} you approved before.',
             { count: real },
           )
-        : tr('Ce que tu valides suit son chemin, mais rien ne part vraiment.'),
+        : tr('What you approve goes through every step, but nothing really goes out.'),
       ready: true,
     };
   }
   const next = scheduled[0];
   return {
-    title: tr('Ça part tout seul'),
+    title: tr('Emails go out on their own'),
     text: next?.scheduledFor
-      ? tr('Prochain départ {when}, pour {name}.', {
+      ? tr('The next one goes out {when}, to {name}.', {
           when: when(next.scheduledFor),
           name: next.leadName,
         })
       : pending.length
         ? tr(
-            'Rien de prévu : {count:l’e-mail ci-dessous attend|les e-mails ci-dessous attendent} ton accord.',
+            'Nothing scheduled: the {count:email below is|emails below are} waiting for your approval.',
             { count: pending.length },
           )
-        : tr('Rien de prévu. Les e-mails que tu prépares pour un client arrivent ici.'),
+        : tr('Nothing scheduled. The emails you prepare for a client end up here.'),
     ready: true,
   };
 }

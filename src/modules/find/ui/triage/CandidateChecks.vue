@@ -17,7 +17,7 @@ const emit = defineEmits<{ recheck: [] }>();
 const redirect = computed(() => {
   const { url, finalUrl } = props.item.checks?.website ?? {};
   const to = hostOf(finalUrl);
-  return to && to !== hostOf(url) ? tr('il renvoie vers {site}', { site: to }) : '';
+  return to && to !== hostOf(url) ? tr('it redirects to {site}', { site: to }) : '';
 });
 const lines = computed(() => {
   const site = websiteLine(props.item.checks?.website);
@@ -30,13 +30,13 @@ const facts = computed(() => {
   const company = props.item.checks?.company;
   const activity = [trServer(company?.nafLabel ?? null), company?.naf].filter(Boolean).join(', ');
   return [
-    ...textFact(tr('Raison sociale'), company?.officialName),
+    ...textFact(tr('Legal name'), company?.officialName),
     ...textFact(tr('SIRET'), company?.siret),
-    ...textFact(tr('Activité'), activity),
-    ...textFact(tr('Adresse'), company?.address),
+    ...textFact(tr('Industry'), activity),
+    ...textFact(tr('Address'), company?.address),
     // Read in its legal notice: mentioned only if it isn't the one in the register
     ...textFact(
-      tr('SIRET sur son site'),
+      tr('SIRET on their website'),
       props.item.siret === company?.siret ? null : props.item.siret,
     ),
   ];
@@ -44,7 +44,7 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <Fold small name="checks" :title="tr('Ce que j’ai contrôlé')">
+  <Fold small name="checks" :title="tr('What I’ve checked')">
     <p v-for="line in lines" :key="line.text" class="line">
       <ToneMark :tone="line.tone" />{{ line.text }}
     </p>
@@ -52,11 +52,11 @@ const facts = computed(() => {
     <p v-if="item.verifyState === 'done'" class="muted small">
       {{
         tr(
-          'J’ouvre son site, je cherche l’entreprise au registre français, et je regarde si son numéro et son e-mail peuvent marcher.',
+          'I open their website, look up the company in the French register, and see whether their number and email can work.',
         )
       }}
       <button type="button" class="link" :disabled="busy" @click="emit('recheck')">
-        {{ tr('Recontrôler, c’est gratuit') }}
+        {{ tr('Check again, it’s free') }}
       </button>
     </p>
   </Fold>

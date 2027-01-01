@@ -3,25 +3,27 @@
 import { tr } from '../../../../sdk/ui';
 
 const STEPS = [
-  tr('Je cherche sur internet, dans les annuaires et dans des bases de lieux gratuites.'),
+  tr('I search the internet, directories and free place databases.'),
   tr(
-    'Je lis le site de chaque lieu et je vérifie tes critères un par un. Je regarde aussi toujours trois choses : il est ouvert, c’est le genre de client que tu cherches, il est dans la zone.',
+    'I read each place’s website and check your criteria one by one. I always check three more things: they’re open, they’re the kind of client you’re looking for, they’re in the area.',
   ),
-  tr('Je contrôle son site, son numéro, son e-mail et, en France, son entreprise au registre.'),
-  tr('Tu tries. Ce que tu gardes devient un client, ce que tu écartes m’apprend ce que tu veux.'),
+  tr(
+    'I check their website, phone number and email and, in France, their company in the official register.',
+  ),
+  tr('You sort. What you keep becomes a client, what you reject teaches me what you want.'),
 ];
 </script>
 
 <template>
   <details class="how">
-    <summary>{{ tr('Comment je cherche et je vérifie') }}</summary>
+    <summary>{{ tr('How I search and check') }}</summary>
     <ol>
       <li v-for="step in STEPS" :key="step">{{ step }}</li>
     </ol>
     <p>
       {{
         tr(
-          'L’IA se paie pour chaque lieu lu et vérifié. Je te donne une estimation avec le plan, et la recherche ne part pas avant que tu dises oui.',
+          'The AI costs money for every place it reads and checks. I give you an estimate with the plan, and the search doesn’t start until you say yes.',
         )
       }}
     </p>

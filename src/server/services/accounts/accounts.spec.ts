@@ -52,13 +52,13 @@ const log = () => undefined;
 beforeEach(wipe);
 
 describe('bootstrapAccounts', () => {
-  it('refuse de démarrer en ligne sans compte ni secret', async () => {
+  it('refuses to start live without an account or a secret', async () => {
     const result = await bootstrapAccounts({ ...exposed, bootstrapAdmin: noSecrets }, log);
     expect(result.ok).toBe(false);
     expect(countUsers()).toBe(0);
   });
 
-  it('en local sans secret : aucun compte créé, la page de connexion propose la création', async () => {
+  it('locally without a secret: no account is created, the sign-in page offers to create one', async () => {
     const result = await bootstrapAccounts({ ...local, bootstrapAdmin: noSecrets }, log);
     expect(result.ok).toBe(true);
     expect(countUsers()).toBe(0);
@@ -66,7 +66,7 @@ describe('bootstrapAccounts', () => {
     expect(setupAllowed(exposed)).toBe(false);
   });
 
-  it('refuse un mot de passe d’amorçage trop court', async () => {
+  it('refuses a bootstrap password that is too short', async () => {
     const result = await bootstrapAccounts(
       { ...exposed, bootstrapAdmin: { ...noSecrets, password: 'court' } },
       log,
@@ -74,7 +74,7 @@ describe('bootstrapAccounts', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('crée le premier admin et lui attribue l’existant', async () => {
+  it('creates the first admin and assigns the existing data to them', async () => {
     const leadId = insertLead({
       name: 'Studio',
       website: null,
@@ -82,9 +82,9 @@ describe('bootstrapAccounts', () => {
       phone: null,
       city: null,
       notes: null,
-      source: 'manuel',
+      source: 'manual',
     });
-    addCall(leadId, 'autre', null);
+    addCall(leadId, 'other', null);
     const result = await bootstrapAccounts(
       {
         ...exposed,
@@ -103,7 +103,7 @@ describe('bootstrapAccounts', () => {
     await expect(login(FIRST_ADMIN, 'mot-de-passe-admin', meta)).resolves.toBeTruthy();
   });
 
-  it('ignore les secrets quand des comptes existent', async () => {
+  it('ignores the secrets when accounts exist', async () => {
     await admin();
     await bootstrapAccounts(
       {
@@ -116,15 +116,15 @@ describe('bootstrapAccounts', () => {
   });
 });
 
-describe('login et sessions', () => {
-  it('ouvre une session avec le bon mot de passe, e-mail insensible à la casse', async () => {
+describe('login and sessions', () => {
+  it('opens a session with the right password, email case-insensitive', async () => {
     await admin();
     const session = await login(' Admin@Exemple.FR ', 'mot-de-passe-admin', meta);
     expect(session.user.email).toBe('admin@exemple.fr');
     expect(sessionUser(sessionTokenHash(session.token))?.user.id).toBe(session.user.id);
   });
 
-  it('même erreur pour un e-mail inconnu, un mauvais mot de passe ou un compte désactivé', async () => {
+  it('same error for an unknown email, a wrong password or a deactivated account', async () => {
     const owner = await admin();
     const created = await createAccount({
       name: 'Léa',
@@ -144,7 +144,7 @@ describe('login et sessions', () => {
     }
   });
 
-  it('ne laisse personne bloquer un admin en se trompant à sa place', async () => {
+  it('lets nobody lock out an admin by failing in their place', async () => {
     const owner = await admin();
     for (let i = 0; i < 10; i += 1)
       await expect(login(owner.email, 'faux', { ...meta, ip: '10.0.0.1' })).rejects.toThrow(
@@ -158,7 +158,7 @@ describe('login et sessions', () => {
     ).resolves.toBeTruthy();
   });
 
-  it('ralentit, sans bloquer, un e-mail essayé depuis beaucoup d’adresses', async () => {
+  it('slows down, without blocking, an email tried from many addresses', async () => {
     const owner = await admin();
     const attempts = Array.from({ length: EMAIL_SLOWDOWN_AFTER }, (_, i) =>
       login(owner.email, 'faux', { ...meta, ip: `10.0.0.${i}` }).catch((error: unknown) => error),
@@ -172,7 +172,7 @@ describe('login et sessions', () => {
     expect(Date.now() - start).toBeGreaterThanOrEqual(EMAIL_SLOWDOWN_MS - 50);
   }, 30_000);
 
-  it('compte les essais lancés en même temps', async () => {
+  it('counts attempts started at the same time', async () => {
     const owner = await admin();
     const results = await Promise.all(
       Array.from({ length: 25 }, () =>
@@ -192,13 +192,13 @@ describe('login et sessions', () => {
     expect(changes.filter((error) => error instanceof TooManyAttemptsError)).toHaveLength(15);
   }, 30_000);
 
-  it('ne compte pas les connexions réussies', async () => {
+  it('doesn’t count successful sign-ins', async () => {
     const owner = await admin();
     for (let i = 0; i < 12; i += 1)
       await expect(login(owner.email, 'mot-de-passe-admin', meta)).resolves.toBeTruthy();
   }, 30_000);
 
-  it('refuse un compte désactivé pendant le calcul', async () => {
+  it('refuses an account deactivated during the computation', async () => {
     await admin();
     const { account } = await createAccount({
       name: 'Léa',
@@ -211,7 +211,7 @@ describe('login et sessions', () => {
     await expect(pending).rejects.toThrow(UnauthorizedError);
   });
 
-  it('bloque une adresse IP après 10 échecs, quel que soit l’e-mail', async () => {
+  it('blocks an IP address after 10 failures, whatever the email', async () => {
     const owner = await admin();
     for (let i = 0; i < 10; i += 1)
       await expect(login(`x${i}@exemple.fr`, 'faux', meta)).rejects.toThrow(UnauthorizedError);
@@ -220,7 +220,7 @@ describe('login et sessions', () => {
     );
   });
 
-  it('expire après 30 jours sans visite et se prolonge à chaque visite', async () => {
+  it('expires after 30 days without a visit and is extended on each visit', async () => {
     await admin();
     const session = await login('admin@exemple.fr', 'mot-de-passe-admin', meta);
     const hash = sessionTokenHash(session.token);
@@ -232,7 +232,7 @@ describe('login et sessions', () => {
     expect(sessionUser(hash, new Date(later.getTime() + 2 * SESSION_TTL_MS))).toBeNull();
   });
 
-  it('désactiver un compte ou réinitialiser son mot de passe ferme ses sessions', async () => {
+  it('deactivating an account or resetting its password closes its sessions', async () => {
     await admin();
     const created = await createAccount({
       name: 'Léa',
@@ -249,13 +249,13 @@ describe('login et sessions', () => {
     expect(sessionUser(sessionTokenHash(second.token))).toBeNull();
   });
 
-  it('changer son mot de passe garde la session en cours et ferme les autres', async () => {
+  it('changing your password keeps the current session and closes the others', async () => {
     const owner = await admin();
     const a = await login(owner.email, 'mot-de-passe-admin', meta);
     const b = await login(owner.email, 'mot-de-passe-admin', meta);
     await expect(
       changeOwnPassword(owner.id, 'faux', 'nouveau-mot-de-passe', sessionTokenHash(a.token)),
-    ).rejects.toThrow('Mot de passe actuel incorrect');
+    ).rejects.toThrow('Current password is incorrect');
     await changeOwnPassword(
       owner.id,
       'mot-de-passe-admin',
@@ -267,10 +267,14 @@ describe('login et sessions', () => {
     await expect(login(owner.email, 'nouveau-mot-de-passe', meta)).resolves.toBeTruthy();
   });
 
-  it('garde toujours un administrateur actif', async () => {
+  it('always keeps one active administrator', async () => {
     const owner = await admin();
-    expect(() => updateAccount(owner.id, { role: 'sales' })).toThrow('au moins un administrateur');
-    expect(() => updateAccount(owner.id, { active: false })).toThrow('au moins un administrateur');
+    expect(() => updateAccount(owner.id, { role: 'sales' })).toThrow(
+      'At least one active administrator',
+    );
+    expect(() => updateAccount(owner.id, { active: false })).toThrow(
+      'At least one active administrator',
+    );
     await createAccount({
       name: 'Bob',
       email: 'bob@exemple.fr',
@@ -280,7 +284,7 @@ describe('login et sessions', () => {
     expect(() => updateAccount(owner.id, { role: 'sales' })).not.toThrow();
   });
 
-  it('refuse deux comptes avec le même e-mail', async () => {
+  it('refuses two accounts with the same email', async () => {
     await admin();
     await expect(
       createAccount({
@@ -289,12 +293,12 @@ describe('login et sessions', () => {
         role: 'sales',
         password: 'mot-de-passe-copie',
       }),
-    ).rejects.toThrow('existe déjà');
+    ).rejects.toThrow('already exists');
   });
 });
 
-describe('droits d’un commercial', () => {
-  it('ne voit et ne touche que ses prospects et ses recherches', async () => {
+describe('a salesperson’s rights', () => {
+  it('only sees and touches their own clients and searches', async () => {
     const owner = await admin();
     const created = await createAccount({
       name: 'Léa',
@@ -311,7 +315,7 @@ describe('droits d’un commercial', () => {
         phone: null,
         city: null,
         notes: null,
-        source: 'manuel',
+        source: 'manual',
       });
 
     const adminLead = runAsUser(owner, () => lead('Admin'));
@@ -320,7 +324,7 @@ describe('droits d’un commercial', () => {
 
     runAsUser(sales, () => {
       expect(() => assertLeadAccess(salesLead)).not.toThrow();
-      expect(() => assertLeadAccess(adminLead)).toThrow('Client introuvable');
+      expect(() => assertLeadAccess(adminLead)).toThrow('Client not found');
       expect(() => assertLeadsAccess([salesLead, adminLead])).toThrow();
       expect(() => assertLeadAccess(999_999)).toThrow();
     });
@@ -331,7 +335,7 @@ describe('droits d’un commercial', () => {
     expect(listLeads({ assignedTo: 'none' })).toEqual([]);
   });
 
-  it('attribue l’appel au compte qui le note', async () => {
+  it('attributes the call to the account that logs it', async () => {
     const owner = await admin();
     const leadId = runAsUser(owner, () =>
       insertLead({
@@ -341,10 +345,10 @@ describe('droits d’un commercial', () => {
         phone: null,
         city: null,
         notes: null,
-        source: 'manuel',
+        source: 'manual',
       }),
     );
-    runAsUser(owner, () => addCall(leadId, 'autre', 'note'));
+    runAsUser(owner, () => addCall(leadId, 'other', 'note'));
     const call = db().prepare('SELECT user_id FROM call_logs WHERE lead_id = ?').get(leadId) as {
       user_id: number;
     };

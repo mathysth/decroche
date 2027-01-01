@@ -32,7 +32,7 @@ export function getMeeting(leadId: number, id: number): Meeting & { status: Meet
       `SELECT id, at, place, contact_name AS contactName, note, status FROM meetings WHERE id = ? AND lead_id = ?`,
     )
     .get(id, leadId) as (Meeting & { status: MeetingStatus }) | undefined;
-  if (!row) throw new NotFoundError('Rendez-vous introuvable');
+  if (!row) throw new NotFoundError('Meeting not found');
   return row;
 }
 

@@ -35,7 +35,7 @@ async function refused(name: string, apiKey: string): Promise<boolean> {
 }
 
 function known(name: string): string {
-  if (!editableKeys().includes(name)) throw new NotFoundError('Clé inconnue.');
+  if (!editableKeys().includes(name)) throw new NotFoundError('Unknown key.');
   return name;
 }
 
@@ -47,7 +47,7 @@ keysRouter.put('/:name', async (req, res) => {
   const name = known(req.params.name);
   const { value } = parseBody(KeySchema, req.body);
   if (await refused(name, value))
-    throw new BadRequestError('Cette clé est refusée : vérifie que tu l’as copiée en entier.');
+    throw new BadRequestError('This key was refused: check that you copied all of it.');
   saveApiKey(name, value);
   res.json(keyStates());
 });

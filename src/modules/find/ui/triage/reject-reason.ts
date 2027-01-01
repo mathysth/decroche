@@ -10,5 +10,5 @@ const LABELS = Object.fromEntries(
 
 /** Short label of a reason (code null: rejected without a reason) */
 export function rejectLabel(code: RejectReasonCode | null): string {
-  return code ? LABELS[code] : tr('Sans raison');
+  return code ? LABELS[code] : tr('No reason');
 }

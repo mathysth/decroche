@@ -123,7 +123,7 @@ function fileRoutes(
 
 const live = (id: string) => {
   const app = runningApp(id);
-  if (!app) throw new NotFoundError('Ce module est éteint.');
+  if (!app) throw new NotFoundError('This module is off.');
   return app;
 };
 routes.get('/live/:id', (req, res) => {
@@ -177,8 +177,8 @@ drafts.post('/', async (req, res) => {
 drafts.post('/import', async (req, res) => {
   const { name, files } = parseBody(
     z.object({
-      format: z.literal('decroche-module', 'Ce fichier n’est pas un module de Décroche.'),
-      version: z.literal(1, 'Ce module vient d’une version plus récente de Décroche.'),
+      format: z.literal('decroche-module', 'This file is not a Décroche module.'),
+      version: z.literal(1, 'This module comes from a newer version of Décroche.'),
       name: z.string().trim().min(1).max(60),
       files: Files,
     }),
@@ -211,7 +211,7 @@ drafts.get('/:id/export', async (req, res) => {
 const writing = new Set<string>();
 function assertFree(id: string): void {
   if (writing.has(id))
-    throw new BadRequestError('L’IA écrit ce module. Attends la fin, ou arrête-la.');
+    throw new BadRequestError('The AI is writing this module. Wait for it to finish, or stop it.');
 }
 async function replaceFiles(id: string, files: AppFiles, revision: number) {
   assertFree(id);
@@ -237,7 +237,7 @@ drafts.put('/:id/secrets/:name', async (req, res) => {
   const { value } = parseBody(z.object({ value: z.string().trim().max(4000) }), req.body);
   const { manifest } = await compiledDraft(getApp(req.params.id));
   if (!manifest?.secrets.some(({ name }) => name === req.params.name))
-    throw new NotFoundError('Secret introuvable');
+    throw new NotFoundError('Secret not found');
   saveSecret(req.params.id, req.params.name, value);
   res.json(await readDraft(req.params.id));
 });
@@ -274,7 +274,7 @@ drafts.post('/:id/versions/:version/restore', async (req, res) => {
 drafts.post('/:id/original', async (req, res) => {
   const { revision } = parseBody(z.object({ revision: Revision }), req.body);
   const files = shippedFiles(req.params.id);
-  if (!files) throw new NotFoundError('Ce module n’est pas livré avec Décroche.');
+  if (!files) throw new NotFoundError('This module doesn’t come with Décroche.');
   res.json(await replaceFiles(req.params.id, files, revision));
 });
 drafts.get('/:id/logs', (req, res) => {
@@ -307,14 +307,14 @@ drafts.post('/:id/ask', async (req, res) => {
   const id = getApp(req.params.id).id;
   const { request, repair, language } = parseBody(
     z.object({
-      request: z.string().trim().min(1, 'Écris ce que tu veux.').max(LIMITS.request),
+      request: z.string().trim().min(1, 'Write what you want.').max(LIMITS.request),
       repair: z.boolean().default(false),
       language: z.enum(['fr', 'en']),
     }),
     req.body,
   );
   if (!claudeConfigured())
-    throw new BadRequestError('Ajoute d’abord ta clé de Claude dans Réglages → Modèles et budget.');
+    throw new BadRequestError('First add your Claude key in Settings → Models and budget.');
   assertBudgetAvailable();
   // The one just stopped takes a moment to finish
   for (let wait = 0; writing.has(id) && wait < 20; wait += 1) await setTimeout(100);

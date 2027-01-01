@@ -316,20 +316,20 @@ function criterionFor(
       const [count, unit] = [found[1] ? numberIn(found[1]) : 5, found[2] ?? 'day'];
       const days = count * (/^(?:sem|week)/.test(unit) ? 7 : /^mo/.test(unit) ? 30 : 1);
       return {
-        label: tr('Sans nouvelles depuis {days} jours', { days }),
+        label: tr('No news for {days} days', { days }),
         // A lost or signed client isn't waiting to hear from us
         test: (lead) =>
           !!lead.lastContactAt &&
-          !['pas_interesse', 'ne_plus_contacter', 'converti'].includes(lead.role) &&
+          !['not_interested', 'do_not_contact', 'converted'].includes(lead.role) &&
           daysBetween(new Date(lead.lastContactAt), now) >= days,
       };
     }
     case 'noAnswer':
       return {
-        label: tr('Pas de réponse'),
+        label: tr('No answer'),
         filter: {
           statuses: context.statuses
-            .filter((status) => status.role === 'pas_de_reponse')
+            .filter((status) => status.role === 'no_answer')
             .map((status) => status.key),
         },
       };
@@ -345,35 +345,35 @@ function criterionFor(
     case 'meeting':
       return { label: TODO_FILTER_LABELS.meeting, filter: { todos: ['meeting'] } };
     case 'fresh':
-      return step('new', tr('Jamais appelé'));
+      return step('new', tr('Never called'));
     case 'withSite':
-      return { label: tr('Avec un site'), filter: { website: 'with' } };
+      return { label: tr('With a website'), filter: { website: 'with' } };
     case 'withoutSite':
-      return { label: tr('Sans site'), filter: { website: 'without' } };
+      return { label: tr('Without a website'), filter: { website: 'without' } };
     case 'late':
-      return dated(tr('En retard'), (diff) => diff < 0);
+      return dated(tr('Overdue'), (diff) => diff < 0);
     case 'tomorrow':
-      return dated(tr('Demain'), (diff) => diff === 1);
+      return dated(tr('Tomorrow'), (diff) => diff === 1);
     case 'week':
-      return dated(tr('Cette semaine'), (diff) => diff <= 7);
+      return dated(tr('This week'), (diff) => diff <= 7);
     case 'today':
-      return { label: tr('À faire aujourd’hui'), filter: { segment: 'today' } };
+      return { label: tr('To do today'), filter: { segment: 'today' } };
     case 'callback':
-      return { label: tr('À rappeler'), filter: { todos: ['callback'] } };
+      return { label: tr('To call back'), filter: { todos: ['callback'] } };
     case 'toCall':
-      return { label: tr('À appeler'), filter: { segment: 'to_call' } };
+      return { label: tr('To call'), filter: { segment: 'to_call' } };
     case 'toWrite':
-      return { label: tr('E-mail à envoyer'), filter: { todos: ['email'] } };
+      return { label: tr('Email to send'), filter: { todos: ['email'] } };
     case 'replied':
-      return { label: tr('A répondu'), filter: { segment: 'replied' } };
+      return { label: tr('Replied'), filter: { segment: 'replied' } };
     case 'waiting':
-      return { label: tr('En attente'), filter: { segment: 'waiting' } };
+      return { label: tr('Waiting'), filter: { segment: 'waiting' } };
     case 'mine':
       return context.me === null
         ? null
-        : { label: tr('À moi'), filter: { assignees: [String(context.me)] } };
+        : { label: tr('Mine'), filter: { assignees: [String(context.me)] } };
     case 'nobody':
-      return { label: tr('À personne'), filter: { assignees: ['none'] } };
+      return { label: tr('Nobody’s'), filter: { assignees: ['none'] } };
   }
 }
 
@@ -476,7 +476,7 @@ export function ask(query: string, context: AskContext): Asked {
         if (found) take(make(item), found[0]);
       });
   known(
-    context.statuses.filter((status) => status.role === 'libre'),
+    context.statuses.filter((status) => status.role === 'custom'),
     (status) => status.label,
     (status) => ({ label: status.label, filter: { statuses: [status.key] } }),
   );
@@ -519,7 +519,7 @@ export function ask(query: string, context: AskContext): Asked {
     context.people,
     (person) => person.name.split(' ')[0]!,
     (person) => ({
-      label: tr('Suivi par {name}', { name: person.name }),
+      label: tr('Looked after by {name}', { name: person.name }),
       filter: { assignees: [String(person.id)] },
     }),
   );

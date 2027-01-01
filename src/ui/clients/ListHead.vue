@@ -83,8 +83,8 @@ const TABS = computed<{ key: Tab; count?: number }[]>(() => [
 ]);
 const DISPLAYS: { key: Display; label: string; icon: IconName }[] = [
   { key: 'chats', label: tr('Conversations'), icon: 'message' },
-  { key: 'steps', label: tr('Étapes'), icon: 'columns' },
-  { key: 'table', label: tr('Tableau'), icon: 'table' },
+  { key: 'steps', label: tr('Steps'), icon: 'columns' },
+  { key: 'table', label: tr('Table'), icon: 'table' },
 ];
 /** The stages and the table take all the room: the open client closes */
 function see(next: Display): void {
@@ -149,13 +149,13 @@ const lists = computed<MenuItem[]>(() => {
   return [
     ...own,
     ...(views.value.length
-      ? [{ key: 'arrange', label: tr('Ranger mes listes'), icon: 'list' as const, separated: true }]
+      ? [{ key: 'arrange', label: tr('Tidy up my lists'), icon: 'list' as const, separated: true }]
       : []),
     ...(isAdmin.value && listed.value.length
       ? [
           {
             key: 'export',
-            label: tr('Exporter cette liste en CSV'),
+            label: tr('Export this list as CSV'),
             icon: 'download' as const,
             separated: true,
           },
@@ -172,16 +172,16 @@ function onList(key: string): void {
 }
 async function keep(): Promise<void> {
   const name = await askFor({
-    title: tr('Enregistrer cette liste'),
-    message: tr('Tu la retrouveras sous les onglets, à jour toute seule.'),
+    title: tr('Save this list'),
+    message: tr('You’ll find it under the tabs, always up to date.'),
     input: {
-      label: tr('Son nom'),
+      label: tr('Name'),
       value: parts.value
         .map((part) => part.label)
         .join(', ')
         .slice(0, 60),
     },
-    confirmLabel: tr('Enregistrer'),
+    confirmLabel: tr('Save'),
   });
   if (!name?.trim()) return;
   try {
@@ -191,7 +191,7 @@ async function keep(): Promise<void> {
     });
     views.value = result.views;
     openView(result.view);
-    toast(tr('« {name} » est dans tes listes', { name: result.view.name }));
+    toast(tr('“{name}” is in your lists', { name: result.view.name }));
   } catch (error) {
     toast(errorMessage(error), 'danger');
   }
@@ -201,7 +201,7 @@ async function update(): Promise<void> {
   try {
     views.value = await api.patch<LeadView[]>(`/views/${view.id}`, { filters: wanted.value });
     openView(views.value.find((item) => item.id === view.id)!);
-    toast(tr('« {name} » est à jour', { name: viewName(view) }));
+    toast(tr('“{name}” is up to date', { name: viewName(view) }));
   } catch (error) {
     toast(errorMessage(error), 'danger');
   }
@@ -215,20 +215,20 @@ const aiOpen = ref(false);
 const examples = computed(() => {
   const lead = dueLeads.value[0] ?? fresh.value[0];
   return [
-    tr('Intéressés avec un site à rappeler'),
-    tr('Sans nouvelles depuis 5 jours'),
-    tr('Qui a répondu'),
-    ...(lead ? [tr('Rappeler {name} lundi à 10 h', { name: leadName(lead) })] : []),
+    tr('Interested with a website to call back'),
+    tr('No news for 5 days'),
+    tr('Who replied'),
+    ...(lead ? [tr('Call {name} Monday at 10', { name: leadName(lead) })] : []),
   ];
 });
 const orderText = (order: Order): string => {
   const name = leadName(order.lead);
   if (order.kind === 'step')
-    return tr('{name} passe à « {step} »', { name, step: order.step.label });
+    return tr('{name} moves to “{step}”', { name, step: order.step.label });
   const when = momentInText(order.at.toISOString());
   return order.kind === 'call'
-    ? tr('Rappeler {name} {when}', { name, when })
-    : tr('Écrire à {name} {when}', { name, when });
+    ? tr('Call {name} back {when}', { name, when })
+    : tr('Write to {name} {when}', { name, when });
 };
 function onEnter(): void {
   const [order, other] = asked.value.orders;
@@ -258,8 +258,8 @@ const paused = computed(() =>
         <UiMenu
           v-if="lists.length"
           :items="lists"
-          :heading="tr('Mes listes')"
-          :aria-label="tr('Mes listes')"
+          :heading="tr('My lists')"
+          :aria-label="tr('My lists')"
           @select="onList"
         >
           <template #trigger="{ open, toggle }">
@@ -268,7 +268,7 @@ const paused = computed(() =>
               class="switch"
               aria-haspopup="menu"
               :aria-expanded="open"
-              :title="tr('Mes listes')"
+              :title="tr('My lists')"
               @click="toggle"
             >
               <span class="ellipsis">{{ tr('Clients') }}</span><Icon
@@ -280,7 +280,7 @@ const paused = computed(() =>
         </UiMenu>
         <template v-else>{{ tr('Clients') }}</template>
       </component>
-      <div class="segmented" role="group" :aria-label="tr('Affichage')">
+      <div class="segmented" role="group" :aria-label="tr('Display')">
         <button
           v-for="item in DISPLAYS"
           :key="item.key"
@@ -296,8 +296,8 @@ const paused = computed(() =>
       <button
         type="button"
         class="btn icon"
-        :aria-label="tr('Ajouter un client')"
-        :title="tr('Ajouter un client')"
+        :aria-label="tr('Add a client')"
+        :title="tr('Add a client')"
         @click="emit('add')"
       >
         <Icon name="plus" :size="19" />
@@ -308,7 +308,7 @@ const paused = computed(() =>
       <div class="seek">
         <label>
           <Icon name="search" :size="18" />
-          <span class="sr-only">{{ tr('Chercher un client') }}</span>
+          <span class="sr-only">{{ tr('Search for a client') }}</span>
           <input
             ref="field"
             v-model="query"
@@ -316,7 +316,7 @@ const paused = computed(() =>
             enterkeyhint="search"
             autocomplete="off"
             spellcheck="false"
-            :placeholder="tr('Chercher un client')"
+            :placeholder="tr('Search for a client')"
             @focus="focused = true"
             @blur="focused = false"
             @keydown.enter.prevent="onEnter"
@@ -327,7 +327,7 @@ const paused = computed(() =>
           v-if="query"
           type="button"
           class="erase"
-          :aria-label="tr('Effacer la recherche')"
+          :aria-label="tr('Clear the search')"
           @mousedown.prevent
           @click="query = ''"
         >
@@ -336,11 +336,11 @@ const paused = computed(() =>
         <button
           type="button"
           class="erase"
-          :title="tr('Recherche IA')"
-          :aria-label="tr('Recherche IA')"
+          :title="tr('AI search')"
+          :aria-label="tr('AI search')"
           @click="aiOpen = true"
         >
-          <span class="ai-label">{{ tr('IA') }}</span>
+          <span class="ai-label">{{ tr('AI') }}</span>
         </button>
         <FilterMenu />
       </div>
@@ -354,7 +354,7 @@ const paused = computed(() =>
     </div>
 
     <ClientAiSearch v-if="aiOpen" :initial="query" @close="aiOpen = false" />
-    <div class="chips line tabs" role="group" :aria-label="tr('Filtrer')">
+    <div class="chips line tabs" role="group" :aria-label="tr('Filter')">
       <button
         v-for="item in TABS"
         :key="item.key"
@@ -375,7 +375,7 @@ const paused = computed(() =>
       ref="row"
       class="chips line mine"
       role="group"
-      :aria-label="tr('Mes listes')"
+      :aria-label="tr('My lists')"
     >
       <button
         v-for="view in mine"
@@ -399,12 +399,12 @@ const paused = computed(() =>
           {{ currentView.ai.query }}
           <small v-if="currentView.ai.mode === 'records'" class="muted">{{
             currentView.ai.reviewed < currentView.ai.available
-              ? tr('{reviewed} fiches lues sur {available}, {when}', {
+              ? tr('{reviewed} of {available} records read, {when}', {
                   reviewed: currentView.ai.reviewed,
                   available: currentView.ai.available,
                   when: momentInText(currentView.ai.at),
                 })
-              : tr('Fiches lues {when}', { when: momentInText(currentView.ai.at) })
+              : tr('Records read {when}', { when: momentInText(currentView.ai.at) })
           }}</small>
         </p>
         <div v-if="parts.length" class="chips parts">
@@ -413,16 +413,16 @@ const paused = computed(() =>
             :key="part.key"
             type="button"
             class="chip sm"
-            :title="tr('Enlever « {name} »', { name: part.label })"
+            :title="tr('Remove “{name}”', { name: part.label })"
             @click="part.remove()"
           >
             <span class="ellipsis">{{ part.label }}</span><Icon name="x" :size="14" />
           </button>
           <button v-if="changed" type="button" class="btn sm" @click="update">
-            {{ tr('Mettre à jour la liste') }}
+            {{ tr('Update the list') }}
           </button>
           <button v-if="canKeep" type="button" class="btn sm" @click="keep">
-            <Icon name="bookmark" :size="15" />{{ tr('Enregistrer') }}
+            <Icon name="bookmark" :size="15" />{{ tr('Save') }}
           </button>
         </div>
       </div>
@@ -432,8 +432,8 @@ const paused = computed(() =>
           type="button"
           class="btn ghost icon sm"
           :disabled="again"
-          :aria-label="tr('Relancer la recherche')"
-          :title="tr('Relancer la recherche')"
+          :aria-label="tr('Run the search again')"
+          :title="tr('Run the search again')"
           @click="runAgain"
         >
           <Spinner v-if="again" :size="16" /><Icon v-else name="refresh" :size="16" />
@@ -441,8 +441,8 @@ const paused = computed(() =>
         <button
           type="button"
           class="btn ghost icon sm"
-          :aria-label="tr('Supprimer cette liste')"
-          :title="tr('Supprimer cette liste')"
+          :aria-label="tr('Delete this list')"
+          :title="tr('Delete this list')"
           @click="removeView(currentView)"
         >
           <Icon name="trash" :size="16" />
@@ -450,8 +450,8 @@ const paused = computed(() =>
         <button
           type="button"
           class="btn ghost icon sm"
-          :aria-label="tr('Quitter cette liste')"
-          :title="tr('Quitter cette liste')"
+          :aria-label="tr('Leave this list')"
+          :title="tr('Leave this list')"
           @click="leaveView"
         >
           <Icon name="x" :size="16" />
@@ -470,7 +470,7 @@ const paused = computed(() =>
         <Handset v-if="order.kind === 'call'" :size="19" />
         <Icon v-else :name="order.kind === 'email' ? 'mail' : 'check'" :size="18" />
         <span>{{ orderText(order) }}</span>
-        <kbd v-if="asked.orders.length === 1 && !phone">{{ tr('Entrée') }}</kbd>
+        <kbd v-if="asked.orders.length === 1 && !phone">{{ tr('Enter') }}</kbd>
       </button>
     </div>
 
@@ -486,16 +486,16 @@ const paused = computed(() =>
       >
         {{
           resumable
-            ? tr('Reprendre à la fiche {at} sur {total}', {
+            ? tr('Resume at client {at} of {total}', {
                 at: resumable.at + 1,
                 total: resumable.leads.length,
               })
-            : tr('Passer les fiches une par une')
+            : tr('Go through them one by one')
         }}
       </button>
       <button v-if="paused" type="button" class="link tap" @click="emit('resume')">
         {{
-          tr('Reprendre les appels, {at} sur {total}', {
+          tr('Resume calls, {at} of {total}', {
             at: paused.at + 1,
             total: paused.steps.length,
           })
@@ -507,7 +507,7 @@ const paused = computed(() =>
         class="link tap"
         @click="emit('run', toCall, listTitle)"
       >
-        {{ tr('Enchaîner les appels') }}
+        {{ tr('Call one after another') }}
       </button>
     </p>
 

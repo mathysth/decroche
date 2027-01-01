@@ -36,13 +36,13 @@ function land(): void {
 </script>
 
 <template>
-  <nav class="browse" :aria-label="tr('Passer d’un client à l’autre')">
+  <nav class="browse" :aria-label="tr('Move between clients')">
     <button
       type="button"
       class="btn ghost icon sm"
       :disabled="!previous"
-      :aria-label="tr('Client précédent')"
-      :title="previous ? tr('Précédent : {name} (K)', { name: leadName(previous) }) : undefined"
+      :aria-label="tr('Previous client')"
+      :title="previous ? tr('Previous: {name} (K)', { name: leadName(previous) }) : undefined"
       @click="previous && emit('go', previous.id)"
     >
       <Icon name="chevronLeft" :size="19" />
@@ -54,7 +54,7 @@ function land(): void {
         min="0"
         :max="place.leads.length - 1"
         :value="shown"
-        :aria-label="tr('Place dans la liste')"
+        :aria-label="tr('Position in the list')"
         :aria-valuetext="target && `${shown + 1}, ${leadName(target)}`"
         @input="aim"
         @change="land"
@@ -66,17 +66,17 @@ function land(): void {
     </div>
     <p class="where" :title="place.title">
       <span class="num">{{
-        tr('{at} sur {total}', { at: shown + 1, total: place.leads.length })
+        tr('{at} of {total}', { at: shown + 1, total: place.leads.length })
       }}</span>
     </p>
     <button
       type="button"
       class="btn sm next"
       :disabled="!next"
-      :title="next ? tr('Suivant : {name} (J)', { name: leadName(next) }) : undefined"
+      :title="next ? tr('Next: {name} (J)', { name: leadName(next) }) : undefined"
       @click="next && emit('go', next.id)"
     >
-      {{ tr('Suivant') }}<Icon name="chevronRight" :size="17" />
+      {{ tr('Next') }}<Icon name="chevronRight" :size="17" />
     </button>
   </nav>
 </template>

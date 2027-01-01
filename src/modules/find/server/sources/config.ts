@@ -182,12 +182,12 @@ export function migrateLegacyConfig(legacy: LegacySourcesConfig): SourcesConfig 
 
 const list = (max: number, item: z.ZodString) => z.array(item).max(max);
 
-export const KindId = z.string().regex(/^[a-zA-Z][\w-]{0,39}$/, 'Type d’établissement inconnu');
+export const KindId = z.string().regex(/^[a-zA-Z][\w-]{0,39}$/, 'Unknown kind of client');
 
 const NafCode = z
   .string()
   .trim()
-  .regex(/^\d{2}\.\d{2}[A-Z]$/, 'Code NAF : format 59.20Z attendu');
+  .regex(/^\d{2}\.\d{2}[A-Z]$/, 'NAF code: expected format 59.20Z');
 const NafRuleSchema = z.object({
   code: NafCode,
   label: z.string().trim().max(120),
@@ -202,23 +202,23 @@ const OsmSelector = z
   .trim()
   .regex(
     /^[a-z0-9_:]+(=|~)[^"\\[\]\n;]{1,120}$/i,
-    'Tag OSM : forme clé=valeur ou clé~expression attendue',
+    'OSM tag: expected the form key=value or key~expression',
   );
 const OvertureCategory = z
   .string()
   .trim()
-  .regex(/^[a-z0-9_]{2,80}$/, 'Catégorie Overture : minuscules et « _ »');
+  .regex(/^[a-z0-9_]{2,80}$/, 'Overture category: lower case and “_”');
 const FsqCategory = z
   .string()
   .trim()
-  .regex(/^[\p{L}0-9 &'’-]{2,60}$/u, 'Catégorie Foursquare : lettres, chiffres, espaces');
+  .regex(/^[\p{L}0-9 &'’-]{2,60}$/u, 'Foursquare category: letters, digits, spaces');
 
 /** Google Maps place type (`car_repair`) */
 export const GoogleType = z
   .string()
   .trim()
-  .regex(/^[a-z][a-z0-9_]{1,59}$/, 'Type Google : minuscules et « _ »');
-export const Word = z.string().trim().min(2, 'Deux lettres au moins').max(60);
+  .regex(/^[a-z][a-z0-9_]{1,59}$/, 'Google type: lowercase letters and “_”');
+export const Word = z.string().trim().min(2, 'At least two letters').max(60);
 /** What a database can name: the same rules as for settings made by hand */
 export const KindTerms = {
   words: list(10, Word),
@@ -277,8 +277,8 @@ export const SourcesConfigSchema = z.object({
     maxPagesPerQuery: z
       .number()
       .int()
-      .min(1, 'Pages Sirene : 1 au moins')
-      .max(40, 'Pages Sirene : 40 au plus'),
+      .min(1, 'Sirene pages: at least 1')
+      .max(40, 'Sirene pages: at most 40'),
   }),
   osm: z.preprocess(byKind('Tags', 'tags'), z.object({ tags: terms(15, OsmSelector) })),
   overture: z.preprocess(
@@ -287,8 +287,8 @@ export const SourcesConfigSchema = z.object({
       categories: terms(30, OvertureCategory),
       minConfidence: z
         .number()
-        .min(0, 'Confiance Overture : 0 au moins')
-        .max(1, 'Confiance Overture : 1 au plus'),
+        .min(0, 'Overture confidence: at least 0')
+        .max(1, 'Overture confidence: at most 1'),
     }),
   ),
   foursquare: z.preprocess(
@@ -298,19 +298,15 @@ export const SourcesConfigSchema = z.object({
   google: z.object({
     monthlyCap: z
       .number()
-      .int('Plafond Google : nombre entier')
-      .min(0, 'Plafond Google : 0 au moins')
-      .max(GOOGLE_MAX_CAP, `Plafond Google : ${GOOGLE_MAX_CAP} au plus (quota gratuit : 1 000)`),
+      .int('Google cap: whole number')
+      .min(0, 'Google cap: at least 0')
+      .max(GOOGLE_MAX_CAP, `Google cap: at most ${GOOGLE_MAX_CAP} (free quota: 1,000)`),
   }),
-  cacheDays: z
-    .number()
-    .int()
-    .min(0, 'Réutilisation : 0 jour au moins')
-    .max(365, 'Réutilisation : 365 jours au plus'),
+  cacheDays: z.number().int().min(0, 'Reuse: at least 0 days').max(365, 'Reuse: at most 365 days'),
   maxAreaDegrees: z
     .number()
-    .min(0.05, 'Zone maximale : 0,05° au moins')
-    .max(20, 'Zone maximale : 20° au plus'),
+    .min(0.05, 'Maximum area: at least 0.05°')
+    .max(20, 'Maximum area: at most 20°'),
 });
 
 /**

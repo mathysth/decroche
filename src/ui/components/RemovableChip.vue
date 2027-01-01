@@ -13,8 +13,8 @@ const emit = defineEmits<{ remove: [] }>();
     <button
       type="button"
       :disabled="disabled"
-      :aria-label="tr('Retirer {name}', { name })"
-      :title="tr('Retirer')"
+      :aria-label="tr('Remove {name}', { name })"
+      :title="tr('Remove')"
       @click="emit('remove')"
     >
       <Icon name="x" :size="14" />

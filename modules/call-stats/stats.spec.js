@@ -9,7 +9,7 @@ const calls = (...totals) =>
     Array.from({ length: total }, (_, index) => ({
       day: shiftDay(TODAY, -ago),
       clientId: index,
-      outcome: 'rappeler',
+      outcome: 'call_back',
       userId: 1,
       by: 'Ana',
     })),
@@ -17,12 +17,12 @@ const calls = (...totals) =>
 const every = (days, total) => calls(...Array(days).fill(total));
 
 describe('counting', () => {
-  it('puts an unknown outcome under “autre” and counts each client once', () => {
+  it('puts an unknown outcome under “other” and counts each client once', () => {
     const [call] = calls(1);
-    const result = count([call, { ...call, outcome: 'interesse' }, { ...call, outcome: 'zzz' }]);
+    const result = count([call, { ...call, outcome: 'interested' }, { ...call, outcome: 'zzz' }]);
     expect(result.total).toBe(3);
     expect(result.clients).toBe(1);
-    expect(result.byOutcome).toMatchObject({ rappeler: 1, interesse: 1, autre: 1 });
+    expect(result.byOutcome).toMatchObject({ call_back: 1, interested: 1, other: 1 });
   });
 
   it('keeps the days of the period', () => {

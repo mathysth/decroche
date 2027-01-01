@@ -31,13 +31,13 @@ function assertStrict(node: unknown): void {
 }
 
 describe('toStrictJsonSchema', () => {
-  it('rend le schéma d’extraction conforme au mode strict', () => {
+  it('makes the extraction schema compliant with strict mode', () => {
     const schema = toStrictJsonSchema(z.toJSONSchema(extractionSchema()));
     assertStrict(schema);
     expect(schema.type).toBe('object');
   });
 
-  it('met tous les champs dans required et ajoute null à un enum nullable', () => {
+  it('puts every field in required and adds null to a nullable enum', () => {
     const schema = toStrictJsonSchema({
       type: 'object',
       properties: {
@@ -64,12 +64,12 @@ describe('toStrictJsonSchema', () => {
     });
   });
 
-  it('refuse une racine qui n’est pas un objet ou un anyOf à la racine', () => {
+  it('refuses a root that isn’t an object, or an anyOf at the root', () => {
     expect(() => toStrictJsonSchema({ type: 'array', items: {} })).toThrow(StrictSchemaError);
     expect(() => toStrictJsonSchema({ anyOf: [{ type: 'object' }] })).toThrow(StrictSchemaError);
   });
 
-  it('refuse plus de 10 niveaux d’imbrication', () => {
+  it('refuses more than 10 levels of nesting', () => {
     let node: Node = { type: 'string' };
     for (let i = 0; i < 11; i += 1) node = { type: 'object', properties: { x: node } };
     expect(() => toStrictJsonSchema(node)).toThrow(StrictSchemaError);
@@ -77,7 +77,7 @@ describe('toStrictJsonSchema', () => {
 });
 
 describe('openaiTokenUsage', () => {
-  it('retire du total les jetons lus et écrits dans le cache', () => {
+  it('subtracts the tokens read from and written to the cache from the total', () => {
     expect(
       openaiTokenUsage(
         {
@@ -96,7 +96,7 @@ describe('openaiTokenUsage', () => {
     });
   });
 
-  it('accepte un usage absent', () => {
+  it('accepts a missing usage', () => {
     expect(openaiTokenUsage(undefined)).toEqual({
       inputTokens: 0,
       outputTokens: 0,
@@ -113,7 +113,7 @@ describe('collectOpenAiProvenance', () => {
       type: 'web_search_call',
       action: {
         type: 'search',
-        queries: ['studio répétition Lyon', 'local de répète Lyon'],
+        queries: ['band practice room Lyon', 'rehearsal space Lyon'],
         sources: [{ url: 'https://a.fr/' }, { url: 'https://b.fr/studios' }],
       },
     },
@@ -135,7 +135,7 @@ describe('collectOpenAiProvenance', () => {
     { type: 'function_call' },
   ];
 
-  it('rassemble les sources, les pages ouvertes et les citations', () => {
+  it('gathers the sources, the opened pages and the citations', () => {
     const provenance = collectOpenAiProvenance(output);
     expect(provenance.seenUrls).toEqual([
       'https://a.fr/',
@@ -145,17 +145,17 @@ describe('collectOpenAiProvenance', () => {
       'https://c.fr/',
     ]);
     expect(provenance.queries).toEqual([
-      { query: 'studio répétition Lyon', urls: ['https://a.fr/', 'https://b.fr/studios'] },
-      { query: 'local de répète Lyon', urls: ['https://a.fr/', 'https://b.fr/studios'] },
+      { query: 'band practice room Lyon', urls: ['https://a.fr/', 'https://b.fr/studios'] },
+      { query: 'rehearsal space Lyon', urls: ['https://a.fr/', 'https://b.fr/studios'] },
     ]);
     expect(provenance.fetchedUrls).toEqual(['https://a.fr/tarifs']);
   });
 
-  it('compte chaque appel à la recherche web', () => {
+  it('counts every web search call', () => {
     expect(countWebSearchCalls(output)).toBe(3);
   });
 
-  it('lit l’ancien champ query', () => {
+  it('reads the old query field', () => {
     expect(
       collectOpenAiProvenance([
         { type: 'web_search_call', action: { type: 'search', query: ' studios Paris ' } },
@@ -165,7 +165,7 @@ describe('collectOpenAiProvenance', () => {
 });
 
 describe('supportsReasoningEffort', () => {
-  it('reconnaît les modèles qui raisonnent', () => {
+  it('recognises reasoning models', () => {
     expect(supportsReasoningEffort('gpt-6.2-sol')).toBe(true);
     expect(supportsReasoningEffort('gpt-5.4-mini')).toBe(true);
     expect(supportsReasoningEffort('o4-mini')).toBe(true);

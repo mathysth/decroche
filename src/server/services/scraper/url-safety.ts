@@ -111,12 +111,12 @@ export function checkUrlShape(raw: string): URL {
   try {
     url = new URL(raw);
   } catch {
-    throw new UnsafeUrlError(`Adresse invalide : ${raw}`);
+    throw new UnsafeUrlError(`Invalid address: ${raw}`);
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
-    throw new UnsafeUrlError(`Schéma refusé : ${url.protocol}`);
-  if (url.username || url.password) throw new UnsafeUrlError('Identifiants dans l’URL refusés');
-  if (!ALLOWED_PORTS.has(url.port)) throw new UnsafeUrlError(`Port refusé : ${url.port}`);
+    throw new UnsafeUrlError(`Scheme refused: ${url.protocol}`);
+  if (url.username || url.password) throw new UnsafeUrlError('Credentials in the URL are refused');
+  if (!ALLOWED_PORTS.has(url.port)) throw new UnsafeUrlError(`Port refused: ${url.port}`);
   // “localhost.” refers to the same machine as “localhost”
   const host = url.hostname
     .replace(/^\[|\]$/g, '')
@@ -129,10 +129,10 @@ export function checkUrlShape(raw: string): URL {
     host.endsWith('.local') ||
     host.endsWith('.internal')
   ) {
-    throw new UnsafeUrlError(`Hôte refusé : ${host}`);
+    throw new UnsafeUrlError(`Host refused: ${host}`);
   }
-  if (isIP(host) && isPrivateIp(host)) throw new UnsafeUrlError(`Adresse privée refusée : ${host}`);
-  if (!isIP(host) && !host.includes('.')) throw new UnsafeUrlError(`Hôte refusé : ${host}`);
+  if (isIP(host) && isPrivateIp(host)) throw new UnsafeUrlError(`Private address refused: ${host}`);
+  if (!isIP(host) && !host.includes('.')) throw new UnsafeUrlError(`Host refused: ${host}`);
   return url;
 }
 
@@ -148,10 +148,10 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   try {
     addresses = await lookup(host, { all: true, verbatim: true });
   } catch {
-    throw new UnsafeUrlError(`Domaine introuvable : ${host}`);
+    throw new UnsafeUrlError(`Domain not found: ${host}`);
   }
   if (addresses.length === 0 || addresses.some(({ address }) => isPrivateIp(address))) {
-    throw new UnsafeUrlError(`Le domaine ${host} pointe vers une adresse privée`);
+    throw new UnsafeUrlError(`The domain ${host} points to a private address`);
   }
   return url;
 }
@@ -165,7 +165,7 @@ export const publicLookup: LookupFunction = (hostname, options, callback) => {
     (addresses) => {
       const first = addresses[0];
       if (!first || addresses.some(({ address }) => isPrivateIp(address)))
-        callback(new UnsafeUrlError(`Le domaine ${hostname} pointe vers une adresse privée`), '');
+        callback(new UnsafeUrlError(`The domain ${hostname} points to a private address`), '');
       else if (options.all) callback(null, addresses);
       else callback(null, first.address, first.family);
     },

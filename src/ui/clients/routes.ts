@@ -13,7 +13,7 @@ export const clientsRoutes: RouteRecordRaw[] = [
   {
     path: '/clients/import',
     component: ImportPage,
-    meta: { title: tr('Importer un fichier') },
+    meta: { title: tr('Import a file') },
   },
   {
     path: '/clients/:id(\\d+)?/:page([a-z][a-z0-9-]*)?',

@@ -33,11 +33,11 @@ onMounted(() => window.getSelection()?.selectAllChildren(shown.value!));
         tabindex="-1"
       >
         <div>
-          <h2 :id="titleId">{{ tr('Le mot de passe de {name}', { name: person.name }) }}</h2>
+          <h2 :id="titleId">{{ tr('{name}’s password', { name: person.name }) }}</h2>
           <p :id="`${titleId}-text`" class="muted">
             {{
               tr(
-                'À donner avec son adresse, {email}. Note-le maintenant, il ne s’affichera plus.',
+                'Give it to them with their address, {email}. Write it down now, it won’t be shown again.',
                 {
                   email: person.email,
                 },
@@ -48,7 +48,7 @@ onMounted(() => window.getSelection()?.selectAllChildren(shown.value!));
         <p ref="shown" class="password" tabindex="-1">{{ password }}</p>
         <div class="actions">
           <button type="button" class="btn primary" @click="emit('close')">
-            {{ tr('Je l’ai noté') }}
+            {{ tr('I’ve written it down') }}
           </button>
         </div>
       </div>

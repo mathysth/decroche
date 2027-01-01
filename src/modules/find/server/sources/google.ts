@@ -19,7 +19,7 @@ import { reserveQuota } from './store.js';
 import type { SourceRecord } from './types.js';
 
 const SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
-export const GOOGLE_LICENSE = 'Google Maps Platform (conditions de service Google)';
+export const GOOGLE_LICENSE = 'Google Maps Platform (Google terms of service)';
 
 /** Requested fields: all at Enterprise level at most (no Atmosphere: neither reviews nor rating) */
 export const GOOGLE_FIELD_MASK = [
@@ -177,6 +177,6 @@ export const googleSource: SourceDefinition = {
   completesOnly: true,
   enabledByDefault: false,
   availability: () =>
-    googleAvailable() ? OK : unavailable('Il manque ta clé Google', 'GOOGLE_PLACES_API_KEY'),
+    googleAvailable() ? OK : unavailable('Your Google key is missing', 'GOOGLE_PLACES_API_KEY'),
   rank: { name: 20, website: 20, phone: 10, address: 30, location: 20 },
 };

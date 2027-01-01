@@ -24,10 +24,10 @@ const emit = defineEmits<{
 }>();
 
 const ACTIONS = computed(() => [
-  { key: 'edit', label: tr('Modifier') },
+  { key: 'edit', label: tr('Edit') },
   props.product.archived
-    ? { key: 'restore', label: tr('Remettre en vente') }
-    : { key: 'archive', label: tr('Archiver'), hint: tr('Tes clients et tes ventes le gardent') },
+    ? { key: 'restore', label: tr('Put back on sale') }
+    : { key: 'archive', label: tr('Archive'), hint: tr('Your clients and sales keep it') },
 ]);
 function act(key: string): void {
   if (key === 'edit') emit('edit');
@@ -35,8 +35,8 @@ function act(key: string): void {
 }
 
 const FIELD_ACTIONS = [
-  { key: 'edit', label: tr('Modifier') },
-  { key: 'remove', label: tr('Retirer'), danger: true, separated: true },
+  { key: 'edit', label: tr('Edit') },
+  { key: 'remove', label: tr('Remove'), danger: true, separated: true },
 ];
 function actOnField(key: string, field: ProductField): void {
   if (key === 'edit') emit('editField', field);
@@ -69,9 +69,9 @@ const fields = computed(() =>
             v-if="buyers"
             class="link above"
             :to="clientsWhere({ products: [product.id] })"
-            >{{ tr('Prévu pour {clients}', { clients: plural(buyers, 'client') }) }}</RouterLink
+            >{{ tr('Planned for {clients}', { clients: plural(buyers, 'client') }) }}</RouterLink
           >
-          <span v-else class="muted">{{ tr('Prévu pour personne encore') }}</span>
+          <span v-else class="muted">{{ tr('Not planned for anyone yet') }}</span>
         </p>
         <small v-if="product.description" class="description">{{ product.description }}</small>
       </div>
@@ -81,7 +81,7 @@ const fields = computed(() =>
           icon="more"
           button-class="btn ghost icon"
           align="end"
-          :aria-label="tr('Autres actions pour {name}', { name: product.name })"
+          :aria-label="tr('More actions for {name}', { name: product.name })"
           @select="act"
         />
       </span>
@@ -93,12 +93,12 @@ const fields = computed(() =>
         <RouterLink v-if="filled.count" class="link done" :to="filled.to">
           {{
             empty.count
-              ? tr('{count} {count:rempli|remplis}', { count: filled.count })
-              : tr('Rempli pour tous')
+              ? tr('{count} filled in', { count: filled.count })
+              : tr('Filled in for everyone')
           }}<span class="sr-only">, {{ field.label }}</span>
         </RouterLink>
         <RouterLink v-if="empty.count" class="link" :to="empty.to">
-          {{ tr('{count} à remplir', { count: empty.count })
+          {{ tr('{count} to fill in', { count: empty.count })
           }}<span class="sr-only">, {{ field.label }}</span>
         </RouterLink>
       </div>
@@ -107,7 +107,7 @@ const fields = computed(() =>
         icon="more"
         button-class="btn ghost icon"
         align="end"
-        :aria-label="tr('Autres actions pour {name}', { name: field.label })"
+        :aria-label="tr('More actions for {name}', { name: field.label })"
         @select="actOnField($event, field)"
       />
     </div>
@@ -118,7 +118,7 @@ const fields = computed(() =>
       class="cell add"
       @click="emit('addField')"
     >
-      <Icon name="plus" :size="17" />{{ tr('Ajouter un champ à remplir')
+      <Icon name="plus" :size="17" />{{ tr('Add a field to fill in')
       }}<span class="sr-only">, {{ product.name }}</span>
     </button>
   </section>

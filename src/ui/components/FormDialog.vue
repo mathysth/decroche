@@ -56,10 +56,10 @@ async function leave(): Promise<void> {
   const sure =
     !written ||
     (await confirmAction({
-      title: tr('Fermer sans enregistrer ?'),
-      message: tr('Ce que tu as écrit ici sera perdu.'),
-      confirmLabel: tr('Fermer'),
-      cancelLabel: tr('Continuer à écrire'),
+      title: tr('Close without saving?'),
+      message: tr('What you’ve written here will be lost.'),
+      confirmLabel: tr('Close'),
+      cancelLabel: tr('Keep writing'),
     }));
   if (sure) close();
 }
@@ -96,7 +96,7 @@ useModal(root, { close: () => void leave(), first });
         <p v-if="error" class="danger-text small" role="alert">{{ error }}</p>
         <div class="actions">
           <button class="btn" type="button" :disabled="saving" @click="close">
-            {{ tr('Annuler') }}
+            {{ tr('Cancel') }}
           </button>
           <button
             class="btn"
@@ -104,7 +104,7 @@ useModal(root, { close: () => void leave(), first });
             type="submit"
             :disabled="saving || disabled"
           >
-            {{ saving ? tr('Enregistrement…') : submitLabel }}
+            {{ saving ? tr('Saving…') : submitLabel }}
           </button>
         </div>
       </form>

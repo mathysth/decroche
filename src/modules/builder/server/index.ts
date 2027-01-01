@@ -36,7 +36,7 @@ export default defineServerModule({
   },
   start: () => {
     startClock();
-    watchActivity('travail d’un module', isWorking);
+    watchActivity('module job', isWorking);
   },
   ai: {
     get tables() {

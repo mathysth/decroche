@@ -39,7 +39,7 @@ export interface AiFilter {
 export interface AiStep {
   /** Kept with your instructions: it no longer changes */
   id: string;
-  language: 'fr' | 'en';
+  /** In English; write “in the user’s language” where it writes for people (services/ai-instructions/language.ts) */
   base: string;
   /** Instructions drawn from your choices are added afterwards */
   learnedRules?: boolean;
@@ -52,7 +52,7 @@ export interface AiStep {
 }
 
 export interface EmailToken {
-  /** Placeholder written in the text: `{{lien_de_la_page}}` */
+  /** Placeholder written in the text: `{{page_link}}` */
   token: string;
   /** Real value, requested at send time. Throws EmailNotReadyError if the email cannot go out. */
   resolve: (leadId: number) => string | Promise<string>;

@@ -76,14 +76,14 @@ function onLoad({ target }: Event): void {
 const size = computed(() => {
   if (natural.value) return tr('{width} × {height} px', natural.value);
   const { width, height } = current.value?.origin ?? {};
-  return width && height ? tr('{width} × {height} px annoncés', { width, height }) : null;
+  return width && height ? tr('{width} × {height} px listed', { width, height }) : null;
 });
 
 /** An application message would appear behind the dialog: the button answers by itself */
 const copied = ref<boolean | null>(null);
 const copyLabel = computed(() => {
-  if (copied.value === null) return tr('Copier le lien');
-  return copied.value ? tr('Lien copié') : tr('Copie impossible');
+  if (copied.value === null) return tr('Copy link');
+  return copied.value ? tr('Link copied') : tr('Couldn’t copy');
 });
 let timer: number | undefined;
 async function copyLink(): Promise<void> {
@@ -122,7 +122,7 @@ watch(
   <dialog
     ref="dialog"
     class="viewer"
-    :aria-label="tr('Photo en grand')"
+    :aria-label="tr('Enlarged photo')"
     @close="emit('update:index', null)"
     @click="onClick"
     @keydown.left.exact.prevent="go(-1)"
@@ -131,13 +131,13 @@ watch(
     <template v-if="current">
       <header data-backdrop>
         <p v-if="total > 1" class="num" aria-live="polite">
-          {{ tr('{done} sur {total}', { done: at! + 1, total }) }}
+          {{ tr('{done} of {total}', { done: at! + 1, total }) }}
         </p>
         <button
           type="button"
           class="btn icon round"
-          :aria-label="tr('Fermer (Échap)')"
-          :title="tr('Fermer (Échap)')"
+          :aria-label="tr('Close (Esc)')"
+          :title="tr('Close (Esc)')"
           @click="close"
         >
           <Icon name="x" :size="20" />
@@ -146,13 +146,13 @@ watch(
 
       <div class="stage" data-backdrop @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
         <p v-if="!src || state === 'broken'">
-          {{ tr('Elle ne s’affiche pas ici : leur site l’a peut-être retirée.') }}
+          {{ tr('It doesn’t show here: their website may have taken it down.') }}
         </p>
         <template v-else>
           <img
             :key="src"
             :src="src"
-            :alt="current.origin.alt ?? current.caption ?? tr('Photo du client')"
+            :alt="current.origin.alt ?? current.caption ?? tr('Client’s photo')"
             :class="state"
             referrerpolicy="no-referrer"
             @load="onLoad"
@@ -165,8 +165,8 @@ watch(
           <button
             type="button"
             class="btn icon round prev"
-            :aria-label="tr('Photo précédente (←)')"
-            :title="tr('Photo précédente (←)')"
+            :aria-label="tr('Previous photo (←)')"
+            :title="tr('Previous photo (←)')"
             @click="go(-1)"
           >
             <Icon name="chevronLeft" :size="22" />
@@ -174,8 +174,8 @@ watch(
           <button
             type="button"
             class="btn icon round next"
-            :aria-label="tr('Photo suivante (→)')"
-            :title="tr('Photo suivante (→)')"
+            :aria-label="tr('Next photo (→)')"
+            :title="tr('Next photo (→)')"
             @click="go(1)"
           >
             <Icon name="chevronRight" :size="22" />
@@ -197,7 +197,7 @@ watch(
               :href="pageHref"
               target="_blank"
               rel="noopener noreferrer"
-              :title="tr('Ouvrir la page : {pageHref}', { pageHref })"
+              :title="tr('Open the page: {pageHref}', { pageHref })"
               >{{ current.origin.label }}</a><template v-else>{{ current.origin.label }}</template
             ><template v-if="size">, {{ size }}</template>
           </p>
@@ -213,7 +213,7 @@ watch(
             target="_blank"
             rel="noopener noreferrer"
             referrerpolicy="no-referrer"
-            ><Icon name="external" :size="16" />{{ tr('Ouvrir l’original') }}</a
+            ><Icon name="external" :size="16" />{{ tr('Open the original') }}</a
           >
           <button type="button" class="btn" @click="copyLink">
             <Icon :name="copied ? 'check' : 'link'" :size="16" />

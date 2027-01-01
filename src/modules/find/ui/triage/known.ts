@@ -13,11 +13,11 @@ export interface Known {
   clientId: number | null;
 }
 
-/** How the server recognised it: “same site (alma.fr)” */
+/** How the server recognised it: “same website (alma.fr)” */
 const SAME: Record<string, string> = {
-  site: tr('On l’a déjà parmi nos clients, avec le même site'),
-  'e-mail': tr('On l’a déjà parmi nos clients, avec le même e-mail'),
-  téléphone: tr('On l’a déjà parmi nos clients, avec le même numéro'),
+  website: tr('Already one of our clients, with the same website'),
+  email: tr('Already one of our clients, with the same email'),
+  'phone number': tr('Already one of our clients, with the same number'),
 };
 
 /** `clients`: yours. The server also gives the number of a client followed by someone else, which doesn't open. */
@@ -27,26 +27,25 @@ export function knownAs(
 ): Known | null {
   const reason = statusReason ?? '';
   if (status === 'blocked') {
-    const why = blockedBy(reason.replace(/^Ne plus contacter : /, ''));
+    const why = blockedBy(reason.replace(/^Do not contact: /, ''));
     return {
-      text: why ? tr('On ne le contacte plus : {why}', { why }) : tr('On ne le contacte plus'),
+      text: why ? tr('We no longer contact them: {why}', { why }) : tr('We no longer contact them'),
       clientId: null,
     };
   }
   if (status !== 'duplicate') return null;
 
-  const twin = /^Même établissement que « (.*) » dans cette recherche$/.exec(reason)?.[1];
-  if (twin)
-    return { text: tr('C’est le même lieu que {name}', { name: quoted(twin) }), clientId: null };
-  if (reason.startsWith('Déjà écarté'))
-    return { text: tr('On l’a déjà écarté dans une autre recherche'), clientId: null };
+  const twin = /^Same business as “(.*)” in this search$/.exec(reason)?.[1];
+  if (twin) return { text: tr('Same place as {name}', { name: quoted(twin) }), clientId: null };
+  if (reason.startsWith('Already rejected'))
+    return { text: tr('Already rejected in another search'), clientId: null };
 
-  const id = /^Déjà dans [^(]*\(n° (\d+)|, prospect n° (\d+)$/.exec(reason);
-  const way = /(?:^|, )même (site|e-mail|téléphone) \(/.exec(reason)?.[1];
-  if (!id && !way) return { text: trServer(reason) || tr('On le connaît déjà'), clientId: null };
+  const id = /^Already in [^(]*\(no\. (\d+)|, client no\. (\d+)$/.exec(reason);
+  const way = /(?:^|, )same (website|email|phone number) \(/.exec(reason)?.[1];
+  if (!id && !way) return { text: trServer(reason) || tr('We already know them'), clientId: null };
   const number = Number(id?.[1] ?? id?.[2]);
   return {
-    text: (way && SAME[way]) || tr('On l’a déjà parmi nos clients'),
+    text: (way && SAME[way]) || tr('Already one of our clients'),
     clientId: clients.some((client) => client.id === number) ? number : null,
   };
 }

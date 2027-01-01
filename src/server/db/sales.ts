@@ -145,7 +145,7 @@ export function listSales(filter: {
 
 export function getSale(id: number, scope: number | null): Sale {
   const sale = listSales({ scope, saleId: id })[0];
-  if (!sale) throw new NotFoundError('Vente introuvable');
+  if (!sale) throw new NotFoundError('Sale not found');
   return sale;
 }
 
@@ -221,7 +221,7 @@ export function deletePayment(saleId: number, paymentId: number): void {
   const result = db()
     .prepare('DELETE FROM sale_payments WHERE id = ? AND sale_id = ?')
     .run(paymentId, saleId);
-  if (!result.changes) throw new NotFoundError('Paiement introuvable');
+  if (!result.changes) throw new NotFoundError('Payment not found');
 }
 
 /** Next number of the year: “D-2026-001” */
@@ -266,7 +266,7 @@ export function getQuote(id: number): SaleQuote & { content: QuoteContent } {
        FROM sale_quotes WHERE id = ?`,
     )
     .get(id) as unknown as (SaleQuote & { content: string }) | undefined;
-  if (!row) throw new NotFoundError('Devis introuvable');
+  if (!row) throw new NotFoundError('Quote not found');
   const content = JSON.parse(row.content) as QuoteContent;
   return { ...row, content: { ...content, lines: content.lines.map(toLine) } };
 }

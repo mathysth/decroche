@@ -22,11 +22,11 @@ export function orderModules<M extends Dependent>(
     if (rejected.has(id)) return false;
     if (state.get(id) === 'done') return true;
     if (state.get(id) === 'visiting') {
-      rejected.set(id, 'Ces modules dépendent l’un de l’autre en boucle.');
+      rejected.set(id, 'These modules depend on each other in a loop.');
       return false;
     }
     if (!isModuleId(id)) {
-      rejected.set(id, `Identifiant de module invalide : ${id}`);
+      rejected.set(id, `Invalid module id: ${id}`);
       return false;
     }
     state.set(id, 'visiting');
@@ -34,7 +34,7 @@ export function orderModules<M extends Dependent>(
       const dependency = byId.get(needed);
       if (dependency && !visit(dependency)) {
         if (!rejected.has(id))
-          rejected.set(id, `Il a besoin du module « ${needed} », qui ne se charge pas.`);
+          rejected.set(id, `It needs the “${needed}” module, which doesn’t load.`);
         return false;
       }
     }

@@ -18,7 +18,7 @@ export function setKitHost(next: KitHost): void {
   host = next;
 }
 export function kitHost(): KitHost {
-  if (!host) throw new Error('Le kit n’a pas d’hôte.');
+  if (!host) throw new Error('The kit has no host.');
   return host;
 }
 /** What the open view is looking at */

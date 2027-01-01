@@ -20,7 +20,7 @@ const both = { claude: true, openai: true };
 const claudeOnly = { claude: true, openai: false };
 
 describe('claudeDefaults', () => {
-  it('garde Claude partout, le modèle de découverte servant aussi au plan', () => {
+  it('keeps Claude everywhere, with the discovery model also used for the plan', () => {
     expect(defaults.discoveryPlan).toEqual({ provider: 'claude', model: 'claude-opus-5-5' });
     expect(defaults.discoverySearch).toEqual({ provider: 'claude', model: 'claude-opus-5-5' });
     expect(defaults.verification).toEqual({ provider: 'claude', model: 'claude-sonnet-5-5' });
@@ -29,11 +29,11 @@ describe('claudeDefaults', () => {
 });
 
 describe('resolveModelChoices', () => {
-  it('prend les valeurs initiales quand rien n’est enregistré', () => {
+  it('takes the initial values when nothing is saved', () => {
     expect(resolveModelChoices({}, defaults, both)).toEqual({ values: defaults, stored: [] });
   });
 
-  it('un choix enregistré l’emporte', () => {
+  it('a saved choice wins', () => {
     const stored = {
       [modelSettingKey('writing')]: encodeModelChoice({
         provider: 'openai',
@@ -46,7 +46,7 @@ describe('resolveModelChoices', () => {
     expect(result.stored).toEqual(['writing']);
   });
 
-  it('revient à Claude quand la clé OpenAI a disparu', () => {
+  it('goes back to Claude when the OpenAI key is gone', () => {
     const stored = {
       [modelSettingKey('verification')]: encodeModelChoice({
         provider: 'openai',
@@ -59,9 +59,9 @@ describe('resolveModelChoices', () => {
     });
   });
 
-  it('ignore un choix abîmé', () => {
+  it('ignores a damaged choice', () => {
     const stored = {
-      [modelSettingKey('extraction')]: 'pas du json',
+      [modelSettingKey('extraction')]: 'not json',
       [modelSettingKey('writing')]: JSON.stringify({ provider: 'mistral', model: 'x' }),
       [modelSettingKey('discoveryPlan')]: JSON.stringify({ provider: 'openai', model: 'a b' }),
       monthlyBudgetUsd: '50',
@@ -71,7 +71,7 @@ describe('resolveModelChoices', () => {
 });
 
 describe('decodeModelChoice', () => {
-  it('nettoie les espaces autour de l’identifiant', () => {
+  it('trims the spaces around the ID', () => {
     expect(
       decodeModelChoice(JSON.stringify({ provider: 'openai', model: ' gpt-6-luna ' })),
     ).toEqual({
@@ -82,7 +82,7 @@ describe('decodeModelChoice', () => {
 });
 
 describe('OPENAI_SUGGESTED', () => {
-  it('ne propose que des modèles dont le prix est connu', () => {
+  it('only offers models whose price is known', () => {
     for (const model of Object.values(OPENAI_SUGGESTED))
       expect(hasKnownPrices(model, 'openai')).toBe(true);
   });

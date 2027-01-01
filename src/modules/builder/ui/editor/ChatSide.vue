@@ -53,14 +53,14 @@ const last = computed(() => turns.value.at(-1)?.id);
   <div class="chat">
     <div ref="list" class="turns" @scroll="onScroll">
       <div v-if="!turns.length && !live" class="start muted">
-        <p>{{ tr('Dis ce que tu veux voir ou suivre. Le module se construit à côté.') }}</p>
+        <p>{{ tr('Say what you want to see or track. The module takes shape beside it.') }}</p>
         <p>
-          {{ tr('Ensuite, demande ce qui manque : une colonne, un graphique, une autre page.') }}
+          {{ tr('Then ask for what is missing: a column, a chart, another page.') }}
         </p>
       </div>
       <article v-for="turn in turns" :key="turn.id">
         <p v-if="!turn.repair" class="me">{{ turn.request }}</p>
-        <p v-else class="muted small">{{ tr('Une erreur est apparue, l’IA la corrige.') }}</p>
+        <p v-else class="muted small">{{ tr('An error came up, the AI is fixing it.') }}</p>
         <ul v-if="turn.steps.length" class="list-plain steps">
           <li v-for="step in stepTexts(turn.steps)" :key="step">
             <Icon name="check" :size="15" />{{ step }}
@@ -76,26 +76,26 @@ const last = computed(() => turns.value.at(-1)?.id);
           {{ question }}
         </p>
         <p v-if="turn.error" class="danger-text small">{{ turn.error }}</p>
-        <p v-else-if="turn.state === 'stopped'" class="muted small">{{ tr('Arrêté.') }}</p>
+        <p v-else-if="turn.state === 'stopped'" class="muted small">{{ tr('Stopped.') }}</p>
         <button
           v-if="turn.id === last && !live && turn.steps.some((step) => step.startsWith('write'))"
           type="button"
           class="link small"
           @click="undoTurn(turn.id)"
         >
-          {{ tr('Revenir à avant') }}
+          {{ tr('Go back to before') }}
         </button>
       </article>
       <article v-if="live" aria-live="polite">
         <p v-if="!live.repair" class="me">{{ live.request }}</p>
-        <p v-else class="muted small">{{ tr('Une erreur est apparue, l’IA la corrige.') }}</p>
+        <p v-else class="muted small">{{ tr('An error came up, the AI is fixing it.') }}</p>
         <ul class="list-plain steps">
           <li v-for="(step, index) in stepTexts(live.steps)" :key="step">
             <Spinner v-if="index === stepTexts(live.steps).length - 1 && !live.text" :size="15" />
             <Icon v-else name="check" :size="15" />{{ step }}
           </li>
           <li v-if="!live.steps.length && !live.text">
-            <Spinner :size="15" />{{ tr('Réfléchit') }}
+            <Spinner :size="15" />{{ tr('Thinking') }}
           </li>
         </ul>
         <div v-if="codeHere" class="writing"><LiveCode :editor="editor" /></div>
@@ -105,8 +105,8 @@ const last = computed(() => turns.value.at(-1)?.id);
     <p v-if="!aiReady" class="notice">
       <Icon name="alert" :size="18" />
       <span>
-        {{ tr('Il faut ta clé de Claude pour demander à l’IA.') }}
-        <RouterLink to="/settings/models" class="link">{{ tr('L’ajouter') }}</RouterLink>
+        {{ tr('You need your Claude key to ask the AI.') }}
+        <RouterLink to="/settings/models" class="link">{{ tr('Add it') }}</RouterLink>
       </span>
     </p>
     <form v-else class="composer" @submit.prevent="send">
@@ -114,13 +114,13 @@ const last = computed(() => turns.value.at(-1)?.id);
         v-model="request"
         rows="1"
         :maxlength="LIMITS.request"
-        :aria-label="tr('Ce que tu veux changer')"
+        :aria-label="tr('What you want to change')"
         :placeholder="
           turns.at(-1)?.questions.length
-            ? tr('Ta réponse…')
+            ? tr('Your answer…')
             : turns.length
-              ? tr('Change, ajoute, enlève…')
-              : tr('Je voudrais…')
+              ? tr('Change, add, remove…')
+              : tr('I would like…')
         "
         @keydown.enter="onEnter"
       ></textarea>
@@ -128,8 +128,8 @@ const last = computed(() => turns.value.at(-1)?.id);
         v-if="live"
         type="button"
         class="send"
-        :aria-label="tr('Arrêter')"
-        :title="tr('Arrêter')"
+        :aria-label="tr('Stop')"
+        :title="tr('Stop')"
         @click="stop"
       >
         <Icon name="stop" :size="18" />
@@ -139,7 +139,7 @@ const last = computed(() => turns.value.at(-1)?.id);
         type="submit"
         class="send"
         :disabled="!request.trim()"
-        :aria-label="tr('Envoyer')"
+        :aria-label="tr('Send')"
       >
         <Icon name="arrowUp" :size="18" />
       </button>

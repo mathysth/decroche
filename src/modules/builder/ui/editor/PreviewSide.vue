@@ -31,7 +31,7 @@ const views = computed(() => [
   ...(manifest.value?.pages ?? [])
     .filter(({ menu }) => menu !== false)
     .map(({ path, label }) => ({ value: path, label })),
-  ...(manifest.value?.client ? [{ value: CLIENT, label: tr('Chez un client') }] : []),
+  ...(manifest.value?.client ? [{ value: CLIENT, label: tr('On a client') }] : []),
 ]);
 const found = computed(() =>
   findPage(manifest.value?.pages ?? [], place.value.split('?')[0]!.split('/').filter(Boolean)),
@@ -66,7 +66,7 @@ const wanted = computed(() =>
     ? [
         // Reading already works in the preview: it is an administrator looking
         ...missing.value.permissions.filter((right) => !isReadOnly(right)).map(permissionText),
-        ...missing.value.hosts.map((host) => tr('Parler au site {host}', { host })),
+        ...missing.value.hosts.map((host) => tr('Talk to the site {host}', { host })),
       ]
     : [],
 );
@@ -98,7 +98,7 @@ watch(
   () => {
     if (checking.value === null) return;
     const page = onClient.value
-      ? tr('Chez un client')
+      ? tr('On a client')
       : (found.value?.page.label ?? manifest.value?.name ?? null);
     if (problemText.value) {
       told.add(problemText.value);
@@ -142,7 +142,7 @@ const asking = ref(false);
 </script>
 
 <template>
-  <section class="preview" :aria-label="tr('Aperçu')">
+  <section class="preview" :aria-label="tr('Preview')">
     <header v-if="views.length > 1 || onClient">
       <UiSelect
         v-if="views.length > 1"
@@ -150,31 +150,31 @@ const asking = ref(false);
         :options="views"
         size="sm"
         variant="pill"
-        :aria-label="tr('Page à regarder')"
+        :aria-label="tr('Page to look at')"
         @update:model-value="place = $event"
       />
       <button v-if="onClient" type="button" class="btn sm" @click="picking = true">
-        <Icon name="user" :size="16" />{{ client?.name ?? tr('Choisir un client') }}
+        <Icon name="user" :size="16" />{{ client?.name ?? tr('Choose a client') }}
       </button>
     </header>
 
     <div v-if="wanted.length && code && !live" class="notice">
       <Icon name="info" :size="18" />
-      <span>{{ tr('Pour marcher, il demande : {rights}.', { rights: wanted.join(', ') }) }}</span>
-      <button type="button" class="btn sm" @click="grant">{{ tr('Accepter') }}</button>
+      <span>{{ tr('To work, it asks for: {rights}.', { rights: wanted.join(', ') }) }}</span>
+      <button type="button" class="btn sm" @click="grant">{{ tr('Accept') }}</button>
     </div>
     <div v-if="emptySecrets.length && !live" class="notice">
       <Icon name="info" :size="18" />
       <span>{{
-        tr('Il lui manque : {names}.', { names: emptySecrets.map(({ label }) => label).join(', ') })
+        tr('It is missing: {names}.', { names: emptySecrets.map(({ label }) => label).join(', ') })
       }}</span>
-      <button type="button" class="btn sm" @click="asking = true">{{ tr('Remplir') }}</button>
+      <button type="button" class="btn sm" @click="asking = true">{{ tr('Fill in') }}</button>
     </div>
     <div v-if="problem && !live" class="notice danger" role="alert">
       <Icon name="alert" :size="18" />
       <span>{{ problem.message }}</span>
       <button v-if="repairable" type="button" class="btn sm" @click="repair">
-        {{ tr('Corriger avec l’IA') }}
+        {{ tr('Fix with AI') }}
       </button>
     </div>
 
@@ -185,7 +185,7 @@ const asking = ref(false);
         :id="id"
         preview
         :fit="onClient && !onTab"
-        :title="tr('Aperçu')"
+        :title="tr('Preview')"
         :code="code!"
         :context="context"
         :address="address"
@@ -195,25 +195,25 @@ const asking = ref(false);
       />
       <EmptyState
         v-else-if="!live"
-        :title="tradeOnly ? tr('Il décrit un métier') : tr('Rien à montrer pour l’instant')"
+        :title="tradeOnly ? tr('It describes a trade') : tr('Nothing to show yet')"
         :text="
           draft?.errors.length
-            ? tr('Il reste une erreur dans le code.')
+            ? tr('There is still an error in the code.')
             : tradeOnly
               ? tr(
-                  'Ses types de clients et ses champs apparaissent dans les fiches et dans Trouver, une fois en ligne.',
+                  'Its kinds of clients and its fields show up on client records and in Find, once published.',
                 )
-              : tr('Ce module n’a pas encore de page.')
+              : tr('This module has no page yet.')
         "
       />
       <p v-else class="muted wait">
-        {{ tr('L’aperçu arrive dès que la première page est prête.') }}
+        {{ tr('The preview shows up as soon as the first page is ready.') }}
       </p>
     </div>
 
     <PickClientDialog
       v-if="picking"
-      :title="tr('Chez quel client ?')"
+      :title="tr('On which client?')"
       @pick="
         clientId = $event.id;
         picking = false;

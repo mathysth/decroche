@@ -26,10 +26,10 @@ const checked = computed(() => {
 </script>
 
 <template>
-  <Fold :title="tr('Sur place')" :hint="checked || tr('Rien de noté')">
+  <Fold :title="tr('On site')" :hint="checked || tr('Nothing noted')">
     <div class="on-site" data-field="amenities">
       <p class="muted">
-        {{ tr('Coche ce que son site annonce. Ça vaut pour toutes ses salles.') }}
+        {{ tr('Tick what their website mentions. It applies to all their rooms.') }}
         {{ moduleHint('amenities') }}
       </p>
       <AmenitiesPicker v-model:amenities="draft.amenities" v-model:smoking="draft.smoking" />

@@ -32,18 +32,18 @@ onUnmounted(() => window.clearInterval(timer));
 </script>
 
 <template>
-  <SplitView :open="open" :label="tr('Recherches')">
+  <SplitView :open="open" :label="tr('Searches')">
     <template #side>
       <SearchList :current="id" @rename="searchPane?.rename()" />
     </template>
     <template #default="{ sidebarCollapsed, showSidebar }">
-      <ImportPane v-if="importing" back="/find" :back-label="tr('Retour aux recherches')" />
+      <ImportPane v-if="importing" back="/find" :back-label="tr('Back to searches')" />
       <SearchPane v-else-if="id" ref="searchPane" :id="id" :key="id" />
       <AskPane v-else>
         <template v-if="sidebarCollapsed" #actions>
           <button type="button" class="btn sm" @click="showSidebar">
             <Icon name="panelLeft" :size="17" />
-            {{ tr('Mes recherches') }}
+            {{ tr('My searches') }}
             <span v-if="searches.length">({{ searches.length }})</span>
           </button>
         </template>

@@ -5,7 +5,7 @@ import { TaskQueue } from './queue.js';
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('TaskQueue', () => {
-  it('lance au plus deux tâches à la fois', async () => {
+  it('runs at most two tasks at once', async () => {
     const queue = new TaskQueue(2);
     let active = 0;
     let max = 0;
@@ -25,7 +25,7 @@ describe('TaskQueue', () => {
     expect(queue.running).toBe(0);
   });
 
-  it('ignore une tâche dont la clé attend ou tourne déjà', async () => {
+  it('ignores a task whose key is already waiting or running', async () => {
     const queue = new TaskQueue(1);
     expect(queue.push('a', () => wait(5))).toBe(true);
     expect(queue.push('a', () => wait(5))).toBe(false);
@@ -34,7 +34,7 @@ describe('TaskQueue', () => {
     await queue.idle();
   });
 
-  it('remonte les erreurs et continue', async () => {
+  it('passes errors up and carries on', async () => {
     const errors: string[] = [];
     const queue = new TaskQueue(1, (key, error) =>
       errors.push(`${key}:${(error as Error).message}`),

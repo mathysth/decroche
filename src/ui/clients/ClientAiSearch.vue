@@ -18,46 +18,44 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Recherche IA')"
-    :submit-label="mode === 'filters' ? tr('Appliquer les filtres') : tr('Chercher')"
+    :title="tr('AI search')"
+    :submit-label="mode === 'filters' ? tr('Apply filters') : tr('Search')"
     :submit="submit"
     :disabled="!query.trim()"
     @close="emit('close')"
   >
     <fieldset class="modes">
-      <legend class="sr-only">{{ tr('Recherche IA') }}</legend>
+      <legend class="sr-only">{{ tr('AI search') }}</legend>
       <label>
         <input v-model="mode" type="radio" value="records" />
         <span
-          ><strong>{{ tr('Chercher dans les fiches') }}</strong
+          ><strong>{{ tr('Search client records') }}</strong
           ><br />
           <small class="muted">{{
-            tr('Sélectionne les clients pertinents à partir de leurs fiches et notes.')
+            tr('Find relevant clients using their records and notes.')
           }}</small>
         </span>
       </label>
       <label>
         <input v-model="mode" type="radio" value="filters" />
         <span
-          ><strong>{{ tr('Créer des filtres') }}</strong
+          ><strong>{{ tr('Create filters') }}</strong
           ><br />
           <small class="muted">{{
-            tr('Applique les critères. Les nouveaux clients qui y répondent s’ajoutent tout seuls.')
+            tr('Applies the criteria. New clients that match are added on their own.')
           }}</small>
         </span>
       </label>
     </fieldset>
     <textarea
       v-model="query"
-      :aria-label="tr('Quels clients veux-tu trouver ?')"
-      :placeholder="tr('Quels clients veux-tu trouver ?')"
+      :aria-label="tr('Which clients are you looking for?')"
+      :placeholder="tr('Which clients are you looking for?')"
       maxlength="1000"
       rows="3"
       required
     ></textarea>
-    <small class="muted">{{
-      tr('Ta recherche reste gardée : tu peux la quitter et y revenir.')
-    }}</small>
+    <small class="muted">{{ tr('Your search is kept: you can leave it and come back.') }}</small>
   </FormDialog>
 </template>
 

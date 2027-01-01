@@ -12,6 +12,7 @@ import { authRouter, publicAuthRouter, sessionToken, setSessionCookie } from './
 import { adminForWrites, requireAdmin } from './services/accounts/access.js';
 import { currentUser as currentUserOrNull, runAsUser } from './services/accounts/context.js';
 import { sessionUser } from './services/accounts/store.js';
+import { LANGUAGE_HEADER, rememberLanguage } from './services/ai-instructions/language.js';
 import { keysRouter } from './routes/keys.js';
 import { layoutRouter } from './routes/layout.js';
 import { aiInstructionsRouter } from './routes/ai-instructions.js';
@@ -59,7 +60,7 @@ function securityHeaders(_req: Request, res: Response, next: NextFunction): void
 /** A change in progress (writing, search plan, test send…) prevents restoring a backup */
 function trackChanges(req: Request, res: Response, next: NextFunction): void {
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.path !== '/data/restore')
-    res.once('close', beginActivity('une action dans l’outil'));
+    res.once('close', beginActivity('an action in the tool'));
   next();
 }
 
@@ -67,9 +68,7 @@ function trackChanges(req: Request, res: Response, next: NextFunction): void {
 function hostGuard(req: Request, res: Response, next: NextFunction): void {
   const host = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
   if (!config.allowedHosts.includes(host)) {
-    res
-      .status(403)
-      .json({ message: `Hôte refusé : ${host}. Ajoute-le à ALLOWED_HOSTS si besoin.` });
+    res.status(403).json({ message: `Host refused: ${host}. Add it to ALLOWED_HOSTS if needed.` });
     return;
   }
   next();
@@ -89,7 +88,7 @@ function csrfGuard(req: Request, res: Response, next: NextFunction): void {
     return;
   }
   if (req.get(CSRF_HEADER) !== '1') {
-    res.status(403).json({ message: 'Requête refusée (en-tête X-Decroche manquant)' });
+    res.status(403).json({ message: 'Request refused (X-Decroche header missing)' });
     return;
   }
   const origin = req.get('origin');
@@ -101,7 +100,7 @@ function csrfGuard(req: Request, res: Response, next: NextFunction): void {
       host = null;
     }
     if (!host || !config.allowedHosts.includes(host)) {
-      res.status(403).json({ message: 'Requête refusée (origine inconnue)' });
+      res.status(403).json({ message: 'Request refused (unknown origin)' });
       return;
     }
   }
@@ -120,6 +119,7 @@ function sessionMiddleware(req: Request, res: Response, next: NextFunction): voi
     return;
   }
   if (session.touched) setSessionCookie(res, token);
+  if (session.user.role === 'admin') rememberLanguage(req.get(LANGUAGE_HEADER));
   runAsUser(session.user, next);
 }
 
@@ -178,7 +178,7 @@ export function createApp(): express.Express {
   api.use('/ai-instructions', requireAdmin, aiInstructionsRouter);
   api.use('/outbox', outboxRouter);
   api.use((_req, res) => {
-    res.status(404).json({ message: 'Route inconnue' });
+    res.status(404).json({ message: 'Unknown route' });
   });
   app.use('/api', api);
 

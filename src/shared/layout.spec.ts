@@ -6,7 +6,7 @@ const items = ['info', 'notes', 'record', 'sales', 'files'].map((key) => ({ key,
 const keys = (list: { key: string }[]) => list.map(({ key }) => key);
 
 describe('insertAfter', () => {
-  it('pose un élément après celui qu’il nomme, sinon à la fin', () => {
+  it('places an item after the one it names, otherwise at the end', () => {
     const base = [{ key: 'a' }, { key: 'b' }];
     expect(keys(insertAfter(base, [{ key: 'x', after: 'a' }, { key: 'y' }]))).toEqual([
       'a',
@@ -18,11 +18,11 @@ describe('insertAfter', () => {
 });
 
 describe('arrange', () => {
-  it('garde l’ordre de départ sans choix', () => {
+  it('keeps the starting order when nothing was chosen', () => {
     expect(keys(arrange(items))).toEqual(keys(items));
   });
 
-  it('suit l’ordre, les noms et ce qui est caché', () => {
+  it('follows the order, the names and what is hidden', () => {
     const list = arrange(
       items,
       [
@@ -39,7 +39,7 @@ describe('arrange', () => {
     expect(list[2]?.hidden).toBe(true);
   });
 
-  it('place un nouvel élément après son voisin de départ', () => {
+  it('places a new item after its original neighbour', () => {
     const list = arrange(items, [
       { key: 'files' },
       { key: 'sales' },
@@ -49,7 +49,7 @@ describe('arrange', () => {
     expect(keys(list)).toEqual(['files', 'sales', 'info', 'notes', 'record']);
   });
 
-  it('part de la disposition de l’équipe : ce que la personne n’a pas touché en vient', () => {
+  it('starts from the team’s layout: what the person didn’t touch comes from it', () => {
     const team = arrange(
       items,
       [
@@ -67,19 +67,19 @@ describe('arrange', () => {
     expect(mine[4]).toMatchObject({ label: 'Argent', renamed: false });
   });
 
-  it('ne cache jamais les informations d’un client', () => {
+  it('never hides a client’s information', () => {
     const list = arrange(items, [{ key: 'info', hidden: true }], 'lead-tabs');
     expect(list.every(({ hidden }) => !hidden)).toBe(true);
   });
 });
 
 describe('keepAbsent', () => {
-  it('garde la place d’un module éteint', () => {
-    const before = [{ key: 'clients' }, { key: 'assistant', label: 'IA' }, { key: 'find' }];
+  it('keeps the place of a module that is off', () => {
+    const before = [{ key: 'clients' }, { key: 'assistant', label: 'AI' }, { key: 'find' }];
     expect(keepAbsent([{ key: 'find' }, { key: 'clients' }], before)).toEqual([
       { key: 'find' },
       { key: 'clients' },
-      { key: 'assistant', label: 'IA' },
+      { key: 'assistant', label: 'AI' },
     ]);
   });
 });

@@ -25,7 +25,7 @@ const optionalNumber = (check: (value: number) => boolean) =>
     .refine(
       (value) => value === undefined || (Number.isFinite(Number(value)) && check(Number(value))),
       {
-        message: 'nombre invalide',
+        message: 'invalid number',
       },
     )
     .transform((value) => (value === undefined ? undefined : Number(value)));
@@ -120,7 +120,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.safeParse(env);
   if (!parsed.success) {
     const fields = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
-    throw new Error(`Configuration invalide (.env) : ${fields}`);
+    throw new Error(`Invalid configuration (.env): ${fields}`);
   }
   const e = parsed.data;
   const port = e.PORT ?? 4310;

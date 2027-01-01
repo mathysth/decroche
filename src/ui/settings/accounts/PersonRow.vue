@@ -29,7 +29,7 @@ const isMe = computed(() => props.person.id === me.value?.id);
 /** Last administrator: what is not allowed is visible, with the reason */
 const locked = computed(() =>
   props.lastAdmin
-    ? { disabled: true, hint: tr('Il faut toujours un administrateur actif.') }
+    ? { disabled: true, hint: tr('There must always be one active administrator.') }
     : undefined,
 );
 const roles = computed(() =>
@@ -42,11 +42,11 @@ const roles = computed(() =>
 const actions = computed(() => [
   {
     key: 'password',
-    label: isMe.value ? tr('Changer ton mot de passe') : tr('Lui donner un nouveau mot de passe'),
+    label: isMe.value ? tr('Change your password') : tr('Give them a new password'),
   },
   {
     key: 'deactivate',
-    label: isMe.value ? tr('Désactiver ton compte') : tr('Désactiver son compte'),
+    label: isMe.value ? tr('Deactivate your account') : tr('Deactivate their account'),
     danger: true,
     separated: true,
     ...locked.value,
@@ -55,8 +55,8 @@ const actions = computed(() => [
 const facts = computed(() => {
   const clients = plural(props.person.leadCount, 'client');
   return props.person.lastLoginAt
-    ? tr('{clients}, dernière connexion {when}', { clients, when: ago(props.person.lastLoginAt) })
-    : tr('{clients}, aucune connexion', { clients });
+    ? tr('{clients}, last logged in {when}', { clients, when: ago(props.person.lastLoginAt) })
+    : tr('{clients}, never logged in', { clients });
 });
 
 function act(key: string): void {
@@ -72,11 +72,11 @@ function act(key: string): void {
       <span class="name">
         <InlineText
           :value="person.name"
-          :label="tr('Nom de {name}', { name: person.name })"
+          :label="tr('{name}’s name', { name: person.name })"
           :maxlength="120"
           @save="emit('rename', $event)"
         />
-        <span v-if="isMe" class="muted">{{ tr('toi') }}</span>
+        <span v-if="isMe" class="muted">{{ tr('you') }}</span>
       </span>
       <small class="email">{{ person.email }}</small>
       <small>{{ facts }}</small>
@@ -85,7 +85,7 @@ function act(key: string): void {
       <UiSelect
         :model-value="person.role"
         :options="roles"
-        :aria-label="tr('Rôle de {name}', { name: person.name })"
+        :aria-label="tr('{name}’s role', { name: person.name })"
         @change="emit('role', $event)"
       />
     </span>
@@ -94,7 +94,7 @@ function act(key: string): void {
       icon="more"
       button-class="btn ghost icon"
       align="end"
-      :aria-label="tr('Autres actions pour {name}', { name: person.name })"
+      :aria-label="tr('More actions for {name}', { name: person.name })"
       @select="act"
     />
   </li>

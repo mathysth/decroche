@@ -59,8 +59,8 @@ const toggle = (module: ModuleInfo, enabled: boolean) =>
     'toggle',
     () => api.put<ModuleInfo[]>(`/modules/admin/${module.id}/enabled`, { enabled }),
     enabled
-      ? tr('{name} est allumé', { name: trServer(module.name) })
-      : tr('{name} est éteint. Ses données restent.', { name: trServer(module.name) }),
+      ? tr('{name} is on', { name: trServer(module.name) })
+      : tr('{name} is off. Its data stays.', { name: trServer(module.name) }),
   );
 async function saveSettings(module: ModuleInfo, values: ModuleSettingValues): Promise<void> {
   modules.value = await api.put<ModuleInfo[]>(`/modules/admin/${module.id}/settings`, values);
@@ -71,25 +71,25 @@ async function pickSettings(module: ModuleInfo, values: ModuleSettingValues): Pr
     await saveSettings(module, values);
     return true;
   });
-  if (ok) toast(tr('C’est noté'));
+  if (ok) toast(tr('Noted'));
 }
 /** A module that carries others cannot be turned off while they are running */
 const lockedBy = (module: ModuleInfo) =>
   module.enabled && module.requiredBy.length
-    ? tr('Éteins d’abord {names}.', { names: module.requiredBy.map(nameOf).join(', ') })
+    ? tr('Turn off {names} first.', { names: module.requiredBy.map(nameOf).join(', ') })
     : '';
 
 /** What turning it on would turn on with it: what is already running is not announced */
 const needs = computed(() => (module: ModuleInfo) => {
   if (module.enabled) return '';
   const off = module.requires.filter((id) => !modules.value?.find((m) => m.id === id)?.enabled);
-  return off.length ? tr('Allume aussi {names}.', { names: off.map(nameOf).join(', ') }) : '';
+  return off.length ? tr('Also turns on {names}.', { names: off.map(nameOf).join(', ') }) : '';
 });
 
 const REMOTE_ACTIONS: MenuItem[] = [
-  { key: 'refresh', label: tr('Relire sa carte d’identité'), icon: 'refresh' },
-  { key: 'secret', label: tr('Changer son secret'), icon: 'link' },
-  { key: 'remove', label: tr('Retirer'), icon: 'trash', danger: true, separated: true },
+  { key: 'refresh', label: tr('Read its manifest again'), icon: 'refresh' },
+  { key: 'secret', label: tr('Change its secret'), icon: 'link' },
+  { key: 'remove', label: tr('Remove'), icon: 'trash', danger: true, separated: true },
 ];
 async function act(key: string, module: ModuleInfo): Promise<void> {
   const path = `/modules/admin/${module.id}`;
@@ -98,31 +98,31 @@ async function act(key: string, module: ModuleInfo): Promise<void> {
     await change(
       'refresh',
       () => api.post<ModuleInfo[]>(`${path}/refresh`),
-      tr('{name} est à jour', { name }),
+      tr('{name} is up to date', { name }),
     );
   else if (key === 'secret') {
     const sure = await confirmAction({
-      title: tr('Changer le secret de {name} ?', { name }),
-      message: tr('L’ancien ne marche plus tout de suite : le module attend le nouveau.'),
-      confirmLabel: tr('Changer son secret'),
+      title: tr('Change the secret of {name}?', { name }),
+      message: tr('The old one stops working right away: the module is waiting for the new one.'),
+      confirmLabel: tr('Change its secret'),
     });
     if (!sure) return;
     const answer = await run('secret', () => api.post<{ secret: string }>(`${path}/secret`));
     if (answer) secret.value = answer.secret;
   } else {
     const sure = await confirmAction({
-      title: tr('Retirer {name} ?', { name }),
+      title: tr('Remove {name}?', { name }),
       message: tr(
-        'Il ne reçoit plus rien et ses blocs disparaissent. Tes clients ne changent pas.',
+        'It stops receiving anything and its blocks disappear. Your clients don’t change.',
       ),
-      confirmLabel: tr('Retirer'),
+      confirmLabel: tr('Remove'),
       danger: true,
     });
     if (sure)
       await change(
         'remove',
         () => api.delete<ModuleInfo[]>(path),
-        tr('{name} est retiré', { name }),
+        tr('{name} is removed', { name }),
       );
   }
 }
@@ -133,7 +133,7 @@ const accept = (module: ModuleInfo) =>
       api.put<ModuleInfo[]>(`/modules/admin/${module.id}/permissions`, {
         permissions: [...module.permissions, ...module.pendingPermissions],
       }),
-    tr('C’est noté'),
+    tr('Noted'),
   );
 
 async function added(result: { secret: string; modules: ModuleInfo[] }): Promise<void> {
@@ -146,18 +146,18 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
 <template>
   <SectionPage
     :title="tr('Modules')"
-    :text="tr('Ce que l’application sait faire en plus. Éteindre un module n’efface rien.')"
+    :text="tr('The extra things the app can do. Turning a module off deletes nothing.')"
   >
     <template #actions>
       <ModuleSlot name="modules-actions" />
       <button type="button" class="btn" @click="adding = true">
-        <Icon name="plus" :size="17" />{{ tr('Module distant') }}
+        <Icon name="plus" :size="17" />{{ tr('Remote module') }}
       </button>
     </template>
 
     <ModuleSlot name="modules-top" />
     <LoadState :ready="!!modules" :error="error" @retry="load">
-      <h2 class="section-title">{{ tr('Livrés avec Décroche') }}</h2>
+      <h2 class="section-title">{{ tr('Shipped with Décroche') }}</h2>
       <ul v-if="shipped.length" class="list-plain modules">
         <li v-for="module in shipped" :key="module.id">
           <div class="cells">
@@ -166,16 +166,16 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
                 {{ trServer(module.name) }}
                 <small v-if="module.description">{{ trServer(module.description) }}</small>
                 <small v-if="module.url">{{
-                  tr('Module distant, {host}', { host: hostOfModule(module.url) })
+                  tr('Remote module, {host}', { host: hostOfModule(module.url) })
                 }}</small>
                 <small v-if="lockedBy(module) || needs(module)">{{
                   lockedBy(module) || needs(module)
                 }}</small>
                 <small v-if="module.uses.length">{{
-                  tr('Marche aussi avec {names}.', { names: module.uses.map(nameOf).join(', ') })
+                  tr('Also works with {names}.', { names: module.uses.map(nameOf).join(', ') })
                 }}</small>
                 <small v-if="module.error" class="danger-text">{{
-                  tr('Il ne démarre pas : {reason}', { reason: trServer(module.error) })
+                  tr('It doesn’t start: {reason}', { reason: trServer(module.error) })
                 }}</small>
               </div>
               <UiMenu
@@ -185,7 +185,7 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
                 button-class="btn ghost icon"
                 align="end"
                 :disabled="!!busy"
-                :aria-label="tr('Autres actions, {name}', { name: trServer(module.name) })"
+                :aria-label="tr('More actions, {name}', { name: trServer(module.name) })"
                 @select="act($event, module)"
               />
               <ModuleSlot
@@ -198,7 +198,7 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
                 v-if="!module.error && !module.always"
                 :model-value="module.enabled"
                 :disabled="!!busy || !!lockedBy(module)"
-                :aria-label="tr('Allumer {name}', { name: trServer(module.name) })"
+                :aria-label="tr('Turn on {name}', { name: trServer(module.name) })"
                 @update:model-value="toggle(module, $event)"
               />
             </div>
@@ -206,10 +206,10 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
           <div v-if="module.pendingPermissions.length" class="notice">
             <Icon name="alert" :size="18" />
             <span>
-              {{ tr('Il demande maintenant plus de droits :') }}
+              {{ tr('It now asks for more permissions:') }}
               {{ module.pendingPermissions.map(permissionLabel).join(', ') }}.
               <button type="button" class="link" :disabled="!!busy" @click="accept(module)">
-                {{ tr('Accepter') }}
+                {{ tr('Accept') }}
               </button>
             </span>
           </div>
@@ -222,7 +222,7 @@ async function added(result: { secret: string; modules: ModuleInfo[] }): Promise
           <component :is="settingsOf(module.id)" v-if="module.enabled && settingsOf(module.id)" />
         </li>
       </ul>
-      <p v-else class="muted">{{ tr('Aucun module installé.') }}</p>
+      <p v-else class="muted">{{ tr('No modules installed.') }}</p>
     </LoadState>
 
     <AddRemoteDialog v-if="adding" @close="adding = false" @added="added" />

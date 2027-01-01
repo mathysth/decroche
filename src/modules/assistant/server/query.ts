@@ -128,10 +128,10 @@ export class DataReader {
       const onExit = () =>
         done(() => {
           this.child = null;
-          reject(new Error('La lecture des données s’est arrêtée.'));
+          reject(new Error('Reading the data stopped.'));
         });
       const timer = setTimeout(() => {
-        done(() => reject(new Error('Requête trop longue : simplifie-la.')));
+        done(() => reject(new Error('The query took too long: simplify it.')));
         this.close();
       }, ms);
       child.on('message', onMessage);

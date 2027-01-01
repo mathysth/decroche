@@ -8,7 +8,7 @@ import { moreClients } from '../modules/registry';
 
 const text = computed(() => {
   const more = moreClients.value;
-  if (!more) return tr('Importer un fichier');
+  if (!more) return tr('Import a file');
   return leads.value.length ? more.label : more.firstLabel;
 });
 </script>

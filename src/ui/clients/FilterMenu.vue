@@ -47,7 +47,7 @@ const text = ref('');
 const active = ref(0);
 
 const criterion = computed(() => criteria.value.find((item) => item.key === inside.value) ?? null);
-const heading = computed(() => (inside.value === SORT ? tr('Trier') : criterion.value?.label));
+const heading = computed(() => (inside.value === SORT ? tr('Sort') : criterion.value?.label));
 const sortKey = computed(() => sort.value?.key ?? 'next');
 /** Also says which direction: picking the same sort twice reverses it */
 const nameOf = (item: (typeof sorts.value)[number]) =>
@@ -116,7 +116,7 @@ const lines = computed<Line[]>(() => {
     })),
     {
       key: SORT,
-      label: tr('Trier'),
+      label: tr('Sort'),
       value: sortLabel.value,
       opens: true,
       separated: true,
@@ -182,8 +182,8 @@ function onKey(event: KeyboardEvent): void {
       :class="{ on: filterCount || sortKey !== 'next' }"
       aria-haspopup="dialog"
       :aria-expanded="open"
-      :aria-label="tr('Filtrer et trier')"
-      :title="tr('Filtrer et trier')"
+      :aria-label="tr('Filter and sort')"
+      :title="tr('Filter and sort')"
       @click="toggle"
     >
       <Icon name="filter" :size="18" />
@@ -195,7 +195,7 @@ function onKey(event: KeyboardEvent): void {
       ref="panel"
       class="ui-pop panel"
       role="dialog"
-      :aria-label="tr('Filtrer et trier')"
+      :aria-label="tr('Filter and sort')"
       :style="style"
       @keydown="onKey"
     >
@@ -204,7 +204,7 @@ function onKey(event: KeyboardEvent): void {
           v-if="inside"
           type="button"
           class="back"
-          :aria-label="tr('Tous les filtres')"
+          :aria-label="tr('All filters')"
           @click="enter('')"
         >
           <Icon name="chevronLeft" :size="18" />
@@ -220,8 +220,8 @@ function onKey(event: KeyboardEvent): void {
             aria-expanded="true"
             :aria-controls="listId"
             :aria-activedescendant="lines.length ? `${listId}-${active}` : undefined"
-            :aria-label="heading ?? tr('Une ville, une étape, une étiquette…')"
-            :placeholder="heading ?? tr('Une ville, une étape, une étiquette…')"
+            :aria-label="heading ?? tr('A city, a step, a label…')"
+            :placeholder="heading ?? tr('A city, a step, a label…')"
           />
         </label>
       </div>
@@ -243,7 +243,8 @@ function onKey(event: KeyboardEvent): void {
             /></span>
             <span v-if="line.dot" class="status-dot" :style="{ background: line.dot }"></span>
             <span class="name ellipsis"
-              ><span v-if="line.off" class="sr-only">{{ tr('Exclu') }} </span>{{ line.label }}</span
+              ><span v-if="line.off" class="sr-only">{{ tr('Excluded') }} </span
+              >{{ line.label }}</span
             >
             <span v-if="line.value" class="opt-hint ellipsis value">{{ line.value }}</span>
             <span v-if="line.count !== undefined" class="opt-count">{{ line.count }}</span>
@@ -253,8 +254,8 @@ function onKey(event: KeyboardEvent): void {
               class="except"
               tabindex="-1"
               :aria-pressed="!!line.off"
-              :aria-label="tr('Exclure {name}', { name: line.label })"
-              :title="line.off ? tr('Ne plus exclure') : tr('Exclure (Maj + Entrée)')"
+              :aria-label="tr('Exclude {name}', { name: line.label })"
+              :title="line.off ? tr('Stop excluding') : tr('Exclude (Shift + Enter)')"
               @click.stop="line.exclude()"
             >
               <Icon name="ban" :size="15" />
@@ -262,7 +263,7 @@ function onKey(event: KeyboardEvent): void {
             <Icon v-if="line.opens" name="chevronRight" :size="15" class="muted" />
           </li>
         </template>
-        <li v-if="!lines.length" class="empty">{{ tr('Rien de ce nom.') }}</li>
+        <li v-if="!lines.length" class="empty">{{ tr('Nothing by that name.') }}</li>
       </ul>
       <button
         v-if="filterCount && !inside"
@@ -270,7 +271,7 @@ function onKey(event: KeyboardEvent): void {
         class="btn sm clear"
         @click="clearFilters"
       >
-        {{ tr('Enlever les filtres') }}
+        {{ tr('Remove the filters') }}
       </button>
     </div>
   </Teleport>

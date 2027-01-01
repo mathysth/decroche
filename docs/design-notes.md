@@ -1,243 +1,246 @@
-# Décroche : la charte et les règles de l'interface
+# Décroche: the brand and the interface rules
 
-Décroche est la marque de l'outil de prospection. Elle est à lui : l'application pourrait un jour
-servir à d'autres. Aujourd'hui elle ne sert qu'à l'équipe, donc rien n'est construit pour cette ouverture.
+Décroche is the brand of this CRM, a tool for finding clients. The brand belongs to the tool. Décroche is open source,
+and other people use it.
 
-La charte vivante, avec ses images et ses essais, est la page `/brand` de l'application (`src/ui/brand/guide/`). Ce
-fichier dit comment s'en servir dans le code.
+The living brand guide, with its pictures and tryouts, is the `/brand` page of the application (`src/ui/brand/guide/`).
+This file says how to use it in the code.
 
-## 1. La marque
+## 1. The brand
 
-**L'idée.** Décrocher, c'est répondre au téléphone. C'est aussi obtenir ce qu'on voulait. Pour trouver des clients il faut
-faire les deux, dans cet ordre. Tout vient de ce mot : un combiné qu'on lève, un fil qu'on suit, et du vert quand on peut
-appeler. Phrase de marque : « Au bout du fil, un client. »
+**The idea.** In French, "décrocher" means picking up the phone. It also means landing what you were after. To find
+clients you need both, in that order. Everything comes from this word: a handset you lift, a cord you follow, and green
+when you can call. Slogan: « Au bout du fil, un client. » (At the end of the line, a client.)
 
-**Le signe.** Un « e » et un combiné. Posé, c'est un téléphone ; levé, c'est l'accent du « é ». Tout se déduit des tracés
-de `brand/word.ts`.
+**The mark.** An "e" and a handset. Resting, it is a telephone. Lifted, it is the accent of the "é". Everything comes
+from the paths in `brand/word.ts`.
 
-| Composant             | Où                              | Remarque                                                              |
-| --------------------- | ------------------------------- | --------------------------------------------------------------------- |
-| `brand/BrandWord.vue` | connexion, charte               | `up` levé ou posé, `ringing` sonne, `still` pour l'export SVG         |
-| `brand/BrandMark.vue` | navigation, icône, écrans vides | mêmes réglages, `size` en pixels, jamais sous 24                      |
-| `brand/Handset.vue`   | boutons d'appel, appels passés  | combiné seul, plus épais ; `down` : personne n'a répondu              |
-| `brand/Face.vue`      | photo ronde d'un client         | l'initiale quand il n'y a pas de photo                                |
-| `public/app-icon-*`   | écran d'accueil d'un téléphone  | le signe sur le vert ; `maskable` a plus de marge, Android la découpe |
+| Component             | Where                          | Note                                                            |
+| --------------------- | ------------------------------ | --------------------------------------------------------------- |
+| `brand/BrandWord.vue` | sign-in, brand guide           | `up` lifted or resting, `ringing` rings, `still` for SVG export |
+| `brand/BrandMark.vue` | navigation, icon, empty states | same settings, `size` in pixels, never below 24                 |
+| `brand/Handset.vue`   | call buttons, past calls       | handset alone, thicker; `down`: nobody answered                 |
+| `brand/Face.vue`      | round photo of a client        | the initial when there is no photo                              |
+| `public/app-icon-*`   | home screen of a phone         | the mark on green; `maskable` has more margin, Android crops it |
 
-**Les couleurs.** Six, et chacune ne dit qu'une chose.
+**The colours.** Six, and each one says only one thing.
 
-| Nom    | Valeur    | Jeton                 | Ce qu'elle dit                                                                     |
-| ------ | --------- | --------------------- | ---------------------------------------------------------------------------------- |
-| Vert   | `#3ED052` | `--call`              | On peut appeler. Un seul bouton vert par écran, jamais un accent, jamais un succès |
-| Forêt  | `#0A3314` | `--on-call`           | Le texte sur le vert. Le blanc sur vert est illisible (2 pour 1)                   |
-| Encre  | `#12241A` | `--text`, `--primary` | Le texte, le bouton principal                                                      |
-| Brume  | `#F1F5F2` | `--sunken`            | Ce qu'on reçoit, les champs, les blocs                                             |
-| Menthe | `#DCF6DF` | `--sent`              | Ce qu'on envoie                                                                    |
-| Brique | `#C4351C` | `--danger`            | En retard, ou qui ne se rattrape pas                                               |
+| Name   | Value     | Token                 | What it says                                                            |
+| ------ | --------- | --------------------- | ----------------------------------------------------------------------- |
+| Green  | `#3ED052` | `--call`              | You can call. One green button per screen, never an accent or a success |
+| Forest | `#0A3314` | `--on-call`           | Text on green. White on green cannot be read (2 to 1)                   |
+| Ink    | `#12241A` | `--text`, `--primary` | Text, the primary button                                                |
+| Mist   | `#F1F5F2` | `--sunken`            | What we receive, fields, blocks                                         |
+| Mint   | `#DCF6DF` | `--sent`              | What we send                                                            |
+| Brick  | `#C4351C` | `--danger`            | Overdue, or cannot be undone                                            |
 
-Un graphique prend ses couleurs dans `--chart-1` à `--chart-7`, dans cet ordre, et `--chart-rest` pour « Autres ». Elles restent
-distinctes pour un daltonien et ne servent qu'à des séries, jamais à un texte ni à un bouton.
+A chart takes its colours from `--chart-1` to `--chart-7`, in this order, and `--chart-rest` for "Others". They stay
+distinct for a colour-blind person. They are only for series, never for text or a button.
 
-Le reste est blanc. Un statut est un point de couleur devant son nom, jamais un aplat. Un client peut en porter plusieurs : tous sont montrés, le principal d’abord.
+Everything else is white. A status is a coloured dot before its name, never a solid fill. A client can have several: all
+are shown, the main one first.
 
-Un texte se lit à 4,5 pour 1, un trait ou une icône qui sert à 3 pour 1. `--muted` tient sur tous les fonds clairs.
-`--line-control` dessine ce qu'on manipule (case, interrupteur) ; `--line`, `--line-soft` et `--line-strong` ne font que
-séparer. Brique devient `--danger-strong` sur son fond clair et `--danger-bright` sur l'Encre.
+Text must have a contrast of 4.5 to 1. A line or an icon that has a use needs 3 to 1. `--muted` works on every light
+background. `--line-control` draws the things you handle (checkbox, switch). `--line`, `--line-soft` and `--line-strong`
+only separate. Brick becomes `--danger-strong` on its light background and `--danger-bright` on Ink.
 
-**Les lettres.** Onest, seule famille, hébergée par nous. Un nom en 650, un numéro en 600, un bouton en 550, un libellé en
-500, le texte en 400. Ses chiffres sont tous différents : un numéro se lit d'un coup d'œil.
+**The type.** Onest, the only family, hosted by us. A name in 650, a number in 600, a button in 550, a label in 500,
+text in 400. Its figures are all different: a number reads at a glance.
 
-**Le fil.** Les images de la marque sont des lieux dessinés avec un seul fil de téléphone, vert sur vert. Elles vivent
-dans la charte, sur la page de connexion et dans ce qui sort de l'application. Jamais dans une page de travail.
+**The cord.** The brand pictures are places drawn with one single telephone cord, green on green. They live in the brand
+guide, on the sign-in page and in what leaves the application. Never in a work page.
 
-**La voix.** On écrit comme on parle au téléphone. On dit « tu », on dit ce qui se passe, on ne s'excuse pas.
+**The voice.** We write the way we talk on the phone. We speak to the reader as "you" ("tu" in French), we say what is
+happening, we do not apologise.
 
-| Non                                              | Oui                                                              |
-| ------------------------------------------------ | ---------------------------------------------------------------- |
-| Vous avez 1 tâche en retard.                     | Hélène attend ton appel depuis hier.                             |
-| Aucun résultat ne correspond à votre requête.    | Personne avec ces mots. Enlève la ville ?                        |
-| Opération effectuée avec succès.                 | C'est noté.                                                      |
-| Erreur lors de l'enregistrement.                 | Pas enregistré : le serveur ne répond pas. Réessaie.             |
-| Êtes-vous sûr de vouloir supprimer cet élément ? | Supprimer Péniche Alma ? Ses appels et ses e-mails partent avec. |
+| No                                            | Yes                                                    |
+| --------------------------------------------- | ------------------------------------------------------ |
+| You have 1 overdue task.                      | Hélène has been waiting for your call since yesterday. |
+| No results match your query.                  | Nobody with those words. Drop the city?                |
+| Operation completed successfully.             | Noted. Next one.                                       |
+| Error while saving.                           | Not saved: the server isn’t answering. Try again.      |
+| Are you sure you want to delete this element? | Delete Péniche Alma? Its calls and emails go with it.  |
 
-## 2. L'interface
+## 2. The interface
 
-**La marque est forte dehors, discrète dedans.** Dans l'application il ne reste que le blanc, l'Encre et un bouton vert.
-Rien ne doit gêner quelqu'un qui passe des appels toute la journée.
+**The brand is loud outside, quiet inside.** In the application only white, Ink and one green button are left. Nothing
+should get in the way of someone who makes calls all day.
 
-1. **Des espaces, pas vingt pages.** Prospection, Ventes, puis Suivi et Pilotage quand il y a de quoi les remplir : une
-   nouveauté va dans l'un d'eux, jamais dans une colonne de plus. L'équipe, puis chacun, crée les siens et y met ce qu'il veut.
-   « Tout » garde le reste. À côté, l'assistant répond sur tout et prépare les actions : en page, ou à droite de n'importe quelle page avec ⌘J. Il ne
-   change rien sans un clic.
-2. **Une liste à gauche, un contenu à droite.** Sur téléphone, l'un puis l'autre, avec un retour.
-3. **Dire la prochaine chose à faire, et la faire sur place.** Pas de page à ouvrir pour une action d'un geste.
-4. **Le nécessaire se voit, le reste s'ouvre.** Un réglage rare est derrière « Plus de réglages » ou un menu, jamais
-   supprimé. Une information n'est écrite qu'à un endroit.
-5. **Un seul bouton principal par vue** (`.btn.primary`), avec un verbe qui dit ce qui va se passer. Le toast reprend ce
-   verbe : « Garder », puis « Gardé ».
-6. **Pas de bloc dans un bloc.** Un `.card` ou un `.cells` sur fond blanc, des tableaux nus, de l'espace pour séparer.
-7. **Annuler plutôt que confirmer** quand on peut revenir en arrière. Confirmer seulement ce qui ne se rattrape pas ou ce
-   qui coûte.
-8. **Le mouvement répond à un geste** et montre ce qui a changé. Aucune entrée animée au chargement.
+1. **Spaces, not twenty pages.** Prospecting, Sales, then Follow-up and Insights when there is enough to fill them: a new
+   feature goes into one of them, never into one more column. The team, then each person, creates their own spaces and
+   puts what they want in them. "Everything" keeps the rest. Next to them, the assistant answers about anything and
+   prepares actions: as a page, or on the right of any page with ⌘J. It changes nothing without a click.
+2. **A list on the left, content on the right.** On a phone, one then the other, with a way back.
+3. **Say the next thing to do, and do it right there.** No page to open for a one-gesture action.
+4. **What is needed shows, the rest opens.** A rare setting is behind "More settings" or a menu, never removed. A piece
+   of information is written in one place only.
+5. **One primary button per view** (`.btn.primary`), with a verb that says what will happen. The toast repeats that verb:
+   "Keep", then "Kept".
+6. **No block inside a block.** A `.card` or a `.cells` on a white background, bare tables, space to separate.
+7. **Undo rather than confirm** when you can go back. Only confirm what cannot be undone or what costs money.
+8. **Motion answers a gesture** and shows what changed. No animated entrance on load.
 
-À ne pas faire : libellés en capitales, texte en deux couleurs dans un titre, « A · B · C », « MOT — fragment », flèche
-« → » dans un bouton, dégradé, ombre sous un bloc, police à chasse fixe, emoji, icône dans un rond coloré au-dessus d'un
-titre, badge partout, grande carte de chiffres pour décorer.
+Do not use: labels in capitals, text in two colours in a title, "A · B · C", "WORD — fragment", a "→" arrow in a button,
+gradients, shadows under a block, monospace fonts, emoji, an icon in a coloured circle above a title, badges everywhere,
+big number cards as decoration.
 
-### Gabarits
+### Layouts
 
-| Gabarit                    | Usage                                                                                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `layout/MainNav.vue`       | Le menu : les espaces, et les pages de celui qui est ouvert. Sous 1240 px, elles s'ouvrent par-dessus la page                                                                              |
-| `layout/SplitView.vue`     | Liste à gauche (`#side`), contenu à droite. `open` : le contenu couvre l'écran sur téléphone                                                                                               |
-| `layout/PaneHead.vue`      | En-tête d'un contenu : `back`, `back-label`, `title`, `text`, `#actions` ; `always` montre le retour partout                                                                               |
-| `layout/SectionLayout.vue` | Section à plusieurs pages (Réglages) : la liste vient de `pages.ts`                                                                                                                        |
-| `layout/SectionPage.vue`   | Page d'une section : `title`, une phrase (`text`), `#actions`, puis le contenu. `wide` pour un tableau ou un graphique (1160 px), sinon 780 px. `back` pour une page d'un niveau au-dessus |
-| `.flow`                    | Colonne de texte centrée dans une zone `.scroll`                                                                                                                                           |
+| Layout                     | Use                                                                                                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout/MainNav.vue`       | The menu: the spaces, and the pages of the open one. Below 1240 px, they open on top of the page                                                                      |
+| `layout/SplitView.vue`     | List on the left (`#side`), content on the right. `open`: the content covers the screen on a phone                                                                    |
+| `layout/PaneHead.vue`      | Header of a content area: `back`, `back-label`, `title`, `text`, `#actions`; `always` shows the way back everywhere                                                   |
+| `layout/SectionLayout.vue` | A section with several pages (Settings): the list comes from `pages.ts`                                                                                               |
+| `layout/SectionPage.vue`   | A page of a section: `title`, one sentence (`text`), `#actions`, then the content. `wide` for a table or chart (1160 px), else 780 px. `back` for a page one level up |
+| `.flow`                    | Centred text column inside a `.scroll` area                                                                                                                           |
 
-La fenêtre ne défile jamais, seules les zones `.scroll` défilent. Pour amener un élément à l'écran :
-`revealInScrollArea` (`scroll.ts`), jamais `scrollIntoView`, qui décale toute l'application.
+The window never scrolls, only the `.scroll` areas do. To bring an element into view, use `revealInScrollArea`
+(`scroll.ts`), never `scrollIntoView`, which shifts the whole application.
 
-Deux réglages d'une adresse : `meta.bare` cache la navigation (la charte prend tout l'écran), `meta.viewKey` garde la même
-page montée d'une adresse à l'autre (la liste des clients garde sa recherche et son défilement).
+Two settings for a route: `meta.bare` hides the navigation (the brand guide takes the whole screen), `meta.viewKey`
+keeps the same page mounted from one address to another (the client list keeps its search and its scroll).
 
-### Boîte à outils (`styles/app.css`)
+### Toolbox (`styles/app.css`)
 
-- Boutons : `.btn` avec `.primary`, `.ghost`, `.danger`, `.danger-solid`, `.sm`, `.lg`, `.icon` ; `.btn.call` pour
-  appeler (avec `<Handset />`), `.send` pour envoyer un message, `.link` dans une phrase.
-- Choix : `.chips` (`.line` : une rangée qui défile) et `.chip` (`aria-pressed`, `.sm`, `.count`), `.segmented`,
+- Buttons: `.btn` with `.primary`, `.ghost`, `.danger`, `.danger-solid`, `.sm`, `.lg`, `.icon`; `.btn.call` to call
+  (with `<Handset />`), `.send` to send a message, `.link` inside a sentence.
+- Choices: `.chips` (`.line`: one row that scrolls) and `.chip` (`aria-pressed`, `.sm`, `.count`), `.segmented`,
   `UiSegmented`.
-- Champs : `input`, `select`, `textarea` sont déjà habillés. `UiField` met le libellé, `.fields` la grille. Un champ refusé
-  porte `aria-invalid="true"` : le trait Brique et le point d'exclamation viennent avec. La raison se lit juste dessous.
-- Réglages : `.cells` et `.cell` (`> .label` avec `small` pour l'explication, le contrôle à droite ; `.column` pour
-  empiler). C'est la forme par défaut d'une page de réglages.
-- Blocs : `.card`, `.card-head`, `.section-title`, `.notice` (`.danger`, `.info`, `.ok`).
-- Bulles : `.them` ce qu'on reçoit, `.me` ce qu'on envoie, `.ahead` ce qui est prévu.
-- Tableaux : `.tbl-wrap > .tbl`, `.th-sort`, `.stack-sm` pour l'empiler sur téléphone (chaque `td` a un `data-label`,
-  le nom porte `.cell-main`), `.sticky-first`.
-- Repères : `.tag`, `.status-dot`, `.kbd`, `.skeleton`, `.sticky-bar`.
-- Aides : `.muted`, `.text-2`, `.small`, `.xsmall`, `.num`, `.row`, `.spread`, `.stack`, `.grow`, `.ellipsis`,
+- Fields: `input`, `select`, `textarea` are already styled. `UiField` adds the label, `.fields` the grid. A refused field
+  has `aria-invalid="true"`: the Brick line and the exclamation mark come with it. The reason is read just below.
+- Settings: `.cells` and `.cell` (`> .label` with `small` for the explanation, the control on the right; `.column` to
+  stack). This is the default shape of a settings page.
+- Blocks: `.card`, `.card-head`, `.section-title`, `.notice` (`.danger`, `.info`, `.ok`).
+- Bubbles: `.them` for what we receive, `.me` for what we send, `.ahead` for what is planned.
+- Tables: `.tbl-wrap > .tbl`, `.th-sort`, `.stack-sm` to stack it on a phone (each `td` has a `data-label`, the name has
+  `.cell-main`), `.sticky-first`.
+- Markers: `.tag`, `.status-dot`, `.kbd`, `.skeleton`, `.sticky-bar`.
+- Helpers: `.muted`, `.text-2`, `.small`, `.xsmall`, `.num`, `.row`, `.spread`, `.stack`, `.grow`, `.ellipsis`,
   `.list-plain`, `.divider`, `.pre`, `.sr-only`.
 
-Un champ ou un bouton prend la bonne couleur tout seul selon ce qui le porte (`--field-bg`, `--btn-bg`). Aucune valeur en
-dur dans un composant : uniquement les jetons de `styles/tokens.css`. Sur téléphone, le `::after` d'une pastille, d'un
-bouton `.sm` ou d'une liste déroulante est pris : il porte sa cible à 44 px.
+A field or a button takes the right colour by itself, based on what holds it (`--field-bg`, `--btn-bg`). No hard-coded
+value in a component: only the tokens of `styles/tokens.css`. On a phone, the `::after` of a chip, a `.sm` button or a
+dropdown is taken: it brings its target up to 44 px.
 
-### Composants (`components/`)
+### Components (`components/`)
 
-| Composant                                                           | Usage                                                                                                                                                 |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui/UiSelect`                                                       | Liste déroulante : `v-model`, `options {value,label,hint,count}`, `variant` field, pill ou bare, `prefix`                                             |
-| `ui/UiMenu`                                                         | Menu d'actions : `items {key,label,hint,icon,danger,separated,group,count,on}`, `@select(key)`, slot `trigger`                                        |
-| `ui/UiSwitch`, `ui/UiCheckbox`, `ui/UiRadioGroup`, `ui/UiSegmented` | Contrôles, tous en `v-model`                                                                                                                          |
-| `clients/WhenChips`                                                 | Quand ? Quatre dates dites en mots, ou une date précise                                                                                               |
-| `ui/RichTextEditor`, `ui/RichTextView`                              | Texte long mis en forme ; la valeur reste du texte brut                                                                                               |
-| `UiField`                                                           | Libellé, aide, champ ; `group` quand il y a plusieurs contrôles                                                                                       |
-| `FormDialog`                                                        | Petite saisie : `title`, `submit-label`, `submit` (une erreur s'affiche dedans), `danger`. Elle demande avant de jeter ce qu'on a écrit               |
-| `Fold`                                                              | Ce qui peut attendre un clic de plus : `title`, `hint`, `count`, `small` dans un panneau. `name` : ouvert chez un client, il le reste chez le suivant |
-| `feedback.ts`                                                       | `toast(message, tone, ms, action)`, `confirmAction()`, `ask()`, `copyText(valeur, message)`, `copyContact()`                                          |
-| `clients/keys.ts`                                                   | `isShortcut(event)` avant toute touche seule : elle se tait dans un champ, un menu ou une fenêtre                                                     |
-| `EmptyState`                                                        | Rien à montrer : `title`, `text`, et l'action en slot                                                                                                 |
-| `Icon`                                                              | Tracés Lucide, 16 à 22 px ; en ajouter un dans `Icon.vue`                                                                                             |
-| `LevelMeter`                                                        | Jauge : `value` de 0 à 1, `mode="budget"` passe en Brique à 90 %                                                                                      |
+| Component                                                           | Use                                                                                                                                     |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui/UiSelect`                                                       | Dropdown: `v-model`, `options {value,label,hint,count}`, `variant` field, pill or bare, `prefix`                                        |
+| `ui/UiMenu`                                                         | Action menu: `items {key,label,hint,icon,danger,separated,group,count,on}`, `@select(key)`, `trigger` slot                              |
+| `ui/UiSwitch`, `ui/UiCheckbox`, `ui/UiRadioGroup`, `ui/UiSegmented` | Controls, all with `v-model`                                                                                                            |
+| `clients/WhenChips`                                                 | When? Four dates said in words, or an exact date                                                                                        |
+| `ui/RichTextEditor`, `ui/RichTextView`                              | Long formatted text; the value stays plain text                                                                                         |
+| `UiField`                                                           | Label, help, field; `group` when there are several controls                                                                             |
+| `FormDialog`                                                        | Small form: `title`, `submit-label`, `submit` (an error shows inside), `danger`. It asks before throwing away what was typed            |
+| `Fold`                                                              | What can wait for one more click: `title`, `hint`, `count`, `small` in a panel. `name`: opened on one client, it stays open on the next |
+| `feedback.ts`                                                       | `toast(message, tone, ms, action)`, `confirmAction()`, `ask()`, `copyText(valeur, message)`, `copyContact()`                            |
+| `clients/keys.ts`                                                   | `isShortcut(event)` before any single-key shortcut: it stays silent in a field, a menu or a dialog                                      |
+| `EmptyState`                                                        | Nothing to show: `title`, `text`, and the action as a slot                                                                              |
+| `Icon`                                                              | Lucide paths, 16 to 22 px; add new ones in `Icon.vue`                                                                                   |
+| `LevelMeter`                                                        | Gauge: `value` from 0 to 1, `mode="budget"` turns Brick at 90 %                                                                         |
 
-Une liste, un menu ou une fenêtre devient une feuille qui monte du bas sous 860 px, sans rien écrire de plus.
+Below 860 px, a list, a menu or a dialog becomes a sheet that slides up from the bottom, with nothing more to write.
 
-**Fenêtres.** `ConfirmDialog`, `FormDialog` et ⌘K passent par `useModal` (`ui/modal.ts`) : la dernière ouverte est devant,
-Échap ne ferme qu'elle, la page derrière ne répond plus, le focus revient d'où il venait. Une fenêtre faite à la main s'en
-sert aussi : un `Teleport` vers `body`, `.scrim`, une boîte avec `aria-modal="true"` et `tabindex="-1"`, le tout monté par
-un `v-if` au moment de l'ouvrir.
+**Dialogs.** `ConfirmDialog`, `FormDialog` and ⌘K go through `useModal` (`ui/modal.ts`): the last one opened is in front,
+Esc closes only that one, the page behind stops responding, and focus goes back where it came from. A hand-made dialog
+uses it too: a `Teleport` to `body`, `.scrim`, a box with `aria-modal="true"` and `tabindex="-1"`, all mounted by a
+`v-if` when it opens.
 
-**Piège.** Un `emit()` après le démontage du composant est perdu sans bruit. Si une action fait disparaître le composant
-qui attend sa réponse, c'est au parent de regarder le résultat.
+**Trap.** An `emit()` after the component is unmounted is lost without any sign. If an action removes the component that
+is waiting for its answer, the parent must check the result.
 
-### Chercher
+### Search
 
-- La liste des clients et ⌘K comprennent les mêmes phrases, dans les deux langues (`clients/ask.ts`). Ce qui est compris
-  devient, quand c'est possible, un filtre qu'on peut garder comme liste.
-- Un client se trouve par ce qu'on lui vend, et par un champ de ce produit, rempli ou vide (« Site web » sans son lien) :
-  `productFields` dans `shared/views.ts`, lu par `lead-views.ts`. Un champ ajouté dans Réglages se cherche aussitôt : rien
-  n'est écrit pour un produit en particulier.
-- Une page se trouve par son nom et par ses `words` (`pages.ts`), écrits dans `tr()` pour marcher aussi en anglais.
+- The client list and ⌘K understand the same sentences, in both languages (`clients/ask.ts`). When possible, what is
+  understood becomes a filter you can keep as a list.
+- A client can be found by what we sell them, and by a field of that product, filled or empty ("Website" without its
+  link): `productFields` in `shared/views.ts`, read by `lead-views.ts`. A field added in Settings can be searched right
+  away: nothing is written for one product in particular.
+- A page can be found by its name and by its `words` (`pages.ts`), written in `tr()` so that they work in French too.
 
-### Téléphone, clavier, lecture d'écran
+### Phone, keyboard, screen readers
 
-- Deux largeurs charnières : 1100 px et 860 px (téléphone). Vérifier à 1440, 1024, 860 et 390 px, sans défilement
-  horizontal de la page.
-- Cibles de 44 px au doigt, champs à 16 px (déjà fait dans `app.css`). Rien d'important seulement au survol.
-- Un vrai `<button>` ou `<a>`, un nom pour chaque bouton sans texte, `aria-pressed` ou `aria-current` sur ce qui est
-  choisi, un titre `h1` par page. Le focus reste visible.
-- `prefers-reduced-motion` est géré par `app.css`. En JavaScript, un défilement prend `scrollMotion()` (`scroll.ts`), une
-  animation regarde `CALM_QUERY` (`viewport.ts`).
+- Two breakpoints: 1100 px and 860 px (phone). Check at 1440, 1024, 860 and 390 px, with no horizontal scrolling of the
+  page.
+- 44 px touch targets, 16 px fields (already done in `app.css`). Nothing important only on hover.
+- A real `<button>` or `<a>`, a name for every button without text, `aria-pressed` or `aria-current` on what is selected,
+  one `h1` title per page. Focus stays visible.
+- `prefers-reduced-motion` is handled by `app.css`. In JavaScript, a scroll takes `scrollMotion()` (`scroll.ts`), an
+  animation checks `CALM_QUERY` (`viewport.ts`).
 
-### Textes et langues
+### Texts and languages
 
-L'interface est en français et en anglais. Le texte français est la clé : `tr('Garder {name}', { name })`,
-`{count:client|clients}` pour l'accord, `plural(n, 'client')`, `quoted()`, `withColon()`, et `trServer()` pour un texte
-venu du serveur (`en-server.ts`).
+The interface is in English and in French. The English text is the key: `tr('Keep {name}', { name })`,
+`{count:client|clients}` for plurals, `plural(n, 'client')` (its French is one entry, `'client|clients': 'client|clients'`),
+`quoted()`, `withColon()`, and `trServer()` for a text that comes from the server (always in English, its French is in
+`locales/fr-server.ts`).
 
-La traduction va dans `locales/en/`, dans le fichier de sa partie : `clients` (liste, conversation), `record` (fiche),
-`board`, `find`, `sales`, `settings`, `brand`, `shell` (navigation, ⌘K, connexion), `shared` si deux parties s'en
-servent. `legacy` garde les textes d'avant la refonte : on n'y ajoute rien. Une clé n'est écrite qu'une fois.
-`pnpm i18n:check` signale ce qui manque et ce qui ne sert plus.
+French goes in `locales/fr/`, in the file of its part: `clients` (list, conversation), `record` (client record),
+`board`, `find`, `sales`, `settings`, `brand`, `shell` (navigation, ⌘K, sign-in), `shared` if two parts use it. `menu` and `kit` hold those of the menu and of the modules' kit. A key is written only once. `pnpm i18n:check` reports
+what is missing and what is no longer used.
 
-- Dates, nombres, montants : `format.ts` et `clients/words.ts`, ou `formatter(currentLocale())` de `src/shared/base`.
-  Jamais `'fr-FR'` ni `Intl` en dur.
-- **Des espaces normales partout**, dans le code comme dans les traductions : `tr()`, `withColon()` et `quoted()` posent
-  les insécables à l'affichage. Écrites dans la clé, elles la rendraient introuvable. Apostrophe ’ dans ce qui s'affiche.
-- On dit « client », jamais « prospect » ni « lead ». En anglais aussi : « client », jamais « customer ».
-- Les noms de fichiers, d'adresses et de variables sont en anglais, les commentaires de `src/` en français. Dans `modules/`,
-  tout est écrit en anglais, et le français est dans `locales/fr.json`.
+- Dates, numbers, amounts: `format.ts` and `clients/words.ts`, or `formatter(currentLocale())` from `src/shared/base`.
+  Never hard-code `'fr-FR'` or `Intl`.
+- **Normal spaces everywhere**, in the code and in the translations: `tr()`, `withColon()` and `quoted()` add the
+  non-breaking spaces on screen. Written in a key, they would make it impossible to find. Use the ’ apostrophe in
+  anything that is displayed.
+- We say "client", never "prospect" or "lead". Never "customer" either.
+- Everything in the repository is written in English: code, comments, docs, file names, addresses, stored values. French
+  is only in the translation files (`src/ui/locales/fr*`, `src/modules/<id>/ui/locales/fr.ts`,
+  `modules/<id>/locales/fr.json`).
 
-### Sécurité
+### Security
 
-Tout `href` ou `src` construit avec des données venues du web passe par `safeUrl()` ou `instagramHref()`
-(`shared/safe-url.ts`). Jamais de `v-html` avec ces données.
+Every `href` or `src` built with data from the web goes through `safeUrl()` or `instagramHref()` (`shared/safe-url.ts`).
+Never use `v-html` with this data.
 
-## 3. Où sont les choses
+## 3. Where things are
 
 ```text
 src/ui/
-  App.vue           la coquille : navigation, compte, bandeaux
-  router.ts         les adresses, et celles d'avant qui mènent au bon endroit
-  layout/           le menu, gabarits communs, recherche partout (⌘K)
-    spaces/         « Tout », et de quoi ranger les espaces
-  brand/            le signe, le mot, le combiné, la photo ronde ; guide/ : la page /brand
-  clients/          la boîte des clients : liste, conversation, appel, e-mail
-    table/ board/   la même liste en tableau, et en étapes
-    record/         la fiche d'un client
-    import/         ajouter des clients depuis un fichier
-  sales/            ventes et devis ; les autres pages viennent des modules
-  settings/         tous les réglages
-  components/       ce qui sert à plusieurs endroits
-  styles/           tokens.css puis app.css
-  locales/en/       une traduction par partie
+  App.vue           the shell: navigation, account, banners
+  router.ts         the addresses, and the old ones that lead to the right place
+  layout/           the menu, shared layouts, search everywhere (⌘K)
+    spaces/         "Everything", and what it takes to organise spaces
+  brand/            the mark, the word, the handset, the round photo; guide/: the /brand page
+  clients/          the client inbox: list, conversation, call, email
+    table/ board/   the same list as a table, and as stages
+    record/         a client's record
+    import/         add clients from a file
+  sales/            sales and quotes; the other pages come from modules
+  settings/         all the settings
+  components/       what is used in several places
+  styles/           tokens.css then app.css
+  locales/fr/       one translation file per part
 ```
 
-Chaque endroit déclare ses adresses dans `routes.ts`, et Ventes et Réglages leur liste de pages dans `pages.ts`.
+Each area declares its addresses in `routes.ts`, and Sales and Settings declare their list of pages in `pages.ts`.
 
-| Adresse d'un client  | Ce qu'on y trouve                                                            |
+| Client address       | What you find there                                                          |
 | -------------------- | ---------------------------------------------------------------------------- |
-| `/clients/12`        | La conversation. `?write=mail` ouvre le message à écrire                     |
-| `/clients/12/record` | Sa fiche. `?field=rooms.0.prices.1` mène droit au champ                      |
-| `/clients/12/sales`  | Ses ventes. `?new=1` en ouvre une, remplie avec ce qu'on comptait lui vendre |
+| `/clients/12`        | The conversation. `?write=mail` opens the message to write                   |
+| `/clients/12/record` | The client's record. `?field=rooms.0.prices.1` goes straight to the field    |
+| `/clients/12/sales`  | Their sales. `?new=1` opens one, filled with what we planned to sell to them |
 
-## 4. Ce qu'on a repris des autres
+## 4. What we took from others
 
-| Sujet                        | Références                                                                                                                                                                                                                            | Ce qu'on en garde                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| La boîte des clients         | [Quo](https://mobbin.com/screens/fb74585a-b354-40fb-a544-542f7ec2a5af), [Intercom](https://mobbin.com/screens/6651eeee-af04-4b98-a423-cd75800b43f1), [HubSpot](https://mobbin.com/screens/f486dfbd-2f24-4bde-9a45-68ab53b8eca5)       | Une conversation par client : appels, e-mails et notes dans le même fil                        |
-| Écrire et rappeler plus tard | [Intercom](https://mobbin.com/screens/60778106-fa33-4231-95a2-ce3362d8ff06), [Proton](https://mobbin.com/screens/f26ff84f-4dbe-425e-ae4c-d197ac4dee17), [Front](https://mobbin.com/screens/b1fa7fb0-4b0d-403b-890b-b4d4078ece45)      | « Envoyer et rappeler dans 3 jours » en un geste, des dates dites en mots                      |
-| Trouver des clients          | [Wrangle](https://mobbin.com/screens/792ddad9-bfa2-4cbc-bfbe-c34202290737), [Juicebox](https://mobbin.com/screens/90f31e41-5f08-49b7-98bc-0ff16e31fd71), [Wellfound](https://mobbin.com/screens/d74daa56-99f4-453a-8f00-b35df8d85eba) | On demande avec ses mots, on trie un lieu à la fois au clavier, avec la raison de chaque choix |
-| Recherche partout            | [Bonsai](https://mobbin.com/screens/dafa190c-f519-489e-a575-6b63716e57d3), [Mistral AI](https://mobbin.com/screens/8450c1c7-7c10-40a3-9af3-c9c234ac4b53)                                                                              | Derniers ouverts, puis actions, puis pages                                                     |
-| Chiffres                     | [Pipedrive](https://mobbin.com/screens/b1c356b5-460b-421c-9bfd-f8a72d989e4d), [Pin](https://mobbin.com/screens/760114c0-9a50-4d4e-81d5-851cb24043c1)                                                                                  | Une phrase qui donne la réponse, puis le graphique                                             |
+| Subject                   | References                                                                                                                                                                                                                            | What we keep                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The client inbox          | [Quo](https://mobbin.com/screens/fb74585a-b354-40fb-a544-542f7ec2a5af), [Intercom](https://mobbin.com/screens/6651eeee-af04-4b98-a423-cd75800b43f1), [HubSpot](https://mobbin.com/screens/f486dfbd-2f24-4bde-9a45-68ab53b8eca5)       | One conversation per client: calls, emails and notes in the same thread                     |
+| Write and call back later | [Intercom](https://mobbin.com/screens/60778106-fa33-4231-95a2-ce3362d8ff06), [Proton](https://mobbin.com/screens/f26ff84f-4dbe-425e-ae4c-d197ac4dee17), [Front](https://mobbin.com/screens/b1fa7fb0-4b0d-403b-890b-b4d4078ece45)      | "Send, and call them back in 3 days" in one gesture, dates said in words                    |
+| Finding clients           | [Wrangle](https://mobbin.com/screens/792ddad9-bfa2-4cbc-bfbe-c34202290737), [Juicebox](https://mobbin.com/screens/90f31e41-5f08-49b7-98bc-0ff16e31fd71), [Wellfound](https://mobbin.com/screens/d74daa56-99f4-453a-8f00-b35df8d85eba) | You ask in your own words, sort one venue at a time by keyboard, with why each one is there |
+| Search everywhere         | [Bonsai](https://mobbin.com/screens/dafa190c-f519-489e-a575-6b63716e57d3), [Mistral AI](https://mobbin.com/screens/8450c1c7-7c10-40a3-9af3-c9c234ac4b53)                                                                              | Last opened, then actions, then pages                                                       |
+| Numbers                   | [Pipedrive](https://mobbin.com/screens/b1c356b5-460b-421c-9bfd-f8a72d989e4d), [Pin](https://mobbin.com/screens/760114c0-9a50-4d4e-81d5-851cb24043c1)                                                                                  | One sentence that gives the answer, then the chart                                          |
 
-## 5. Décisions
+## 5. Decisions
 
-- **Une boîte plutôt que des listes.** Aujourd'hui, Clients, la fiche, les e-mails à envoyer et la session d'appels ne
-  sont plus des pages séparées : tout se fait depuis la conversation du client.
-- **Un client peut être à rappeler et attendre un e-mail.** Les deux se voient et se notent ensemble. L'étape dit où il en
-  est, ce qui est prévu dit quoi faire.
-- **L'argent, les prix et les refus sont dans Ventes**, tout ce qui se règle une fois est dans Réglages.
-- **Les anciennes adresses mènent toujours au bon endroit** (`router.ts`).
-- **La base n'a pas changé.** La refonte ne touche que l'interface ; le serveur renvoie en plus la photo, le contact, la
-  capacité et la dernière note de chaque client.
+- **One inbox rather than lists.** Today, Clients, the record, the emails to send and the call session are no longer
+  separate pages: everything is done from the client's conversation.
+- **A client can be due a call back and be waiting for an email.** Both are shown and noted together. The stage says
+  where things stand, what is planned says what to do.
+- **Money, prices and refusals are in Sales**, everything you set once is in Settings.
+- **Old addresses still lead to the right place** (`router.ts`).
+- **The database has not changed.** The redesign only touches the interface; the server also returns the photo, the
+  contact, the capacity and the last note of each client.

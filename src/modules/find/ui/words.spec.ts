@@ -46,38 +46,36 @@ const item = (
   }) as unknown as DiscoveryItem;
 
 describe('stateOf', () => {
-  it('dit où en est une recherche, et si un geste est attendu', () => {
-    expect(stateOf(search('draft'))).toEqual({ text: 'Plan à relire', waiting: true });
+  it('says where a search stands, and whether an action is expected', () => {
+    expect(stateOf(search('draft'))).toEqual({ text: 'Plan to check', waiting: true });
     expect(stateOf(search('running', { qualified: 8 }))).toEqual({
-      text: 'Je cherche, 8 trouvés',
+      text: 'Looking, 8 found',
       waiting: false,
     });
     expect(stateOf(search('done', { total: 20, pending: 15, notQualified: 3 })).text).toBe(
-      '12 lieux à trier',
+      '12 places to sort',
     );
     expect(
       stateOf(search('done', { total: 20, pending: 3, notQualified: 3, accepted: 14 })),
-    ).toEqual({ text: '14 gardés', waiting: false });
-    expect(stateOf(search('interrupted')).text).toBe('Arrêtée avant la fin');
-    expect(stateOf(search('done')).text).toBe('Rien trouvé');
+    ).toEqual({ text: '14 kept', waiting: false });
+    expect(stateOf(search('interrupted')).text).toBe('Stopped early');
+    expect(stateOf(search('done')).text).toBe('Nothing found');
   });
 
-  it('ne compte pas à trier ce qui est encore en vérification', () => {
+  it('doesn’t count as to sort what is still being checked', () => {
     expect(stateOf(search('running', { pending: 5, verifying: 5 })).waiting).toBe(false);
   });
 
-  it('distingue attendre son tour, chercher et relire', () => {
-    expect(stateOf(search('queued', { qualified: 8 }, 'En attente')).text).toBe(
-      'Je m’y mets bientôt',
-    );
+  it('tells waiting for its turn, searching and rechecking apart', () => {
+    expect(stateOf(search('queued', { qualified: 8 }, 'En attente')).text).toBe('Starting soon');
     expect(
-      stateOf(search('running', { qualified: 8 }, 'Revérification : vérification 1 / 3')).text,
-    ).toBe('Je revérifie');
+      stateOf(search('running', { qualified: 8 }, 'Checking again: verification 1 / 3')).text,
+    ).toBe('Checking again');
   });
 });
 
 describe('byAttention', () => {
-  it('met ce qui attend un geste devant, sans mélanger le reste', () => {
+  it('puts what needs an action first, without shuffling the rest', () => {
     const sorted = byAttention([
       { id: 1, ...search('done', { accepted: 2, total: 2 }) },
       { id: 2, ...search('running') },
@@ -92,98 +90,102 @@ describe('progressShare', () => {
   const share = (qualified: number, progress: string | null = null) =>
     progressShare({ ...search('running', { qualified }, progress), targetCount: 20 });
 
-  it('compte ce qui correspond, et les lieux relus quand il ne fait que relire', () => {
-    expect(share(5, 'Tour 2 : vérification 3 / 12')).toBe(0.25);
+  it('counts what matches, and the places rechecked when it is only rechecking', () => {
+    expect(share(5, 'Tour 2: verification 3 / 12')).toBe(0.25);
     expect(share(24)).toBe(1);
-    expect(share(5, 'Revérification : vérification 3 / 4')).toBe(0.75);
+    expect(share(5, 'Checking again: verification 3 / 4')).toBe(0.75);
   });
 });
 
-describe('progressText et outcomeText', () => {
+describe('progressText and outcomeText', () => {
   const running = (progress: string) => ({ status: 'running' as const, progress });
 
-  it('parle à la première personne', () => {
-    expect(progressText(running('Tour 2 : vérification 3 / 12'), false)).toBe(
-      'Je vérifie ce que j’ai trouvé : 3 sur 12.',
+  it('speaks in the first person', () => {
+    expect(progressText(running('Tour 2: verification 3 / 12'), false)).toBe(
+      'Checking what I found: 3 of 12.',
     );
-    expect(progressText(running('Revérification : vérification 0 / 4'), false)).toBe(
-      'Je revérifie : 0 sur 4.',
+    expect(progressText(running('Checking again: verification 0 / 4'), false)).toBe(
+      'Checking again: 0 of 4.',
     );
-    expect(progressText(running('Tour 2 : recherche de candidats (8 / 25 trouvés)'), false)).toBe(
-      'Je cherche des lieux qui correspondent.',
+    expect(progressText(running('Round 2: looking for candidates (8 / 25 found)'), false)).toBe(
+      'Looking for places that match.',
     );
     expect(progressText({ status: 'queued', progress: 'En attente' }, false)).toBe(
-      'Je m’y mets dès que j’ai les mains libres.',
+      'I’ll get to it as soon as I’m free.',
     );
   });
 
-  it('s’arrête même quand le serveur écrit autre chose entre-temps', () => {
-    expect(progressText(running('Tour 2 : vérification 3 / 12'), true)).toBe(
-      'Je finis ce que je lis et je m’arrête.',
+  it('stops even when the server writes something else in the meantime', () => {
+    expect(progressText(running('Tour 2: verification 3 / 12'), true)).toBe(
+      'I’ll finish what I’m reading, then stop.',
     );
-    expect(progressText({ status: 'queued', progress: 'Arrêt demandé…' }, true)).toBe(
-      'D’accord, je ne m’y mets pas.',
+    expect(progressText({ status: 'queued', progress: 'Stop requested…' }, true)).toBe(
+      'No worries, I won’t start.',
     );
   });
 
-  it('dit pourquoi il s’est arrêté', () => {
+  it('says why it stopped', () => {
     const ended = { status: 'done' as const, error: null, progress: null, targetCount: 25 };
     expect(outcomeText(ended)).toBeNull();
-    expect(
-      outcomeText({ ...ended, progress: 'Objectif non atteint : 8 sur 25 (plus de nouveaux…).' }),
-    ).toContain('J’en ai 8 sur les 25 demandés');
+    expect(outcomeText({ ...ended, progress: 'Target not reached: 8 of 25 (no new…).' })).toContain(
+      'I’ve got 8 of the 25 you asked for',
+    );
     expect(
       outcomeText({
         ...ended,
         status: 'stopped_budget',
-        error: 'Plafond de la recherche atteint (3,00 $ dépensés sur 3,00 $).',
+        error: 'Search cap reached ($3.00 spent out of $3.00).',
       }),
-    ).toContain('tout ce que tu m’avais donné');
+    ).toContain('everything you gave me');
     expect(
-      outcomeText({ ...ended, status: 'stopped_budget', error: 'Budget IA du mois atteint…' }),
-    ).toBe('Le budget du mois est dépensé, je m’arrête là.');
-    expect(outcomeText({ ...ended, status: 'error', error: 'Clé API refusée' })).toBe(
-      'Clé API refusée',
+      outcomeText({
+        ...ended,
+        status: 'stopped_budget',
+        error: 'This month’s AI budget is used up…',
+      }),
+    ).toBe('This month’s budget is spent, so I’ve stopped.');
+    expect(outcomeText({ ...ended, status: 'error', error: 'API key refused' })).toBe(
+      'API key refused',
     );
   });
 });
 
 describe('foundText', () => {
-  it('compte ce qui a été lu, pas ce qui a été trouvé', () => {
+  it('counts what was read, not what was found', () => {
     expect(
       foundText([
-        item('pending', 'qualifie'),
-        item('accepted', 'qualifie'),
-        item('pending', 'non_qualifie'),
+        item('pending', 'qualified'),
+        item('accepted', 'qualified'),
+        item('pending', 'not_qualified'),
         item('pending', null, 'queued'),
         item('duplicate', null),
       ]),
-    ).toBe('J’ai regardé 3 lieux, 2 correspondent.');
+    ).toBe('I looked at 3 places, 2 match.');
   });
 
-  it('ne dit pas « aucun ne correspond » quand il n’en sait rien', () => {
-    expect(foundText([])).toContain('Je n’ai rien trouvé');
+  it('doesn’t say “none of them match” when it doesn’t know', () => {
+    expect(foundText([])).toContain('I found nothing');
     expect(foundText([item('duplicate', null), item('blocked', null)])).toBe(
-      'Je n’ai trouvé que des lieux que tu connais déjà.',
+      'I only found places you already know.',
     );
     expect(foundText([item('pending', null, 'queued'), item('pending', null, 'error')])).toBe(
-      'J’ai trouvé 2 lieux, sans pouvoir les vérifier.',
+      'I found 2 places, but couldn’t check them.',
     );
-    expect(foundText([item('pending', 'a_verifier'), item('pending', 'non_qualifie')])).toBe(
-      'J’ai regardé 2 lieux, sans être sûr qu’un seul corresponde.',
+    expect(foundText([item('pending', 'to_check'), item('pending', 'not_qualified')])).toBe(
+      'I looked at 2 places, but I’m not sure any of them match.',
     );
-    expect(foundText([item('pending', 'non_qualifie')])).toBe(
-      'J’ai regardé 1 lieu, il ne correspond pas.',
+    expect(foundText([item('pending', 'not_qualified')])).toBe(
+      'I looked at 1 place, it doesn’t match.',
     );
   });
 });
 
 describe('countsAfter', () => {
-  it('suit une décision que le serveur ne connaît pas encore', () => {
+  it('follows a decision the server doesn’t know about yet', () => {
     const counts = countsAfter({ ...none, total: 3, pending: 3, qualified: 1 }, [
-      item('accepted', 'qualifie'),
-      item('pending', 'a_verifier'),
-      item('rejected', 'non_qualifie'),
+      item('accepted', 'qualified'),
+      item('pending', 'to_check'),
+      item('rejected', 'not_qualified'),
     ]);
     expect(counts).toMatchObject({
       total: 3,
@@ -196,14 +198,14 @@ describe('countsAfter', () => {
     });
   });
 
-  it('laisse à trier les mêmes lieux que la file, même après un arrêt', () => {
+  it('leaves the same places to sort as the queue, even after a stop', () => {
     const items = [
-      item('pending', 'qualifie'),
+      item('pending', 'qualified'),
       item('pending', null, 'error'),
       // Not yet reread, already kept while being verified, and reread although it didn't suit
       item('pending', null, 'queued'),
       item('accepted', null, 'running'),
-      item('pending', 'non_qualifie', 'queued'),
+      item('pending', 'not_qualified', 'queued'),
     ];
     expect(toSort(countsAfter({ ...none, verifying: 3 }, items))).toBe(2);
     expect(items.filter(isToSort)).toHaveLength(2);
@@ -220,20 +222,20 @@ describe('isSpent', () => {
       estimate: { capUsd, highUsd: 4, candidates: 40 },
     } as Parameters<typeof isSpent>[0]);
 
-  it('compare ce qui est dépensé au maximum fixé', () => {
+  it('compares what is spent with the maximum set', () => {
     expect(spent(3.02, 3, null)).toBe(true);
     expect(spent(2.9, 3, null)).toBe(false);
   });
 
-  it('attend de quoi payer la suite quand le serveur s’est arrêté juste avant le maximum', () => {
-    const reached = 'Plafond de la recherche atteint (2,90 $ dépensés sur 3,00 $).';
+  it('waits for enough to pay for the next step when the server stopped just before the maximum', () => {
+    const reached = 'Search cap reached ($2.90 spent out of $3.00).';
     expect(spent(2.9, 3, reached)).toBe(true);
     expect(spent(2.9, 5, reached)).toBe(false);
   });
 });
 
 describe('checkingCost', () => {
-  it('compte au tarif annoncé pour la recherche', () => {
+  it('uses the rate announced for the search', () => {
     expect(checkingCost({ highUsd: 4, candidates: 40 }, 3)).toBeCloseTo(0.3);
     expect(checkingCost({ highUsd: 4, candidates: 0 }, 1)).toBe(4);
   });

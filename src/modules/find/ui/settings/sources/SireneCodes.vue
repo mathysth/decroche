@@ -28,7 +28,7 @@ async function put(rule: SireneNafRule): Promise<void> {
   const at = editing.value!;
   await saveRules((rules) => [...rules.slice(0, at), rule, ...rules.slice(at + 1)]);
   editing.value = null;
-  toast(tr('C’est noté'));
+  toast(tr('Noted'));
 }
 
 async function remove(at: number): Promise<void> {
@@ -37,8 +37,8 @@ async function remove(at: number): Promise<void> {
     saveRules((rules) => rules.filter((_, index) => index !== at)).then(() => true),
   );
   if (done)
-    toast(tr('Retiré de la liste'), 'ok', undefined, {
-      label: tr('Annuler'),
+    toast(tr('Removed from the list'), 'ok', undefined, {
+      label: tr('Cancel'),
       run: () => void run('undo', () => saveRules((rules) => rules.toSpliced(at, 0, rule))),
     });
 }
@@ -46,9 +46,9 @@ async function remove(at: number): Promise<void> {
 
 <template>
   <section>
-    <h2 class="section-title">{{ tr('Chercher d’autres entreprises en plus') }}</h2>
+    <h2 class="section-title">{{ tr('Search for other companies too') }}</h2>
     <p class="muted">
-      {{ tr('Par leur code d’activité, comme 59.20Z. La liste est sur le site de l’Insee.') }}
+      {{ tr('By their activity code, like 59.20Z. The list is on the Insee website.') }}
     </p>
     <ul class="cells">
       <li v-for="(rule, index) in config.sirene.naf" :key="index" class="cell rule">
@@ -57,12 +57,12 @@ async function remove(at: number): Promise<void> {
           <small>{{ kindLabel(rule.entityType) }}</small>
         </span>
         <button type="button" class="btn ghost" @click="editing = index">
-          {{ tr('Modifier') }}
+          {{ tr('Edit') }}
         </button>
         <button
           type="button"
           class="btn ghost icon"
-          :aria-label="tr('Retirer {value}', { value: rule.code })"
+          :aria-label="tr('Remove {value}', { value: rule.code })"
           @click="remove(index)"
         >
           <Icon name="trash" :size="18" />
@@ -70,18 +70,18 @@ async function remove(at: number): Promise<void> {
       </li>
       <li class="cell">
         <p v-if="config.sirene.naf.length >= MAX" class="muted full">
-          {{ tr('{max} au plus : enlèves-en un pour en ajouter.', { max: MAX }) }}
+          {{ tr('{max} at most: remove one to add another.', { max: MAX }) }}
         </p>
         <button v-else type="button" class="btn" @click="editing = config.sirene.naf.length">
-          <Icon name="plus" :size="17" />{{ tr('Ajouter un code') }}
+          <Icon name="plus" :size="17" />{{ tr('Add a code') }}
         </button>
       </li>
     </ul>
 
     <div class="cells pages">
       <InputCell
-        :label="tr('Pages lues par demande')"
-        :hint="tr('25 entreprises par page. Plus de pages : plus complet, plus lent.')"
+        :label="tr('Pages read per request')"
+        :hint="tr('25 companies per page. More pages: more complete, slower.')"
         :value="String(config.sirene.maxPagesPerQuery)"
         :save="
           (text) =>

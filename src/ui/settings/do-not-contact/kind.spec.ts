@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import type { DncEntry } from '../../../shared/types';
 import { guessKind, matches } from './kind';
 
-it('reconnaît ce qu’on colle', () => {
+it('recognizes what is pasted', () => {
   expect(guessKind('contact@studio.fr')).toBe('email');
   expect(guessKind('06 12 34 56 78')).toBe('phone');
   expect(guessKind('+33 (0)6.12.34.56.78')).toBe('phone');
@@ -16,16 +16,16 @@ it('reconnaît ce qu’on colle', () => {
   expect(guessKind('')).toBeNull();
 });
 
-it('retrouve un numéro tapé comme on le dit', () => {
+it('finds a number typed the way people say it', () => {
   const entry: DncEntry = {
     id: 1,
     kind: 'phone',
     value: '+33612345678',
-    reason: 'Demandé au téléphone',
+    reason: 'Asked on the phone',
     createdAt: '2026-12-01T10:00:00.000Z',
   };
   expect(matches(entry, '0612')).toBe(true);
   expect(matches(entry, '06 12 34')).toBe(true);
-  expect(matches(entry, 'téléphone')).toBe(true);
+  expect(matches(entry, 'phone')).toBe(true);
   expect(matches(entry, '0699')).toBe(false);
 });

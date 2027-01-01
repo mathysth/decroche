@@ -41,9 +41,9 @@ const Id = z.number().int().positive();
 const Day = z
   .string()
   .max(40)
-  .regex(/^\d{4}-\d{2}-\d{2}/, 'un jour, AAAA-MM-JJ')
+  .regex(/^\d{4}-\d{2}-\d{2}/, 'a day, YYYY-MM-DD')
   .transform((text) => text.slice(0, 10))
-  .refine((day) => !Number.isNaN(Date.parse(`${day}T00:00:00Z`)), 'ce jour n’existe pas');
+  .refine((day) => !Number.isNaN(Date.parse(`${day}T00:00:00Z`)), 'this day doesn’t exist');
 const nextDay = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const Moment = z.string().datetime({ offset: true });
@@ -93,8 +93,8 @@ function clientOf(lead: LeadSummary, tags: ReadonlyMap<number, string>) {
 }
 /** Neither already a client, nor opposed to any contact */
 const isProspect = ({ id, role }: LeadSummary): boolean =>
-  role !== 'converti' &&
-  role !== 'ne_plus_contacter' &&
+  role !== 'converted' &&
+  role !== 'do_not_contact' &&
   !isWonByModule(id) &&
   !blockingReasons(leadIdentifiers(getLeadRow(id))).length;
 const tagNames = () => new Map(listTags().map(({ id, label }) => [id, label]));
@@ -118,7 +118,7 @@ function fullClient(id: number) {
     record: leadRecord(getLeadRow(id)),
   };
 }
-const FULL_CLIENT = `${CLIENT} & { emails: string[]; phones: string[]; notes: string | null; createdAt: string; meetings: { at: string; place: string | null; contactName: string | null; note: string | null }[]; legal: { name: string; address: string | null; email: string | null; siret: string | null } /* ce qu’on imprime de lui sur un devis */; record: object | null }`;
+const FULL_CLIENT = `${CLIENT} & { emails: string[]; phones: string[]; notes: string | null; createdAt: string; meetings: { at: string; place: string | null; contactName: string | null; note: string | null }[]; legal: { name: string; address: string | null; email: string | null; siret: string | null } /* what is printed about them on a quote */; record: object | null }`;
 
 const Contact = {
   name: z.string().max(120).nullable().optional(),
@@ -133,20 +133,24 @@ const clients: CoreMethod[] = [
   defineMethod({
     name: 'clients.list',
     about:
-      'Les clients que la personne peut voir, ceux à rappeler d’abord. L’équipe renomme et ajoute ses étapes (`status`) ; `role` dit ce que chacune veut dire, `libre` quand elle ne change rien. `nextActionAt` : quand le rappeler, `emailDueAt` : quand lui écrire.',
+      'The clients the person can see, those to call back first. The team renames and adds its own stages (`status`); `role` says what each one means, `custom` when it changes nothing. `nextActionAt`: when to call them back, `emailDueAt`: when to write to them.',
     permission: 'clients:read',
     input: z.object({
-      search: z.string().max(200).optional().describe('nom, ville, e-mail, téléphone…'),
-      status: z.string().max(40).optional().describe('clé donnée par clients.statuses'),
-      role: z.enum(LEAD_STATUSES).optional().describe('ce que veut dire son étape'),
+      search: z.string().max(200).optional().describe('name, city, email, phone…'),
+      status: z.string().max(40).optional().describe('key given by clients.statuses'),
+      role: z.enum(LEAD_STATUSES).optional().describe('what their stage means'),
       prospects: z
         .boolean()
         .optional()
         .describe(
-          'true : seulement ceux qu’on peut encore démarcher, ni clients ni opposés à tout contact',
+          'true: only those who can still be prospected, neither clients nor opposed to any contact',
         ),
-      tag: z.string().max(80).optional().describe('nom d’une étiquette'),
-      ids: z.array(Id).max(MAX_LIST).optional().describe('seulement ceux-là, s’il les voit encore'),
+      tag: z.string().max(80).optional().describe('name of a tag'),
+      ids: z
+        .array(Id)
+        .max(MAX_LIST)
+        .optional()
+        .describe('only these ones, if the person can still see them'),
       ...page(500),
     }),
     returns: `(${CLIENT})[]`,
@@ -168,7 +172,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.get',
-    about: 'Un client et sa fiche entière.',
+    about: 'A client and their whole record.',
     permission: 'clients:read',
     input: z.object({ id: Id }),
     returns: FULL_CLIENT,
@@ -176,7 +180,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.history',
-    about: 'Ce qui s’est dit avec lui (appels, e-mails, notes), une phrase datée par échange.',
+    about: 'What was said with them (calls, emails, notes), one dated sentence per exchange.',
     permission: 'clients:read',
     input: z.object({ id: Id, limit: z.number().int().min(1).max(100).default(30) }),
     returns: 'string[]',
@@ -187,7 +191,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.statuses',
-    about: 'Les étapes possibles d’un client, dans l’ordre du suivi.',
+    about: 'The possible stages of a client, in follow-up order.',
     permission: 'clients:read',
     input: z.object({}),
     returns: '{ key: string; label: string; color: string }[]',
@@ -195,7 +199,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.tags',
-    about: 'Les étiquettes de l’équipe.',
+    about: 'The team’s tags.',
     permission: 'clients:read',
     input: z.object({}),
     returns: '{ id: number; label: string }[]',
@@ -203,8 +207,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.kinds',
-    about:
-      'Les types de clients de l’équipe : « Salles », « Restaurants »… Un seul : inutile de le demander.',
+    about: 'The team’s kinds of clients: “Venues”, “Restaurants”… Only one: no need to ask for it.',
     permission: 'clients:read',
     input: z.object({}),
     returns: '{ key: string; label: string }[]',
@@ -212,7 +215,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.create',
-    about: 'Ajoute un client. Refusé s’il existe déjà ou s’il ne veut plus être contacté.',
+    about: 'Add a client. Refused if they already exist or no longer want to be contacted.',
     permission: 'clients:write',
     input: z.object({
       ...Contact,
@@ -220,7 +223,9 @@ const clients: CoreMethod[] = [
       ifKnown: z
         .enum(['refuse', 'return'])
         .default('refuse')
-        .describe('return : s’il existe déjà et que la personne le voit, rend celui-là, inchangé'),
+        .describe(
+          'return: if they already exist and the person can see them, returns that client, unchanged',
+        ),
     }),
     returns: FULL_CLIENT,
     run: ({ name, website, email, phone, city, notes, ifKnown }, { moduleId }) => {
@@ -241,13 +246,13 @@ const clients: CoreMethod[] = [
       const known = report.duplicates[0]?.id;
       if (ifKnown === 'return' && known) return fullClient(known);
       const refused = report.blocked[0] ?? report.duplicates[0] ?? report.invalid[0];
-      if (refused) throw new AppError(`« ${refused.label} » : ${refused.reason}`, 409);
+      if (refused) throw new AppError(`“${refused.label}”: ${refused.reason}`, 409);
       return fullClient(report.created[0]!.id);
     },
   }),
   defineMethod({
     name: 'clients.update',
-    about: 'Corrige un client. Ce qui n’est pas donné ne change pas.',
+    about: 'Correct a client. What isn’t given doesn’t change.',
     permission: 'clients:write',
     input: z.object({ id: Id, ...Contact, nextActionAt: Moment.nullable().optional() }),
     returns: FULL_CLIENT,
@@ -259,7 +264,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.setStatus',
-    about: 'Change son étape, comme depuis sa fiche.',
+    about: 'Change their stage, as from their record.',
     permission: 'clients:write',
     input: z.object({ id: Id, status: z.string().max(40) }),
     returns: FULL_CLIENT,
@@ -271,7 +276,7 @@ const clients: CoreMethod[] = [
   }),
   defineMethod({
     name: 'clients.addNote',
-    about: 'Écrit une note dans sa conversation.',
+    about: 'Write a note in their conversation.',
     permission: 'clients:write',
     input: z.object({ id: Id, text: z.string().trim().min(1).max(5000) }),
     returns: '{ id: number }',
@@ -288,11 +293,11 @@ const calls: CoreMethod[] = [
   defineMethod({
     name: 'calls.list',
     about:
-      'Les appels notés, du plus récent au plus ancien. Un commercial a ceux de ses clients et ceux qu’il a passés. `day` et `time` : le jour et l’heure à Paris, comme `from` et `to`. `open` : faux quand le client est maintenant suivi par quelqu’un d’autre, sa page ne s’ouvre plus pour cette personne. `aiMayRead` : faux quand la personne a demandé que l’IA ne lise pas cette note.',
+      'The calls logged, from newest to oldest. A salesperson gets those of their clients and those they made. `day` and `time`: the day and time in Paris, like `from` and `to`. `open`: false when the client is now followed by someone else, and their page no longer opens for this person. `aiMayRead`: false when the person asked that AI not read this note.',
     permission: 'calls:read',
     input: z.object({
-      from: Day.optional().describe('AAAA-MM-JJ compris'),
-      to: Day.optional().describe('AAAA-MM-JJ compris'),
+      from: Day.optional().describe('YYYY-MM-DD included'),
+      to: Day.optional().describe('YYYY-MM-DD included'),
       clientId: Id.optional(),
       outcome: z.enum(CALL_OUTCOMES).optional(),
       ...page(1000),
@@ -340,7 +345,7 @@ const calls: CoreMethod[] = [
   }),
   defineMethod({
     name: 'calls.outcomes',
-    about: 'Les issues possibles d’un appel.',
+    about: 'The possible outcomes of a call.',
     permission: 'calls:read',
     input: z.object({}),
     returns: '{ key: string; label: string }[]',
@@ -348,13 +353,15 @@ const calls: CoreMethod[] = [
   }),
   defineMethod({
     name: 'calls.log',
-    about: 'Note un appel qui vient d’être passé ; l’étape du client suit toute seule.',
+    about: 'Log a call that was just made; the client’s stage follows on its own.',
     permission: 'calls:write',
     input: z.object({
       clientId: Id,
       outcome: z.enum(CALL_OUTCOMES),
       note: z.string().max(2000).nullable().optional(),
-      callbackAt: Moment.nullable().optional().describe('obligatoire quand il faut le rappeler'),
+      callbackAt: Moment.nullable()
+        .optional()
+        .describe('required when they need to be called back'),
     }),
     returns: FULL_CLIENT,
     run: ({ clientId, ...call }) => {
@@ -370,7 +377,7 @@ const calls: CoreMethod[] = [
 const others: CoreMethod[] = [
   defineMethod({
     name: 'team.me',
-    about: 'La personne connectée ; null quand le module travaille tout seul.',
+    about: 'The signed-in person; null when the module is working on its own.',
     permission: null,
     input: z.object({}),
     returns: '{ id: number; name: string; role: "admin" | "sales" } | null',
@@ -381,7 +388,7 @@ const others: CoreMethod[] = [
   }),
   defineMethod({
     name: 'team.list',
-    about: 'Les comptes actifs de l’équipe.',
+    about: 'The team’s active accounts.',
     permission: 'team:read',
     input: z.object({}),
     returns: '{ id: number; name: string; role: "admin" | "sales" }[]',

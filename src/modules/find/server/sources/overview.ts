@@ -32,7 +32,7 @@ import { currentMonth, quotaUsed } from './store.js';
  * interface (ui/components/search/attribution.ts webFound).
  */
 const WEB_FOUND_SQL = `(origins_json IS NULL OR origins_json = '' OR origins_json = '[]'
-  OR (discovery_note IS NOT NULL AND discovery_note NOT LIKE 'Données ouvertes%'))`;
+  OR (discovery_note IS NOT NULL AND discovery_note NOT LIKE 'Open data%'))`;
 
 interface CountRow {
   source: string;
@@ -99,7 +99,7 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
   );
   const aiLast = db()
     .prepare(
-      `SELECT MAX(created_at) AS last FROM claude_usage WHERE purpose IN ('recherche : découverte', 'recherche : vérification')`,
+      `SELECT MAX(created_at) AS last FROM claude_usage WHERE purpose IN ('search: discovery', 'search: verification')`,
     )
     .get() as { last: string | null };
 
@@ -116,7 +116,7 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
       if (search.provider === 'claude' && !claudeConfigured()) {
         state = 'missing_key';
         env = 'ANTHROPIC_API_KEY';
-        stateDetail = 'Il manque ta clé Claude';
+        stateDetail = 'Your Claude key is missing';
       }
     } else if (!available) {
       state = missingKey ? 'missing_key' : 'unavailable';
@@ -165,7 +165,7 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
     .prepare(
       `SELECT COALESCE(SUM(cost_usd), 0) AS costUsd, COUNT(*) AS calls,
         COALESCE(SUM(web_search_requests), 0) AS webSearches
-       FROM claude_usage WHERE purpose LIKE 'recherche%' AND substr(created_at, 1, 7) = ?`,
+       FROM claude_usage WHERE purpose LIKE 'search:%' AND substr(created_at, 1, 7) = ?`,
     )
     .get(month) as { costUsd: number; calls: number; webSearches: number };
   const enriched = db()

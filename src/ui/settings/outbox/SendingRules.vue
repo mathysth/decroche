@@ -31,7 +31,7 @@ const changingDelays = ref(false);
 
 function saveTime(key: 'windowStart' | 'windowEnd') {
   return async (value: string) => {
-    if (!value) throw new Error(tr('Il faut une heure.'));
+    if (!value) throw new Error(tr('Enter a time.'));
     await props.save({ [key]: value });
   };
 }
@@ -39,18 +39,18 @@ function saveTime(key: 'windowStart' | 'windowEnd') {
 function onDelays(response: SettingsResponse): void {
   app.value = response;
   changingDelays.value = false;
-  toast(tr('C’est noté'));
+  toast(tr('Noted'));
 }
 
 async function setDryRun(on: boolean): Promise<void> {
   if (
     !on &&
     !(await confirmAction({
-      title: tr('Envoyer pour de vrai ?'),
+      title: tr('Send for real?'),
       message: tr(
-        'Ce que tu valides ensuite part vraiment chez tes clients. Ce que tu as validé en essai reste un essai.',
+        'What you approve from now on really goes out to your clients. What you approved as a test stays a test.',
       ),
-      confirmLabel: tr('Envoyer pour de vrai'),
+      confirmLabel: tr('Send for real'),
     }))
   )
     return;
@@ -59,57 +59,59 @@ async function setDryRun(on: boolean): Promise<void> {
 </script>
 
 <template>
-  <Fold v-model:open="open" :title="tr('Quand ça part')" :hint="hours">
+  <Fold v-model:open="open" :title="tr('When emails go out')" :hint="hours">
     <div class="cells">
       <InputCell
         type="time"
-        :label="tr('À partir de')"
-        :hint="tr('Du lundi au vendredi, heure de Paris')"
+        :label="tr('From')"
+        :hint="tr('Monday to Friday, Paris time')"
         :value="settings.windowStart"
         :save="saveTime('windowStart')"
       />
       <InputCell
         type="time"
-        :label="tr('Jusqu’à')"
+        :label="tr('Until')"
         :value="settings.windowEnd"
         :save="saveTime('windowEnd')"
       />
       <div class="cell">
         <div class="label">
-          {{ tr('Relances') }}
+          {{ tr('Follow-ups') }}
           <small v-if="error" class="error" role="alert">{{ error }}</small>
           <small v-else-if="app">{{
-            tr('{first}, {second} et {last} jours après le premier e-mail', {
+            tr('{first}, {second} and {last} days after the first email', {
               first: app.values.followUpDays1,
               second: app.values.followUpDays2,
               last: app.values.lastMessageDays,
             })
           }}</small>
         </div>
-        <button v-if="error" type="button" class="btn" @click="load">{{ tr('Réessayer') }}</button>
+        <button v-if="error" type="button" class="btn" @click="load">{{ tr('Try again') }}</button>
         <button v-else type="button" class="btn" :disabled="!app" @click="changingDelays = true">
-          {{ tr('Changer') }}
+          {{ tr('Change') }}
         </button>
       </div>
       <InputCell
-        :label="tr('Attendre sa réponse')"
+        :label="tr('Wait for their reply')"
         :hint="
           tr(
-            'Après le dernier message. Ensuite, si tu ne l’as jamais eu au téléphone, il passe dans les appels.',
+            'After the last message. Then, if you’ve never spoken on the phone, they move into your calls.',
           )
         "
-        :unit="tr('jours')"
+        :unit="tr('days')"
         :value="String(settings.replyWaitDays)"
         :save="(text) => save({ replyWaitDays: wholeNumber(text, 1, 30) })"
       />
       <div class="cell">
         <div class="label">
-          {{ tr('Mode essai') }}
-          <small>{{ tr('Tout se passe comme pour de vrai, sauf que rien ne part.') }}</small>
+          {{ tr('Test mode') }}
+          <small>{{
+            tr('Everything happens as if it were real, except that nothing goes out.')
+          }}</small>
         </div>
         <UiSwitch
           :model-value="settings.dryRun"
-          :aria-label="tr('Mode essai')"
+          :aria-label="tr('Test mode')"
           @update:model-value="setDryRun"
         />
       </div>

@@ -4,6 +4,8 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 
+import { toEnglishValues } from './english-values.js';
+
 import { config } from '../config.js';
 import { SEED_THEMES } from './refusal-themes.js';
 
@@ -265,7 +267,7 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 6,
     name: 'free-data-sources',
     sql: `
-      -- Notre propre base d'établissements : chaque fiche reçue d'une source ouverte, normalisée
+      -- Our own database of places: every record received from an open source, normalized
       CREATE TABLE source_records (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         source TEXT NOT NULL,
@@ -282,7 +284,7 @@ export const MIGRATIONS: readonly Migration[] = [
       );
       CREATE INDEX source_records_geo ON source_records (latitude, longitude);
 
-      -- Réponses des sources réutilisées pendant cacheDays (clé : source + paramètres)
+      -- Source responses reused for cacheDays (key: source + parameters)
       CREATE TABLE source_queries (
         key TEXT PRIMARY KEY,
         source TEXT NOT NULL,
@@ -299,7 +301,7 @@ export const MIGRATIONS: readonly Migration[] = [
         fetched_at TEXT NOT NULL
       );
 
-      -- Compteur mensuel des requêtes aux API à quota gratuit (Google Places), incrémenté avant chaque requête
+      -- Monthly count of requests to APIs with a free quota (Google Places), incremented before each request
       CREATE TABLE api_quota (
         source TEXT NOT NULL,
         month TEXT NOT NULL,
@@ -307,7 +309,7 @@ export const MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY (source, month)
       );
 
-      -- Réserve de candidats gratuits d'une recherche (fusionnés), versés dans discovery_items au fil des tours
+      -- Pool of free candidates for a search (merged), moved into discovery_items round after round
       CREATE TABLE discovery_pool (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         search_id INTEGER NOT NULL REFERENCES discovery_searches (id) ON DELETE CASCADE,
@@ -539,7 +541,7 @@ export const MIGRATIONS: readonly Migration[] = [
         last_login_at TEXT
       );
 
-      -- Seule l'empreinte SHA-256 du jeton est gardée : une copie de la base ne permet pas d'ouvrir une session
+      -- Only the SHA-256 hash of the token is kept: a copy of the database is not enough to open a session
       CREATE TABLE sessions (
         token_hash TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -1119,7 +1121,7 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 46,
     name: 'modules',
     sql: `
-      -- Modules allumés ou éteints ; une ligne absente suit le choix par défaut du module
+      -- Modules turned on or off; a missing row follows the default of the module
       CREATE TABLE modules (
         id TEXT PRIMARY KEY,
         source TEXT NOT NULL CHECK (source IN ('code', 'remote')),
@@ -1131,7 +1133,7 @@ export const MIGRATIONS: readonly Migration[] = [
         updated_at TEXT NOT NULL,
         CHECK (source = 'code' OR (url IS NOT NULL AND secret IS NOT NULL AND manifest_json IS NOT NULL))
       );
-      -- Étapes déjà jouées des tables de chaque module
+      -- Migrations already run for the tables of each module
       CREATE TABLE module_migrations (
         module_id TEXT NOT NULL,
         version INTEGER NOT NULL,
@@ -1176,10 +1178,10 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE leads ADD COLUMN deleted_at TEXT;
       ALTER TABLE leads ADD COLUMN deleted_by INTEGER REFERENCES users (id) ON DELETE SET NULL;
       CREATE INDEX leads_deleted ON leads (deleted_at) WHERE deleted_at IS NOT NULL;
-      -- Toute lecture passe par ici : un client supprimé n'apparaît nulle part
+      -- Every read goes through here: a deleted client appears nowhere
       CREATE VIEW live_leads AS SELECT * FROM leads WHERE deleted_at IS NULL;
 
-      -- Sans clé étrangère : le journal survit à ce qu'il raconte
+      -- No foreign key: the log outlives what it describes
       CREATE TABLE audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         at TEXT NOT NULL,
@@ -1193,9 +1195,9 @@ export const MIGRATIONS: readonly Migration[] = [
       );
       CREATE INDEX audit_log_lead ON audit_log (lead_id);
       CREATE TRIGGER audit_log_keep BEFORE DELETE ON audit_log
-        BEGIN SELECT RAISE(ABORT, 'Le journal ne s''efface pas'); END;
+        BEGIN SELECT RAISE(ABORT, 'The log cannot be erased'); END;
       CREATE TRIGGER audit_log_fixed BEFORE UPDATE OF at, user_id, user_name, action, lead_id, sale_id ON audit_log
-        BEGIN SELECT RAISE(ABORT, 'Le journal ne se modifie pas'); END;
+        BEGIN SELECT RAISE(ABORT, 'The log cannot be changed'); END;
     `,
   },
   {
@@ -1223,17 +1225,17 @@ export const MIGRATIONS: readonly Migration[] = [
       );
       CREATE INDEX meetings_lead ON meetings (lead_id, at);
 
-      -- Un premier e-mail parti, ou l'étape « Lien envoyé » : il a reçu le lien
+      -- A first email sent, or the “Link sent” stage: they received the link
       UPDATE leads SET link_sent_at =
         (SELECT MIN(at) FROM lead_events WHERE lead_events.lead_id = leads.id AND kind = 'email_sent');
       UPDATE leads SET link_sent_at = updated_at
         WHERE link_sent_at IS NULL AND status IN (SELECT key FROM lead_statuses WHERE role = 'lien_envoye');
 
-      -- Dates restées cachées sur des refus : elles redeviendraient visibles
+      -- Dates left hidden on refusals: they would become visible again
       UPDATE leads SET next_action_at = NULL, email_due_at = NULL
         WHERE status IN (SELECT key FROM lead_statuses WHERE role = 'pas_interesse');
 
-      -- L'envoi avait effacé son avis : on reprend le dernier qu'il a donné
+      -- Sending had erased their opinion: take the last one they gave
       CREATE TEMP TABLE last_opinions AS
         SELECT leads.id AS lead_id, (
           SELECT opinion FROM (
@@ -1249,7 +1251,7 @@ export const MIGRATIONS: readonly Migration[] = [
         WHERE id IN (SELECT lead_id FROM last_opinions WHERE opinion IS NOT NULL);
       DROP TABLE last_opinions;
 
-      -- Reste un statut de contact, pour ceux dont on ne connaît pas encore l'avis
+      -- It remains a contact status, for those whose opinion is not known yet
       UPDATE lead_statuses SET label = 'Contacté par e-mail'
         WHERE key = 'lien_envoye' AND label = 'Lien envoyé';
       UPDATE lead_views
@@ -1268,7 +1270,7 @@ export const MIGRATIONS: readonly Migration[] = [
       DROP VIEW live_leads;
       CREATE VIEW live_leads AS SELECT * FROM leads WHERE deleted_at IS NULL;
 
-      -- Il a donné son avis, et il a reçu un e-mail
+      -- They gave their opinion, and they received an email
       UPDATE leads SET also_statuses = json_array(
           (SELECT key FROM lead_statuses WHERE role = 'lien_envoye' ORDER BY automatic DESC, position LIMIT 1))
         WHERE status IN (SELECT key FROM lead_statuses WHERE role IN ('interesse', 'pas_interesse'))
@@ -1276,7 +1278,7 @@ export const MIGRATIONS: readonly Migration[] = [
           AND EXISTS (SELECT 1 FROM lead_events WHERE lead_events.lead_id = leads.id
             AND kind IN ('email_sent', 'message_sent'));
 
-      -- Ceux à qui on a écrit et qui n'ont pas dit non
+      -- Those who were written to and have not said no
       UPDATE leads SET awaiting_since = NULLIF(MAX(COALESCE(link_sent_at, ''), COALESCE(
           (SELECT MAX(at) FROM lead_events WHERE lead_events.lead_id = leads.id
             AND kind IN ('email_sent', 'message_sent')), '')), '')
@@ -1508,5 +1510,12 @@ export const MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY (user_id, address)
       ) WITHOUT ROWID;
     `,
+  },
+  {
+    // French values renamed in English, like the code
+    version: 64,
+    name: 'english-values',
+    sql: '',
+    after: toEnglishValues,
   },
 ];

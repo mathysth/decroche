@@ -28,9 +28,9 @@ export function valueText(value: unknown, format: ValueFormat | undefined, row: 
     case 'datetime':
       return dateTime(value as string);
     case 'boolean':
-      return value ? tr('Oui') : tr('Non');
+      return value ? tr('Yes') : tr('No');
     default:
-      if (typeof value === 'boolean') return value ? tr('Oui') : tr('Non');
+      if (typeof value === 'boolean') return value ? tr('Yes') : tr('No');
       if (typeof value === 'number') return number(value);
       if (Array.isArray(value)) return value.map((item) => valueText(item, 'text')).join(', ');
       return typeof value === 'object' ? JSON.stringify(value) : String(value);

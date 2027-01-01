@@ -18,54 +18,56 @@ interface Moment {
 const MOMENTS: Moment[] = [
   {
     key: 'call',
-    title: tr('Quand tu appelles'),
+    title: tr('When you call'),
     jobs: [
       {
         id: 'call_script',
-        label: tr('Le script d’appel'),
-        text: tr('Ce que tu dis au téléphone, du bonjour aux réponses aux objections.'),
-        example: tr('Propose toujours de rappeler le jeudi après-midi.'),
+        label: tr('The call script'),
+        text: tr('What you say on the phone, from hello to answering objections.'),
+        example: tr('Always offer to call back on Thursday afternoon.'),
       },
     ],
   },
   {
     key: 'write',
-    title: tr('Quand elle écrit pour toi'),
+    title: tr('When it writes for you'),
     jobs: [
       {
         id: 'email_variants',
-        label: tr('Les quatre e-mails de la suite'),
-        text: tr('Trois versions du premier e-mail, des relances et du dernier message.'),
-        example: tr('Huit lignes au plus. Ne parle jamais d’Instagram.'),
+        label: tr('The four emails of the sequence'),
+        text: tr('Three versions of the first email, of the follow-ups and of the last message.'),
+        example: tr('Eight lines at most. Never mention Instagram.'),
       },
       {
         id: 'free_email',
-        label: tr('Les e-mails que tu demandes'),
-        text: tr('Un site internet, une relance, une réponse : ce que tu lui dis d’écrire.'),
-        example: tr('Pour un site internet, propose toujours un appel de dix minutes.'),
+        label: tr('The emails you ask for'),
+        text: tr('A website, a follow-up, a reply: whatever you tell it to write.'),
+        example: tr('For a website, always offer a ten-minute call.'),
       },
     ],
   },
   {
     key: 'search',
-    title: tr('Quand elle cherche des lieux'),
+    title: tr('When it looks for places'),
     jobs: [],
   },
   {
     key: 'read',
-    title: tr('Quand elle lit'),
+    title: tr('When it reads'),
     jobs: [
       {
         id: 'extraction',
-        label: tr('Lire le site d’un client'),
-        text: tr('Elle en tire sa fiche : ce qu’il fait, ses coordonnées, ses photos.'),
-        example: tr('Note toujours le prix à l’heure.'),
+        label: tr('Reading a client’s website'),
+        text: tr(
+          'It builds their profile from it: what they do, their contact details, their photos.',
+        ),
+        example: tr('Always write down the hourly price.'),
       },
     ],
   },
   {
     key: 'review',
-    title: tr('Quand elle fait le point'),
+    title: tr('When it takes stock'),
     jobs: [],
   },
 ];

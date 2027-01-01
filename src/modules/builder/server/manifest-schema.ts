@@ -18,13 +18,13 @@ import {
 } from '../shared/app.js';
 
 const Name = z.string().trim().min(1).max(60);
-const File = z.string().refine(isFilePath, 'ce chemin n’est pas valable');
+const File = z.string().refine(isFilePath, 'this path is not valid');
 const Label = z.string().trim().min(1).max(60);
 export const CollectionName = z
   .string()
-  .regex(/^[a-z][A-Za-z0-9_-]{0,39}$/, 'un nom en lettres, « visites »');
+  .regex(/^[a-z][A-Za-z0-9_-]{0,39}$/, 'a name in letters, like “visits”');
 const SettingBase = {
-  key: z.string().regex(/^[a-z][A-Za-z0-9]{0,39}$/, 'une clé en lettres et chiffres, « maCle »'),
+  key: z.string().regex(/^[a-z][A-Za-z0-9]{0,39}$/, 'a key in letters and digits, like “myKey”'),
   label: z.string().trim().min(1).max(80),
   help: z.string().max(200).optional(),
 };
@@ -66,13 +66,15 @@ const Pattern = Text(300).refine((pattern) => {
   } catch {
     return false;
   }
-}, 'ce motif ne se lit pas');
-const KindId = z.string().regex(/^(?!my-)[a-z][a-z0-9_-]{0,39}$/, 'en minuscules, « restaurant »');
+}, 'this pattern can’t be read');
+const KindId = z
+  .string()
+  .regex(/^(?!my-)[a-z][a-z0-9_-]{0,39}$/, 'in lowercase, like “restaurant”');
 /** Written as is into the request to OpenStreetMap or another database */
 const Tag = z
   .string()
-  .regex(/^[\w:-]{1,60}[=~][^"\\\n;[\]]{1,200}$/, 'un tag, « amenity=restaurant »');
-const Category = z.string().regex(/^[^"'\\\n;]{1,80}$/, 'une catégorie, sans guillemet');
+  .regex(/^[\w:-]{1,60}[=~][^"\\\n;[\]]{1,200}$/, 'a tag, like “amenity=restaurant”');
+const Category = z.string().regex(/^[^"'\\\n;]{1,80}$/, 'a category, without quotation marks');
 const TradeSchema = z
   .strictObject({
     kinds: z
@@ -90,7 +92,7 @@ const TradeSchema = z
         }),
       )
       .max(20)
-      .refine((kinds) => unique(kinds, ({ id }) => id), 'deux types ont le même nom')
+      .refine((kinds) => unique(kinds, ({ id }) => id), 'two kinds have the same name')
       .optional(),
     fields: z
       .array(
@@ -104,7 +106,7 @@ const TradeSchema = z
         }),
       )
       .max(30)
-      .refine((fields) => unique(fields, ({ key }) => key), 'deux champs ont le même nom')
+      .refine((fields) => unique(fields, ({ key }) => key), 'two fields have the same name')
       .optional(),
     fit: z
       .strictObject({
@@ -120,7 +122,7 @@ const TradeSchema = z
     columns: z
       .array(
         z.strictObject({
-          key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules, « capacite »'),
+          key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'in lowercase, like “capacity”'),
           label: Label,
           description: Text(400),
           always: z.boolean().optional(),
@@ -142,7 +144,7 @@ const TradeSchema = z
           naf: z
             .array(
               z.strictObject({
-                code: z.string().regex(/^\d{2}\.\d{2}[A-Z]$/, 'un code NAF, « 56.10A »'),
+                code: z.string().regex(/^\d{2}\.\d{2}[A-Z]$/, 'a NAF code, like “56.10A”'),
                 label: z.string().trim().max(160).optional(),
                 keywords: z.array(Text(80)).max(20).optional(),
               }),
@@ -160,7 +162,7 @@ const TradeSchema = z
         }),
       )
       .max(40)
-      .refine((targets) => unique(targets, ({ id }) => id), 'deux lieux ont le même nom')
+      .refine((targets) => unique(targets, ({ id }) => id), 'two places have the same name')
       .optional(),
     exclude: z
       .array(
@@ -192,7 +194,10 @@ export const ManifestSchema = z.strictObject({
       z.strictObject({
         path: z
           .string()
-          .regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/, 'minuscules, chiffres et tirets, ou vide')
+          .regex(
+            /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/,
+            'lowercase letters, digits and hyphens, or empty',
+          )
           .max(40)
           .default(''),
         label: Label,
@@ -207,7 +212,7 @@ export const ManifestSchema = z.strictObject({
     )
     .max(20)
     .default([])
-    .refine((pages) => unique(pages, ({ path }) => path), 'deux pages ont la même adresse'),
+    .refine((pages) => unique(pages, ({ path }) => path), 'two pages have the same address'),
   client: z.strictObject({ label: Label, file: File, tab: z.boolean().optional() }).optional(),
   found: z.strictObject({ label: Label, file: File }).optional(),
   sale: z
@@ -219,7 +224,7 @@ export const ManifestSchema = z.strictObject({
         .optional(),
       journal: z
         .strictObject({
-          actions: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules'), Label),
+          actions: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'in lowercase'), Label),
           fields: z.record(
             z.string().trim().min(1).max(80),
             z.strictObject({ label: Label, like: z.string().max(40).optional() }),
@@ -232,7 +237,7 @@ export const ManifestSchema = z.strictObject({
   clientFields: z
     .array(
       z.strictObject({
-        key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules, « contrat »'),
+        key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'in lowercase, like “contract”'),
         label: Label,
         collection: CollectionName,
         link: z
@@ -245,7 +250,7 @@ export const ManifestSchema = z.strictObject({
     )
     .max(5)
     .default([])
-    .refine((fields) => unique(fields, ({ key }) => key), 'deux champs ont le même nom'),
+    .refine((fields) => unique(fields, ({ key }) => key), 'two fields have the same name'),
   collections: z
     .record(
       CollectionName,
@@ -274,7 +279,7 @@ export const ManifestSchema = z.strictObject({
         about: z.string().trim().max(300).optional(),
         input: z
           .record(
-            z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,59}$/, 'un nom en lettres et chiffres'),
+            z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,59}$/, 'a name in letters and digits'),
             z.strictObject({
               label: Label,
               about: z.string().trim().max(200).optional(),
@@ -289,7 +294,7 @@ export const ManifestSchema = z.strictObject({
     )
     .max(20)
     .default([])
-    .refine((actions) => unique(actions, ({ action }) => action), 'deux actions ont le même nom'),
+    .refine((actions) => unique(actions, ({ action }) => action), 'two actions have the same name'),
   trade: TradeSchema.optional(),
   enabledByDefault: z.boolean().optional(),
   permissions: z
@@ -303,7 +308,7 @@ export const ManifestSchema = z.strictObject({
         .toLowerCase()
         .regex(
           /^(?=.{4,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/,
-          'un nom de site seul, « api.exemple.com »',
+          'a site name on its own, like “api.example.com”',
         ),
     )
     .max(10)
@@ -313,7 +318,10 @@ export const ManifestSchema = z.strictObject({
     .array(
       z
         .string()
-        .regex(/^[a-z][a-z0-9-]{0,39}$/, 'le nom d’un module dans son adresse, « expenses »'),
+        .regex(
+          /^[a-z][a-z0-9-]{0,39}$/,
+          'a module’s name as it appears in its address, like “expenses”',
+        ),
     )
     .max(20)
     .default([])
@@ -321,17 +329,17 @@ export const ManifestSchema = z.strictObject({
   secrets: z
     .array(
       z.strictObject({
-        name: z.string().regex(/^[A-Z][A-Z0-9_]{1,39}$/, 'en majuscules, « CLE_API »'),
+        name: z.string().regex(/^[A-Z][A-Z0-9_]{1,39}$/, 'in capitals, like “API_KEY”'),
         label: Label,
       }),
     )
     .max(10)
     .default([])
-    .refine((secrets) => unique(secrets, ({ name }) => name), 'deux secrets ont le même nom'),
+    .refine((secrets) => unique(secrets, ({ name }) => name), 'two secrets have the same name'),
   events: z
     .array(
       z.strictObject({
-        name: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'en minuscules, sans le nom du module'),
+        name: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'in lowercase, without the module’s name'),
         about: z.string().trim().min(1).max(200),
       }),
     )
@@ -351,14 +359,14 @@ export function readManifest(files: AppFiles): {
     manifest: null,
     errors: [{ file: MANIFEST_FILE, line, message }],
   });
-  if (text === undefined) return refuse('Ce fichier manque : il donne le nom et les pages.');
+  if (text === undefined) return refuse('This file is missing: it gives the name and the pages.');
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
     const at = /position (\d+)/.exec(String(error))?.[1];
     return refuse(
-      `Ce n’est pas du JSON valable : ${error instanceof Error ? error.message : ''}`,
+      `This is not valid JSON: ${error instanceof Error ? error.message : ''}`,
       at ? text.slice(0, Number(at)).split('\n').length : null,
     );
   }
@@ -369,7 +377,7 @@ export function readManifest(files: AppFiles): {
       errors: parsed.error.issues.map((issue) => ({
         file: MANIFEST_FILE,
         line: null,
-        message: `${issue.path.join('.') || 'module'} : ${issue.message}`,
+        message: `${issue.path.join('.') || 'module'}: ${issue.message}`,
       })),
     };
   const manifest = {
@@ -380,13 +388,13 @@ export function readManifest(files: AppFiles): {
   const views = [...pages, ...[client, found, sale].filter((view) => view !== undefined)];
   const absent = views.filter(({ file }) => files[file] === undefined);
   if (sale?.menu && !pages.some(({ path }) => path === sale.menu!.page))
-    return refuse(`sale.menu ouvre « ${sale.menu.page} », qui n’est pas dans pages.`);
+    return refuse(`sale.menu opens “${sale.menu.page}”, which is not in pages.`);
   return {
     manifest,
     errors: absent.map(({ file }) => ({
       file: MANIFEST_FILE,
       line: null,
-      message: `« ${file} » n’existe pas.`,
+      message: `“${file}” does not exist.`,
     })),
   };
 }

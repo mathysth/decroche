@@ -38,7 +38,7 @@ const series = computed<Required<Series>[]>(() => {
   const named = props.series.map(({ key, label }) => ({ key, label: label ?? key }));
   return named.length <= COLORS
     ? named
-    : [...named.slice(0, COLORS), { key: REST, label: tr('Autres') }];
+    : [...named.slice(0, COLORS), { key: REST, label: tr('Others') }];
 });
 const read = (row: Row, key: string): number | null =>
   key === REST
@@ -267,11 +267,11 @@ const columns = computed(() => [
         </li>
       </ul>
       <button v-if="!bare && rows.length" type="button" class="swap" @click="asTable = !asTable">
-        {{ asTable ? tr('Voir le graphique') : tr('Voir les valeurs') }}
+        {{ asTable ? tr('See the chart') : tr('See the values') }}
       </button>
     </figcaption>
     <p v-if="!rows.length" class="muted none" :style="{ minHeight: `${height}px` }">
-      {{ tr('Rien à montrer pour l’instant.') }}
+      {{ tr('Nothing to show yet.') }}
     </p>
     <DataTable v-else-if="asTable" :rows="rows" :columns="columns" />
     <PieChart
@@ -290,7 +290,7 @@ const columns = computed(() => [
       role="img"
       tabindex="0"
       :aria-label="
-        tr('Graphique : {series}. Les flèches donnent les valeurs.', {
+        tr('Chart: {series}. The arrow keys give the values.', {
           series: series.map(({ label }) => label).join(', '),
         })
       "

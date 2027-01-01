@@ -9,8 +9,8 @@ import Icon from '../../components/Icon.vue';
 const props = defineProps<{ result: MailboxTestResult }>();
 
 const lines = computed(() => [
-  { name: tr('Envoyer (SMTP)'), ok: props.result.smtp.ok },
-  { name: tr('Lire les réponses (IMAP)'), ok: props.result.imap.ok },
+  { name: tr('Sending (SMTP)'), ok: props.result.smtp.ok },
+  { name: tr('Reading replies (IMAP)'), ok: props.result.imap.ok },
 ]);
 /** A wrong password fails both with the same sentence: once is enough */
 const problems = computed(() => [
@@ -28,8 +28,8 @@ const problems = computed(() => [
       <Icon :name="line.ok ? 'check' : 'x'" :size="18" />
       {{
         line.ok
-          ? tr('{name} : ça marche', { name: line.name })
-          : tr('{name} : ça ne marche pas', { name: line.name })
+          ? tr('{name}: it works', { name: line.name })
+          : tr('{name}: it doesn’t work', { name: line.name })
       }}
     </p>
     <p v-for="problem in problems" :key="problem" class="muted problem">{{ problem }}</p>

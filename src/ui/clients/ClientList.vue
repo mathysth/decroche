@@ -92,8 +92,9 @@ watch([tab, query, viewId], () => {
 
 const titled = (group: Group) => !!group.title;
 const actionOf = ({ kind, period, leads: list }: Group): string => {
-  if (kind === 'call' && period !== 'later' && callable(list).length > 1) return tr('Enchaîner');
-  if (kind === 'approve') return tr('Tout envoyer');
+  if (kind === 'call' && period !== 'later' && callable(list).length > 1)
+    return tr('Call them all');
+  if (kind === 'approve') return tr('Send all');
   return '';
 };
 /** What the group title already says about its rows */
@@ -118,13 +119,12 @@ watch(
 );
 
 const emptyText = computed(() => {
-  if (searching.value)
-    return tr('Aucun client ne correspond. Retire un mot, ou cherche par ville.');
-  if (tab.value === 'calls') return tr('Aucun appel prévu.');
-  if (tab.value === 'todo') return tr('Plus personne n’attend.');
-  if (tab.value === 'new') return tr('Tu as appelé tout le monde.');
-  if (tab.value === 'emails') return tr('Aucun e-mail prévu ni envoyé d’ici.');
-  return tr('Aucun client pour l’instant.');
+  if (searching.value) return tr('No client matches. Remove a word, or search by city.');
+  if (tab.value === 'calls') return tr('No calls planned.');
+  if (tab.value === 'todo') return tr('Nobody is waiting any more.');
+  if (tab.value === 'new') return tr('You’ve called everyone.');
+  if (tab.value === 'emails') return tr('No emails planned or sent from here.');
+  return tr('No clients yet.');
 });
 
 defineExpose({ focusSearch: () => head.value?.focusSearch() });
@@ -152,7 +152,7 @@ defineExpose({ focusSearch: () => head.value?.focusSearch() });
     </ul>
     <div v-else-if="leadsError && !flat.length" class="none">
       <p>{{ leadsError }}</p>
-      <button type="button" class="btn" @click="loadLeads">{{ tr('Réessayer') }}</button>
+      <button type="button" class="btn" @click="loadLeads">{{ tr('Try again') }}</button>
     </div>
     <template v-else>
       <section
@@ -198,7 +198,7 @@ defineExpose({ focusSearch: () => head.value?.focusSearch() });
           class="btn"
           @click="show('new')"
         >
-          {{ tr('Voir les nouveaux ({count})', { count: fresh.length }) }}
+          {{ tr('See the new ones ({count})', { count: fresh.length }) }}
         </button>
       </div>
       <div ref="end"></div>

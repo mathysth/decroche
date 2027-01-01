@@ -25,8 +25,8 @@ const publishDraft = (id: string, files: Record<string, string>) => {
   return publishApp(id, { revision: getApp(id).revision, note: '', accept: true });
 };
 
-describe('modules livrés', () => {
-  it('sont en ligne dès le premier lancement, sans leurs tests', () => {
+describe('shipped modules', () => {
+  it('are live from the first start, without their tests', () => {
     for (const id of [
       'expenses',
       'call-stats',
@@ -42,11 +42,11 @@ describe('modules livrés', () => {
     expect(Object.keys(readFolder(join(FOLDER, 'expenses'))).join()).not.toContain('.spec.');
   });
 
-  it('ne se suppriment pas', async () => {
+  it('cannot be deleted', async () => {
     await expect(deleteApp('expenses')).rejects.toThrow();
   });
 
-  it('gardent la version de l’équipe, puis reprennent l’originale', async () => {
+  it('keep the team’s version, then go back to the original', async () => {
     const original = shippedFiles('call-stats')!;
     const own = { ...original, 'stats.js': `${original['stats.js']}\n// à nous\n` };
     await runAsUser(admin, () => publishDraft('call-stats', own));
@@ -60,7 +60,7 @@ describe('modules livrés', () => {
   });
 });
 
-describe('lire un autre module', () => {
+describe('reading another module', () => {
   const files = (more: object) => ({
     'module.json': JSON.stringify({
       name: 'Budget',
@@ -73,7 +73,7 @@ describe('lire un autre module', () => {
     callApp(method, input, callerOf(codeOf(runningApp(id)!)));
   const list = { module: 'expenses', collection: 'expenses' };
 
-  it('demande l’accord, lit, et ne change rien', async () => {
+  it('asks for consent, reads, and changes nothing', async () => {
     await runAsUser(admin, async () => {
       const { id } = await createApp('Budget', files({}));
       await publishApp(id, { revision: getApp(id).revision, note: '', accept: true });
@@ -82,31 +82,38 @@ describe('lire un autre module', () => {
       saveFiles(id, files({ reads: ['expenses'] }), getApp(id).revision);
       const { revision } = getApp(id);
       await expect(publishApp(id, { revision, note: '', accept: false })).rejects.toThrow(
-        'Accepte',
+        'First accept',
       );
       await publishApp(id, { revision, note: '', accept: true });
       expect(await call(id, 'data.list', list)).toEqual([]);
       for (const method of ['data.create', 'data.update', 'data.remove'])
         await expect(call(id, method, { ...list, id: 1, data: {} })).rejects.toThrow(
-          'ne les change',
+          'doesn’t change it',
         );
     });
   });
 
-  it('ne donne pas à un commercial ce qui est réservé aux administrateurs', async () => {
+  it('does not give a salesperson what is for administrators only', async () => {
     const { user } = await signIn('sales');
-    await runAsUser(user, () => expect(call('budget', 'data.list', list)).rejects.toThrow('accès'));
+    await runAsUser(user, () =>
+      expect(call('budget', 'data.list', list)).rejects.toThrow('access'),
+    );
   });
 });
 
-describe('dépenses', () => {
+describe('expenses', () => {
   const add = (input: unknown) =>
     callApp('server.run', { name: 'add', input }, callerOf(codeOf(runningApp('expenses')!)));
 
-  it('note une dépense dictée à l’assistant, et refuse un montant faux', async () => {
-    const good = { name: 'Site', amountCents: 1200, frequency: 'monthly', startsOn: '2026-12-01' };
+  it('records an expense dictated to the assistant, and refuses a wrong amount', async () => {
+    const good = {
+      name: 'Website',
+      amountCents: 1200,
+      frequency: 'monthly',
+      startsOn: '2026-12-01',
+    };
     await runAsUser(admin, async () => {
-      expect(await add(good)).toMatchObject({ name: 'Site', amountCents: 1200, included: true });
+      expect(await add(good)).toMatchObject({ name: 'Website', amountCents: 1200, included: true });
       await expect(add({ ...good, amountCents: 0 })).rejects.toThrow('montant');
     });
   });

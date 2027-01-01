@@ -8,6 +8,6 @@ import { NEW_PAGE } from './apps';
 
 <template>
   <RouterLink :to="NEW_PAGE" class="btn primary"
-    ><Icon name="plus" :size="17" />{{ tr('Créer un module') }}</RouterLink
+    ><Icon name="plus" :size="17" />{{ tr('Create a module') }}</RouterLink
   >
 </template>

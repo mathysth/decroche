@@ -98,14 +98,12 @@ searchesRouter.post('/plan', async (req, res) => {
       prompt: Prompt,
       targetCount: Target.default(25),
       /** Per-task settings, or Claude / OpenAI for this search only */
-      models: z
-        .enum(SEARCH_MODEL_MODES, { message: 'Modèles : choix inconnu' })
-        .default('settings'),
+      models: z.enum(SEARCH_MODEL_MODES, { message: 'Models: unknown choice' }).default('settings'),
     }),
     req.body,
   );
   if (body.models === 'openai' && !providerAvailability().openai)
-    throw new BadRequestError('OpenAI n’est pas branché : ajoute d’abord ta clé.');
+    throw new BadRequestError('OpenAI isn’t connected: add your key first.');
   const id = await planSearch(body.prompt, body.targetCount, body.models);
   res.status(201).json(searchDetail(id));
 });
@@ -163,7 +161,7 @@ searchesRouter.put('/searches/:id/cap', (req, res) => {
   const max = settings.discoveryMaxUsdPerSearch;
   if (salesScope() !== null && body.maxUsd !== null && body.maxUsd > max)
     throw new ForbiddenError(
-      `Au-dessus de ${formatMoney(max, settings)}, demande à un administrateur de relever le plafond.`,
+      `Above ${formatMoney(max, settings)}, ask an administrator to raise the cap.`,
     );
   setSearchCap(id, body.maxUsd);
   res.json(searchDetail(id));
@@ -219,7 +217,7 @@ searchesRouter.patch('/items/:itemId/websites', (req, res) => {
   const change = parseWebsiteChange(req.body);
   assertItemsAccess([itemId]);
   const [item] = getItems([itemId]);
-  if (!item) throw new NotFoundError('Candidat introuvable');
+  if (!item) throw new NotFoundError('Candidate not found');
   if (item.leadId) assertLeadAccess(item.leadId);
   const other_websites = changedWebsites(item.website, item.otherWebsites, change);
   transaction(() => {
@@ -238,7 +236,7 @@ searchesRouter.put('/items/:itemId/sales-plan', (req, res) => {
   const itemId = parseId(req.params.itemId);
   assertItemsAccess([itemId]);
   const [item] = getItems([itemId]);
-  if (!item) throw new NotFoundError('Candidat introuvable');
+  if (!item) throw new NotFoundError('Candidate not found');
   if (item.leadId) assertLeadAccess(item.leadId);
   transaction(() => {
     updateItem(itemId, { sales_plan: parseSalesPlan(req.body, item.salesPlan) });
@@ -261,7 +259,7 @@ searchesRouter.post('/items/:itemId/contact', async (req, res) => {
   const body = parseBody(
     z
       .object({ phone: Contact, email: Contact })
-      .refine((value) => value.phone || value.email, 'Donne un téléphone ou un e-mail.'),
+      .refine((value) => value.phone || value.email, 'Enter a phone number or an email.'),
     req.body,
   );
   assertItemsAccess([itemId]);
@@ -277,11 +275,11 @@ searchesRouter.post('/items/accept', (req, res) => {
 
 /** Reason for the discard (quick reason code and free note); null code = “Skip”, discarded with no reason */
 const RejectReasonSchema = z.object({
-  code: z.enum(REJECT_REASON_CODES, { message: 'Raison inconnue' }).nullable(),
+  code: z.enum(REJECT_REASON_CODES, { message: 'Unknown reason' }).nullable(),
   note: z
     .string()
     .trim()
-    .max(500, 'Note : 500 caractères au plus')
+    .max(500, 'Note: at most 500 characters')
     .nullable()
     .transform((value) => value || null),
 });

@@ -8,7 +8,7 @@ import {
 } from './index.js';
 
 describe('siretMismatches', () => {
-  it('ne signale rien quand nom et ville concordent', () => {
+  it('reports nothing when the name and the city match', () => {
     expect(
       siretMismatches(
         {
@@ -21,7 +21,7 @@ describe('siretMismatches', () => {
     ).toEqual([]);
   });
 
-  it('signale établissement fermé, nom et ville différents', () => {
+  it('reports a closed establishment, and a different name and city', () => {
     expect(
       siretMismatches(
         { officialName: 'SARL LES ROCHERS', address: '1 RUE X 75001 PARIS', status: 'closed' },
@@ -68,22 +68,22 @@ describe('pickNameCityMatch', () => {
     },
   ] as unknown as RegistryResult[];
 
-  it('garde le résultat dont le nom et la commune concordent', () => {
+  it('keeps the result whose name and city match', () => {
     const match = pickNameCityMatch(results, 'Le Riff', 'Lyon');
     expect(match?.result.siren).toBe('222222222');
     expect(match?.etablissement?.siret).toBe('22222222200029');
     expect(registryStatus(match!.result, match!.etablissement)).toBe('closed');
   });
 
-  it('refuse un nom proche dans une autre ville', () => {
+  it('refuses a similar name in another city', () => {
     expect(pickNameCityMatch(results, 'Studio du Nord', 'Roubaix')).toBeNull();
   });
 
-  it('refuse quand seul un mot générique est commun', () => {
+  it('refuses when only a generic word is shared', () => {
     expect(pickNameCityMatch(results, 'Studio Mars', 'Lille')).toBeNull();
   });
 
-  it('reconnaît l’enseigne d’un établissement de la ville', () => {
+  it('recognizes the trade name of an establishment in the city', () => {
     const withSign = [
       {
         siren: '333333333',
@@ -107,7 +107,7 @@ describe('pickNameCityMatch', () => {
     );
   });
 
-  it('préfère une entreprise active à une homonyme fermée', () => {
+  it('prefers an active company to a closed one with the same name', () => {
     const twins = [
       {
         siren: '444444444',
@@ -139,7 +139,7 @@ describe('pickNameCityMatch', () => {
     expect(pickNameCityMatch(twins, 'Le Réservoir', 'Paris')?.result.siren).toBe('555555555');
   });
 
-  it('refuse une commune qui commence seulement par le même nom', () => {
+  it('refuses a city that only starts with the same name', () => {
     const other = [
       {
         siren: '666666666',
@@ -158,7 +158,7 @@ describe('pickNameCityMatch', () => {
     expect(pickNameCityMatch(other, 'La Marbrerie', 'Montreuil')).toBeNull();
   });
 
-  it('refuse un nom d’un seul mot noyé dans un nom officiel plus long', () => {
+  it('refuses a one-word name buried in a longer official name', () => {
     const longer = [
       {
         siren: '777777777',
@@ -177,7 +177,7 @@ describe('pickNameCityMatch', () => {
     expect(pickNameCityMatch(longer, 'La Maroquinerie', 'Paris')).toBeNull();
   });
 
-  it('refuse sans ville', () => {
+  it('refuses without a city', () => {
     expect(pickNameCityMatch(results, 'Le Riff', null)).toBeNull();
   });
 });

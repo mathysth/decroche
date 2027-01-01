@@ -64,7 +64,7 @@ export function findApp(id: string): AppRow | null {
 }
 export function getApp(id: string): AppRow {
   const app = findApp(id);
-  if (!app) throw new NotFoundError('Module introuvable');
+  if (!app) throw new NotFoundError('Module not found');
   return app;
 }
 
@@ -87,7 +87,7 @@ export function saveFiles(id: string, files: AppFiles, revision: number): number
   if (!changes) {
     getApp(id);
     throw new ConflictError(
-      'Ce module a changé entre-temps. Recharge la page pour repartir de la dernière version.',
+      'This module has changed in the meantime. Reload the page to start again from the latest version.',
     );
   }
   return revision + 1;
@@ -165,7 +165,7 @@ export function builtVersion(id: string, version: number): Built | null {
 }
 export function versionFiles(id: string, version: number): AppFiles {
   const row = versionRow(id, version);
-  if (!row) throw new NotFoundError('Version introuvable');
+  if (!row) throw new NotFoundError('Version not found');
   return JSON.parse(row.files) as AppFiles;
 }
 export const listVersions = (id: string): AppVersion[] =>

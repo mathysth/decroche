@@ -18,7 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const choices = computed(() => [
-  ...(props.today ? [{ label: tr('Aujourd’hui'), at: todayAt(18) }] : []),
+  ...(props.today ? [{ label: tr('Today'), at: todayAt(18) }] : []),
   ...slots(),
 ]);
 const typed = ref(props.modelValue);
@@ -50,7 +50,7 @@ function validate(): void {
     <input
       type="datetime-local"
       :value="typed"
-      :aria-label="tr('Autre date')"
+      :aria-label="tr('Another date')"
       @input="onInput(($event.target as HTMLInputElement).value)"
       @keydown.enter.prevent="confirm && validate()"
     />
@@ -60,7 +60,7 @@ function validate(): void {
       class="btn primary sm"
       @click="validate"
     >
-      {{ tr('Choisir') }}
+      {{ tr('Choose') }}
     </button>
   </div>
 </template>

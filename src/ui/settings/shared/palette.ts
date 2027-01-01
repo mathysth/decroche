@@ -8,18 +8,18 @@ export interface Color {
 }
 
 const NAMES = [
-  tr('Bleu'),
-  tr('Canard'),
-  tr('Vert'),
-  tr('Vert foncé'),
-  tr('Ocre'),
+  tr('Blue'),
+  tr('Teal'),
+  tr('Green'),
+  tr('Dark green'),
+  tr('Ochre'),
   tr('Orange'),
-  tr('Rouge'),
-  tr('Rose'),
-  tr('Violet'),
-  tr('Ardoise'),
-  tr('Gris'),
-  tr('Noir'),
+  tr('Red'),
+  tr('Pink'),
+  tr('Purple'),
+  tr('Slate'),
+  tr('Grey'),
+  tr('Black'),
 ];
 export const PALETTE = STATUS_PALETTE.map((color, index) => ({ ...color, name: NAMES[index]! }));
 

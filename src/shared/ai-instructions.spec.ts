@@ -2,44 +2,37 @@ import { describe, expect, it } from 'vitest';
 
 import { assemblePrompt, normalizeInstruction } from './ai-instructions.js';
 
-describe('instructions de l’IA', () => {
-  it('renvoie le texte de base tel quel sans consignes', () => {
-    expect(assemblePrompt({ base: 'Base', language: 'fr', extra: '  ', override: null })).toBe(
-      'Base',
-    );
+describe('AI instructions', () => {
+  it('returns the base text as is without instructions', () => {
+    expect(assemblePrompt({ base: 'Base', extra: '  ', override: null })).toBe('Base');
   });
 
-  it('ajoute les consignes à la fin dans un bloc délimité', () => {
+  it('adds the instructions at the end in a delimited block', () => {
     const prompt = assemblePrompt({
       base: 'Base',
-      language: 'fr',
-      extra: ' Tutoie. ',
+      extra: ' Be brief. ',
       override: null,
     });
-    expect(prompt.startsWith('Base\n\n## Consignes du fondateur')).toBe(true);
-    expect(prompt.endsWith('<consignes>\nTutoie.\n</consignes>')).toBe(true);
-    expect(assemblePrompt({ base: 'Base', language: 'en', extra: 'x', override: null })).toContain(
-      "## Founder's instructions",
+    expect(prompt.startsWith('Base\n\n## Founder’s instructions')).toBe(true);
+    expect(prompt.endsWith('<instructions>\nBe brief.\n</instructions>')).toBe(true);
+    expect(assemblePrompt({ base: 'Base', extra: 'x', override: null })).toContain(
+      '## Founder’s instructions',
     );
   });
 
-  it('remplace le texte de base en mode avancé, consignes comprises', () => {
-    expect(assemblePrompt({ base: 'Base', language: 'fr', extra: null, override: 'Autre' })).toBe(
-      'Autre',
-    );
+  it('replaces the base text in advanced mode, instructions included', () => {
+    expect(assemblePrompt({ base: 'Base', extra: null, override: 'Other' })).toBe('Other');
     expect(
-      assemblePrompt({ base: 'Base', language: 'fr', extra: 'x', override: 'Autre' }).startsWith(
-        'Autre\n\n',
-      ),
+      assemblePrompt({ base: 'Base', extra: 'x', override: 'Other' }).startsWith('Other\n\n'),
     ).toBe(true);
   });
 
-  it('donne le même prompt à chaque appel (cache)', () => {
-    const input = { base: 'Base', language: 'fr' as const, extra: 'x', override: null };
+  it('gives the same prompt on every call (cache)', () => {
+    const input = { base: 'Base', extra: 'x', override: null };
     expect(assemblePrompt(input)).toBe(assemblePrompt(input));
   });
 
-  it('normalise les textes vides', () => {
+  it('normalises empty texts', () => {
     expect(normalizeInstruction('\r\n  ')).toBeNull();
     expect(normalizeInstruction(null)).toBeNull();
     expect(normalizeInstruction(' a\r\nb ')).toBe('a\nb');

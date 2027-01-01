@@ -33,17 +33,16 @@ const phone = useMediaQuery(PHONE_QUERY);
 const id = computed(() => Number(route.params.id) || null);
 const open = computed(() => !!id.value || 'new' in route.query);
 const title = computed(
-  () =>
-    conversations.value.find((item) => item.id === id.value)?.title ?? tr('Nouvelle conversation'),
+  () => conversations.value.find((item) => item.id === id.value)?.title ?? tr('New conversation'),
 );
 onMounted(loadConversations);
 
 async function remove(): Promise<void> {
   if (!id.value) return;
   const ok = await confirmAction({
-    title: tr('Supprimer cette conversation ?'),
-    message: tr('Ce qui a été fait depuis cette conversation reste fait.'),
-    confirmLabel: tr('Supprimer'),
+    title: tr('Delete this conversation?'),
+    message: tr('Whatever was done from this conversation stays done.'),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
   if (!ok) return;
@@ -62,18 +61,18 @@ async function remove(): Promise<void> {
       <header>
         <component :is="phone ? 'h1' : 'h2'" class="title">{{ tr('Assistant') }}</component>
         <RouterLink class="btn sm" to="/assistant?new=1"
-          ><Icon name="plus" :size="16" />{{ tr('Nouvelle') }}</RouterLink
+          ><Icon name="plus" :size="16" />{{ tr('New chat') }}</RouterLink
         >
       </header>
       <nav class="scroll" :aria-label="tr('Conversations')">
         <div v-if="conversationsError && !conversations.length" class="notice danger" role="alert">
           <span class="grow">{{ conversationsError }}</span>
           <button type="button" class="link" @click="loadConversations">
-            {{ tr('Réessayer') }}
+            {{ tr('Try again') }}
           </button>
         </div>
         <p v-else-if="conversationsLoaded && !conversations.length" class="none muted">
-          {{ tr('Tes conversations se rangent ici. Toi seul les vois.') }}
+          {{ tr('Your conversations are kept here. Only you can see them.') }}
         </p>
         <ul class="list-plain">
           <li v-for="item in conversations" :key="item.id">
@@ -92,14 +91,14 @@ async function remove(): Promise<void> {
       </nav>
     </template>
 
-    <PaneHead back="/assistant" :back-label="tr('Retour aux conversations')" :title="title">
+    <PaneHead back="/assistant" :back-label="tr('Back to conversations')" :title="title">
       <template v-if="id" #actions>
         <button
           type="button"
           class="btn ghost icon"
           :disabled="answering === id"
-          :aria-label="tr('Supprimer la conversation')"
-          :title="tr('Supprimer la conversation')"
+          :aria-label="tr('Delete the conversation')"
+          :title="tr('Delete the conversation')"
           @click="remove"
         >
           <Icon name="trash" :size="19" />

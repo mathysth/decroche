@@ -43,12 +43,12 @@ async function receive(event: Event): Promise<void> {
   input.value = '';
   if (!file) return;
   const draft = await run('import', async () => {
-    if (file.size > LIMITS.totalBytes * 2) throw new Error(tr('Ce fichier est trop lourd.'));
+    if (file.size > LIMITS.totalBytes * 2) throw new Error(tr('This file is too large.'));
     let content: unknown;
     try {
       content = JSON.parse(decodeFile(await file.arrayBuffer()) ?? '');
     } catch {
-      throw new Error(tr('Ce fichier n’est pas un module de Décroche.'));
+      throw new Error(tr('This file is not a Décroche module.'));
     }
     return api.post<AppDraft>(`${API}/apps/import`, content);
   });
@@ -60,17 +60,13 @@ async function receive(event: Event): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Créer un module')"
-    :text="
-      tr(
-        'Une vraie page de ton application, avec tes données. Personne ne la voit avant que tu la mettes en ligne.',
-      )
-    "
+    :title="tr('Create a module')"
+    :text="tr('A real page of your app, with your data. Nobody sees it until you publish it.')"
     :back="{ to: LIST_PAGE, label: tr('Modules') }"
   >
     <form class="wish" @submit.prevent="describe">
       <label class="field">
-        <span class="label">{{ tr('Qu’est-ce que tu veux ?') }}</span>
+        <span class="label">{{ tr('What do you want?') }}</span>
         <textarea
           v-model="wish"
           rows="4"
@@ -78,7 +74,7 @@ async function receive(event: Event): Promise<void> {
           :disabled="!aiReady"
           :placeholder="
             tr(
-              'Un planning de mes chantiers, par semaine, avec qui y va. Je veux voir en rouge ceux qui sont en retard.',
+              'A weekly schedule of my job sites, with who goes where. I want to see the late ones in red.',
             )
           "
           @keydown.meta.enter="describe"
@@ -87,23 +83,23 @@ async function receive(event: Event): Promise<void> {
         <span class="hint">
           <template v-if="aiReady">{{
             tr(
-              'L’IA écrit le module sous tes yeux. Tu demandes ensuite tout ce que tu veux changer.',
+              'The AI writes the module in front of you. Then ask for anything you want to change.',
             )
           }}</template>
           <template v-else>
-            {{ tr('Il faut ta clé de Claude pour demander à l’IA.') }}
-            <RouterLink to="/settings/models" class="link">{{ tr('L’ajouter') }}</RouterLink>
+            {{ tr('You need your Claude key to ask the AI.') }}
+            <RouterLink to="/settings/models" class="link">{{ tr('Add it') }}</RouterLink>
           </template>
         </span>
       </label>
       <button type="submit" class="btn primary" :disabled="!ready || !!busy">
         <Spinner v-if="busy === 'create'" :size="16" /><Icon v-else name="sparkles" :size="17" />{{
-          tr('Créer')
+          tr('Create')
         }}
       </button>
     </form>
 
-    <h2 class="section-title">{{ tr('Ou pars d’un exemple') }}</h2>
+    <h2 class="section-title">{{ tr('Or start from an example') }}</h2>
     <ul class="list-plain starts">
       <li v-for="start in starts" :key="start.id">
         <button type="button" :disabled="!!busy" @click="create(start.name, start.files)">
@@ -118,11 +114,11 @@ async function receive(event: Event): Promise<void> {
 
     <div class="others">
       <label class="file">
-        <span class="link">{{ tr('Importer un module qu’on t’a envoyé') }}</span>
+        <span class="link">{{ tr('Import a module someone sent you') }}</span>
         <input type="file" class="sr-only" accept=".json,application/json" @change="receive" />
       </label>
       <RouterLink :to="NEW_LIST_PAGE" class="link">{{
-        tr('Faire une simple liste, sans IA ni code')
+        tr('Make a simple list, without AI or code')
       }}</RouterLink>
     </div>
   </SectionPage>

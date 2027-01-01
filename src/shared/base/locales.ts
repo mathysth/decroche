@@ -2,7 +2,7 @@
 export const LOCALES = ['fr', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_LOCALE: Locale = 'fr';
+export const DEFAULT_LOCALE: Locale = 'en';
 
 /**
  * BCP 47 tag of each language, for Intl, the `lang` attribute and structured data. English follows British formats: day

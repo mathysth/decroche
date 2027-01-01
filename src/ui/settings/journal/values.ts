@@ -1,6 +1,6 @@
 /** A log value, as it is read: never a field name or JSON. Pure, tested in values.spec.ts. */
 import type { AuditChange } from '../../../shared/audit';
-import { tr } from '../../../shared/i18n';
+import { tr, withColon } from '../../../shared/i18n';
 import {
   BILLING_LABELS,
   SALE_STATUS_LABELS,
@@ -13,21 +13,21 @@ import { moduleAuditField } from '../../modules/registry';
 import { formatDate, formatShortCents } from '../../format';
 
 const FIELDS: Record<string, string> = {
-  status: tr('Avancement'),
-  soldOn: tr('Date de vente'),
-  depositPercent: tr('Acompte'),
-  lines: tr('Ce qui est vendu'),
+  status: tr('Progress'),
+  soldOn: tr('Sale date'),
+  depositPercent: tr('Deposit'),
+  lines: tr('What is sold'),
   notes: tr('Notes'),
-  payments: tr('Paiements'),
-  quotes: tr('Devis'),
-  plan: tr('Échéancier'),
+  payments: tr('Payments'),
+  quotes: tr('Quotes'),
+  plan: tr('Payment schedule'),
 };
 export const fieldLabel = (field: string): string =>
   FIELDS[field] ?? moduleAuditField(field)?.label ?? field;
 
 const line = ({ label, amountCents, billing, description }: SaleLine): string =>
   [
-    `${label} : ${formatShortCents(amountCents)}, ${BILLING_LABELS[billing].toLowerCase()}`,
+    `${withColon(label)} ${formatShortCents(amountCents)}, ${BILLING_LABELS[billing].toLowerCase()}`,
     description,
   ]
     .filter(Boolean)
@@ -37,7 +37,7 @@ const payment = ({ amountCents, paidOn, note }: Omit<SalePayment, 'id'>): string
 const planned = ({ amountCents, dueOn, label }: PlannedPayment): string =>
   [`${formatShortCents(amountCents)}, ${formatDate(dueOn)}`, label].filter(Boolean).join(', ');
 const quote = ({ number, signedAt }: { number: string; signedAt: string | null }): string =>
-  signedAt ? tr('{number}, signé le {date}', { number, date: formatDate(signedAt) }) : number;
+  signedAt ? tr('{number}, signed on {date}', { number, date: formatDate(signedAt) }) : number;
 
 /** An address, a list: one line per value */
 const partsOf = (value: object): string =>

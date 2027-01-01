@@ -40,14 +40,14 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Ajouter un module distant')"
-    :hint="tr('Un service sur internet, écrit par toi ou par quelqu’un en qui tu as confiance.')"
-    :submit-label="shown ? tr('Accepter et installer') : tr('Voir ce qu’il demande')"
+    :title="tr('Add a remote module')"
+    :hint="tr('A service on the internet, written by you or by someone you trust.')"
+    :submit-label="shown ? tr('Accept and install') : tr('See what it asks for')"
     :disabled="!url.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('L’adresse du module')">
+    <UiField :label="tr('The module’s address')">
       <input
         v-model="url"
         type="url"
@@ -65,7 +65,7 @@ async function submit(): Promise<void> {
       </p>
       <p>{{ shown.manifest.description }}</p>
       <template v-if="shown.manifest.permissions.length">
-        <p class="muted">{{ tr('Il pourra :') }}</p>
+        <p class="muted">{{ tr('It will be able to:') }}</p>
         <ul>
           <li v-for="permission in shown.manifest.permissions" :key="permission">
             {{ permissionLabel(permission) }}

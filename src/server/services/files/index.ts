@@ -48,7 +48,7 @@ function findFile(moduleId: string, id: number): Row {
   const row = db()
     .prepare(`${SELECT} WHERE f.module_id = ? AND f.id = ?`)
     .get(moduleId, id) as unknown as Row | undefined;
-  if (!row) throw new NotFoundError('Fichier introuvable');
+  if (!row) throw new NotFoundError('File not found');
   if (row.clientId !== null) assertLeadAccess(row.clientId);
   return row;
 }
@@ -67,12 +67,9 @@ function assertMay(
   if (!user || user.role === 'admin') return;
   const who = what && rules[what];
   if (who === 'admin' || (rules.team === 'admin' && file.clientId === null))
-    throw new AppError('Seul un administrateur peut faire ça.', 403);
+    throw new AppError('Only an administrator can do that.', 403);
   if (who === 'author' && file.authorId !== user.id)
-    throw new AppError(
-      'Seule la personne qui l’a ajouté peut faire ça, ou un administrateur.',
-      403,
-    );
+    throw new AppError('Only the person who added it, or an administrator, can do that.', 403);
 }
 
 /** Their right to upload here, checked before receiving the content */
@@ -87,13 +84,13 @@ export async function addFile(
   const { clientId, content } = input;
   const name = fileName(input.name);
   assertMayAdd(asker, clientId);
-  if (!name) throw new AppError('Ce fichier n’a pas de nom.');
-  if (!content.length) throw new AppError('Ce fichier est vide.');
+  if (!name) throw new AppError('This file has no name.');
+  if (!content.length) throw new AppError('This file is empty.');
   const { n } = db()
     .prepare('SELECT COUNT(*) AS n FROM module_files WHERE module_id = ?')
     .get(asker.moduleId) as { n: number };
   if (n >= FILES_PER_MODULE)
-    throw new AppError('Ce module garde déjà trop de fichiers. Supprimes-en d’abord.', 409);
+    throw new AppError('This module already keeps too many files. Delete some first.', 409);
   const key = await putContent(content);
   try {
     const { lastInsertRowid } = db()
@@ -119,7 +116,7 @@ export function updateFile(
   assertMay(asker, 'update', file);
   if (clientId !== undefined && clientId !== file.clientId) assertMayAdd(asker, clientId);
   const wanted = name === undefined ? file.name : renamedFile(file.name, name);
-  if (!wanted) throw new AppError('Donne un nom à ce fichier.');
+  if (!wanted) throw new AppError('Give this file a name.');
   db()
     .prepare('UPDATE module_files SET name = ?, lead_id = ? WHERE id = ?')
     .run(wanted, clientId === undefined ? file.clientId : clientId, id);

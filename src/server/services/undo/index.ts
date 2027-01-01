@@ -127,17 +127,17 @@ export function withUndo(leadId: number, label: string, action: () => UndoableRe
 export function undoAction(leadId: number, undoId: number): void {
   const row = db().prepare('SELECT * FROM lead_undo WHERE id = ?').get(undoId) as
     UndoRow | undefined;
-  if (!row || row.lead_id !== leadId) throw new NotFoundError('Action introuvable');
-  if (row.undone_at) throw new ConflictError('C’est déjà annulé.');
+  if (!row || row.lead_id !== leadId) throw new NotFoundError('Action not found');
+  if (row.undone_at) throw new ConflictError('Already undone.');
   const later = db()
     .prepare('SELECT id FROM lead_undo WHERE lead_id = ? AND id > ? AND undone_at IS NULL LIMIT 1')
     .get(leadId, undoId);
   if (later)
-    throw new ConflictError('Tu as noté autre chose depuis pour ce client : annule-le d’abord.');
+    throw new ConflictError('You’ve logged something else for this client since: undo that first.');
   const snapshot = JSON.parse(row.snapshot_json) as Snapshot;
   const lead = getLeadRow(leadId);
   if (lead.status !== snapshot.afterStatus)
-    throw new ConflictError('Ce client a changé d’étape depuis : change-la à la main.');
+    throw new ConflictError('This client has changed step since: change it by hand.');
 
   transaction(() => {
     for (const id of snapshot.callIds) db().prepare('DELETE FROM call_logs WHERE id = ?').run(id);

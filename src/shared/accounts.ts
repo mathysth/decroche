@@ -5,8 +5,8 @@ export const USER_ROLES = ['admin', 'sales'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
-  admin: tr('Administrateur'),
-  sales: tr('Commercial'),
+  admin: tr('Administrator'),
+  sales: tr('Salesperson'),
 };
 
 /** Signed-in account (GET /api/auth/me) */

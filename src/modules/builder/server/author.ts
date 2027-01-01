@@ -35,7 +35,7 @@ const MAX_REQUESTS = 40;
 /** Once the cap is reached, enough to properly finish what is started */
 const PURPOSE = 'builder';
 
-const Path = z.string().refine(isFilePath, 'ce chemin n’est pas valable');
+const Path = z.string().refine(isFilePath, 'this path is not valid');
 const INPUTS = {
   write_file: z.object({ path: Path, content: z.string() }),
   edit_file: z.object({ path: Path, old_text: z.string().min(1), new_text: z.string() }),
@@ -58,17 +58,17 @@ const INPUTS = {
 type ToolName = keyof typeof INPUTS;
 const DESCRIPTIONS: Record<ToolName, string> = {
   write_file:
-    'Écrit un fichier en entier : un nouveau, ou un qui change beaucoup. Pour une petite retouche, prends edit_file.',
+    'Writes a whole file: a new one, or one that changes a lot. For a small edit, use edit_file.',
   edit_file:
-    'Remplace un passage d’un fichier. old_text doit s’y trouver une seule fois, à l’espace près.',
-  read_file: 'Lit un fichier du module tel qu’il est maintenant.',
-  delete_file: 'Supprime un fichier du module.',
+    'Replaces a passage in a file. old_text must appear in it exactly once, matching every space.',
+  read_file: 'Reads a file of the module as it is now.',
+  delete_file: 'Deletes a file of the module.',
   read_core:
-    'Appelle une méthode de lecture du core (clients.list, sales.list, data.list…) pour voir la forme des vraies données. Demande peu de lignes. Le droit doit déjà être dans module.json.',
+    'Calls a read method of the core (clients.list, sales.list, data.list…) to see the shape of the real data. Ask for few rows. The permission must already be in module.json.',
   check:
-    'Compile le module, l’affiche chez la personne avec ses vraies données, et attend de voir ce que donne la page. Rend les erreurs du code et celles de la page. À faire à la fin, et après chaque correction.',
+    'Compiles the module, shows it on the person’s screen with their real data, and waits to see how the page turns out. Returns the errors from the code and those from the page. Use it at the end, and after every fix.',
   ask_person:
-    'Pose une à trois questions à la personne, puis s’arrête : sa réponse arrive dans le message suivant. Chaque question est courte, sans mot technique, avec deux à cinq réponses toutes prêtes quand c’est possible. Ne propose pas « Autre » : elle peut toujours écrire la sienne.',
+    'Asks the person one to three questions, then stops: their answer arrives in the next message. Each question is short, free of technical words, with two to five ready-made answers when possible. Do not offer “Other”: they can always type their own.',
 };
 const TOOLS: Anthropic.Tool[] = (Object.keys(INPUTS) as ToolName[]).map((name) => ({
   name,
@@ -80,7 +80,7 @@ const TOOLS: Anthropic.Tool[] = (Object.keys(INPUTS) as ToolName[]).map((name) =
 
 const LOOKS = /\.(?:list|get|count|history|statuses|tags|outcomes|products|me)$/;
 const clipped = (text: string) =>
-  text.length > 6_000 ? `${text.slice(0, 6_000)}… (coupé, demande moins de lignes)` : text;
+  text.length > 6_000 ? `${text.slice(0, 6_000)}… (cut off, ask for fewer rows)` : text;
 
 export interface Demand {
   id: string;
@@ -132,7 +132,7 @@ export async function write({
   const fileAt = (path: string): string => {
     const content = files[path];
     if (content === undefined)
-      throw new AppError(`« ${path} » n’existe pas. Fichiers : ${Object.keys(files).join(', ')}.`);
+      throw new AppError(`“${path}” does not exist. Files: ${Object.keys(files).join(', ')}.`);
     return content;
   };
 
@@ -143,7 +143,7 @@ export async function write({
     const draft = await readDraft(id);
     if (draft.errors.length) {
       send({ type: 'draft', draft });
-      return { broken: true, text: `Erreurs à corriger :\n${errorsText(draft.errors)}` };
+      return { broken: true, text: `Errors to fix:\n${errorsText(draft.errors)}` };
     }
     const { check: number, seen } = waitForPage(id, signal);
     send({ type: 'draft', draft, check: number });
@@ -152,18 +152,18 @@ export async function write({
     if (!page)
       return {
         broken: false,
-        text: 'Le code se compile, mais l’aperçu n’a pas répondu : la page n’a pas été vue. Ne dis pas qu’elle marche.',
+        text: 'The code compiles, but the preview did not respond: the page has not been seen. Do not say that it works.',
       };
     if (page.problem)
       return {
         broken: true,
-        text: `Le code se compile, mais la page casse une fois ouverte${page.page ? ` (« ${page.page} »)` : ''} :\n${page.problem}`,
+        text: `The code compiles, but the page breaks once opened${page.page ? ` (“${page.page}”)` : ''}:\n${page.problem}`,
       };
     return {
       broken: false,
       text: page.page
-        ? `Aucune erreur. La page « ${page.page} » s’affiche avec les vraies données.`
-        : 'Aucune erreur de code. Ce module n’a pas de page à regarder.',
+        ? `No errors. The page “${page.page}” displays with the real data.`
+        : 'No errors in the code. This module has no page to look at.',
     };
   }
 
@@ -173,7 +173,7 @@ export async function write({
         const { path, content } = INPUTS.write_file.parse(input);
         step(`write:${path}`);
         save({ ...files, [path]: content });
-        return 'Écrit.';
+        return 'Written.';
       }
       case 'edit_file': {
         const { path, old_text: old, new_text: next } = INPUTS.edit_file.parse(input);
@@ -182,11 +182,11 @@ export async function write({
         if (parts.length !== 2)
           throw new AppError(
             parts.length === 1
-              ? 'Ce passage n’est pas dans le fichier. Relis-le avec read_file.'
-              : `Ce passage y est ${parts.length - 1} fois : prends-en un plus long.`,
+              ? 'This passage is not in the file. Read it again with read_file.'
+              : `This passage appears ${parts.length - 1} times: use a longer one.`,
           );
         save({ ...files, [path]: parts.join(next) });
-        return 'Changé.';
+        return 'Changed.';
       }
       case 'read_file':
         return fileAt(INPUTS.read_file.parse(input).path);
@@ -195,15 +195,13 @@ export async function write({
         fileAt(path);
         const { [path]: _gone, ...rest } = files;
         save(rest);
-        return 'Supprimé.';
+        return 'Deleted.';
       }
       case 'read_core': {
         const { method, input: asked } = INPUTS.read_core.parse(input);
-        if (!LOOKS.test(method)) throw new AppError('Seules les lectures sont possibles ici.');
+        if (!LOOKS.test(method)) throw new AppError('Only read methods can be used here.');
         if (method.startsWith('mail.'))
-          throw new AppError(
-            'Les e-mails de quelqu’un ne se lisent pas d’ici, même pour un essai.',
-          );
+          throw new AppError('Nobody’s emails can be read from here, not even for a test.');
         step(`read:${method}`);
         const caller = callerOf(await draftCode(id));
         return clipped(JSON.stringify((await callApp(method, asked, caller)) ?? null));
@@ -213,9 +211,9 @@ export async function write({
         return (await check()).text;
       case 'ask_person':
         questions = INPUTS.ask_person.parse(input).questions;
-        return 'Posé.';
+        return 'Asked.';
       default:
-        throw new AppError(`Outil inconnu : ${name}`);
+        throw new AppError(`Unknown tool: ${name}`);
     }
   }
 
@@ -332,12 +330,12 @@ export async function write({
       const last = count >= MAX_REQUESTS || costUsd >= maxCost;
       const message = await ask(last);
       if (message.stop_reason === 'refusal')
-        throw new ClaudeError('Claude a refusé de traiter cette demande.');
+        throw new ClaudeError('Claude refused to process this request.');
       const calls = message.content.filter(
         (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use',
       );
       if (last && costUsd >= maxCost)
-        error = 'Le plafond de coût d’une demande est atteint : ce qui est écrit est gardé.';
+        error = 'The cost cap for one request has been reached: what is written is kept.';
       if (message.stop_reason === 'max_tokens') {
         // A file cut off in the middle is not written
         messages.push(
@@ -349,7 +347,8 @@ export async function write({
                 type: 'tool_result' as const,
                 tool_use_id,
                 is_error: true,
-                content: 'Coupé avant la fin, rien n’est écrit. Découpe en fichiers plus petits.',
+                content:
+                  'Cut off before the end, nothing was written. Split it into smaller files.',
               })),
               ...(calls.length ? [] : [{ type: 'text' as const, text: 'Continue.' }]),
             ],
@@ -387,7 +386,7 @@ export async function write({
       );
     }
     if (!text.trim() && !questions.length && sameFiles(files, before))
-      throw new ClaudeError('Claude n’a rien répondu. Repose ta demande.');
+      throw new ClaudeError('Claude did not answer. Ask again.');
   } catch (failure) {
     if (signal.aborted) state = 'stopped';
     else {
@@ -403,7 +402,7 @@ export async function write({
 
 const readable = (failure: unknown): string =>
   failure instanceof z.ZodError
-    ? failure.issues.map(({ path, message }) => `${path.join('.')} : ${message}`).join(' ; ')
+    ? failure.issues.map(({ path, message }) => `${path.join('.')}: ${message}`).join('; ')
     : failure instanceof Error
       ? failure.message
       : String(failure);

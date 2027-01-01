@@ -72,11 +72,11 @@ export function isStatusKey(key: string): key is StatusKey {
 }
 
 /**
- * Role of a status: the base status itself, or `libre` (no effect). An unknown key (status deleted by hand) behaves
+ * Role of a status: the base status itself, or `custom` (no effect). An unknown key (status deleted by hand) behaves
  * like “To call”.
  */
 export function roleOf(key: string): StatusRole {
-  return findStatus(key)?.role ?? 'a_appeler';
+  return findStatus(key)?.role ?? 'to_call';
 }
 
 export function statusLabel(key: string): string {
@@ -95,14 +95,14 @@ export function statusFor(role: LeadStatus): StatusKey {
 /** Status of new leads */
 export function defaultStatus(): StatusKey {
   const all = load();
-  return ((all.find((status) => status.isDefault) ?? all[0])?.key ?? 'a_appeler') as StatusKey;
+  return ((all.find((status) => status.isDefault) ?? all[0])?.key ?? 'to_call') as StatusKey;
 }
 
 // --- Writing (Statuses page, admin) ----------------------------------------------------------------------------------
 
 function mustFind(key: string): StatusDef {
   const status = findStatus(key);
-  if (!status) throw new NotFoundError('Statut introuvable');
+  if (!status) throw new NotFoundError('Status not found');
   return status;
 }
 
@@ -208,10 +208,10 @@ export function deleteStatus(key: string, replacementKey: string): number {
   const status = mustFind(key);
   const replacement = mustFind(replacementKey);
   if (replacement.key === status.key)
-    throw new StatusError('Choisis un autre statut pour remplacer celui-ci.');
+    throw new StatusError('Choose another status to replace this one.');
   if (isBaseStatus(status.key))
     throw new StatusError(
-      `« ${status.label} » est un statut de base : l’appli s’en sert. Renomme-le ou change sa couleur plutôt.`,
+      `“${status.label}” is a built-in status: the app uses it. Rename it or change its colour instead.`,
     );
   let moved = 0;
   transaction(() => {

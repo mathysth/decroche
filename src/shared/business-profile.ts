@@ -28,34 +28,18 @@ export interface BusinessProfileResponse {
   writtenBy: { id: string; name: string }[];
 }
 
-const TITLES: Record<'fr' | 'en', { block: string; fields: Record<BusinessField, string> }> = {
-  fr: {
-    block: '## Activité de l’utilisateur',
-    fields: {
-      company: 'Entreprise',
-      offer: 'Ce qu’elle vend, et les seuls faits à avancer',
-      goodFit: 'Bons clients',
-      badFit: 'À écarter',
-      signature: 'Signature des e-mails',
-    },
-  },
-  en: {
-    block: "## User's business",
-    fields: {
-      company: 'Company',
-      offer: 'What it sells, and the only facts you may state',
-      goodFit: 'Good fit',
-      badFit: 'Out of scope',
-      signature: 'E-mail signature',
-    },
-  },
+const TITLES: Record<BusinessField, string> = {
+  company: 'Company',
+  offer: 'What it sells, and the only facts you may state',
+  goodFit: 'Good fit',
+  badFit: 'Out of scope',
+  signature: 'Email signature',
 };
 
 /** Block added to the base texts; empty as long as nothing is filled in */
-export function businessBlock(profile: BusinessProfile, language: 'fr' | 'en'): string {
-  const { block, fields } = TITLES[language];
+export function businessBlock(profile: BusinessProfile): string {
   const lines = BUSINESS_FIELDS.filter((field) => profile[field].trim()).map(
-    (field) => `- ${fields[field]} : ${profile[field].trim()}`,
+    (field) => `- ${TITLES[field]}: ${profile[field].trim()}`,
   );
-  return lines.length ? `${block}\n\n${lines.join('\n')}` : '';
+  return lines.length ? `## User's business\n\n${lines.join('\n')}` : '';
 }

@@ -21,7 +21,7 @@ const activity = computed({
 <template>
   <section>
     <div class="head">
-      <h2 class="section-title">{{ tr('Qui c’est') }}</h2>
+      <h2 class="section-title">{{ tr('Who they are') }}</h2>
       <UiSegmented
         v-if="kinds.length > 1"
         v-model="activity"
@@ -31,34 +31,34 @@ const activity = computed({
       />
     </div>
     <div class="fields">
-      <UiField :label="tr('Son nom')" data-field="name">
+      <UiField :label="tr('Name')" data-field="name">
         <input v-model="draft.name" maxlength="80" autocomplete="off" />
       </UiField>
-      <UiField :label="tr('Ton contact')" data-field="contactName">
+      <UiField :label="tr('Your contact')" data-field="contactName">
         <input
           v-model="draft.contactName"
           maxlength="120"
           autocomplete="off"
-          :placeholder="tr('Son prénom et son nom')"
+          :placeholder="tr('Their first and last name')"
         />
       </UiField>
       <ContactListEditor
         v-model="draft.phones"
         kind="phone"
         data-field="phones"
-        :label="tr('Ses numéros')"
+        :label="tr('Their phone numbers')"
         :country="draft.country"
       />
       <ContactListEditor
         v-model="draft.emails"
         kind="email"
         data-field="emails"
-        :label="tr('Ses e-mails')"
+        :label="tr('Their emails')"
       />
-      <UiField :label="tr('Son adresse')" data-field="address">
+      <UiField :label="tr('Their address')" data-field="address">
         <input v-model="draft.address" maxlength="300" autocomplete="off" />
       </UiField>
-      <UiField :label="tr('Sa ville')" data-field="city">
+      <UiField :label="tr('Their city')" data-field="city">
         <input v-model="draft.city" maxlength="120" autocomplete="off" />
       </UiField>
     </div>
