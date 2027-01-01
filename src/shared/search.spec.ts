@@ -4,7 +4,12 @@ import { createSearch } from './search.js';
 
 const places = [
   { name: 'Le Pin Loft', city: 'Paris' },
-  { name: 'Le-Loft', city: 'Dijon', details: ['https://le-loft.example/'], phones: ['+33353010883'] },
+  {
+    name: 'Le-Loft',
+    city: 'Dijon',
+    details: ['https://le-loft.example/'],
+    phones: ['+33353010883'],
+  },
   { name: 'La Graine de Cœur', city: 'Rennes' },
   { name: 'Espace M', city: 'Lille', details: ['https://www.leloftdesquais.example/'] },
   { name: 'Domaine de la Maynière', city: 'Tours' },

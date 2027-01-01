@@ -1,15 +1,8 @@
 /** L'accès est vérifié sur l'identifiant décodé, quelle que soit la façon d'écrire l'adresse */
-import { mkdtempSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import express, { Router } from 'express';
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-access-'));
-});
+import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { insertLead } from '../../db/leads.js';

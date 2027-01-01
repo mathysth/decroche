@@ -1,13 +1,6 @@
 /** Supprimer, récupérer, effacer : sur une vraie base jetable */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-trash-'));
-});
 
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { TRASH_DAYS } from '../../../shared/audit.js';

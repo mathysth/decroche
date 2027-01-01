@@ -1,4 +1,4 @@
-/** Le vrai serveur, sur une base jetable : poser DATA_DIR dans `vi.hoisted` avant d'importer ce fichier */
+/** Le vrai serveur, sur la base jetable de `data-dir.ts` */
 import type { AddressInfo } from 'node:net';
 
 import { afterAll, beforeAll } from 'vitest';

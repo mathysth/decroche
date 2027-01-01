@@ -1,13 +1,6 @@
 /** Événements, services et crochets entre de faux modules */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-links-'));
-});
 
 import { linkProblem } from '../../shared/module-links.js';
 import { transaction } from '../db/index.js';

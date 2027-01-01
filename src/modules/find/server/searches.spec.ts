@@ -1,13 +1,6 @@
 /** Droits sur les recherches et note d'un client, par de vraies requêtes sur une base jetable */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-find-'));
-});
+import { expect, it } from 'vitest';
 
 import { currentSettings, db, insertLead } from '../../../sdk/server.js';
 import { runAsUser, startApp } from '../../../testing/app.js';

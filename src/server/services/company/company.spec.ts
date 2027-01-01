@@ -1,12 +1,4 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { describe, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-company-'));
-});
+import { describe, expect, it } from 'vitest';
 
 import { extractSirens, sameName, toAccounts } from './index.js';
 

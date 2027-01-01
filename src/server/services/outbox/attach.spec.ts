@@ -1,13 +1,6 @@
 /** Rattacher à la main un message reçu à un client, et revenir en arrière */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { beforeEach, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-attach-'));
-});
+import { beforeEach, expect, it } from 'vitest';
 
 import { db, nowIso } from '../../db/index.js';
 import {

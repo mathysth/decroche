@@ -1,12 +1,8 @@
 /** Une boîte ne s'ouvre qu'à son propriétaire ; seuls le SMTP et l'IMAP sont simulés */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-own-mail-'));
   process.env.ALLOWED_HOSTS = 'localhost,crm.exemple.fr';
   process.env.MAILBOX_ENCRYPTION_KEY = 'a'.repeat(64);
 });

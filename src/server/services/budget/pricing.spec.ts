@@ -67,8 +67,8 @@ describe('budgetState', () => {
 
 describe('prix OpenAI', () => {
   it('compte chaque type de jeton au prix du modèle OpenAI', () => {
-    expect(costUsd('gpt-6.2-sol', { ...zero, inputTokens: 1_000_000 }, 'openai')).toBeCloseTo(
-      2,
+    expect(costUsd('gpt-6.2-sol', { ...zero, inputTokens: 100_000 }, 'openai')).toBeCloseTo(
+      0.2,
       10,
     );
     expect(costUsd('gpt-6.2-sol', { ...zero, outputTokens: 1_000_000 }, 'openai')).toBeCloseTo(
@@ -99,8 +99,8 @@ describe('prix OpenAI', () => {
   });
 
   it('compte un modèle OpenAI inconnu au prix le plus élevé d’OpenAI', () => {
-    expect(costUsd('gpt-inconnu', { ...zero, inputTokens: 1_000_000 }, 'openai')).toBeCloseTo(
-      8,
+    expect(costUsd('gpt-inconnu', { ...zero, inputTokens: 100_000 }, 'openai')).toBeCloseTo(
+      0.8,
       10,
     );
   });

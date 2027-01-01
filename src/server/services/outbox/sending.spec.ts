@@ -1,12 +1,8 @@
 /** File, validation, envoi et lecture sur une vraie base jetable ; seul le SMTP est simulé */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-sending-'));
   process.env.MAILBOX_ENCRYPTION_KEY = 'a'.repeat(64);
 });
 

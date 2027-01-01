@@ -1,13 +1,11 @@
 /** Les fichiers des modules, sur une vraie base et un vrai dossier jetables, sans S3 */
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
   delete process.env.DOCUMENTS_S3_BUCKET;
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-files-'));
 });
 
 import type { CurrentUser } from '../../../shared/accounts.js';

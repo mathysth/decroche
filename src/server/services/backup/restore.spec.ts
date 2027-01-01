@@ -1,14 +1,9 @@
 /** Restauration d'une sauvegarde sur une vraie base jetable */
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { beforeEach, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-restore-'));
-});
 
 import { config } from '../../config.js';
 import { db, dbPath } from '../../db/index.js';

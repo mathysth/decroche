@@ -1,13 +1,6 @@
 /** Allumer, éteindre, garder les données : le vrai registre avec de faux modules */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { beforeAll, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-modules-'));
-});
 
 import { db } from '../db/index.js';
 import { insertLead } from '../db/leads.js';

@@ -1,12 +1,4 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { describe, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-sales-'));
-});
+import { describe, expect, it } from 'vitest';
 
 import type { ProductField, QuoteContent, SaleLine, SalesPlan } from '../../../shared/sales.js';
 import { db } from '../../db/index.js';

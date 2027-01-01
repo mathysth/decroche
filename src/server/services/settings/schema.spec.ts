@@ -82,8 +82,11 @@ describe('resolveSettings', () => {
 });
 
 describe('SettingsSchema', () => {
+  const delays = { followUpDays1: 3, followUpDays2: 7, lastMessageDays: 14 };
+
   it('refuse les valeurs hors bornes avec un message en français', () => {
     const result = SettingsSchema.safeParse({
+      ...delays,
       monthlyBudgetUsd: -1,
       discoveryMaxUsdPerSearch: 0,
       usdToEur: 20,
@@ -103,6 +106,7 @@ describe('SettingsSchema', () => {
   it('accepte des valeurs dans les bornes', () => {
     expect(
       SettingsSchema.safeParse({
+        ...delays,
         monthlyBudgetUsd: 80,
         discoveryMaxUsdPerSearch: 3,
         usdToEur: 0.9,

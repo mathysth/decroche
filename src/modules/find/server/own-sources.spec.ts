@@ -1,13 +1,6 @@
 /** Sources et types écrits dans l'interface : droits, clé et suppression, par de vraies requêtes sur une base jetable */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-own-sources-'));
-});
+import { expect, it } from 'vitest';
 
 import { db } from '../../../sdk/server.js';
 import { startApp } from '../../../testing/app.js';

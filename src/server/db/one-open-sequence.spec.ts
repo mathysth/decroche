@@ -1,14 +1,7 @@
 /** Migration « one-open-sequence » : une seule séquence ouverte par prospect, sans rien perdre */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-migration-'));
-});
+import { expect, it } from 'vitest';
 
 import { migrate } from './index.js';
 

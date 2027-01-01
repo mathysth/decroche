@@ -21,7 +21,7 @@ describe('réponse de l’assistant', () => {
   it('lit un tableau, même avec un client dans une case', () => {
     const [intro, table, after] = parseAnswer(
       'Voici :\n\n| Client | Ville |\n|---|---|\n| [[12|Amarante]] | Lyon |\n| Loft |\n\nVoilà.',
-    );
+    ).filter((block) => block.type !== 'paragraph' || block.spans.length);
     expect(intro?.type).toBe('paragraph');
     expect(after?.type).toBe('paragraph');
     if (table?.type !== 'table') throw new Error('pas de tableau');

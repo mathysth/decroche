@@ -568,8 +568,9 @@ export function matching(
   { now, found, query }: { now: Date; found: ReadonlySet<number>; query: string },
 ): LeadSummary[] {
   if (!spoken.length && !tests.length && filters === EMPTY_FILTERS) return [...leads];
-  // « +33 6 12 », « 06 12 » et « 612 » sont le même numéro
-  const digits = phoneDigits(query).replace(/^0/, '');
+  // « +33 6 12 » et « 06 12 » sont le même numéro ; trop court, un nombre n'en est pas un
+  const typed = phoneDigits(query);
+  const digits = typed.length > 3 ? typed.replace(/^0/, '') : '';
   const has = (text: string, all: readonly string[]) =>
     all.every((word) => text.includes(singular(word)));
   const isDescribed = (lead: LeadSummary) =>
@@ -580,7 +581,7 @@ export function matching(
     matchesView(lead, filters, now);
   const list = leads.filter(
     (lead) =>
-      (digits.length > 3 && numbersOf(lead).some((phone) => phone.includes(digits))) ||
+      (digits && numbersOf(lead).some((phone) => phone.includes(digits))) ||
       (spoken.length > 0 && has(identityOf(lead), spoken)) ||
       isDescribed(lead),
   );
@@ -631,7 +632,11 @@ function planning(
   const verbs = VERBS[locale];
   const write = verbs.write.test(text);
   if (!write && !verbs.call.test(text)) return null;
-  const said = text.replace(verbs.write, ' ').replace(verbs.call, ' ');
+  // « call Alma back » : le verbe entoure le nom
+  const said = text
+    .replace(verbs.write, ' ')
+    .replace(verbs.call, ' ')
+    .replace(locale === 'en' && !write ? /\bback\b/ : '', ' ');
   const { at, rest } = dateIn(said, locale, now);
   const words = wordsOf(rest.replace(FILLER[locale], ' '));
   const people = named(words, leads).slice(0, MAX_ORDERS);

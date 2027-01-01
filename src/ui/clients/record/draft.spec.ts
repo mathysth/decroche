@@ -59,7 +59,10 @@ describe('la fiche et son brouillon', () => {
       // Le samedi, il ferme à 2 h du matin
       openingHours: [...record().openingHours, { weekday: 6, startMin: 600, endMin: 1560 }],
     });
-    expect(readDraft(draftOf(before))).toEqual({ record: before, problems: [] });
+    expect(readDraft(draftOf(before))).toEqual({
+      record: { ...before, custom: {} },
+      problems: [],
+    });
   });
 
   it('range ensemble les jours qui ont les mêmes heures', () => {

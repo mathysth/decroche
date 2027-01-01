@@ -1,13 +1,7 @@
 /** Nos modules, dans le format de tout le monde : installés seuls, à jour tant que personne ne les change */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-shipped-'));
-});
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CurrentUser } from '../../../sdk/server.js';
 import { runAsUser, startApp } from '../../../testing/app.js';

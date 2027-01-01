@@ -1,13 +1,6 @@
 /** Le menu en espaces, par de vraies requêtes : qui peut le changer, ce qui est refusé, et le menu d'avant */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { beforeAll, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-layout-'));
-});
+import { beforeAll, expect, it } from 'vitest';
 
 import type { Layouts } from '../../shared/layout.js';
 import { startApp } from '../../testing/app.js';

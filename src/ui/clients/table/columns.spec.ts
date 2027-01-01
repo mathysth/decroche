@@ -44,9 +44,9 @@ describe('colonnes du tableau des clients', () => {
     expect(shownKeys({}, byProduct).slice(0, 5)).toEqual([
       'name',
       'step',
+      'link',
       'field/site-link',
       'field/site-access',
-      'next',
     ]);
     // « Sans lien du site » porte aussi sur le produit
     expect(askedColumns({ products: [], productFields: ['3/film-link/empty'] }, PRODUCTS)).toEqual([
@@ -77,7 +77,7 @@ describe('colonnes du tableau des clients', () => {
       .filter(({ filling }) => filling)
       .map(({ label }) => label.replace(/\s/g, ' '));
     expect(labels).toEqual(['Site web : Lien', 'Film : Lien']);
-    expect(shownColumns(ALL, { 'field/site-link': true }, [])[2]!.label).toBe('Lien');
+    expect(shownColumns(ALL, { 'field/site-link': true }, [])[3]!.label).toBe('Lien');
   });
 
   it('distingue un champ rempli, à remplir, et un produit qu’on ne vend pas', () => {

@@ -1,16 +1,8 @@
 /**
  * Comptes, sessions et droits, sur une vraie base SQLite dans un dossier temporaire.
  */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  // Avant le chargement de config.ts : base jetable, jamais celle de ~/.decroche
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-accounts-'));
-});
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { SESSION_TOUCH_MS, SESSION_TTL_MS, sessionTokenHash } from '../../auth.js';

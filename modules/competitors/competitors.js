@@ -25,7 +25,8 @@ export const pageKey = (url) =>
     .trim()
     .replace(/^https?:\/\/(?:www\.)?/i, '')
     .replace(/#.*$/, '')
-    .replace(/[?&]utm_[^&]*/g, '')
+    .replace(/([?&])utm_[^&]*/g, '$1')
+    .replace(/[?&]+$/, '')
     .replace(/\/$/, '')
     .toLowerCase();
 

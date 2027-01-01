@@ -62,9 +62,9 @@ describe('arrange', () => {
       'lead-tabs',
     );
     const mine = arrange(team, [{ key: 'info' }, { key: 'record' }, { key: 'sales' }], 'lead-tabs');
-    expect(keys(mine)).toEqual(['info', 'notes', 'record', 'sales', 'files']);
+    expect(keys(mine)).toEqual(['info', 'notes', 'record', 'files', 'sales']);
     expect(mine.filter(({ hidden }) => hidden).map(({ key }) => key)).toEqual(['notes']);
-    expect(mine[3]).toMatchObject({ label: 'Argent', renamed: false });
+    expect(mine[4]).toMatchObject({ label: 'Argent', renamed: false });
   });
 
   it('ne cache jamais les informations d’un client', () => {

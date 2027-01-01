@@ -1,12 +1,8 @@
 /** Envoi au clic, réponses et ouvertures, sur une vraie base jetable ; seuls le SMTP et l'IMAP sont simulés */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-direct-'));
   process.env.MAILBOX_ENCRYPTION_KEY = 'a'.repeat(64);
   process.env.ALLOWED_HOSTS = 'localhost,crm.exemple.fr';
 });

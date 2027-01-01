@@ -1,13 +1,7 @@
 /** En-têtes de sécurité et refus de restaurer pendant un travail, par de vraies requêtes */
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
-import { expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-app-'));
-});
+import { expect, it } from 'vitest';
 
 import { startApp } from '../testing/app.js';
 import { beginActivity } from './lib/activity.js';

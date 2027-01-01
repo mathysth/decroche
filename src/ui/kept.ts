@@ -46,7 +46,8 @@ export function kept<T>(name: string, read: (value: unknown) => T): Ref<T> {
     },
     { deep: true },
   );
-  window.addEventListener('storage', (event) => {
+  // Hors du navigateur (les tests), il n'y a pas d'autre onglet
+  globalThis.window?.addEventListener('storage', (event) => {
     if (event.key !== key || event.newValue === null) return;
     received = event.newValue;
     value.value = parse(event.newValue) as T;
