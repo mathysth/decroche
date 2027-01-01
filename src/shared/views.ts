@@ -80,7 +80,7 @@ export const ViewFiltersSchema = z.object({
   productFields: ProductFieldKeys.default([]),
   /** What is left to do with them, whatever their stage; ticked together, both are required */
   todos: z.array(z.enum(VIEW_TODOS)).max(5).default([]),
-  /** A un site internet, ou n'en a pas */
+  /** Has a website, or doesn't */
   website: z.enum(VIEW_WEBSITES).nullable().default(null),
   /** They received the link, or not yet; combines with their stage (interested, not interested…) */
   link: z.enum(VIEW_LINKS).nullable().default(null),

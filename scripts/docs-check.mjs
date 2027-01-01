@@ -6,6 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -92,6 +93,16 @@ try {
     mkdirSync(join(work, 'src'), { recursive: true });
     symlinkSync(join(root, 'src', folder), join(work, 'src', folder), 'dir');
   }
+  // A file added to a module that exists is compiled among its own
+  for (const id of new Set(examples.map(({ path }) => path.split('/')[2])))
+    for (const side of ['server', 'shared']) {
+      const folder = join('src/modules', id, side);
+      if (existsSync(join(root, folder)))
+        cpSync(join(root, folder), join(work, folder), {
+          recursive: true,
+          filter: (source) => !source.endsWith('.spec.ts'),
+        });
+    }
   for (const { page, path, code } of examples) {
     const target = join(work, path);
     if (existsSync(target)) problems.push(`${path} is written twice (${page})`);

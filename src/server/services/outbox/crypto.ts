@@ -1,6 +1,6 @@
 /**
  * Encryption of the sending mailboxes' app passwords: AES-256-GCM, 32-byte key given in hexadecimal by
- * MAILBOX_ENCRYPTION_KEY. Stored format: `v1:<iv base64>:<tag base64>:<chiffré base64>`. Pure functions, tested in
+ * MAILBOX_ENCRYPTION_KEY. Stored format: `v1:<iv base64>:<tag base64>:<encrypted base64>`. Pure functions, tested in
  * crypto.spec.ts.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';

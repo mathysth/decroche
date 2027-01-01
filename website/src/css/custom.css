@@ -1,4 +1,4 @@
-/* La charte de l'application, puis ce qui la porte dans Docusaurus. Aucune couleur écrite ici. */
+/* The app's design tokens, then what carries them into Docusaurus. No colour is written here. */
 @import '../../../src/ui/styles/tokens.css';
 
 :root {
@@ -93,7 +93,7 @@ h3 {
   font-weight: 550;
 }
 
-/* Un groupe de pages : son nom, pas un lien */
+/* A group of pages: its name, not a link */
 .theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
   margin-top: 14px;
   color: var(--muted);
@@ -134,7 +134,7 @@ h3 {
   border: 0;
 }
 
-/* Le premier mot d'un tableau se lit comme une phrase, pas comme une grille */
+/* The first word of a table reads like a sentence, not like a grid */
 .markdown table {
   display: table;
   width: 100%;
@@ -189,7 +189,7 @@ h3 {
     --ifm-navbar-padding-horizontal: 18px;
   }
 
-  /* Un tableau large défile seul, la page ne bouge pas */
+  /* A wide table scrolls on its own, the page stays still */
   .markdown table {
     display: block;
     overflow-x: auto;

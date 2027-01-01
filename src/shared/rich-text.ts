@@ -1,6 +1,6 @@
 /**
- * Formatted text: stored as plain text with a few Markdown marks (`## titre`, `- puce`, `1. numéro`, `**gras**`,
- * `_italique_`), one line per paragraph. Older texts, the AI and the call script therefore read the same format, and
+ * Formatted text: stored as plain text with a few Markdown marks (`## title`, `- bullet`, `1. number`, `**bold**`,
+ * `_italic_`), one line per paragraph. Older texts, the AI and the call script therefore read the same format, and
  * opening then saving a text without touching it returns it identical.
  */
 

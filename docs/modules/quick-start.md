@@ -13,7 +13,7 @@ You need Node 22.13 or later, and a copy of the code.
 ## 1. Create it
 
 ```bash
-pnpm module:new weather "Météo" "Le temps qu’il fait chez tes clients."
+pnpm module:new weather "Weather" "The weather where your clients are."
 ```
 
 This makes a folder that already works. There is nothing to register.
@@ -48,8 +48,8 @@ lead: {
     return [
       {
         id: 'summary',
-        title: 'Météo',
-        items: [{ type: 'field', label: 'Ville', value: city ?? 'Inconnue' }],
+        title: 'Weather',
+        items: [{ type: 'field', label: 'City', value: city ?? 'Unknown' }],
       },
     ];
   },

@@ -1,6 +1,5 @@
 /**
- * Why a scheduled e-mail will no longer go out. The database keeps the old sentence (“le prospect a répondu”), we
- * reword it.
+ * Why a scheduled e-mail will no longer go out. The database keeps a sentence, we reword it.
  */
 import type { StopReason } from '../../../shared/outbox';
 import { tr, trServer } from '../../../shared/i18n';

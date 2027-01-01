@@ -16,9 +16,8 @@ const requests = [
 
 const manifest = {
   id: 'visits',
-  name: 'Visites',
-  description:
-    'Compte les visites faites chez chaque client, et propose ceux qui en ont demandé une.',
+  name: 'Visits',
+  description: 'Counts the visits made to each client, and suggests the people who asked for one.',
   version: '1.0.0',
   permissions: ['lead:read', 'lead:blocks', 'events', 'leads:supply'],
 };
@@ -38,12 +37,12 @@ const routes = {
     blocks: [
       {
         id: 'visits',
-        title: 'Visites',
+        title: 'Visits',
         items: [
-          { type: 'field', label: 'Déjà faites', value: String(visits.get(leadId) ?? 0) },
+          { type: 'field', label: 'Done so far', value: String(visits.get(leadId) ?? 0) },
           ...(lead?.city ? [{ type: 'badge', text: lead.city }] : []),
         ],
-        actions: [{ id: 'add', label: 'Noter une visite' }],
+        actions: [{ id: 'add', label: 'Log a visit' }],
       },
     ],
   }),

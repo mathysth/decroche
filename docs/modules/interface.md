@@ -10,7 +10,7 @@ sidebar_position: 8
 ```ts
 export default defineUiModule({
   id: 'visits',
-  leadPages: [{ path: 'visits', label: tr('Visites'), icon: 'calendar', component: VisitsPage }],
+  leadPages: [{ path: 'visits', label: tr('Visits'), icon: 'calendar', component: VisitsPage }],
 });
 ```
 
