@@ -326,6 +326,10 @@ export interface AppTurn {
   request: string;
   /** Sent automatically, because the preview stopped */
   repair: boolean;
+  /** Addresses of the images shown with the request */
+  images: string[];
+  /** What it was thinking, summed up */
+  thinking: string;
   answer: string;
   steps: string[];
   /** The AI stopped there to ask; the next request answers */
@@ -337,6 +341,7 @@ export interface AppTurn {
 }
 export type BuildEvent =
   | { type: 'start'; turnId: number }
+  | { type: 'thinking'; text: string }
   | { type: 'text'; text: string }
   | { type: 'step'; label: string }
   /** A file starts being written: what follows replaces it from `from` to `to`, to its end when null */

@@ -165,7 +165,11 @@ const PERMISSIONS: Record<CorePermission, string> = {
 export const permissionText = (permission: CorePermission): string => PERMISSIONS[permission];
 
 /** A request written on the creation page: the editor sends it when it opens */
-export const pendingRequest: { id: string; text: string } = { id: '', text: '' };
+export const pendingRequest: { id: string; text: string; images: string[] } = {
+  id: '',
+  text: '',
+  images: [],
+};
 
 const EMPTY_WORDS = new Set(
   'veux voudrais voudrait faudrait avoir faire crée créer creer module page application avec pour dans tous toutes tout toute mes mon mets mettre permet permette puisse pouvoir comme quand chaque qui que quoi une des les aussi want would like need make create build show with that this from have have every each'.split(

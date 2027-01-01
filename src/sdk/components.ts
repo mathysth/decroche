@@ -1,6 +1,10 @@
 /** Components a module can use: the app's own, so that nothing looks out of place */
 /** “Add a client”, with what is already known about them (`start`) */
 export { default as AddClientDialog } from '../ui/clients/AddClientDialog.vue';
+/** Images shown to the AI, the button that adds some, and what it is thinking while it works */
+export { default as AiImages } from '../ui/components/ai/AiImages.vue';
+export { default as AiImagesButton } from '../ui/components/ai/AiImagesButton.vue';
+export { default as AiThinking } from '../ui/components/ai/AiThinking.vue';
 export { default as ChipsInput } from '../ui/components/ChipsInput.vue';
 export { default as ContactListEditor } from '../ui/components/ContactListEditor.vue';
 export { default as CopyLine } from '../ui/settings/shared/CopyLine.vue';

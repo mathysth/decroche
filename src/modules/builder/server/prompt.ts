@@ -2,10 +2,14 @@
  * The instruction given to the AI that writes modules. The kit, the core and the events are read from the code: they
  * don't lie.
  */
+import type Anthropic from '@anthropic-ai/sdk';
+
 import {
+  type AiImage,
   CORE_EVENTS,
   coreMethodsInfo,
   listStatuses,
+  messageWith,
   methodInfo,
   RECORD_FIELD_TYPES,
   RECORD_SECTIONS,
@@ -77,7 +81,7 @@ Write nothing between tool calls.
 - locales/en.json, only if the module must be readable in two languages: its texts then go through t(). Otherwise, write them directly. If the module already has a locales/fr.json, it is written in English: keep English in its files, including module.json and the errors in server.js, and put the French for each text in fr.json.
 - server.js, only for what must work with nobody at the screen: reacting to an event, a scheduled job, a service for another module, an action requested from the assistant.
 ${LIMITS.files} files at most. Names in English, displayed text in the person's language.
-An import comes from 'vue', from 'decroche', or from a file of the module through a relative path. Nothing else exists: no library, no fetch, no localStorage, no image from another site, no window.parent. Whatever you want to keep goes through core.data, and files through core.files.
+An import comes from 'vue', from 'decroche', or from a file of the module through a relative path. Nothing else exists: no library, no fetch, no localStorage, no image from another site, no window.parent. Whatever you want to keep goes through core.data, and files through core.files. An image the person shows you in the chat is there for you to look at (a screenshot, a sketch, a page to take after): you can draw the same thing, but you cannot put the image itself in the module.
 
 module.json (the notes after // are for you: the real file is plain JSON, without comments):
 {
@@ -227,18 +231,28 @@ const questionsText = (questions: readonly AppQuestion[]): string =>
     .join('\n');
 
 /** The earlier exchanges, without the files: those are given as they are now */
-export const pastMessages = (turns: readonly AppTurn[], kept = 12) =>
-  turns
-    .filter(({ state }) => state !== 'running')
-    .slice(-kept)
-    .flatMap(({ request, repair, answer, questions }) => [
-      { role: 'user' as const, content: repair ? `(error from the preview) ${request}` : request },
-      {
-        role: 'assistant' as const,
-        content:
-          [answer.trim(), questionsText(questions)].filter(Boolean).join('\n\n') || '(interrupted)',
-      },
-    ]);
+export function pastMessages(
+  turns: readonly AppTurn[],
+  imagesOf: (turnIds: number[]) => ReadonlyMap<number, AiImage[]> = () => new Map(),
+  kept = 12,
+): Anthropic.MessageParam[] {
+  const recent = turns.filter(({ state }) => state !== 'running').slice(-kept);
+  const images = imagesOf(recent.map(({ id }) => id));
+  return recent.flatMap(({ id, request, repair, answer, questions }) => [
+    {
+      role: 'user' as const,
+      content: messageWith(
+        repair ? `(error from the preview) ${request}` : request,
+        images.get(id),
+      ),
+    },
+    {
+      role: 'assistant' as const,
+      content:
+        [answer.trim(), questionsText(questions)].filter(Boolean).join('\n\n') || '(interrupted)',
+    },
+  ]);
+}
 
 export const sameFiles = (a: AppFiles, b: AppFiles): boolean =>
   Object.keys(a).length === Object.keys(b).length &&

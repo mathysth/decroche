@@ -635,4 +635,7 @@ export const frServer: Readonly<Record<string, string>> = {
     'core.{method} : ce schéma JSON n’est pas utilisable.',
   'core.{method}: the schema must describe an object (type: "object").':
     'core.{method} : le schéma doit décrire un objet (type: "object").',
+  'This image is too large.': 'Cette image est trop lourde.',
+  'This image can’t be read.': 'Cette image est illisible.',
+  'Too many images at once.': 'Trop d’images à la fois.',
 };

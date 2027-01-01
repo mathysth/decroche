@@ -6,13 +6,17 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { errorText } from '../../../sdk/database.js';
 import {
+  type AiImage,
   anthropic,
   assertBudgetAvailable,
   ClaudeError,
   claudeWritingModel,
   moduleSettings,
   getLeadRow,
+  messageWith,
   recordUsage,
+  SHOWN_THINKING,
+  thoughts,
   toClaudeError,
 } from '../../../sdk/server.js';
 
@@ -23,35 +27,41 @@ import type {
   TurnState,
 } from '../shared/assistant.js';
 import type { AssistantSettings } from '../shared/manifest.js';
-import { finishTurn } from './store.js';
+import { finishTurn, latestImages } from './store.js';
 import { actionsReport, contextOf, systemPrompt, type AskContext } from './prompt.js';
 import { DataReader } from './query.js';
 import { checkActions, QuerySchema, readClient, ReadClientSchema, TOOLS } from './tools.js';
 
 /** Round trips with the data, at most; on the last one, it answers with what it has */
 const MAX_REQUESTS = 14;
+/** Images from earlier questions it sees again, the most recent ones */
+const IMAGES_KEPT = 10;
 const PURPOSE = 'assistant';
 
 /** The earlier exchanges, as text: the AI reads the data again if it still needs it */
 export function pastMessages(
   turns: readonly AssistantTurn[],
   memory: number,
+  imagesOf: (turnIds: number[]) => ReadonlyMap<number, AiImage[]> = () => new Map(),
 ): Anthropic.MessageParam[] {
-  return turns
-    .filter((turn) => turn.state !== 'running')
-    .slice(-memory)
-    .flatMap((turn, index, kept) => [
-      {
-        role: 'user' as const,
-        content: [actionsReport(kept[index - 1]), turn.question].filter(Boolean).join('\n\n'),
-      },
-      { role: 'assistant' as const, content: turn.answer.trim() || '(answer interrupted)' },
-    ]);
+  const recent = turns.filter((turn) => turn.state !== 'running').slice(-memory);
+  const images = imagesOf(recent.map(({ id }) => id));
+  return recent.flatMap((turn, index, kept) => [
+    {
+      role: 'user' as const,
+      content: messageWith(
+        [actionsReport(kept[index - 1]), turn.question].filter(Boolean).join('\n\n'),
+        images.get(turn.id),
+      ),
+    },
+    { role: 'assistant' as const, content: turn.answer.trim() || '(answer interrupted)' },
+  ]);
 }
 
 interface Ask {
   turnId: number;
   question: string;
+  images: readonly AiImage[];
   past: AssistantTurn[];
   context: AskContext;
   signal: AbortSignal;
@@ -61,6 +71,7 @@ interface Ask {
 export async function answer({
   turnId,
   question,
+  images,
   past,
   context,
   signal,
@@ -72,6 +83,7 @@ export async function answer({
   signal.addEventListener('abort', () => reader.close());
   const steps: string[] = [];
   let actions: ProposedAction[] = [];
+  const thinking = thoughts((piece) => send({ type: 'thinking', text: piece }));
   let text = '';
   let costUsd = 0;
   let state: Exclude<TurnState, 'running'> = 'done';
@@ -79,12 +91,13 @@ export async function answer({
 
   const finished = past.filter((turn) => turn.state !== 'running');
   const messages: Anthropic.MessageParam[] = [
-    ...pastMessages(finished, settings.memory),
+    ...pastMessages(finished, settings.memory, (ids) => latestImages(ids, IMAGES_KEPT)),
     {
       role: 'user',
-      content: [contextOf(context), actionsReport(finished.at(-1)), question]
-        .filter(Boolean)
-        .join('\n\n'),
+      content: messageWith(
+        [contextOf(context), actionsReport(finished.at(-1)), question].filter(Boolean).join('\n\n'),
+        images,
+      ),
     },
   ];
   const step = (label: string) => {
@@ -95,6 +108,7 @@ export async function answer({
   async function request(last: boolean): Promise<Anthropic.Message> {
     assertBudgetAvailable();
     let written = 0;
+    const thoughtBefore = thinking.text.length;
     const stream = anthropic().messages.stream(
       {
         model: claudeWritingModel(),
@@ -107,6 +121,7 @@ export async function answer({
           },
         ],
         cache_control: { type: 'ephemeral' },
+        thinking: SHOWN_THINKING,
         output_config: { effort: 'medium' },
         tools: TOOLS,
         ...(last ? { tool_choice: { type: 'none' as const } } : {}),
@@ -114,6 +129,7 @@ export async function answer({
       },
       { signal },
     );
+    thinking.follow(stream);
     stream.on('text', (delta) => {
       const piece = !written && text ? `\n\n${delta}` : delta;
       written += delta.length;
@@ -140,7 +156,8 @@ export async function answer({
     } catch (failure) {
       // Stopped midway, the answer is still billed: what is written is estimated at three letters per token
       const usage = stream.currentMessage?.usage;
-      if (usage) record(usage, Math.max(usage.output_tokens, Math.ceil(written / 3)));
+      const produced = written + thinking.text.length - thoughtBefore;
+      if (usage) record(usage, Math.max(usage.output_tokens, Math.ceil(produced / 3)));
       throw failure;
     }
   }
@@ -209,6 +226,14 @@ export async function answer({
   } finally {
     reader.close();
   }
-  const turn = finishTurn(turnId, { answer: text, steps, actions, state, error, costUsd });
+  const turn = finishTurn(turnId, {
+    thinking: thinking.text,
+    answer: text,
+    steps,
+    actions,
+    state,
+    error,
+    costUsd,
+  });
   if (turn) send({ type: 'end', turn });
 }

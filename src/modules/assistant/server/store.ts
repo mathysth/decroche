@@ -1,7 +1,14 @@
 /** Conversations with the assistant: each account sees only its own */
 import { and, desc, eq, exists, inArray } from 'drizzle-orm';
 
-import { db, NotFoundError, nowIso, transaction } from '../../../sdk/server.js';
+import {
+  type AiImage,
+  db,
+  imagesByTurn,
+  NotFoundError,
+  nowIso,
+  transaction,
+} from '../../../sdk/server.js';
 import type {
   AssistantAction,
   AssistantConversation,
@@ -10,7 +17,7 @@ import type {
   ProposedAction,
   TurnState,
 } from '../shared/assistant.js';
-import { assistantConversations, assistantTurns } from './schema.js';
+import { assistantConversations, assistantImages, assistantTurns } from './schema.js';
 
 /** Answers in progress in this program: any other one left “in progress” was cut off by a restart */
 const running = new Set<number>();
@@ -52,9 +59,21 @@ const actionsOf = (json: string): ProposedAction[] =>
     };
   });
 
+const IMAGE = { type: assistantImages.type, content: assistantImages.content };
+const imagesOf = (turnId: number): string[] =>
+  db()
+    .select({ id: assistantImages.id })
+    .from(assistantImages)
+    .where(eq(assistantImages.turn_id, turnId))
+    .orderBy(assistantImages.id)
+    .all()
+    .map(({ id }) => `/api/modules/assistant/images/${id}`);
+
 const toTurn = (row: typeof assistantTurns.$inferSelect): AssistantTurn => ({
   id: row.id,
   question: row.question,
+  images: imagesOf(row.id),
+  thinking: row.thinking,
   answer: row.answer,
   steps: JSON.parse(row.steps_json) as string[],
   actions: actionsOf(row.actions_json),
@@ -112,7 +131,7 @@ export function createConversation(userId: number, question: string): AssistantC
   const now = nowIso();
   return db()
     .insert(assistantConversations)
-    .values({ user_id: userId, title, created_at: now, updated_at: now })
+    .values({ user_id: userId, title: title || 'Image', created_at: now, updated_at: now })
     .returning(CONVERSATION)
     .get();
 }
@@ -122,7 +141,11 @@ export function deleteConversation(userId: number, id: number): void {
   db().delete(assistantConversations).where(eq(assistantConversations.id, id)).run();
 }
 
-export function startTurn(conversationId: number, question: string): number {
+export function startTurn(
+  conversationId: number,
+  question: string,
+  images: readonly AiImage[],
+): number {
   return transaction(() => {
     const now = nowIso();
     const { id } = db()
@@ -130,6 +153,11 @@ export function startTurn(conversationId: number, question: string): number {
       .values({ conversation_id: conversationId, question, state: 'running', created_at: now })
       .returning({ id: assistantTurns.id })
       .get();
+    if (images.length)
+      db()
+        .insert(assistantImages)
+        .values(images.map((image) => ({ turn_id: id, ...image })))
+        .run();
     db()
       .update(assistantConversations)
       .set({ updated_at: now })
@@ -143,7 +171,7 @@ export function startTurn(conversationId: number, question: string): number {
 /** Null: the conversation was deleted during the answer */
 export function finishTurn(
   id: number,
-  end: Pick<AssistantTurn, 'answer' | 'steps' | 'actions' | 'error' | 'costUsd'> & {
+  end: Pick<AssistantTurn, 'thinking' | 'answer' | 'steps' | 'actions' | 'error' | 'costUsd'> & {
     state: Exclude<TurnState, 'running'>;
   },
 ): AssistantTurn | null {
@@ -151,6 +179,7 @@ export function finishTurn(
   const row = db()
     .update(assistantTurns)
     .set({
+      thinking: end.thinking,
       answer: end.answer,
       steps_json: JSON.stringify(end.steps),
       actions_json: JSON.stringify(end.actions),
@@ -162,6 +191,33 @@ export function finishTurn(
     .returning()
     .get();
   return row ? toTurn(row) : null;
+}
+
+/** The latest images of these exchanges: each one is paid for again every time it is shown */
+export function latestImages(turnIds: readonly number[], limit: number): Map<number, AiImage[]> {
+  const rows = db()
+    .select({ turnId: assistantImages.turn_id, ...IMAGE })
+    .from(assistantImages)
+    .where(inArray(assistantImages.turn_id, [...turnIds]))
+    .orderBy(desc(assistantImages.id))
+    .limit(limit)
+    .all();
+  return imagesByTurn(rows);
+}
+
+export function readImage(userId: number, id: number): AiImage {
+  const image = db()
+    .select(IMAGE)
+    .from(assistantImages)
+    .innerJoin(assistantTurns, eq(assistantTurns.id, assistantImages.turn_id))
+    .innerJoin(
+      assistantConversations,
+      eq(assistantConversations.id, assistantTurns.conversation_id),
+    )
+    .where(and(eq(assistantImages.id, id), eq(assistantConversations.user_id, userId)))
+    .get();
+  if (!image) throw new NotFoundError('Image not found');
+  return image;
 }
 
 /** What became of a proposed action */

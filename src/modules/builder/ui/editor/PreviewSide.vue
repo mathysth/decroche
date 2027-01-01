@@ -111,7 +111,7 @@ watch(
 /** The AI fixes on its own what it has just written, twice at most: beyond that, it's up to you to say */
 const MAX_REPAIRS = 2;
 const repairable = computed(() => aiReady.value && !live.value && !wanted.value.length);
-const repair = () => ask(problemText.value!, true);
+const repair = () => ask(problemText.value!, { repair: true });
 /** Written while this page is open: we spend nothing on a module that has just been opened */
 let wrote = false;
 watch(live, (now, before) => {

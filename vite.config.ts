@@ -21,6 +21,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.spec.ts', 'modules/**/*.spec.js'],
     environment: 'node',
+    globalSetup: ['src/testing/global-setup.ts'],
     setupFiles: ['src/testing/setup.ts'],
   },
 });

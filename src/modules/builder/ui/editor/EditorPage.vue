@@ -12,6 +12,7 @@ import {
   toast,
   tr,
   trServer,
+  useLeaveGuard,
   useMediaQuery,
 } from '../../../../sdk/ui';
 
@@ -28,7 +29,17 @@ import SecretsDialog from './SecretsDialog.vue';
 const props = defineProps<{ module: string }>();
 const router = useRouter();
 const editor = useEditor(props.module);
-const { draft, error, load, live, ask, original, publish, stop } = editor;
+const { draft, error, load, live, working, ask, original, publish, stop } = editor;
+
+useLeaveGuard(
+  () => working.value,
+  () => ({
+    title: tr('Leave while the AI is working?'),
+    message: tr('Leaving this page stops it. What it has already written is kept.'),
+    confirmLabel: tr('Stop it and leave'),
+    cancelLabel: tr('Stay here'),
+  }),
+);
 
 type Mode = 'ai' | 'code' | 'preview';
 const phone = useMediaQuery('(max-width: 860px)');
@@ -43,9 +54,9 @@ const modes = computed(() => [
 
 onMounted(() => {
   if (pendingRequest.id !== props.module) return;
-  const { text } = pendingRequest;
-  Object.assign(pendingRequest, { id: '', text: '' });
-  void ask(text);
+  const { text, images } = pendingRequest;
+  Object.assign(pendingRequest, { id: '', text: '', images: [] });
+  void ask(text, { images });
 });
 
 const state = computed(() => {

@@ -10,6 +10,7 @@ import {
   currentLocale,
   errorMessage,
   loadEnabledModules,
+  sentImages,
   streamEvents,
   toast,
   tr,
@@ -97,11 +98,18 @@ export function useEditor(id: string) {
   const live = ref<{
     request: string;
     repair: boolean;
+    images: string[];
+    thinking: string;
+    /** `doing`: its last step; `writing`: to the person, or in a file */
+    phase: 'thinking' | 'doing' | 'writing';
+    since: number;
     text: string;
     steps: string[];
     /** The file being written, and how far its new text goes */
     file: { path: string; at: number } | null;
   } | null>(null);
+  /** Leaving now would stop it */
+  const working = ref(false);
   /** The AI waits to know what the page looks like: PreviewSide answers */
   const checking = ref<string | null>(null);
   const pageSeen = ref(false);
@@ -153,21 +161,44 @@ export function useEditor(id: string) {
     if (live.value) live.value.file = null;
   }
   let stopper: AbortController | null = null;
-  async function ask(request: string, repair = false): Promise<void> {
+  async function ask(
+    request: string,
+    { repair = false, images = [] }: { repair?: boolean; images?: string[] } = {},
+  ): Promise<void> {
     if (live.value) return;
     await flush();
-    live.value = { request, repair, text: '', steps: [], file: null };
+    live.value = {
+      request,
+      repair,
+      images,
+      thinking: '',
+      phase: 'thinking',
+      since: Date.now(),
+      text: '',
+      steps: [],
+      file: null,
+    };
+    working.value = true;
     stopper = new AbortController();
     let ended = false;
     try {
       await streamEvents<BuildEvent>(
         `${path}/ask`,
-        { request, repair, language: currentLocale() },
+        { request, repair, images: sentImages(images), language: currentLocale() },
         (event) => {
-          if (event.type === 'text') live.value!.text += event.text;
-          else if (event.type === 'step') live.value!.steps.push(event.label);
-          else if (event.type === 'file') startFile(event);
-          else if (event.type === 'code') addCode(event.text);
+          if (event.type === 'thinking') {
+            live.value!.phase = 'thinking';
+            live.value!.thinking += event.text;
+          } else if (event.type === 'text') {
+            live.value!.phase = 'writing';
+            live.value!.text += event.text;
+          } else if (event.type === 'step') {
+            live.value!.phase = 'doing';
+            live.value!.steps.push(event.label);
+          } else if (event.type === 'file') {
+            live.value!.phase = 'writing';
+            startFile(event);
+          } else if (event.type === 'code') addCode(event.text);
           else if (event.type === 'draft') {
             stopFile();
             take(event.draft);
@@ -184,6 +215,7 @@ export function useEditor(id: string) {
     } catch (failure) {
       if (!stopper.signal.aborted) toast(errorMessage(failure), 'danger');
     }
+    working.value = false;
     stopFile();
     checking.value = null;
     // Stopped or cut off: what is written is already on the server, give it time to finish
@@ -193,7 +225,10 @@ export function useEditor(id: string) {
     }
     live.value = null;
   }
-  const stop = () => stopper?.abort();
+  const stop = () => {
+    working.value = false;
+    stopper?.abort();
+  };
   onScopeDispose(stop);
 
   const undoTurn = (turn: number) =>
@@ -227,6 +262,7 @@ export function useEditor(id: string) {
     /** “Saved”, or not yet */
     dirty: computed(() => pending.value || saving.value),
     live,
+    working,
     codeFirst,
     checking,
     seen,

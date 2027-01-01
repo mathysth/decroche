@@ -2,6 +2,7 @@
 import { setTimeout } from 'node:timers/promises';
 
 import {
+  AiImages,
   createRouter,
   z,
   assertBudgetAvailable,
@@ -18,6 +19,7 @@ import {
   nowIso,
   parseBody,
   salesScope,
+  sendImage,
   toSummary,
   UnauthorizedError,
 } from '../../../sdk/server.js';
@@ -28,6 +30,7 @@ import {
   deleteConversation,
   getConversation,
   listConversations,
+  readImage,
   settleAction,
   startTurn,
 } from './store.js';
@@ -42,7 +45,8 @@ function account() {
   return user;
 }
 
-const Question = z.string().trim().min(1, 'Write your question.').max(QUESTION_MAX);
+/** Empty when an image says it all */
+const Question = z.string().trim().max(QUESTION_MAX);
 const TimeZone = z
   .string()
   .max(60)
@@ -73,18 +77,25 @@ routes.delete('/conversations/:id', (req, res) => {
   res.json(listConversations(account().id));
 });
 
+routes.get('/images/:id', (req, res) => {
+  sendImage(res, readImage(account().id, idParam(req)));
+});
+
 /** Accounts the assistant is answering: one question at a time */
 const busy = new Set<number>();
 
 routes.post('/conversations/:id/ask', async (req, res) => {
   const user = account();
   const body = parseBody(
-    z.object({
-      question: Question,
-      leadId: z.number().int().positive().nullable(),
-      language: z.enum(['fr', 'en']),
-      timeZone: TimeZone,
-    }),
+    z
+      .object({
+        question: Question,
+        images: AiImages,
+        leadId: z.number().int().positive().nullable(),
+        language: z.enum(['fr', 'en']),
+        timeZone: TimeZone,
+      })
+      .refine(({ question, images }) => question || images.length, 'Write your question.'),
     req.body,
   );
   const { id: conversationId, turns } = getConversation(user.id, idParam(req));
@@ -117,11 +128,12 @@ routes.post('/conversations/:id/ask', async (req, res) => {
   // While it thinks, nothing is written: with no sign of life, a proxy could cut the connection
   const alive = setInterval(() => res.write(': ok\n\n'), 15_000);
   try {
-    const turnId = startTurn(conversationId, body.question);
+    const turnId = startTurn(conversationId, body.question, body.images);
     send({ type: 'start', turnId });
     await answer({
       turnId,
       question: body.question,
+      images: body.images,
       past: turns,
       context: {
         user,

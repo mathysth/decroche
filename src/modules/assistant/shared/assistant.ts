@@ -205,6 +205,10 @@ export type TurnState = 'running' | 'done' | 'stopped' | 'failed';
 export interface AssistantTurn {
   id: number;
   question: string;
+  /** Addresses of the images shown with the question */
+  images: string[];
+  /** What it was thinking, summed up */
+  thinking: string;
   answer: string;
   /** What it looked at, in a few words */
   steps: string[];
@@ -226,6 +230,7 @@ export interface AssistantConversationDetail extends AssistantConversation {
 /** What the server sends while answering */
 export type AssistantEvent =
   | { type: 'start'; turnId: number }
+  | { type: 'thinking'; text: string }
   | { type: 'text'; text: string }
   | { type: 'step'; label: string }
   | { type: 'actions'; actions: ProposedAction[] }

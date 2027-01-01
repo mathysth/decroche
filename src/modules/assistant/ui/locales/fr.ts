@@ -99,6 +99,9 @@ export const fr: Record<string, string> = {
   'Note it': 'Noter',
   Keep: 'Garder',
   'This module is off.': 'Ce module est éteint.',
+  Writing: 'J’écris',
+  'You can open another page. Closing this tab stops the answer.':
+    'Tu peux ouvrir une autre page. Fermer cet onglet arrête la réponse.',
 };
 
 /** Texts of the manifest and messages sent by the server */
@@ -129,4 +132,5 @@ export const frServer: Record<string, string> = {
   'Log an expense': 'Noter une dépense',
   'Expense name': 'Nom de la dépense',
   'First payment date': 'Première échéance',
+  'Image not found': 'Image introuvable',
 };
