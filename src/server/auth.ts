@@ -82,9 +82,9 @@ export function decoyPasswordHash(): Promise<string> {
 /** Problem with a new password, or null if it is fine */
 export function passwordProblem(password: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH)
-    return `Mot de passe trop court : ${MIN_PASSWORD_LENGTH} caractères au moins.`;
+    return `Password too short: at least ${MIN_PASSWORD_LENGTH} characters.`;
   if (password.length > MAX_PASSWORD_LENGTH)
-    return `Mot de passe trop long : ${MAX_PASSWORD_LENGTH} caractères au plus.`;
+    return `Password too long: at most ${MAX_PASSWORD_LENGTH} characters.`;
   return null;
 }
 
@@ -157,5 +157,5 @@ export function readCookie(header: string | undefined, name: string): string | n
 /** Visitor address: behind Caddy, X-Forwarded-For only contains the real IP (header_up {client_ip}) */
 export function clientAddress(req: Request, trustProxy: boolean): string {
   const forwarded = trustProxy ? req.get('x-forwarded-for')?.split(',')[0]?.trim() : undefined;
-  return forwarded || req.socket.remoteAddress || 'inconnue';
+  return forwarded || req.socket.remoteAddress || 'unknown';
 }

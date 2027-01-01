@@ -42,19 +42,19 @@ const facts = computed(() => {
   const amounts = prices.filter((price) => !isBlank(price)).map(({ amount }) => readAmount(amount));
   const lowest = Math.min(...amounts.filter((cents) => cents > 0));
   return [
-    people && tr('{people} {people:personne|personnes}', { people }),
+    people && tr('{people} {people:person|people}', { people }),
     size && tr('{size} m²', { size }),
     !amounts.length
-      ? tr('pas de tarif')
+      ? tr('no prices')
       : Number.isFinite(lowest)
-        ? tr('{count} {count:tarif|tarifs} dès {price}', {
+        ? tr('{count} {count:price|prices} from {price}', {
             count: amounts.length,
             price: formatter(currentLocale()).cents(lowest, {
               currency: currencyOf(props.country),
               trimZeroCents: true,
             }),
           })
-        : tr('{count} {count:tarif|tarifs}', { count: amounts.length }),
+        : tr('{count} {count:price|prices}', { count: amounts.length }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -93,18 +93,18 @@ async function toggle(): Promise<void> {
           maxlength="80"
           autocomplete="off"
           :data-field="`${field}.name`"
-          :aria-label="tr('Nom de la salle {number}', { number: index + 1 })"
+          :aria-label="tr('Name of room {number}', { number: index + 1 })"
           :placeholder="name"
         />
         <UiMenu
           :items="[
-            { key: 'copy', label: tr('Dupliquer'), icon: 'copy', disabled: full },
-            { key: 'remove', label: tr('Retirer'), icon: 'trash', danger: true, separated: true },
+            { key: 'copy', label: tr('Duplicate'), icon: 'copy', disabled: full },
+            { key: 'remove', label: tr('Remove'), icon: 'trash', danger: true, separated: true },
           ]"
           icon="more"
           align="end"
           button-class="btn ghost icon"
-          :aria-label="tr('Autres actions sur {room}', { room: name })"
+          :aria-label="tr('More actions for {room}', { room: name })"
           @select="$event === 'copy' ? emit('copy') : emit('remove')"
         />
         <button
@@ -113,22 +113,22 @@ async function toggle(): Promise<void> {
           type="button"
           class="btn ghost icon"
           aria-expanded="true"
-          :aria-label="tr('Replier {room}', { room: name })"
-          :title="tr('Replier')"
+          :aria-label="tr('Collapse {room}', { room: name })"
+          :title="tr('Collapse')"
           @click="toggle"
         >
           <Icon name="chevronDown" :size="18" class="up" />
         </button>
       </div>
       <div class="fields">
-        <UiField :label="tr('Capacité')" :data-field="`${field}.capacity`">
+        <UiField :label="tr('Capacity')" :data-field="`${field}.capacity`">
           <UnitInput
             v-model="room.capacity"
-            :unit="tr('{people:personne|personnes}', { people: readCount(room.capacity) || 2 })"
+            :unit="tr('{people:person|people}', { people: readCount(room.capacity) || 2 })"
             :invalid="Number.isNaN(readCount(room.capacity))"
           />
         </UiField>
-        <UiField :label="tr('Surface')" :data-field="`${field}.surfaceM2`">
+        <UiField :label="tr('Floor area')" :data-field="`${field}.surfaceM2`">
           <UnitInput
             v-model="room.surface"
             unit="m²"
@@ -142,10 +142,10 @@ async function toggle(): Promise<void> {
         :field="`${field}.prices`"
         :country="country"
       />
-      <UiField :label="tr('Matériel')" group>
+      <UiField :label="tr('Equipment')" group>
         <ChipsInput
           v-model="room.equipment"
-          :label="tr('Matériel de {room}', { room: name })"
+          :label="tr('Equipment in {room}', { room: name })"
           :max="MAX_EQUIPMENT"
         />
       </UiField>

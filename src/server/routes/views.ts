@@ -11,12 +11,11 @@ export const viewsRouter = Router();
 
 export function userId(): number {
   const id = currentUserId();
-  if (id === null)
-    throw new BadRequestError('Connecte-toi avec un compte pour enregistrer des vues.');
+  if (id === null) throw new BadRequestError('Log in with an account to save views.');
   return id;
 }
 
-const Name = z.string().trim().min(1, 'Donne un nom à la vue.').max(60);
+const Name = z.string().trim().min(1, 'Give the view a name.').max(60);
 
 viewsRouter.get('/', (_req, res) => {
   res.json(listViews(userId()));

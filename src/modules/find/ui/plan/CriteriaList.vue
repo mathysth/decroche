@@ -44,8 +44,8 @@ function onBackspace(event: KeyboardEvent, index: number): void {
         rows="1"
         maxlength="200"
         :disabled="disabled"
-        :aria-label="tr('Critère {number}', { number: index + 1 })"
-        :placeholder="tr('Par exemple : a un parc ou un jardin')"
+        :aria-label="tr('Criterion {number}', { number: index + 1 })"
+        :placeholder="tr('For example: has a garden or grounds')"
         @input="set(index, ($event.target as HTMLTextAreaElement).value)"
         @keydown.enter.exact.prevent="addAfter(index)"
         @keydown.backspace="onBackspace($event, index)"
@@ -54,8 +54,8 @@ function onBackspace(event: KeyboardEvent, index: number): void {
         v-if="!disabled && model.length > 1"
         type="button"
         class="btn ghost icon sm"
-        :aria-label="tr('Retirer le critère {number}', { number: index + 1 })"
-        :title="tr('Retirer')"
+        :aria-label="tr('Remove criterion {number}', { number: index + 1 })"
+        :title="tr('Remove')"
         @click="remove(index)"
       >
         <Icon name="x" :size="16" />
@@ -68,7 +68,7 @@ function onBackspace(event: KeyboardEvent, index: number): void {
     class="btn ghost sm add"
     @click="addAfter(model.length - 1)"
   >
-    <Icon name="plus" :size="16" />{{ tr('Ajouter un critère') }}
+    <Icon name="plus" :size="16" />{{ tr('Add a criterion') }}
   </button>
 </template>
 

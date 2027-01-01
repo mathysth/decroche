@@ -18,7 +18,7 @@ import { buildQuoteHtml } from './quote-html.js';
 const site: SaleLine = {
   productId: 2,
   label: 'Site <b>',
-  description: 'Trois <i>pages',
+  description: 'Three <i>pages',
   amountCents: 49_000,
   billing: 'once',
 };
@@ -37,7 +37,7 @@ const content: QuoteContent = {
     site,
     {
       productId: 1,
-      label: 'Abonnement',
+      label: 'Subscription',
       description: null,
       amountCents: 4_900,
       billing: 'monthly',
@@ -67,7 +67,7 @@ const newLead = (name: string) =>
   });
 
 describe('ventes', () => {
-  it('garde la vente d’un prospect supprimé, sans la montrer à un commercial', () => {
+  it('keeps the sale of a deleted client, without showing it to a salesperson', () => {
     const leadId = newLead('Studio');
     const id = createSale(leadId, 'Studio', input);
     trashLead(leadId, null);
@@ -80,18 +80,18 @@ describe('ventes', () => {
     expect(listSales({ scope: 1 })).toEqual([]);
   });
 
-  it('ne redonne jamais un numéro de devis, même après suppression de la vente', () => {
-    const leadId = newLead('Autre');
-    const first = createSale(leadId, 'Autre', input);
+  it('never gives out a quote number twice, even after the sale is deleted', () => {
+    const leadId = newLead('Other');
+    const first = createSale(leadId, 'Other', input);
     createQuote(first, dates, content);
     deleteSale(first);
-    const second = createSale(leadId, 'Autre', input);
+    const second = createSale(leadId, 'Other', input);
     createQuote(second, dates, content);
     const numbers = db().prepare('SELECT number FROM sale_quotes ORDER BY id').all();
     expect(numbers).toEqual([{ number: 'D-2026-001' }, { number: 'D-2026-002' }]);
   });
 
-  it('recommence la numérotation chaque année', () => {
+  it('restarts the numbering every year', () => {
     expect(nextQuoteNumber(['D-2026-009', 'D-2026-010'], '2026')).toBe('D-2026-011');
     expect(nextQuoteNumber(['D-2026-010'], '2027')).toBe('D-2027-001');
   });
@@ -100,20 +100,20 @@ describe('ventes', () => {
 describe('buildQuoteHtml', () => {
   const html = buildQuoteHtml({ number: 'D-2026-001', ...dates, content }, '');
 
-  it('échappe ce qui est saisi', () => {
+  it('escapes what is typed in', () => {
     expect(html).toContain('Site &lt;b&gt;');
     expect(html).not.toContain('Site <b>');
-    expect(html).toContain('Trois &lt;i&gt;pages');
+    expect(html).toContain('Three &lt;i&gt;pages');
   });
 
-  it('sépare l’acompte, le solde et l’abonnement', () => {
+  it('separates the deposit, the balance and the subscription', () => {
     const text = html.replace(/[\u00a0\u202f]/g, ' ');
     expect(text).toContain('Acompte de 50 % à la commande, soit 245,00 €');
-    expect(text).toContain('49,00 € / mois');
+    expect(text).toContain('49,00 € / month');
   });
 });
 
-describe('champs des produits', () => {
+describe('product fields', () => {
   const productId = createProduct({
     name: 'Refonte',
     description: null,
@@ -121,8 +121,8 @@ describe('champs des produits', () => {
     priceMaxCents: null,
     billing: 'once',
     fields: [
-      { label: 'Lien', type: 'link' },
-      { label: 'Accès', type: 'text' },
+      { label: 'Link', type: 'link' },
+      { label: 'Access', type: 'text' },
     ],
   });
   const fields = () => listProducts().find((product) => product.id === productId)!.fields;
@@ -130,7 +130,7 @@ describe('champs des produits', () => {
   const parse = (body: unknown, current: SalesPlan | null = null) =>
     JSON.parse(parseSalesPlan(body, current) ?? 'null') as SalesPlan | null;
 
-  it('normalise un lien et garde les champs non envoyés', () => {
+  it('normalizes a link and keeps the fields that were not sent', () => {
     const plan = parse({ productIds: [productId], values: { [link.id]: 'demo.pages.dev' } });
     expect(plan?.values).toEqual({ [link.id]: 'https://demo.pages.dev/' });
     expect(
@@ -141,7 +141,7 @@ describe('champs des produits', () => {
     );
   });
 
-  it('oublie les champs d’un produit retiré et les champs inconnus', () => {
+  it('forgets the fields of a removed product and unknown fields', () => {
     const current = { productIds: [productId], values: { [access.id]: 'admin' } };
     const other = createProduct({
       name: 'Logo',
@@ -155,16 +155,16 @@ describe('champs des produits', () => {
     expect(parse({ productIds: [productId], values: { inconnu: 'x' } })?.values).toBe(undefined);
   });
 
-  it('refuse un lien qui n’est pas une adresse web', () => {
+  it('refuses a link that is not a web address', () => {
     const body = { productIds: [productId], values: { [link.id]: 'javascript:alert(1)' } };
-    expect(() => parseSalesPlan(body, null)).toThrow('Lien invalide');
+    expect(() => parseSalesPlan(body, null)).toThrow('Invalid link');
   });
 
-  it('garde l’identifiant d’un champ renommé', () => {
+  it('keeps the id of a renamed field', () => {
     const product = listProducts().find(({ id }) => id === productId)!;
     updateProduct(productId, {
       ...product,
-      fields: [{ ...link, label: 'Démo' }, access, { ...link, label: 'Copie' }],
+      fields: [{ ...link, label: 'Demo' }, access, { ...link, label: 'Copie' }],
     });
     const ids = fields().map((field) => field.id);
     expect(ids.slice(0, 2)).toEqual([link.id, access.id]);

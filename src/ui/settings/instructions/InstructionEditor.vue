@@ -58,7 +58,6 @@ const tooLong = computed(
 const full = computed(() =>
   assemblePrompt({
     base: props.instruction.base,
-    language: props.instruction.language,
     ...draft.value,
   }),
 );
@@ -68,10 +67,10 @@ useUnsaved(() => dirty.value);
 </script>
 
 <template>
-  <h2 class="section-title">{{ tr('Tes instructions') }}</h2>
+  <h2 class="section-title">{{ tr('Your instructions') }}</h2>
   <RichTextEditor
     v-model="extra"
-    :label="tr('Tes instructions')"
+    :label="tr('Your instructions')"
     :rows="6"
     :maxlength="AI_EXTRA_MAX"
     :placeholder="job.example"
@@ -79,57 +78,57 @@ useUnsaved(() => dirty.value);
   <p class="muted small after">
     {{
       tr(
-        'Elles passent avant tout le reste. Deux choses ne bougent pas : elle n’invente rien, et elle répond sous la forme demandée.',
+        'They come before everything else. Two things never change: it doesn’t make anything up, and it answers in the format it’s asked for.',
       )
     }}
     <template v-if="instruction.updatedAt">
-      {{ tr('Changé le {date}.', { date: formatDate(instruction.updatedAt) }) }}
+      {{ tr('Changed on {date}.', { date: formatDate(instruction.updatedAt) }) }}
     </template>
   </p>
 
-  <Fold v-if="learned.length" :title="tr('Ce qu’elle a appris')" :count="learned.length">
+  <Fold v-if="learned.length" :title="tr('What it has learnt')" :count="learned.length">
     <ul class="learned">
       <li v-for="rule in learned" :key="rule">{{ rule }}</li>
     </ul>
     <p v-if="learnedRulesPage">
-      <RouterLink :to="learnedRulesPage">{{ tr('Corriger ce qu’elle a appris') }}</RouterLink>
+      <RouterLink :to="learnedRulesPage">{{ tr('Correct what it has learnt') }}</RouterLink>
     </p>
   </Fold>
 
-  <Fold :title="tr('Tout ce qu’elle lit')">
+  <Fold :title="tr('Everything it reads')">
     <div class="card">
       <p class="pre">{{ full }}</p>
     </div>
     <p v-if="learned.length" class="muted small after">
-      {{ tr('Et à la suite, ce qu’elle a appris.') }}
+      {{ tr('Followed by what it has learnt.') }}
     </p>
-    <button type="button" class="btn after" @click="copyText(full, tr('Copié'))">
-      <Icon name="copy" :size="17" />{{ tr('Copier') }}
+    <button type="button" class="btn after" @click="copyText(full, tr('Copied'))">
+      <Icon name="copy" :size="17" />{{ tr('Copy') }}
     </button>
   </Fold>
 
-  <Fold :title="tr('Réécrire le texte de départ')" :open="!!instruction.override">
+  <Fold :title="tr('Rewrite the original text')" :open="!!instruction.override">
     <p class="muted before">
       {{
         tr(
-          'Ton texte remplace celui de l’application, qui ne le mettra plus à jour. Garde la forme de réponse demandée et l’interdiction d’inventer.',
+          'Your text replaces the app’s own, and the app won’t update it any more. Keep the answer format it asks for, and the ban on making things up.',
         )
       }}
     </p>
     <RichTextEditor
       v-model="start"
-      :label="tr('Texte de départ')"
+      :label="tr('Original text')"
       :rows="16"
       :maxlength="AI_OVERRIDE_MAX"
     />
     <button v-if="draft.override" type="button" class="btn after" @click="start = instruction.base">
-      {{ tr('Remettre le texte de l’application') }}
+      {{ tr('Go back to the app’s text') }}
     </button>
   </Fold>
 
   <div v-if="dirty" class="sticky-bar end">
     <button type="button" class="btn ghost" :disabled="saving" @click="reset">
-      {{ tr('Annuler') }}
+      {{ tr('Cancel') }}
     </button>
     <button
       type="button"
@@ -137,7 +136,7 @@ useUnsaved(() => dirty.value);
       :disabled="saving || tooLong"
       @click="emit('save', draft)"
     >
-      {{ tr('Enregistrer') }}
+      {{ tr('Save') }}
     </button>
   </div>
 </template>

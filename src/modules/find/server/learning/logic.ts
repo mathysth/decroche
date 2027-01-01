@@ -39,7 +39,7 @@ export const REJECT_REASON_LABELS = Object.fromEntries(
 ) as Record<RejectReasonCode, string>;
 
 /** Title of the block in the prompts: reused as is so the model recognizes it from one call to the next */
-export const RULES_HEADING = 'Consignes apprises des écarts précédents (à respecter) :';
+export const RULES_HEADING = 'Rules learned from earlier rejections (to be followed):';
 
 export function cleanRuleText(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, RULE_MAX_LENGTH);
@@ -162,11 +162,11 @@ You receive the current rules (with their id and whether they are enabled) and t
 
 ## Writing good rules
 
-- French, imperative, one sentence, under 200 characters, about a kind of business or a signal, never about one named business ("Écarter les franchises nationales", "Baisser le score des entreprises sans adresse publique").
+- French, imperative, one sentence, under 200 characters, about a kind of business or a signal, never about one named business (for example, rules that mean "Reject national franchises" or "Lower the score of businesses with no public address").
 - General enough to apply to other cities and searches; no city names unless the rejections clearly target an area-wide issue.
 - Generalise only from a clear pattern: a single rejection with no note is weak evidence; prefer to fold it into an existing rule or skip it. Several rejections with the same reason are strong evidence.
-- "Doublon" (duplicate) rejections are handled automatically: ignore them unless the note reveals a pattern (for example the same business listed under two names).
-- "Hors zone" means the area was not respected: a rule may ask to check the address against the requested area more strictly.
+- "A duplicate" rejections are handled automatically: ignore them unless the note reveals a pattern (for example the same business listed under two names).
+- "Outside the area" means the area was not respected: a rule may ask to check the address against the requested area more strictly.
 - Keep the list short: at most ${MAX_RULES} rules, merge overlapping ones. Never weaken the hard rules above.
 - Disabled rules stay in the list with "keep" unless the new rejections make them obsolete ("remove").`;
 
@@ -177,7 +177,7 @@ function candidateLine(candidate: RejectCandidateSnapshot): string {
     place && `(${place})`,
     candidate.entityType && `type ${candidate.entityType}`,
     candidate.website && `site ${candidate.website}`,
-    candidate.fitScore !== null && `score IA ${candidate.fitScore}/100`,
+    candidate.fitScore !== null && `AI score ${candidate.fitScore}/100`,
   ].filter(Boolean);
   return parts.join(' ');
 }
@@ -195,11 +195,11 @@ export function learningPrompt(
   const rejections = feedback
     .map((entry) =>
       [
-        `[${entry.id}] Raison : ${entry.code ? REJECT_REASON_LABELS[entry.code] : 'aucune'}`,
-        entry.note ? `Note : « ${entry.note} »` : '',
-        `Candidat : ${candidateLine(entry.candidate)}`,
-        entry.candidate.aiReason ? `L'IA l'avait retenu car : ${entry.candidate.aiReason}` : '',
-        `Recherche : « ${entry.searchPrompt} »`,
+        `[${entry.id}] Reason: ${entry.code ? REJECT_REASON_LABELS[entry.code] : 'none'}`,
+        entry.note ? `Note: “${entry.note}”` : '',
+        `Candidate: ${candidateLine(entry.candidate)}`,
+        entry.candidate.aiReason ? `The AI had kept it because: ${entry.candidate.aiReason}` : '',
+        `Search: “${entry.searchPrompt}”`,
       ]
         .filter(Boolean)
         .join('\n  '),

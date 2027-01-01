@@ -247,14 +247,14 @@ export type Editor = ReturnType<typeof useEditor>;
 export function stepText(step: string): string {
   const [kind = '', detail = ''] = step.split(/:(.*)/s);
   if (kind === 'write') {
-    if (detail === 'module.json') return tr('Prépare le module');
-    if (/^server\./.test(detail)) return tr('Écrit ce qui tourne tout seul');
+    if (detail === 'module.json') return tr('Setting up the module');
+    if (/^server\./.test(detail)) return tr('Writing what runs on its own');
     return detail.endsWith('.vue')
-      ? tr('Dessine {file}', { file: detail.split('/').at(-1)!.replace('.vue', '') })
-      : tr('Écrit {file}', { file: detail.split('/').at(-1)! });
+      ? tr('Drawing {file}', { file: detail.split('/').at(-1)!.replace('.vue', '') })
+      : tr('Writing {file}', { file: detail.split('/').at(-1)! });
   }
-  if (kind === 'read') return tr('Regarde tes données');
-  return kind === 'check' ? tr('Vérifie que tout marche') : step;
+  if (kind === 'read') return tr('Looking at your data');
+  return kind === 'check' ? tr('Checking that everything works') : step;
 }
 /** The last of each kind, without repeating */
 export const stepTexts = (steps: readonly string[]): string[] => [...new Set(steps.map(stepText))];

@@ -31,14 +31,14 @@ const contacts = computed(() =>
       value: phone.value,
       found: props.item.phone,
       state: phoneLine(props.item.checks?.phone),
-      add: tr('Ajouter un numéro'),
+      add: tr('Add a number'),
     },
     {
       kind: 'email' as const,
       value: email.value,
       found: props.item.email,
       state: emailLine(props.item.checks?.email),
-      add: tr('Ajouter un e-mail'),
+      add: tr('Add an email'),
     },
   ].map((contact) => ({
     ...contact,
@@ -75,7 +75,7 @@ async function save(): Promise<void> {
       [kind]: value,
     });
     close();
-    toast(kind === 'phone' ? tr('Numéro ajouté') : tr('E-mail ajouté'));
+    toast(kind === 'phone' ? tr('Number added') : tr('Email added'));
     props.replace(item);
   } catch (e) {
     toast(errorMessage(e), 'danger');
@@ -95,13 +95,13 @@ onBeforeUnmount(save);
 <template>
   <section>
     <h3>
-      {{ tr('Le joindre') }}
+      {{ tr('How to reach them') }}
       <button
         type="button"
         class="btn ghost icon sm"
-        :aria-label="tr('Copier ses coordonnées')"
-        :title="tr('Copier ses coordonnées')"
-        @click="copyText(contactText(item), tr('Coordonnées copiées'))"
+        :aria-label="tr('Copy their contact details')"
+        :title="tr('Copy their contact details')"
+        @click="copyText(contactText(item), tr('Contact details copied'))"
       >
         <Icon name="copy" :size="16" />
       </button>
@@ -113,7 +113,7 @@ onBeforeUnmount(save);
           type="button"
           class="value"
           :class="contact.kind"
-          :title="tr('Cliquer pour copier')"
+          :title="tr('Click to copy')"
           @click="copyContact(contact.kind, contact.value)"
         >
           {{ contact.value }}
@@ -132,11 +132,11 @@ onBeforeUnmount(save);
             required
             autocomplete="off"
             :aria-label="contact.add"
-            :placeholder="contact.kind === 'phone' ? tr('Son numéro') : tr('Son e-mail')"
+            :placeholder="contact.kind === 'phone' ? tr('Their number') : tr('Their email')"
             @blur="onLeave"
           />
           <button type="submit" class="btn" :disabled="saving || !typed.trim()">
-            {{ tr('Ajouter') }}
+            {{ tr('Add') }}
           </button>
         </form>
         <button

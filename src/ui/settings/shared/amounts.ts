@@ -14,7 +14,7 @@ export function usdOf(text: string, min: number, max: number): number {
     typed === null ? NaN : Math.round(displayToUsd(typed, moneyDisplay.value) * 100) / 100;
   if (!(usd >= min && usd <= max))
     throw new Error(
-      tr('Écris un montant entre {min} et {max}.', {
+      tr('Enter an amount between {min} and {max}.', {
         min: formatMoney(min),
         max: formatMoney(max),
       }),

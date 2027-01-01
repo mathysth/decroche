@@ -18,7 +18,7 @@ export function emit<N extends ModuleEventName>(
   const id = ownerOf(name);
   const owner = registeredModules().find(({ manifest }) => manifest.id === id);
   if (!owner?.manifest.events?.some((declared) => declared.name === name))
-    throw new Error(`Événement « ${name} » : ajoute-le à \`events\` dans le manifeste du module.`);
+    throw new Error(`Event “${name}”: add it to \`events\` in the module’s manifest.`);
   if (isModuleActive(id))
     queueEvent(name, (event.leadId ?? null) as ModuleEvent<N>['leadId'], event.data);
 }

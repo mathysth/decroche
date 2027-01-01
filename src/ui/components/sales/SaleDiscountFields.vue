@@ -10,9 +10,9 @@ const emit = defineEmits<{ remove: [] }>();
 
 <template>
   <div class="discount-fields qdf" role="group" :aria-label="label">
-    <select v-model="draft.type" :aria-label="tr('Type de remise')">
-      <option value="percent">{{ tr('Pourcentage (%)') }}</option>
-      <option value="amount">{{ tr('Montant (€)') }}</option>
+    <select v-model="draft.type" :aria-label="tr('Discount type')">
+      <option value="percent">{{ tr('Percentage (%)') }}</option>
+      <option value="amount">{{ tr('Amount (€)') }}</option>
     </select>
     <input
       v-model="draft.value"
@@ -20,19 +20,19 @@ const emit = defineEmits<{ remove: [] }>();
       inputmode="decimal"
       :aria-label="label"
       :aria-invalid="invalidDiscount(draft)"
-      :placeholder="draft.type === 'percent' ? '10' : '50,00'"
+      :placeholder="draft.type === 'percent' ? '10' : '50.00'"
     />
     <input
       v-model="draft.label"
       class="promotion"
       maxlength="120"
-      :aria-label="tr('Nom de la promotion')"
-      :placeholder="tr('Nom de la promotion')"
+      :aria-label="tr('Promotion name')"
+      :placeholder="tr('Promotion name')"
     />
     <button
       type="button"
       class="btn ghost icon sm"
-      :aria-label="tr('Retirer la remise')"
+      :aria-label="tr('Remove discount')"
       @click="emit('remove')"
     >
       <Icon name="x" :size="16" />
@@ -42,8 +42,8 @@ const emit = defineEmits<{ remove: [] }>();
       class="discount-description"
       rows="2"
       maxlength="2000"
-      :aria-label="tr('Précisions sur la remise ou la promotion')"
-      :placeholder="tr('Précisions sur la remise ou la promotion')"
+      :aria-label="tr('Discount or promotion details')"
+      :placeholder="tr('Discount or promotion details')"
     ></textarea>
   </div>
 </template>

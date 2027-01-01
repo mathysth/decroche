@@ -33,7 +33,7 @@ import Icon from './Icon.vue';
             @click="dismissToast(item.id)"
             >{{ item.action.label }}</RouterLink
           >
-          <button type="button" class="x" :aria-label="tr('Fermer')" @click="dismissToast(item.id)">
+          <button type="button" class="x" :aria-label="tr('Close')" @click="dismissToast(item.id)">
             <Icon name="x" :size="16" />
           </button>
         </div>

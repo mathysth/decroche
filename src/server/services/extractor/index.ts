@@ -25,26 +25,26 @@ function buildUserMessage(input: ExtractionInput): string {
   const { hints, collection } = input;
   const hintLines = Object.entries(hints)
     .filter(([, value]) => value)
-    .map(([key, value]) => `- ${key} : ${value}`);
+    .map(([key, value]) => `- ${key}: ${value}`);
   const photos = collection.photos.map((photo, index) => {
     const size = photo.width && photo.height ? ` ${photo.width}×${photo.height}` : '';
     return `${index + 1}. ${photo.url} [${photo.source}${size}]${photo.alt ? ` alt="${photo.alt}"` : ''}`;
   });
-  const jsonLd = input.jsonLd.length > 0 ? JSON.stringify(input.jsonLd).slice(0, 6000) : 'aucun';
+  const jsonLd = input.jsonLd.length > 0 ? JSON.stringify(input.jsonLd).slice(0, 6000) : 'none';
   const pages = input.pages.map(
-    (page) => `### ${page.url}${page.title ? ` — ${page.title}` : ''}\n${page.text}`,
+    (page) => `### ${page.url}${page.title ? `: ${page.title}` : ''}\n${page.text}`,
   );
   return [
-    '## Informations connues avant la collecte (fichier importé, à confirmer par le site)',
-    hintLines.length > 0 ? hintLines.join('\n') : 'aucune',
-    '## Liens mailto: et tel: trouvés',
-    `E-mails : ${collection.emails.join(', ') || 'aucun'}`,
-    `Téléphones : ${collection.phones.join(', ') || 'aucun'}`,
-    '## Données structurées (JSON-LD)',
+    '## Information known before collection (imported file, to be confirmed by the website)',
+    hintLines.length > 0 ? hintLines.join('\n') : 'none',
+    '## mailto: and tel: links found',
+    `Emails: ${collection.emails.join(', ') || 'none'}`,
+    `Phones: ${collection.phones.join(', ') || 'none'}`,
+    '## Structured data (JSON-LD)',
     jsonLd,
-    '## Photos candidates',
-    photos.length > 0 ? photos.join('\n') : 'aucune',
-    '## Texte des pages',
+    '## Candidate photos',
+    photos.length > 0 ? photos.join('\n') : 'none',
+    '## Page text',
     pages.join('\n\n'),
   ].join('\n\n');
 }

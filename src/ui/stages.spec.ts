@@ -20,66 +20,66 @@ const counts = (list: LeadSummary[]) =>
   );
 
 describe('stageOf', () => {
-  it('classe les statuts clos et le client converti', () => {
-    expect(stageOf(lead({ status: 'converti' }), NOW)).toBe('won');
-    expect(stageOf(lead({ status: 'pas_interesse' }), NOW)).toBe('closed');
-    expect(stageOf(lead({ status: 'ne_plus_contacter', replyAt: at(19) }), NOW)).toBe('closed');
+  it('classifies closed statuses and the converted client', () => {
+    expect(stageOf(lead({ status: 'converted' }), NOW)).toBe('won');
+    expect(stageOf(lead({ status: 'not_interested' }), NOW)).toBe('closed');
+    expect(stageOf(lead({ status: 'do_not_contact', replyAt: at(19) }), NOW)).toBe('closed');
   });
 
-  it('met une réponse reçue avant tout le reste', () => {
-    expect(stageOf(lead({ status: 'lien_envoye', replyAt: at(19) }), NOW)).toBe('replied');
+  it('puts a received reply before everything else', () => {
+    expect(stageOf(lead({ status: 'emailed', replyAt: at(19) }), NOW)).toBe('replied');
   });
 
-  it('suit la séquence automatique', () => {
+  it('follows the automatic sequence', () => {
     expect(stageOf(lead({ autoSequence: 'pending_approval' }), NOW)).toBe('to_email');
     expect(stageOf(lead({ autoSequence: 'active' }), NOW)).toBe('waiting');
   });
 
-  it('sépare une relance due d’une relance à venir', () => {
+  it('tells a follow-up that is due from an upcoming one', () => {
     const due = { kind: 'follow_up' as const, dueAt: at(20) };
     const later = { kind: 'follow_up' as const, dueAt: at(23) };
-    expect(stageOf(lead({ status: 'lien_envoye', followUp: due }), NOW)).toBe('to_email');
-    expect(stageOf(lead({ status: 'lien_envoye', followUp: later }), NOW)).toBe('waiting');
+    expect(stageOf(lead({ status: 'emailed', followUp: due }), NOW)).toBe('to_email');
+    expect(stageOf(lead({ status: 'emailed', followUp: later }), NOW)).toBe('waiting');
   });
 
-  it('envoie l’e-mail après un appel positif, puis attend', () => {
-    expect(stageOf(lead({ status: 'interesse' }), NOW)).toBe('to_email');
-    expect(stageOf(lead({ status: 'interesse', followUpStage: 'finished' }), NOW)).toBe('waiting');
+  it('sends the email after a positive call, then waits', () => {
+    expect(stageOf(lead({ status: 'interested' }), NOW)).toBe('to_email');
+    expect(stageOf(lead({ status: 'interested', followUpStage: 'finished' }), NOW)).toBe('waiting');
   });
 
-  it('place un intéressé à rappeler dans les appels, le jour venu', () => {
-    const later = lead({ status: 'interesse', nextActionAt: at(25) });
+  it('puts an interested client to call back in the calls, when the day comes', () => {
+    const later = lead({ status: 'interested', nextActionAt: at(25) });
     expect(stageOf(later, NOW)).toBe('to_call');
     expect(isToday(later, NOW)).toBe(false);
-    expect(isToday(lead({ status: 'interesse', nextActionAt: at(18) }), NOW)).toBe(true);
+    expect(isToday(lead({ status: 'interested', nextActionAt: at(18) }), NOW)).toBe(true);
     // E-mail sequence in progress: the callback only takes priority when its day comes
-    const mailing = { status: 'lien_envoye' as const, autoSequence: 'active' as const };
+    const mailing = { status: 'emailed' as const, autoSequence: 'active' as const };
     expect(stageOf(lead({ ...mailing, nextActionAt: at(25) }), NOW)).toBe('waiting');
     expect(stageOf(lead({ ...mailing, nextActionAt: at(18) }), NOW)).toBe('to_call');
   });
 
-  it('garde les statuts d’appel à appeler', () => {
-    expect(stageOf(lead({ status: 'pas_de_reponse' }), NOW)).toBe('to_call');
-    expect(stageOf(lead({ status: 'rappeler', nextActionAt: at(25) }), NOW)).toBe('to_call');
+  it('keeps call statuses to call', () => {
+    expect(stageOf(lead({ status: 'no_answer' }), NOW)).toBe('to_call');
+    expect(stageOf(lead({ status: 'call_back', nextActionAt: at(25) }), NOW)).toBe('to_call');
   });
 });
 
-describe('isToday et inSegment', () => {
-  it('ne compte que les appels prévus aujourd’hui ou en retard', () => {
+describe('isToday and inSegment', () => {
+  it('only counts calls planned today or overdue', () => {
     // Never called: it waits in “New”
     expect(isToday(lead(), NOW)).toBe(false);
-    expect(isToday(lead({ status: 'rappeler', nextActionAt: at(18) }), NOW)).toBe(true);
-    expect(isToday(lead({ status: 'rappeler', nextActionAt: at(25) }), NOW)).toBe(false);
+    expect(isToday(lead({ status: 'call_back', nextActionAt: at(18) }), NOW)).toBe(true);
+    expect(isToday(lead({ status: 'call_back', nextActionAt: at(25) }), NOW)).toBe(false);
     expect(isToday(lead({ replyAt: at(19) }), NOW)).toBe(true);
     expect(isToday(lead({ autoSequence: 'active' }), NOW)).toBe(false);
   });
 
-  it('range chaque client dans ses filtres', () => {
+  it('puts each client in its filters', () => {
     const list = [
       lead({ id: 1 }),
-      lead({ id: 2, status: 'rappeler', nextActionAt: at(25) }),
+      lead({ id: 2, status: 'call_back', nextActionAt: at(25) }),
       lead({ id: 3, replyAt: at(19) }),
-      lead({ id: 4, status: 'converti' }),
+      lead({ id: 4, status: 'converted' }),
     ];
     expect(counts(list)).toMatchObject({
       all: 4,
@@ -93,8 +93,8 @@ describe('isToday et inSegment', () => {
 });
 
 describe('todosOf', () => {
-  it('garde le rappel et l’e-mail ensemble pour un client intéressé', () => {
-    const both = lead({ status: 'interesse', nextActionAt: at(25), emailDueAt: at(20) });
+  it('keeps both the callback and the email for an interested client', () => {
+    const both = lead({ status: 'interested', nextActionAt: at(25), emailDueAt: at(20) });
     expect(todosOf(both, NOW)).toEqual([
       { kind: 'call', at: at(25) },
       { kind: 'email', at: at(20) },
@@ -104,64 +104,62 @@ describe('todosOf', () => {
     expect(counts([both])).toMatchObject({ today: 1, to_call: 1, to_email: 1 });
   });
 
-  it('ne compte pas un nouveau client comme à rappeler', () => {
+  it('doesn’t count a new client as one to call back', () => {
     expect(todosOf(lead(), NOW)).toEqual([{ kind: 'call', at: null }]);
     expect(hasCallback(lead(), NOW)).toBe(false);
   });
 
-  it('ne prévoit rien avec quelqu’un à ne plus contacter', () => {
+  it('plans nothing with someone marked “Do not contact”', () => {
     expect(
-      todosOf(lead({ status: 'ne_plus_contacter', nextActionAt: at(25), emailDueAt: at(20) }), NOW),
+      todosOf(lead({ status: 'do_not_contact', nextActionAt: at(25), emailDueAt: at(20) }), NOW),
     ).toEqual([]);
   });
 
-  it('garde ce qui est daté avec quelqu’un de pas intéressé', () => {
-    const refused = lead({ status: 'pas_interesse', nextActionAt: at(25) });
+  it('keeps what is dated with someone not interested', () => {
+    const refused = lead({ status: 'not_interested', nextActionAt: at(25) });
     expect(todosOf(refused, NOW)).toEqual([{ kind: 'call', at: at(25) }]);
-    expect(todosOf(lead({ status: 'pas_interesse' }), NOW)).toEqual([]);
+    expect(todosOf(lead({ status: 'not_interested' }), NOW)).toEqual([]);
   });
 
-  it('garde avec un client converti ses réponses et ce qui est daté', () => {
-    expect(todosOf(lead({ status: 'converti' }), NOW)).toEqual([]);
+  it('keeps a converted client’s replies and what is dated', () => {
+    expect(todosOf(lead({ status: 'converted' }), NOW)).toEqual([]);
     expect(
-      todosOf(lead({ status: 'converti', replyAt: at(19), nextActionAt: at(25) }), NOW),
+      todosOf(lead({ status: 'converted', replyAt: at(19), nextActionAt: at(25) }), NOW),
     ).toEqual([
       { kind: 'reply', at: null },
       { kind: 'call', at: at(25) },
     ]);
   });
 
-  it('compte un rendez-vous, même avec un client gagné', () => {
+  it('counts a meeting, even with a won client', () => {
     const meeting = { id: 1, at: at(22), place: null, contactName: 'Anne', note: null };
-    for (const status of ['interesse', 'converti', 'pas_interesse'] as const)
+    for (const status of ['interested', 'converted', 'not_interested'] as const)
       expect(todosOf(lead({ status, linkSentAt: at(10), meetings: [meeting] }), NOW)).toEqual([
         { kind: 'meeting', at: at(22), meeting },
       ]);
-    expect(todosOf(lead({ status: 'ne_plus_contacter', meetings: [meeting] }), NOW)).toEqual([]);
+    expect(todosOf(lead({ status: 'do_not_contact', meetings: [meeting] }), NOW)).toEqual([]);
   });
 });
 
-describe('periodOf : onglets Appels et E-mails', () => {
-  const both = lead({ status: 'interesse', nextActionAt: at(25), emailDueAt: at(18) });
+describe('periodOf: Calls and Emails tabs', () => {
+  const both = lead({ status: 'interested', nextActionAt: at(25), emailDueAt: at(18) });
 
-  it('range l’appel et l’e-mail d’un même client chacun à sa date', () => {
+  it('puts the call and the email of the same client each on its own date', () => {
     expect(periodOf(both, 'call', NOW)).toBe('later');
     expect(periodOf(both, 'email', NOW)).toBe('late');
   });
 
-  it('garde pour aujourd’hui ce qui était prévu plus tôt dans la journée', () => {
+  it('keeps under today what was planned earlier in the day', () => {
     const morning = new Date(2026, 11, 20, 8).toISOString();
-    expect(periodOf(lead({ status: 'lien_envoye', emailDueAt: morning }), 'email', NOW)).toBe(
-      'today',
-    );
+    expect(periodOf(lead({ status: 'emailed', emailDueAt: morning }), 'email', NOW)).toBe('today');
   });
 
-  it('montre un e-mail prévu à la main même sans réponse au téléphone', () => {
-    const missed = lead({ status: 'pas_de_reponse', emailDueAt: at(30) });
+  it('shows an email planned by hand even with no answer on the phone', () => {
+    const missed = lead({ status: 'no_answer', emailDueAt: at(30) });
     expect(periodOf(missed, 'email', NOW)).toBe('later');
   });
 
-  it('laisse un client jamais appelé dans « Nouveaux »', () => {
+  it('leaves a client never called in “New ones”', () => {
     expect(periodOf(lead(), 'call', NOW)).toBeNull();
     expect(periodOf(lead(), 'email', NOW)).toBeNull();
   });

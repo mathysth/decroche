@@ -1,7 +1,7 @@
 /**
- * UI translations: every text passed to tr() or plural() must exist in English, with the same placeholders and the same
- * spaces at the edges. The core has its dictionary (ui/locales/en.ts), each module its own
- * (modules/<id>/ui/locales/en.ts), where the texts of its manifest go too. Fails if any are missing or extra; `--list`
+ * UI translations: every text passed to tr() or plural() is written in English and must exist in French, with the same
+ * placeholders and the same spaces at the edges. The core has its dictionary (ui/locales/fr.ts), each module its own
+ * (modules/<id>/ui/locales/fr.ts), where the texts of its manifest go too. Fails if any are missing or extra; `--list`
  * prints the missing texts as JSON.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -33,12 +33,12 @@ function usedIn(folders) {
     const add = (key) => used.set(key, file.slice(root.length + 1));
     for (const match of source.matchAll(new RegExp(`\\btr\\(\\s*(${STRING})`, 'g')))
       add(unquote(match[1]));
-    // plural(count, 'écart'): the singular and the plural (“s” by default)
+    // plural(count, 'row'): both forms share one entry, 'row|rows' (“s” by default)
     for (const match of source.matchAll(
       new RegExp(`\\bplural\\(\\s*[^'"]*?,\\s*(${STRING})(?:\\s*,\\s*(${STRING}))?`, 'g'),
     )) {
-      add(unquote(match[1]));
-      add(match[2] ? unquote(match[2]) : `${unquote(match[1])}s`);
+      const one = unquote(match[1]);
+      add(`${one}|${match[2] ? unquote(match[2]) : `${one}s`}`);
     }
   }
   return used;
@@ -89,25 +89,25 @@ const missing = [];
 
 const core = {
   used: usedIn(['ui', 'shared']),
-  en: (await load('ui/locales/en.ts')).en,
-  enServer: (await load('ui/locales/en-server.ts')).enServer,
+  fr: (await load('ui/locales/fr.ts')).fr,
+  frServer: (await load('ui/locales/fr-server.ts')).frServer,
 };
 // tr(verb) in next-action.ts
-for (const key of ['Appeler', 'Rappeler']) core.used.set(key, 'ui/next-action.ts');
+for (const key of ['Call', 'Call back']) core.used.set(key, 'ui/next-action.ts');
 
 const modules = [];
 for (const id of readdirSync(join(root, 'modules'))) {
   const folder = `modules/${id}`;
-  const dictionary = `${folder}/ui/locales/en.ts`;
+  const dictionary = `${folder}/ui/locales/fr.ts`;
   const manifest = [`${folder}/shared/manifest.ts`].find((path) => existsSync(join(root, path)));
-  const { en = {}, enServer = {} } = existsSync(join(root, dictionary))
+  const { fr = {}, frServer = {} } = existsSync(join(root, dictionary))
     ? await load(dictionary)
     : {};
   modules.push({
     id,
     used: usedIn([`${folder}/ui`, `${folder}/shared`]),
-    en,
-    enServer,
+    fr,
+    frServer,
     steps: stepTexts(`${folder}/server/index.ts`),
     manifest: manifest ? (await load(manifest)).manifest : null,
   });
@@ -172,22 +172,22 @@ const need = (used, ...dictionaries) => {
 };
 const noExtra = (used, dictionary, where) => {
   for (const key of Object.keys(dictionary))
-    if (!used.has(key)) problems.push(`Inutilisé (${where}) : ${JSON.stringify(key)}`);
+    if (!used.has(key)) problems.push(`Unused (${where}): ${JSON.stringify(key)}`);
 };
 
-need(core.used, core.en);
-noExtra(core.used, core.en, 'noyau');
-for (const { id, used, en, enServer, manifest, steps } of modules) {
+need(core.used, core.fr);
+noExtra(core.used, core.fr, 'core');
+for (const { id, used, fr, frServer, manifest, steps } of modules) {
   for (const key of steps)
-    if (enServer[key] === undefined) missing.push([key, `modules/${id}, étapes de l'IA`]);
-  need(used, en, core.en);
-  noExtra(used, en, id);
-  for (const key of Object.keys(en))
-    if (core.en[key] !== undefined)
-      problems.push(`Déjà traduit par le noyau (${id}) : ${JSON.stringify(key)}`);
+    if (frServer[key] === undefined) missing.push([key, `modules/${id}, AI steps`]);
+  need(used, fr, core.fr);
+  noExtra(used, fr, id);
+  for (const key of Object.keys(fr))
+    if (core.fr[key] !== undefined)
+      problems.push(`Already translated by the core (${id}): ${JSON.stringify(key)}`);
   if (manifest)
     for (const key of manifestTexts(manifest))
-      if (enServer[key] === undefined) missing.push([key, `modules/${id}, manifeste`]);
+      if (frServer[key] === undefined) missing.push([key, `modules/${id}, manifest`]);
 }
 
 for (const { id, used, shown, fr } of packed) {
@@ -195,43 +195,32 @@ for (const { id, used, shown, fr } of packed) {
   for (const key of shown)
     if (fr[key] === undefined) missing.push([key, `../modules/${id}/module.json`]);
   noExtra(new Map([...used, ...shown.map((key) => [key, id])]), fr, `../modules/${id}`);
-  // The server returns French: two texts that merge there would be left with a single English one
-  const french = new Map();
-  for (const [key, text] of Object.entries(fr)) {
-    const twin = french.get(text);
-    if (twin !== undefined && shown.includes(key) !== shown.includes(twin))
-      problems.push(`Même français (${id}) : ${JSON.stringify(twin)} et ${JSON.stringify(key)}`);
-    french.set(text, key);
-  }
 }
 
 if (process.argv.includes('--list')) {
   console.log(JSON.stringify(missing.map(([key]) => key)));
   process.exit(0);
 }
-problems.unshift(...missing.map(([key, file]) => `Manquant (${file}) : ${JSON.stringify(key)}`));
+problems.unshift(...missing.map(([key, file]) => `Missing (${file}): ${JSON.stringify(key)}`));
 
 const names = (text) => new Set([...text.matchAll(/\{(\w+)/g)].map((match) => match[1]));
-for (const [key, text] of [core, ...modules, ...packed].flatMap(
-  ({ en = {}, enServer = {}, fr = {} }) => [
-    ...Object.entries(en),
-    ...Object.entries(enServer),
-    ...Object.entries(fr),
-  ],
-)) {
+for (const [key, text] of [core, ...modules, ...packed].flatMap(({ fr = {}, frServer = {} }) => [
+  ...Object.entries(fr),
+  ...Object.entries(frServer),
+])) {
   const known = names(key);
   for (const name of names(text))
-    if (!known.has(name)) problems.push(`Repère inconnu {${name}} : ${JSON.stringify(key)}`);
+    if (!known.has(name)) problems.push(`Unknown placeholder {${name}}: ${JSON.stringify(key)}`);
   // A forgotten placeholder loses a value; only agreement endings (“s”, “part”…) may disappear
   for (const name of known)
     if (!names(text).has(name) && !/^(s|e|es|x|ent|a|ont|sont|nt|part)\d*$/.test(name))
-      problems.push(`Repère oublié {${name}} : ${JSON.stringify(key)}`);
+      problems.push(`Forgotten placeholder {${name}}: ${JSON.stringify(key)}`);
   if (/^\s/.test(key) !== /^\s/.test(text) || /\s$/.test(key) !== /\s$/.test(text))
-    problems.push(`Espaces au bord : ${JSON.stringify(key)}`);
+    problems.push(`Spaces at the edges: ${JSON.stringify(key)}`);
 }
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
 const count = [core, ...modules, ...packed].reduce((total, { used }) => total + used.size, 0);
-console.log(`${count} textes traduits, ${modules.length + packed.length} modules compris.`);
+console.log(`${count} texts translated, ${modules.length + packed.length} modules included.`);

@@ -22,11 +22,11 @@ const line = computed(() => {
   if (status === 'canceled') {
     const reason = stopReason(error);
     return reason
-      ? tr('{step} ne partira pas : {reason}', { step, reason })
-      : tr('{step} ne partira pas', { step });
+      ? tr('{step} won’t go out: {reason}', { step, reason })
+      : tr('{step} won’t go out', { step });
   }
-  if (status === 'sending') return tr('{step}, en ce moment', { step });
-  if (status === 'sent' && dryRun) return tr('{step}, un essai : rien n’est parti', { step });
+  if (status === 'sending') return tr('{step}, right now', { step });
+  if (status === 'sent' && dryRun) return tr('{step}, a test: nothing was sent', { step });
   const when = sentAt ? momentInText(sentAt) : scheduledFor ? departure(scheduledFor) : null;
   return when ? tr('{step}, {when}', { step, when }) : step;
 });
@@ -40,9 +40,9 @@ const planned = computed(() => props.email.status === 'scheduled');
       <small>{{ line }}</small>
       <!-- A failed send retries on its own: the reason stays written while the new attempt is pending -->
       <small v-if="planned && email.error" class="danger-text">{{ trServer(email.error) }}</small>
-      <small v-if="planned && email.dryRun">{{ tr('Un essai : rien ne partira vraiment') }}</small>
+      <small v-if="planned && email.dryRun">{{ tr('A test: nothing will really go out') }}</small>
       <small v-if="from && email.mailbox" class="address">{{
-        tr('Depuis {address}', { address: email.mailbox.address })
+        tr('From {address}', { address: email.mailbox.address })
       }}</small>
     </div>
     <slot></slot>

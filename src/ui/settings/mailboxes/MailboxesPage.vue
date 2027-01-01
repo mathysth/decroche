@@ -37,11 +37,11 @@ const lastRead = computed(
 
 function found({ replies, unsubscribes, bounces }: PollReport): string {
   const parts = [
-    replies && plural(replies, 'réponse'),
-    unsubscribes && tr('{count} « stop »', { count: unsubscribes }),
-    bounces && plural(bounces, 'adresse invalide', 'adresses invalides'),
+    replies && plural(replies, 'reply', 'replies'),
+    unsubscribes && tr('{count} “stop”', { count: unsubscribes }),
+    bounces && plural(bounces, 'invalid address', 'invalid addresses'),
   ].filter((part) => !!part) as string[];
-  return parts.length ? formatter(currentLocale()).list(parts) : tr('Rien de nouveau');
+  return parts.length ? formatter(currentLocale()).list(parts) : tr('Nothing new');
 }
 
 async function readNow(): Promise<void> {
@@ -51,7 +51,7 @@ async function readNow(): Promise<void> {
   void loadLeads();
   void refreshSummary();
   if (report.errors.length)
-    toast(tr('Une boîte n’a pas répondu : la raison est écrite sous son adresse.'), 'danger');
+    toast(tr('One mailbox didn’t answer: the reason is under its address.'), 'danger');
   else toast(found(report));
 }
 
@@ -62,29 +62,29 @@ async function save(fields: Partial<SendingSettings>): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Boîtes d’envoi')"
-    :text="tr('Tes e-mails partent de ces adresses, et on y lit les réponses.')"
+    :title="tr('Sending mailboxes')"
+    :text="tr('Your emails go out from these addresses, and replies are read there.')"
   >
     <template v-if="boxes.length && outbox?.encryptionReady" #actions>
       <RouterLink class="btn primary" to="/settings/mailboxes/new">
-        <Icon name="plus" :size="18" />{{ tr('Ajouter une boîte') }}
+        <Icon name="plus" :size="18" />{{ tr('Add a mailbox') }}
       </RouterLink>
     </template>
 
     <p class="notice info advice">
       <Icon name="mail" :size="17" />
-      {{ tr('Inboxkit : le service repéré pour les boîtes préchauffées et la chauffe continue.') }}
+      {{ tr('Inboxkit: the shortlisted provider for pre-warmed mailboxes and ongoing warm-up.') }}
     </p>
 
     <LoadState :ready="!!outbox" :error="error" @retry="load">
       <EncryptionKeyHelp v-if="!outbox!.encryptionReady" class="key-help" />
       <EmptyState
         v-else-if="!boxes.length"
-        :title="tr('Pas encore de boîte')"
-        :text="tr('Ajoute ton adresse pour envoyer tes e-mails d’ici et savoir qui les ouvre.')"
+        :title="tr('No mailboxes yet')"
+        :text="tr('Add your address to send your emails from here and see who opens them.')"
       >
         <RouterLink class="btn primary" to="/settings/mailboxes/new">{{
-          tr('Ajouter une boîte')
+          tr('Add a mailbox')
         }}</RouterLink>
       </EmptyState>
 
@@ -97,8 +97,8 @@ async function save(fields: Partial<SendingSettings>): Promise<void> {
         >
           <span class="label">
             <span class="address">{{ box.address }}</span>
-            <small v-if="box.preferred">{{ tr('Ton adresse par défaut') }}</small>
-            <small v-if="box.login">{{ tr('Alias de {address}', { address: box.login }) }}</small>
+            <small v-if="box.preferred">{{ tr('Your default address') }}</small>
+            <small v-if="box.login">{{ tr('Alias of {address}', { address: box.login }) }}</small>
             <small :class="{ broken: box.broken }">{{ box.text }}</small>
           </span>
           <Icon name="chevronRight" :size="18" />
@@ -108,15 +108,15 @@ async function save(fields: Partial<SendingSettings>): Promise<void> {
         -->
         <div v-if="outbox!.encryptionReady" class="cell">
           <div class="label">
-            {{ tr('Réponses') }}
+            {{ tr('Replies') }}
             <small>{{
               lastRead
-                ? tr('Lues {when}, puis toutes les cinq minutes', { when: momentInText(lastRead) })
-                : tr('Lues toutes les cinq minutes')
+                ? tr('Read {when}, then every five minutes', { when: momentInText(lastRead) })
+                : tr('Read every five minutes')
             }}</small>
           </div>
           <button type="button" class="btn" :disabled="!!busy" @click="readNow">
-            {{ busy === 'read' ? tr('Lecture…') : tr('Lire maintenant') }}
+            {{ busy === 'read' ? tr('Reading…') : tr('Read now') }}
           </button>
         </div>
       </div>

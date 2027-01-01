@@ -104,10 +104,10 @@ export function kept<T>(key: string, start: T): Ref<T> {
   return value;
 }
 
-/** The text in the person's language, taken from `locales/<langue>.json`, with its values */
+/** The text in the person's language, taken from `locales/<language>.json`, with its values */
 export const t = (text: string, values?: Record<string, unknown>): string =>
-  // A server message is recognized despite its values; in French, there is nothing to translate
-  values || currentLocale() === 'fr' ? tr(text, values) : trServer(text);
+  // A server message is recognized despite its values; in English, there is nothing to translate
+  values || currentLocale() === 'en' ? tr(text, values) : trServer(text);
 
 /* ---- Write -------------------------------------------------------------------------------------------------------- */
 
@@ -183,7 +183,7 @@ export function moment(value: Maybe<string | number | Date>): string {
     currentLocale() === 'fr'
       ? `${hours}\u00a0h${minutes ? `\u00a0${String(minutes).padStart(2, '0')}` : ''}`
       : fmt().time(when);
-  return tr('{day} à {hour}', { day, hour });
+  return tr('{day} at {hour}', { day, hour });
 }
 /** Bytes as “340 Ko” or “1,2 Mo” */
 export const fileSize = (bytes: Maybe<number>): string =>

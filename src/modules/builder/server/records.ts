@@ -136,7 +136,7 @@ export function shapesOf(appId: string): string[] {
         ([key, value]) =>
           `${key}: ${Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value}`,
       );
-    return `${collection} : { ${fields.join(', ')} }`;
+    return `${collection}: { ${fields.join(', ')} }`;
   });
 }
 
@@ -212,7 +212,7 @@ function rowOf(appId: string, collection: string, id: number): Row {
   const row = db()
     .prepare(`SELECT ${COLUMNS} ${FROM} WHERE ${where.join(' AND ')}`)
     .get(...(params as (string | number)[]));
-  if (!row) throw new NotFoundError(`« ${collection} » n’a pas de donnée n° ${id}.`);
+  if (!row) throw new NotFoundError(`“${collection}” has no record no. ${id}.`);
   return row as unknown as Row;
 }
 export const getRecord = (appId: string, collection: string, id: number) =>
@@ -231,7 +231,7 @@ function split(
   let leadId: number | null = null;
   if (clientId !== null && clientId !== undefined) {
     if (typeof clientId !== 'number' || !Number.isInteger(clientId) || clientId < 1)
-      throw new BadRequestError('clientId doit être le numéro d’un client.');
+      throw new BadRequestError('clientId must be a client’s number.');
     assertLeadAccess(clientId);
     leadId = clientId;
   }
@@ -239,13 +239,13 @@ function split(
   if (saleId !== null && saleId !== before?.sale_id) getSale(saleId, salesScope());
   const text = JSON.stringify(rest);
   if (Buffer.byteLength(text) > LIMITS.recordBytes)
-    throw new BadRequestError('Cette donnée est trop lourde.');
+    throw new BadRequestError('This record is too large.');
   return { leadId, saleId, text };
 }
 
 export function createRecords(appId: string, collection: string, items: readonly Data[]) {
   if (countAll(appId) + items.length > LIMITS.records)
-    throw new ConflictError(`Un module garde ${LIMITS.records} données au plus.`);
+    throw new ConflictError(`A module keeps at most ${LIMITS.records} records.`);
   const now = nowIso();
   return transaction(() =>
     items.map((item) => {
@@ -273,7 +273,7 @@ export function updateRecord(
     const row = rowOf(appId, collection, id);
     if (since !== undefined && since !== row.updated_at)
       throw new ConflictError(
-        'Quelqu’un vient de changer ça. Recharge la page pour repartir de là.',
+        'Someone has just changed this. Reload the page to start again from there.',
       );
     const { leadId, saleId, text } = split({ ...toRecord(row), ...changes }, row);
     db()

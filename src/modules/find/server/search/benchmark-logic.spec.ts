@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildBenchmark, type BenchmarkSearch } from './benchmark-logic.js';
 
 const search = (overrides: Partial<BenchmarkSearch> & { id: number }): BenchmarkSearch => ({
-  prompt: 'Studios de répétition à Lyon',
+  prompt: 'Rehearsal studios in Lyon',
   status: 'done',
   provider: 'claude',
   model: 'claude-sonnet-5-5',
@@ -24,10 +24,10 @@ describe('buildBenchmark', () => {
       search({
         id: 1,
         items: [
-          { status: 'pending', qualification: 'qualifie' },
-          { status: 'accepted', qualification: 'qualifie' },
-          { status: 'rejected', qualification: 'non_qualifie' },
-          { status: 'pending', qualification: 'a_verifier' },
+          { status: 'pending', qualification: 'qualified' },
+          { status: 'accepted', qualification: 'qualified' },
+          { status: 'rejected', qualification: 'not_qualified' },
+          { status: 'pending', qualification: 'to_check' },
           { status: 'pending', qualification: null },
           { status: 'duplicate', qualification: null },
           { status: 'blocked', qualification: null },
@@ -39,7 +39,7 @@ describe('buildBenchmark', () => {
         id: 2,
         costUsd: 4,
         verifyModel: 'claude-sonnet-5-5',
-        items: [{ status: 'pending', qualification: 'qualifie' }],
+        items: [{ status: 'pending', qualification: 'qualified' }],
         firstCallAt: '2026-12-19T11:00:00.000Z',
         lastCallAt: '2026-12-19T11:20:00.000Z',
       }),
@@ -79,8 +79,8 @@ describe('buildBenchmark', () => {
         costUsd: 3.2,
         planCostUsd: 0.2,
         items: [
-          { status: 'pending', qualification: 'qualifie' },
-          { status: 'pending', qualification: 'qualifie' },
+          { status: 'pending', qualification: 'qualified' },
+          { status: 'pending', qualification: 'qualified' },
         ],
       }),
       search({
@@ -93,7 +93,7 @@ describe('buildBenchmark', () => {
         status: 'running',
         costUsd: 1,
         planCostUsd: 0,
-        items: [{ status: 'pending', qualification: 'qualifie' }],
+        items: [{ status: 'pending', qualification: 'qualified' }],
       }),
       // Original search deleted: no pair
       search({ id: 12, replayOf: 99 }),

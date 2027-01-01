@@ -42,7 +42,7 @@ const withLinks = (body: string): string =>
 <template>
   <LoadState :ready="!!lead" :error="error" @retry="load">
     <p v-if="lead?.emailToWrite" class="muted small">
-      {{ tr('À {address}, ajouté {when}', { address: lead.emailToWrite, when: ago(since) }) }}
+      {{ tr('To {address}, added {when}', { address: lead.emailToWrite, when: ago(since) }) }}
     </p>
     <ol class="list-plain emails">
       <li v-for="email in emails" :key="email.kind">
@@ -54,8 +54,8 @@ const withLinks = (body: string): string =>
       </li>
     </ol>
     <p class="muted small added">
-      {{ tr('Chacun finit par une ligne pour répondre « stop ».') }}
-      <template v-if="image">{{ tr('Le premier contient une image.') }}</template>
+      {{ tr('Each one ends with a line for replying “stop”.') }}
+      <template v-if="image">{{ tr('The first one includes an image.') }}</template>
     </p>
   </LoadState>
 </template>

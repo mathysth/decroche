@@ -30,14 +30,14 @@ const save = () => props.submit({ ...form, google: form.google.trim() || null })
 
 <template>
   <FormDialog
-    :title="type ? tr('Modifier ce type') : tr('Ajouter un type de clients')"
-    :submit-label="type ? tr('Enregistrer') : tr('Ajouter')"
+    :title="type ? tr('Edit this type') : tr('Add a type of client')"
+    :submit-label="type ? tr('Save') : tr('Add')"
     :disabled="!form.label || !form.plural || !form.words.length"
     :submit="save"
     @close="$emit('close')"
   >
     <div class="fields">
-      <UiField :label="tr('Nom')">
+      <UiField :label="tr('Name')">
         <input
           v-model.trim="form.label"
           maxlength="40"
@@ -45,7 +45,7 @@ const save = () => props.submit({ ...form, google: form.google.trim() || null })
           :placeholder="tr('Garage')"
         />
       </UiField>
-      <UiField :label="tr('Au pluriel')">
+      <UiField :label="tr('Plural')">
         <input
           v-model.trim="form.plural"
           maxlength="40"
@@ -55,48 +55,50 @@ const save = () => props.submit({ ...form, google: form.google.trim() || null })
       </UiField>
     </div>
     <UiField
-      :label="tr('Mots à chercher')"
-      :hint="tr('Ceux qu’on lit dans leur nom. Entrée après chacun.')"
+      :label="tr('Words to look for')"
+      :hint="tr('The ones you read in their name. Press Enter after each one.')"
       group
     >
       <ChipsInput
         v-model="form.words"
-        :label="tr('Mots à chercher')"
-        :placeholder="form.words.length ? undefined : tr('garage, carrosserie')"
+        :label="tr('Words to look for')"
+        :placeholder="form.words.length ? undefined : tr('garage, body shop')"
         :max="10"
       />
     </UiField>
-    <Fold small :open="precise" :title="tr('Pour mieux trouver')" :hint="tr('Facultatif')">
+    <Fold small :open="precise" :title="tr('To find them better')" :hint="tr('Optional')">
       <p class="muted">
         {{
-          tr('Comment chaque base les appelle. Sans rien ici, elle cherche tes mots dans les noms.')
+          tr(
+            'What each database calls them. With nothing here, it looks for your words in the names.',
+          )
         }}
       </p>
-      <UiField :label="tr('Tags d’OpenStreetMap')" group>
+      <UiField :label="tr('OpenStreetMap tags')" group>
         <ChipsInput
           v-model="form.osm"
-          :label="tr('Tags d’OpenStreetMap')"
+          :label="tr('OpenStreetMap tags')"
           :placeholder="form.osm.length ? undefined : 'shop=car_repair'"
           :max="15"
         />
       </UiField>
-      <UiField :label="tr('Codes d’activité français')" group>
+      <UiField :label="tr('French activity codes')" group>
         <ChipsInput
           v-model="form.naf"
-          :label="tr('Codes d’activité français')"
+          :label="tr('French activity codes')"
           :placeholder="form.naf.length ? undefined : '45.20A'"
           :max="15"
         />
       </UiField>
-      <UiField :label="tr('Catégories d’Overture')" group>
+      <UiField :label="tr('Overture categories')" group>
         <ChipsInput
           v-model="form.overture"
-          :label="tr('Catégories d’Overture')"
+          :label="tr('Overture categories')"
           :placeholder="form.overture.length ? undefined : 'automotive_repair'"
           :max="30"
         />
       </UiField>
-      <UiField :label="tr('Type de Google Maps')">
+      <UiField :label="tr('Google Maps type')">
         <input
           v-model.trim="form.google"
           maxlength="60"
@@ -106,7 +108,7 @@ const save = () => props.submit({ ...form, google: form.google.trim() || null })
       </UiField>
     </Fold>
     <button v-if="type" type="button" class="btn danger remove" @click="$emit('remove')">
-      {{ tr('Supprimer ce type') }}
+      {{ tr('Delete this type') }}
     </button>
   </FormDialog>
 </template>

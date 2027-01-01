@@ -52,11 +52,11 @@ const change = async (action: () => Promise<Payload>): Promise<boolean> =>
 
 /* ---- Edit -------- */
 async function patch(key: string, fields: Partial<Color> & { label?: string; isDefault?: true }) {
-  if (await change(() => api.patch<Payload>(`/statuses/${key}`, fields))) toast(tr('C’est noté'));
+  if (await change(() => api.patch<Payload>(`/statuses/${key}`, fields))) toast(tr('Noted'));
 }
 async function rename(key: string, label: string): Promise<void> {
   if (label) await patch(key, { label });
-  else toast(tr('Il faut un nom.'), 'danger');
+  else toast(tr('Enter a name.'), 'danger');
 }
 const options = computed(() =>
   statuses.value.map(({ key }) => ({ value: key, label: statusLabel(key) })),
@@ -75,7 +75,7 @@ const announced = ref('');
 async function onNudge(event: KeyboardEvent, key: string): Promise<void> {
   await nudge(event, key);
   if (event.defaultPrevented)
-    announced.value = tr('{name}, place {place} sur {total}', {
+    announced.value = tr('{name}, position {place} of {total}', {
       name: statusLabel(key),
       place: order.value.indexOf(key) + 1,
       total: order.value.length,
@@ -90,7 +90,7 @@ async function add(label: string): Promise<boolean> {
   if (!(await change(() => api.post<Payload>('/statuses', { label, color, background }))))
     return false;
   picked.value = null;
-  toast(tr('Ajouté, avec sa liste dans Clients'));
+  toast(tr('Added, with its own list in Clients'));
   return true;
 }
 
@@ -105,29 +105,31 @@ async function remove(replacement: string): Promise<void> {
   if (moved) void loadLeads();
   toast(
     moved
-      ? tr('Statut supprimé, {clients} dans {name}', {
+      ? tr('Status deleted, {clients} moved to {name}', {
           clients: plural(moved, 'client'),
           name: statusLabel(replacement),
         })
-      : tr('Statut supprimé'),
+      : tr('Status deleted'),
   );
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Étapes et statuts')"
-    :text="tr('Où en est un client, et ce que ça change. Chaque statut a sa liste dans Clients.')"
+    :title="tr('Steps and statuses')"
+    :text="
+      tr('Where a client is up to, and what that changes. Each status has its own list in Clients.')
+    "
   >
     <LoadState :ready="!!ready" :error="error" @retry="load">
       <div class="cells arrival">
         <div class="cell">
-          <div class="label">{{ tr('Un nouveau client arrive dans') }}</div>
+          <div class="label">{{ tr('New clients start in') }}</div>
           <span class="choice">
             <UiSelect
               :model-value="arrival"
               :options="options"
-              :aria-label="tr('Un nouveau client arrive dans')"
+              :aria-label="tr('New clients start in')"
               @change="patch($event, { isDefault: true })"
             >
               <template #value="{ option }">
@@ -156,16 +158,16 @@ async function remove(replacement: string): Promise<void> {
           @recolor="patch(status.key, $event)"
           @remove="removing = status"
         />
-        <AddCell key="+" class="add" :label="tr('Ajouter un statut')" :maxlength="40" :add="add">
+        <AddCell key="+" class="add" :label="tr('Add a status')" :maxlength="40" :add="add">
           <ColorPicker
             :value="picked ?? nextColor()"
-            :label="tr('Sa couleur')"
+            :label="tr('Its colour')"
             @pick="picked = $event"
           />
         </AddCell>
       </TransitionGroup>
       <p class="muted order">
-        {{ tr('Glisse une ligne pour changer leur ordre dans les menus.') }}
+        {{ tr('Drag a row to change their order in the menus.') }}
       </p>
       <p class="sr-only" aria-live="polite">{{ announced }}</p>
     </LoadState>

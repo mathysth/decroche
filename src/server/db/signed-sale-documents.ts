@@ -16,7 +16,7 @@ export function storeSignedQuote(id: number, pdf: Buffer): { signedAt: string } 
 export function readSignedQuote(id: number): Buffer {
   const row = db().prepare('SELECT pdf FROM signed_sale_documents WHERE quote_id = ?').get(id) as
     { pdf: Uint8Array } | undefined;
-  if (!row) throw new NotFoundError('PDF signé introuvable');
+  if (!row) throw new NotFoundError('Signed PDF not found');
   return Buffer.from(row.pdf);
 }
 

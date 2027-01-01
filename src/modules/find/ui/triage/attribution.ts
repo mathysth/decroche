@@ -33,7 +33,7 @@ type ItemLike = Pick<
 /**
  * Start of the written note, always in French, for a candidate from the open sources (sources/merge.ts discoveryNoteOf)
  */
-const OPEN_DATA_NOTE = 'Données ouvertes';
+const OPEN_DATA_NOTE = 'Open data';
 
 /**
  * Found (also) by the AI web search: no open record, or a discovery note written by the web search (the candidate was
@@ -84,15 +84,15 @@ export function fieldSources(item: ItemLike, field: AttributedField): FieldSourc
       source: fromOpen,
       url,
       note: url
-        ? tr('fiche {source}', { source: sourceName(fromOpen) })
-        : tr('fiche {sourceNames} (sans lien public)', { sourceNames: sourceName(fromOpen) }),
+        ? tr('{source} record', { source: sourceName(fromOpen) })
+        : tr('{sourceNames} record (no public link)', { sourceNames: sourceName(fromOpen) }),
     });
     // The AI web search found the same value on a page: it confirms it
     if (cited && !opened.has(cited))
       out.push({
         source: 'claude',
         url: cited,
-        note: tr('confirmé sur {pageLabel}', { pageLabel: pageLabel(cited) }),
+        note: tr('confirmed on {pageLabel}', { pageLabel: pageLabel(cited) }),
       });
     return out;
   }
@@ -103,18 +103,18 @@ export function fieldSources(item: ItemLike, field: AttributedField): FieldSourc
         ? {
             source: viaOrigin,
             url: cited,
-            note: tr('fiche {source}', { source: sourceName(viaOrigin) }),
+            note: tr('{source} record', { source: sourceName(viaOrigin) }),
           }
         : {
             source: 'claude',
             url: cited,
-            note: tr('vu sur {pageLabel}', { pageLabel: pageLabel(cited) }),
+            note: tr('seen on {pageLabel}', { pageLabel: pageLabel(cited) }),
           },
     );
     return out;
   }
   // No cited page: attribute it to the web search only if nothing else could have given it
   if (fromOpen === 'claude' || item.origins.length === 0)
-    out.push({ source: 'claude', url: null, note: tr('page non citée') });
+    out.push({ source: 'claude', url: null, note: tr('page not cited') });
   return out;
 }

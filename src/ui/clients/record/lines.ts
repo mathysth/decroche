@@ -8,7 +8,7 @@ import { toast } from '../../feedback';
 export function removeWithUndo<T>(list: () => T[], index: number, message: string): void {
   const [gone] = list().splice(index, 1);
   toast(message, 'ok', undefined, {
-    label: tr('Annuler'),
+    label: tr('Cancel'),
     run: () => {
       if (gone !== undefined) list().splice(index, 0, gone);
     },

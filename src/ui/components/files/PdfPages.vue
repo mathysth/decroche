@@ -103,8 +103,8 @@ onMounted(async () => {
     if (gone) return;
     error.value =
       (e as Error | null)?.name === 'PasswordException'
-        ? tr('Ce PDF demande un mot de passe : enregistre-le pour l’ouvrir.')
-        : tr('Ce PDF ne s’affiche pas ici : enregistre-le pour l’ouvrir.');
+        ? tr('This PDF needs a password: save it to open it.')
+        : tr('This PDF can’t be shown here: save it to open it.');
   }
 });
 onBeforeUnmount(() => {
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
         :data-page="index + 1"
         :style="{ aspectRatio: page.ratio }"
         role="img"
-        :aria-label="tr('Page {page} sur {total}', { page: index + 1, total: pages.length })"
+        :aria-label="tr('Page {page} of {total}', { page: index + 1, total: pages.length })"
       ></canvas>
       <template v-for="(link, at) in page.links" :key="at">
         <a
@@ -139,7 +139,7 @@ onBeforeUnmount(() => {
           v-else
           type="button"
           :style="link.style"
-          :aria-label="tr('Aller à la page {page}', { page: link.page! + 1 })"
+          :aria-label="tr('Go to page {page}', { page: link.page! + 1 })"
           @click="goTo(link.page!)"
         ></button>
       </template>

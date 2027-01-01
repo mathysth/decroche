@@ -7,14 +7,14 @@ import { tr, trServer } from '../../../shared/i18n';
 import { stopReasonOf } from '../../stop-reason';
 
 const WORDS: Record<StopReason, string> = {
-  replied: tr('le client a répondu'),
-  unsubscribed: tr('le client a répondu « stop »'),
-  bounced: tr('l’adresse du client n’existe pas'),
-  do_not_contact: tr('le client ne veut plus être contacté'),
-  lead_closed: tr('le client n’est plus à démarcher'),
-  manual: tr('quelqu’un a arrêté les envois'),
-  failed: tr('un envoi a échoué'),
-  mailbox_removed: tr('la boîte d’envoi a été supprimée'),
+  replied: tr('the client replied'),
+  unsubscribed: tr('the client replied “stop”'),
+  bounced: tr('the client’s address doesn’t exist'),
+  do_not_contact: tr('the client doesn’t want to be contacted any more'),
+  lead_closed: tr('you’re no longer reaching out to this client'),
+  manual: tr('someone stopped the emails'),
+  failed: tr('an email couldn’t be sent'),
+  mailbox_removed: tr('the sending mailbox was deleted'),
 };
 
 export function stopReason(stored: string | null): string | null {

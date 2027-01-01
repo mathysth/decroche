@@ -51,7 +51,7 @@ function onKeydown(event: KeyboardEvent): void {
         <button
           type="button"
           class="remove"
-          :aria-label="tr('Retirer {value}', { value })"
+          :aria-label="tr('Remove {value}', { value })"
           @click="remove(index)"
         >
           <Icon name="x" :size="14" />
@@ -63,7 +63,7 @@ function onKeydown(event: KeyboardEvent): void {
       v-model="draft"
       class="draft"
       :aria-label="label"
-      :placeholder="placeholder ?? tr('Écris puis appuie sur Entrée')"
+      :placeholder="placeholder ?? tr('Type, then press Enter')"
       autocomplete="off"
       autocapitalize="off"
       spellcheck="false"
@@ -71,7 +71,7 @@ function onKeydown(event: KeyboardEvent): void {
       @blur="add"
     />
     <p v-if="full" class="full">
-      {{ tr('{max} au plus : enlèves-en un pour en ajouter.', { max: max! }) }}
+      {{ tr('{max} at most: remove one to add another.', { max: max! }) }}
     </p>
   </div>
 </template>

@@ -132,13 +132,13 @@ async function startOver(): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Ajouter une boîte')"
-    :back="{ to: '/settings/mailboxes', label: tr('Boîtes d’envoi') }"
+    :title="tr('Add a mailbox')"
+    :back="{ to: '/settings/mailboxes', label: tr('Sending mailboxes') }"
   >
     <ol ref="page" class="cells">
       <li class="cell column">
         <div class="head">
-          <h2 class="section-title">{{ tr('L’adresse') }}</h2>
+          <h2 class="section-title">{{ tr('The address') }}</h2>
           <template v-if="step !== 'address'">
             <span class="muted done">{{ form.address }}</span>
             <button
@@ -146,22 +146,22 @@ async function startOver(): Promise<void> {
               type="button"
               class="btn sm"
               :disabled="saving || !!busy"
-              :aria-label="tr('Changer l’adresse')"
+              :aria-label="tr('Change the address')"
               @click="startOver"
             >
-              {{ tr('Changer') }}
+              {{ tr('Change') }}
             </button>
           </template>
         </div>
         <form v-if="step === 'address'" class="stack" @submit.prevent="goTo('password')">
-          <UiField :label="tr('Chez qui est cette boîte')" group>
+          <UiField :label="tr('Mailbox provider')" group>
             <UiSelect
               v-model="form.provider"
               :options="providers"
-              :aria-label="tr('Chez qui est cette boîte')"
+              :aria-label="tr('Mailbox provider')"
             />
           </UiField>
-          <UiField :label="tr('Adresse e-mail')">
+          <UiField :label="tr('Email address')">
             <input
               v-model.trim="form.address"
               type="email"
@@ -170,11 +170,11 @@ async function startOver(): Promise<void> {
               required
             />
           </UiField>
-          <UiCheckbox v-model="form.isAlias">{{ tr('C’est un alias') }}</UiCheckbox>
+          <UiCheckbox v-model="form.isAlias">{{ tr('This is an alias') }}</UiCheckbox>
           <UiField
             v-if="form.isAlias"
-            :label="tr('Adresse de connexion')"
-            :hint="tr('La vraie boîte, celle dont tu tapes le mot de passe')"
+            :label="tr('Sign-in address')"
+            :hint="tr('The real mailbox, the one whose password you will type')"
           >
             <input
               v-model.trim="form.login"
@@ -184,16 +184,16 @@ async function startOver(): Promise<void> {
               required
             />
           </UiField>
-          <UiField :label="tr('Nom affiché')" :hint="tr('L’expéditeur que voient tes clients')">
+          <UiField :label="tr('Display name')" :hint="tr('The sender your clients see')">
             <input v-model.trim="form.displayName" maxlength="120" autocomplete="off" required />
           </UiField>
-          <button type="submit" class="btn primary">{{ tr('Continuer') }}</button>
+          <button type="submit" class="btn primary">{{ tr('Continue') }}</button>
         </form>
       </li>
 
       <li class="cell column">
         <h2 class="section-title" :class="{ muted: step === 'address' }">
-          {{ tr('Son mot de passe') }}
+          {{ tr('Its password') }}
         </h2>
         <form
           v-if="step === 'password' || (step === 'test' && result && !works)"
@@ -201,33 +201,31 @@ async function startOver(): Promise<void> {
           @submit.prevent="addAndTest"
         >
           <p v-if="form.isAlias" class="muted">
-            {{ tr('Celui de {address}', { address: form.login }) }}
+            {{ tr('The one for {address}', { address: form.login }) }}
           </p>
           <AppPasswordField v-model="form.appPassword" :provider="form.provider" />
           <p v-if="error" class="danger-text" role="alert">{{ error }}</p>
           <button type="submit" class="btn primary" :disabled="saving">
-            {{ boxId ? tr('Changer et tester') : tr('Ajouter et tester') }}
+            {{ boxId ? tr('Change and test') : tr('Add and test') }}
           </button>
         </form>
       </li>
 
       <li class="cell column">
-        <h2 class="section-title" :class="{ muted: step !== 'test' }">{{ tr('Le test') }}</h2>
+        <h2 class="section-title" :class="{ muted: step !== 'test' }">{{ tr('The test') }}</h2>
         <template v-if="step === 'test'">
           <p v-if="busy === 'test'" role="status">
-            {{ tr('On essaie d’envoyer, puis de lire. Quelques secondes…') }}
+            {{ tr('Trying to send, then to read. A few seconds…') }}
           </p>
           <TestResult v-if="result" :result="result" />
           <p v-if="!works && busy !== 'test'" class="muted">
-            {{ tr('La boîte est ajoutée. Elle reste en pause tant que le test n’a pas réussi.') }}
+            {{ tr('The mailbox is added. It stays paused until the test passes.') }}
           </p>
           <p v-if="works" class="muted">
             {{
               form.isAlias
-                ? tr(
-                    'Elle est en service. Envoie-toi un e-mail pour vérifier que l’alias est accepté.',
-                  )
-                : tr('Elle est en service.')
+                ? tr('It is active. Send yourself an email to check that the alias is accepted.')
+                : tr('It’s now in use.')
             }}
           </p>
           <button
@@ -237,18 +235,18 @@ async function startOver(): Promise<void> {
             :class="{ primary: !result }"
             @click="test"
           >
-            {{ tr('Refaire le test') }}
+            {{ tr('Test again') }}
           </button>
           <TestEmailOpens v-if="testEmail" :key="testEmail.messageId" :email="testEmail" />
           <div v-if="works" class="row">
             <RouterLink class="btn primary" to="/settings/mailboxes">
-              <Icon name="check" :size="18" />{{ tr('Terminer') }}
+              <Icon name="check" :size="18" />{{ tr('Finish') }}
             </RouterLink>
             <button type="button" class="btn" :disabled="!!busy" @click="sendToMe">
-              {{ tr('M’envoyer un e-mail pour voir') }}
+              {{ tr('Send me an email to see') }}
             </button>
             <RouterLink class="btn" :to="`/settings/mailboxes/${boxId}`">
-              {{ tr('Ajouter ma signature') }}
+              {{ tr('Add my signature') }}
             </RouterLink>
           </div>
         </template>

@@ -145,9 +145,44 @@ Everything is in one SQLite file, with an automatic backup every day. Files your
 
 You are responsible for how you contact people. Rules on cold calls and cold emails depend on the country: check yours before you start. Décroche keeps a “Do not contact” list, and respects it in every search and every sequence.
 
-## Technology
+## How the code is organised
 
-TypeScript, Node, Express and SQLite on the server, Vue in the browser. Open databases are read with DuckDB.
+There is one program to run: **the app**. It has two halves, a server and the screens, and everything else in the repository helps it.
+
+```mermaid
+flowchart LR
+  ui["Screens<br/><b>src/ui</b><br/>in your browser"] <--> server["Server<br/><b>src/server</b><br/>clients, emails, sales, AI"]
+  server <--> db[("One SQLite file")]
+  modules["Modules<br/><b>modules</b><br/>contracts, expenses, yours…"] <--> core["Core<br/><b>src/server/core</b><br/>what a module may do"]
+  core <--> server
+```
+
+| Folder            | What it is                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `src/ui`          | **The screens**: what you see and click, in Vue                                                                  |
+| `src/server`      | **The server**: keeps the data, sends emails, calls the AI, checks who may do what                               |
+| `src/server/core` | **The core**: the list of actions a module can ask for, like `core.clients.list` or `core.mail.send`             |
+| `src/shared`      | What the screens and the server both use: types, dates, amounts, translations                                    |
+| `modules`         | **The modules**, one folder each. They only know the core, exactly like the ones you make in the app             |
+| `src/modules`     | Three larger modules that need more than the core gives: Find, the Assistant, and the editor that builds modules |
+| `src/sdk`         | The only door between those three and the rest of the app                                                        |
+| `docs`            | The documentation, as plain text files                                                                           |
+| `website`         | **The documentation website**: it displays `docs`. The app runs without it                                       |
+| `scripts`         | Checks run before each change, and the made-up clients                                                           |
+
+For example, when you log a call: a screen in `src/ui` sends it to a route in `src/server/routes`, a service applies the rules and writes it to SQLite, then the modules that listen for calls are told.
+
+### What it is built with, and why there is no big framework
+
+TypeScript everywhere. [Express](https://expressjs.com) answers requests, [Vue](https://vuejs.org) draws the screens, [Zod](https://zod.dev) checks what comes in, SQLite is the one included in Node, and DuckDB reads the open databases. Emails, PDFs and the code editor rely on known libraries too: the list is in [package.json](./package.json).
+
+There is no NestJS, Nuxt or ORM, on purpose:
+
+- **It is one small program.** One process, one database file, no queue server, no second service. NestJS helps large teams keep many services in order; here it would mostly add layers to read before reaching the code that does the work.
+- **Modules come first, and no framework has them.** They are switched on without a restart, some are written by AI, and each must be kept away from what it was not given. That part, the core, had to be written for Décroche.
+- **Less to install, less to update.** You host it yourself, so it has to start with one command and keep working for years.
+
+What we wrote ourselves is the core, the module system, the database migrations and the translations. [How a module works](./docs/modules/anatomy.md) and [the technical reference](./docs/reference.md) explain them.
 
 ## Contributing
 

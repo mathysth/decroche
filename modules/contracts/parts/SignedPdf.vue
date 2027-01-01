@@ -26,7 +26,7 @@ const add = (event) =>
     // A PDF is recognised by its first characters, not by its name
     if ((await file.slice(0, 5).text()) !== '%PDF-') throw new Error(t('Choose a PDF file.'));
     const { saleId } = props.contract;
-    const { id } = await core.files.upload({ file, name: `contrat-${saleId}-signe.pdf` });
+    const { id } = await core.files.upload({ file, name: `contract-${saleId}-signed.pdf` });
     await core.server.run({ name: 'signed', input: { saleId, fileId: id } });
     core.ui.toast({ text: t('Signed PDF added') });
     emit('changed');

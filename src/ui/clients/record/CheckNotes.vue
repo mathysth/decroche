@@ -18,22 +18,22 @@ const trust = computed(() => {
   if (!lead.value?.collection) return '';
   const percent = Math.round(props.confidence * 100);
   return props.confidence < 0.5
-    ? tr('Je ne suis sûr qu’à {percent} % de ce que j’ai lu sur son site : relis tout.', {
+    ? tr('I’m only {percent}% sure of what I read on their website: check everything.', {
         percent,
       })
-    : tr('Je suis sûr à {percent} % de ce que j’ai lu sur son site.', { percent });
+    : tr('I’m {percent}% sure of what I read on their website.', { percent });
 });
 
 const root = ref<HTMLElement | null>(null);
 function check(index: number): void {
-  removeWithUndo(() => notes.value, index, tr('Vérifié'));
+  removeWithUndo(() => notes.value, index, tr('Checked'));
   void focusAt(root.value, 'button', index);
 }
 </script>
 
 <template>
   <section v-if="notes.length || trust" ref="root" data-field="notes">
-    <h2 v-if="notes.length" class="section-title">{{ tr('À vérifier') }}</h2>
+    <h2 v-if="notes.length" class="section-title">{{ tr('To check') }}</h2>
     <p v-if="trust" :class="confidence < 0.5 ? 'warn-text' : 'muted'">{{ trust }}</p>
     <ul v-if="notes.length" class="cells">
       <li v-for="(note, index) in notes" :key="index" class="cell">
@@ -41,10 +41,10 @@ function check(index: number): void {
         <button
           type="button"
           class="btn sm"
-          :aria-label="tr('Vérifié : {note}', { note })"
+          :aria-label="tr('Checked: {note}', { note })"
           @click="check(index)"
         >
-          {{ tr('Vérifié') }}
+          {{ tr('Checked') }}
         </button>
       </li>
     </ul>

@@ -57,7 +57,7 @@ const aboutOf = (fields: readonly ListField[], keys: readonly string[]) =>
     .map(({ label, type }, at) =>
       type === 'client'
         ? 'clientId, clientName'
-        : `${keys[at]}${type === 'amount' ? ' (en centimes)' : ''} : ${label}`,
+        : `${keys[at]}${type === 'amount' ? ' (in cents)' : ''}: ${label}`,
     )
     .join(', ')} }`;
 
@@ -96,7 +96,7 @@ export function simpleList(tr: Say, name: string, fields: readonly ListField[]):
       assistant: [
         {
           action: 'add',
-          label: tr('Ajouter à « {name} »').replace('{name}', name).slice(0, 60),
+          label: tr('Add to “{name}”').replace('{name}', name).slice(0, 60),
           input: Object.fromEntries(fields.map((field, at) => inputOf(field, keys[at]!, at))),
         },
       ],
@@ -113,7 +113,7 @@ export function simpleList(tr: Say, name: string, fields: readonly ListField[]):
 const server = (tr: Say) => `import { action, core } from 'decroche';
 import fields from './fields.json';
 
-/** ${tr('Une ligne dictée à l’assistant ; ce qu’elle contient est dit dans module.json')} */
+/** ${tr('An entry dictated to the assistant; module.json says what it holds')} */
 action('add', async (input) => {
   const data = { clientId: input.clientId ?? null, clientName: '' };
   for (const { key, type } of fields) if (type !== 'client') data[key] = input[key] ?? null;
@@ -127,7 +127,7 @@ import { reactive } from 'vue';
 import { cents, Checkbox, core, Dialog, Field, Select, useAsync } from 'decroche';
 import fields from './fields.json';
 
-/** entry : ${tr('celle qu’on modifie, ou rien pour en ajouter une')} */
+/** entry : ${tr('the one being edited, or nothing to add one')} */
 const props = defineProps({ entry: Object, client: Object });
 const emit = defineEmits(['saved', 'close']);
 const form = reactive({
@@ -155,7 +155,7 @@ async function save() {
     data[key] = value === '' ? null : value;
     if (type !== 'amount' || data[key] === null) continue;
     data[key] = cents(value);
-    if (data[key] === null) throw new Error(\`\${label} : ${tr('écris un montant, comme 12,50.')}\`);
+    if (data[key] === null) throw new Error(\`\${label}: ${tr('enter an amount, like 12.50.')}\`);
   }
   if (props.entry) await core.data.update({ collection: 'entries', id: props.entry.id, data });
   else await core.data.create({ collection: 'entries', data });
@@ -165,8 +165,8 @@ async function save() {
 
 <template>
   <Dialog
-    :title="entry ? ${text(tr('Modifier'))} : ${text(tr('Ajouter'))}"
-    :submit-label="${text(tr('Enregistrer'))}"
+    :title="entry ? ${text(tr('Edit'))} : ${text(tr('Add'))}"
+    :submit-label="${text(tr('Save'))}"
     :submit="save"
     :disabled="!form[fields[0].key] && !form.clientId"
     @close="emit('close')"
@@ -174,7 +174,7 @@ async function save() {
     <template v-for="{ key, label, type, options } in fields" :key="key">
       <Checkbox v-if="type === 'boolean'" v-model="form[key]" :label="label" />
       <Field v-else-if="type !== 'client' || !client" :label="label">
-        <button v-if="type === 'client'" type="button" class="btn" @click="pick">{{ form.clientName || ${text(tr('Choisir'))} }}</button>
+        <button v-if="type === 'client'" type="button" class="btn" @click="pick">{{ form.clientName || ${text(tr('Choose'))} }}</button>
         <textarea v-else-if="type === 'long_text'" v-model="form[key]" rows="4"></textarea>
         <Select v-else-if="type === 'choice'" v-model="form[key]" :options="options.map((value) => ({ value, label: value }))" />
         <Select v-else-if="type === 'person'" v-model="form[key]" :options="team.map(({ name }) => ({ value: name, label: name }))" />
@@ -201,11 +201,11 @@ const columns = fields
   .map(({ key, label, type }) => ({ key: type === 'client' ? 'clientName' : key, label, format: FORMATS[type] }));
 const links = fields.filter(({ type }) => type === 'link');
 
-/** ${tr('Le premier choix range aussi la liste en colonnes')} */
+/** ${tr('The first choice also sorts the list into columns')} */
 const step = fields.find(({ type }) => type === 'choice');
 const view = ref('table');
 const steps = computed(() => [
-  ...(entries.value.some((entry) => !entry[step.key]) ? [{ key: '', label: ${text(tr('Pas encore dit'))} }] : []),
+  ...(entries.value.some((entry) => !entry[step.key]) ? [{ key: '', label: ${text(tr('Not set yet'))} }] : []),
   ...step.options.map((value) => ({ key: value, label: value })),
 ]);
 const cards = computed(() => entries.value.map((entry) => ({ ...entry, [step.key]: entry[step.key] ?? '' })));
@@ -224,16 +224,16 @@ async function saved() {
   await reload();
 }
 async function remove(entry) {
-  const yes = await core.ui.confirm({ title: ${text(tr('Supprimer cette ligne ?'))}, yes: ${text(tr('Supprimer'))}, danger: true });
+  const yes = await core.ui.confirm({ title: ${text(tr('Delete this entry?'))}, yes: ${text(tr('Delete'))}, danger: true });
   if (!yes) return;
   await core.data.remove({ collection: 'entries', id: entry.id });
   await reload();
 }
-/** ${tr('S’ouvre dans Excel')} */
+/** ${tr('Opens in Excel')} */
 function save() {
   const cell = (value) => {
     const written = String(value ?? '');
-    // ${tr('Un tableur lirait ces débuts comme une formule')}
+    // ${tr('A spreadsheet would read these first characters as a formula')}
     return \`"\${(/^[=+@-]/.test(written) ? "'" + written : written).replaceAll('"', '""')}"\`;
   };
   const values = (entry) =>
@@ -256,19 +256,19 @@ function save() {
       <Segmented
         v-if="step"
         v-model="view"
-        :label="${text(tr('Affichage'))}"
+        :label="${text(tr('Display'))}"
         :options="[
-          { value: 'table', label: ${text(tr('Tableau'))} },
-          { value: 'board', label: ${text(tr('Colonnes'))} },
+          { value: 'table', label: ${text(tr('Table'))} },
+          { value: 'board', label: ${text(tr('Columns'))} },
         ]"
       />
-      <button type="button" class="btn" @click="save"><Icon name="download" :size="17" />${tr('Exporter')}</button>
-      <button type="button" class="btn primary" @click="editing = {}"><Icon name="plus" :size="17" />${tr('Ajouter')}</button>
+      <button type="button" class="btn" @click="save"><Icon name="download" :size="17" />${tr('Export')}</button>
+      <button type="button" class="btn primary" @click="editing = {}"><Icon name="plus" :size="17" />${tr('Add')}</button>
     </template>
 
     <p v-if="error" class="notice danger">{{ error }}</p>
-    <Empty v-else-if="!loading && !entries.length" :title="${text(tr('Rien pour l’instant'))}">
-      <button type="button" class="btn primary" @click="editing = {}"><Icon name="plus" :size="17" />${tr('Ajouter')}</button>
+    <Empty v-else-if="!loading && !entries.length" :title="${text(tr('Nothing yet'))}">
+      <button type="button" class="btn primary" @click="editing = {}"><Icon name="plus" :size="17" />${tr('Add')}</button>
     </Empty>
     <Board v-else-if="view === 'board'" :items="cards" :columns="steps" :by="step.key" @move="move">
       <template #default="{ item }">
@@ -286,7 +286,7 @@ function save() {
       </template>
       <template #actions="{ row }">
         <Menu
-          :items="[{ key: 'remove', label: ${text(tr('Supprimer'))}, icon: 'trash', danger: true }]"
+          :items="[{ key: 'remove', label: ${text(tr('Delete'))}, icon: 'trash', danger: true }]"
           icon="more"
           button-class="btn ghost icon"
           :aria-label="${text(tr('Actions'))}"
@@ -309,7 +309,7 @@ import fields from './fields.json';
 const client = useClient();
 const editing = ref(null);
 const { data: entries, reload } = useAsync(() => core.data.list({ collection: 'entries', clientId: client.value.id }), []);
-/** ${tr('Ce qui la nomme, puis où elle en est')} */
+/** ${tr('What names it, then where it stands')} */
 const title = fields.find(({ type }) => type !== 'client') ?? fields[0];
 const step = fields.find(({ type }) => type === 'choice');
 async function saved() {
@@ -321,11 +321,11 @@ async function saved() {
 <template>
   <ul v-if="entries.length" class="cells">
     <li v-for="entry in entries" :key="entry.id" class="cell">
-      <button type="button" class="link" @click="editing = entry">{{ entry[title.key] || ${text(tr('Ouvrir'))} }}</button>
+      <button type="button" class="link" @click="editing = entry">{{ entry[title.key] || ${text(tr('Open'))} }}</button>
       <span v-if="step && step !== title" class="muted">{{ entry[step.key] }}</span>
     </li>
   </ul>
-  <button type="button" class="btn sm" @click="editing = {}"><Icon name="plus" :size="16" />${tr('Ajouter')}</button>
+  <button type="button" class="btn sm" @click="editing = {}"><Icon name="plus" :size="16" />${tr('Add')}</button>
   <EntryDialog v-if="editing" :entry="editing.id ? editing : undefined" :client="client" @saved="saved" @close="editing = null" />
 </template>
 `;

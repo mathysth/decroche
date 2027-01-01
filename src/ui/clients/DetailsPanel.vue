@@ -77,9 +77,9 @@ const nameContact = (contact: string, name: string) =>
 async function removePhone(phone: Phone): Promise<void> {
   const from = path.value;
   const ok = await confirmAction({
-    title: tr('Retirer le {phone} ?', { phone: phone.label }),
-    message: tr('Il ne sera plus proposé à l’appel. Les autres numéros restent.'),
-    confirmLabel: tr('Retirer'),
+    title: tr('Remove {phone}?', { phone: phone.label }),
+    message: tr('It will no longer be offered for calls. The other numbers stay.'),
+    confirmLabel: tr('Remove'),
     danger: true,
   });
   if (ok)
@@ -94,8 +94,8 @@ async function removeEmail(email: string): Promise<void> {
   const endpoint = `${path.value}/emails`;
   const wasMain = email === emails.value[0];
   if (!(await changeEmail({ remove: email }, endpoint))) return;
-  toast(tr('Adresse retirée'), 'ok', undefined, {
-    label: tr('Annuler'),
+  toast(tr('Address removed'), 'ok', undefined, {
+    label: tr('Cancel'),
     run: async () => {
       if ((await changeEmail({ add: email }, endpoint)) && wasMain)
         await changeEmail({ main: email }, endpoint);
@@ -128,9 +128,9 @@ const people = computed(() => [
     .filter(({ id, active }) => active || id === lead.value.assignedUserId)
     .map(({ id, name, active }) => ({
       value: String(id),
-      label: active ? name : tr('{name} (désactivé)', { name }),
+      label: active ? name : tr('{name} (deactivated)', { name }),
     })),
-  { value: '', label: tr('Personne') },
+  { value: '', label: tr('No one') },
 ]);
 const assign = (userId: string) =>
   act('assign', async () => {
@@ -184,10 +184,10 @@ watch(
 </script>
 
 <template>
-  <section class="details" :aria-label="tr('Infos sur {name}', { name: leadName(lead) })">
-    <nav class="info-links" :aria-label="tr('Infos')">
+  <section class="details" :aria-label="tr('Details about {name}', { name: leadName(lead) })">
+    <nav class="info-links" :aria-label="tr('Info')">
       <button type="button" class="chip sm" :aria-pressed="!section" @click="showSection()">
-        {{ tr('Vue d’ensemble') }}
+        {{ tr('Overview') }}
       </button>
       <button
         v-for="item in infoSections"
@@ -212,11 +212,11 @@ watch(
                 <template v-if="block.key === 'contact'">
                   <h2>{{ block.label }}</h2>
                   <dl>
-                    <dt>{{ tr('Nom') }}</dt>
+                    <dt>{{ tr('Name') }}</dt>
                     <dd>
                       <InlineText
                         :value="lead.name"
-                        :label="tr('Nom')"
+                        :label="tr('Name')"
                         :maxlength="120"
                         @save="save('name', $event)"
                       />
@@ -227,19 +227,19 @@ watch(
                         <InlineText
                           :value="lead.record.contactName"
                           :label="tr('Contact')"
-                          :placeholder="tr('Son prénom et son nom')"
+                          :placeholder="tr('Their first and last name')"
                           :maxlength="120"
                           @save="saveRecord({ contactName: $event || null })"
                         />
                       </dd>
                     </template>
-                    <dt>{{ tr('Téléphone') }}</dt>
+                    <dt>{{ tr('Phone') }}</dt>
                     <dd>
                       <span v-for="phone in phones" :key="phone.dial" class="line phone-line">
                         <button
                           type="button"
                           class="copy num"
-                          :title="tr('Copier')"
+                          :title="tr('Copy')"
                           @click="copyContact('phone', phone.label)"
                         >
                           {{ phone.label }}
@@ -247,8 +247,8 @@ watch(
                         <InlineText
                           class="whose"
                           :value="phone.name ?? null"
-                          :label="tr('À qui est le {contact}', { contact: phone.label })"
-                          :placeholder="tr('À qui ?')"
+                          :label="tr('Whose is {contact}', { contact: phone.label })"
+                          :placeholder="tr('Whose?')"
                           :maxlength="80"
                           @save="nameContact(phone.dial, $event)"
                         />
@@ -258,8 +258,8 @@ watch(
                             type="button"
                             class="quiet"
                             :disabled="locked"
-                            :aria-label="tr('Retirer le {phone}', { phone: phone.label })"
-                            :title="tr('Retirer ce numéro')"
+                            :aria-label="tr('Remove {phone}', { phone: phone.label })"
+                            :title="tr('Remove this number')"
                             @click="removePhone(phone)"
                           >
                             <Icon name="x" :size="15" />
@@ -268,14 +268,14 @@ watch(
                       </span>
                       <InlineText
                         :value="null"
-                        :label="tr('Ajouter un numéro')"
-                        :placeholder="tr('Ajouter un numéro')"
+                        :label="tr('Add a number')"
+                        :placeholder="tr('Add a number')"
                         :maxlength="60"
                         inputmode="tel"
                         @save="$event && addPhone($event)"
                       />
                     </dd>
-                    <dt>{{ tr('E-mail') }}</dt>
+                    <dt>{{ tr('Email') }}</dt>
                     <dd>
                       <template v-for="(email, index) in emails" :key="email">
                         <span class="line email-line">
@@ -290,8 +290,8 @@ watch(
                           <InlineText
                             class="whose"
                             :value="contactNameOf(lead, email) ?? null"
-                            :label="tr('À qui est le {contact}', { contact: email })"
-                            :placeholder="tr('À qui ?')"
+                            :label="tr('Whose is {contact}', { contact: email })"
+                            :placeholder="tr('Whose?')"
                             :maxlength="80"
                             @save="nameContact(email, $event)"
                           />
@@ -301,8 +301,8 @@ watch(
                               type="button"
                               class="quiet"
                               :disabled="locked"
-                              :aria-label="tr('Écrire plutôt à {email}', { email })"
-                              :title="tr('Écrire plutôt à cette adresse')"
+                              :aria-label="tr('Write to {email} instead', { email })"
+                              :title="tr('Write to this address instead')"
                               @click="changeEmail({ main: email })"
                             >
                               <Icon name="mail" :size="15" />
@@ -311,8 +311,8 @@ watch(
                               type="button"
                               class="quiet"
                               :disabled="locked"
-                              :aria-label="tr('Retirer {email}', { email })"
-                              :title="tr('Retirer cette adresse')"
+                              :aria-label="tr('Remove {email}', { email })"
+                              :title="tr('Remove this address')"
                               @click="removeEmail(email)"
                             >
                               <Icon name="x" :size="15" />
@@ -320,24 +320,24 @@ watch(
                           </span>
                         </span>
                         <small v-if="!index && emails.length > 1" class="muted main-email">{{
-                          tr('Celle à qui on écrit')
+                          tr('The one we write to')
                         }}</small>
                       </template>
                       <InlineText
                         :value="null"
-                        :label="tr('Ajouter une adresse')"
-                        :placeholder="tr('Ajouter une adresse')"
+                        :label="tr('Add an address')"
+                        :placeholder="tr('Add an address')"
                         :maxlength="254"
                         inputmode="email"
                         @save="$event && changeEmail({ add: $event })"
                       />
                     </dd>
-                    <dt>{{ tr('Site') }}</dt>
+                    <dt>{{ tr('Website') }}</dt>
                     <dd>
                       <InlineText
                         :value="site"
-                        :label="tr('Site')"
-                        :placeholder="tr('Ajouter son site')"
+                        :label="tr('Website')"
+                        :placeholder="tr('Add their website')"
                         @save="save('website', $event)"
                       >
                         <a
@@ -369,11 +369,11 @@ watch(
                         >
                       </dd>
                     </template>
-                    <dt>{{ tr('Ville') }}</dt>
+                    <dt>{{ tr('City') }}</dt>
                     <dd>
                       <InlineText
                         :value="lead.city"
-                        :label="tr('Ville')"
+                        :label="tr('City')"
                         :maxlength="120"
                         @save="save('city', $event)"
                       />
@@ -384,7 +384,7 @@ watch(
                         target="_blank"
                         rel="noopener noreferrer"
                         class="link small"
-                        >{{ tr('Voir sur la carte') }}</a
+                        >{{ tr('See on the map') }}</a
                       >
                     </dd>
                   </dl>
@@ -395,13 +395,13 @@ watch(
                   <ProductFieldsBlock />
                   <LeadTags :ids="lead.tagIds" :disabled="locked" @change="saveTags" />
                   <div v-if="isAdmin" class="owner">
-                    <span class="muted small">{{ tr('Suivi par') }}</span>
+                    <span class="muted small">{{ tr('Looked after by') }}</span>
                     <UiSelect
                       :model-value="lead.assignedUserId === null ? '' : String(lead.assignedUserId)"
                       :options="people"
                       variant="pill"
                       size="sm"
-                      :aria-label="tr('Suivi par')"
+                      :aria-label="tr('Looked after by')"
                       :disabled="locked"
                       @change="assign"
                     />
@@ -422,7 +422,7 @@ watch(
                     {{
                       photos.length
                         ? tr('{count} photos', { count: count(photos.length) })
-                        : tr('Aucune photo trouvée.')
+                        : tr('No photos found.')
                     }}
                   </button>
                 </template>
@@ -430,7 +430,7 @@ watch(
                   <h2>{{ block.label }}</h2>
                   <p v-if="lead.company" class="company-name">{{ lead.company.name }}</p>
                   <button type="button" class="link" @click="showSection('company')">
-                    {{ lead.company?.siret || lead.company?.siren || tr('Son entreprise') }}
+                    {{ lead.company?.siret || lead.company?.siren || tr('Their company') }}
                   </button>
                 </template>
                 <template v-else-if="block.key === 'website'">
@@ -438,14 +438,11 @@ watch(
                   <button type="button" class="link" @click="showSection('site')">
                     {{
                       collection?.pages.length
-                        ? tr(
-                            '{pages} {pages:page lue|pages lues}, {photos} {photos:photo|photos}.',
-                            {
-                              pages: collection.pages.length,
-                              photos: collection.photos.length,
-                            },
-                          )
-                        : tr('Pas encore lu.')
+                        ? tr('{pages} {pages:page|pages} read, {photos} {photos:photo|photos}.', {
+                            pages: collection.pages.length,
+                            photos: collection.photos.length,
+                          })
+                        : tr('Not read yet.')
                     }}
                   </button>
                 </template>
@@ -455,27 +452,27 @@ watch(
           </template>
         </div>
         <p class="muted small about">
-          {{ tr('Ajouté le {day}.', { day: formatDate(lead.createdAt) }) }}
+          {{ tr('Added on {day}.', { day: formatDate(lead.createdAt) }) }}
           <RouterLink v-if="origin" :to="origin.link.to" class="link">{{
             origin.link.label
           }}</RouterLink>
           <span v-else-if="lead.source">{{ SOURCE_LABELS[sourceKind(lead.source)] }}.</span>
           <span v-if="lead.fitScore !== null">{{
-            tr('Score {score} sur 100.', { score: lead.fitScore })
+            tr('Score {score} out of 100.', { score: lead.fitScore })
           }}</span>
           <span v-if="lead.costUsd">{{
-            tr('Lecture et textes : {cost}.', { cost: formatMoney(lead.costUsd) })
+            tr('Reading and texts: {cost}.', { cost: formatMoney(lead.costUsd) })
           }}</span>
         </p>
       </template>
 
       <section v-else-if="section === 'photos'" class="detail-block">
-        <h2>{{ tr('Ses photos') }}</h2>
-        <p v-if="!photos.length" class="muted small">{{ tr('Aucune photo trouvée.') }}</p>
+        <h2>{{ tr('Their photos') }}</h2>
+        <p v-if="!photos.length" class="muted small">{{ tr('No photos found.') }}</p>
         <template v-else>
           <p class="muted small">
             {{
-              tr('{chosen} dans sa fiche, sur {count} trouvées.', {
+              tr('{chosen} in their profile, out of {count} found.', {
                 chosen: count(chosen),
                 count: count(photos.length),
               })
@@ -490,13 +487,13 @@ watch(
             />
           </div>
           <button v-if="photos.length > SHOWN" type="button" class="btn sm" @click="viewer = SHOWN">
-            {{ tr('Voir les {photos} photos', { photos: count(photos.length) }) }}
+            {{ tr('View all {photos} photos', { photos: count(photos.length) }) }}
           </button>
         </template>
       </section>
 
       <section v-else-if="section === 'company'" class="detail-block">
-        <h2>{{ tr('Son entreprise') }}</h2>
+        <h2>{{ tr('Their company') }}</h2>
         <CompanyCard flat :company="lead.company" :endpoint="`${path}/company`" @updated="apply" />
         <ul v-if="mismatches.length" class="list-plain small warn-text">
           <li v-for="(mismatch, index) in mismatches" :key="index">{{ trServer(mismatch) }}</li>
@@ -504,22 +501,22 @@ watch(
       </section>
 
       <section v-else class="detail-block">
-        <h2>{{ tr('Ce que j’ai lu sur son site') }}</h2>
+        <h2>{{ tr('What I read on their website') }}</h2>
         <p v-if="reading" class="text-2" role="status">
-          {{ trServer(lead.jobStep) || tr('Je lis son site, encore un instant…') }}
+          {{ trServer(lead.jobStep) || tr('Reading their website, just a moment…') }}
         </p>
         <template v-else>
           <p v-if="lead.jobError" class="notice danger">{{ trServer(lead.jobError) }}</p>
           <p class="text-2">
             {{
               collection
-                ? tr('{pages} {pages:page lue|pages lues}, {photos} {photos:photo|photos}.', {
+                ? tr('{pages} {pages:page|pages} read, {photos} {photos:photo|photos}.', {
                     pages: collection.pages.length,
                     photos: collection.photos.length,
                   })
                 : lead.website
-                  ? tr('Pas encore lu.')
-                  : tr('Ajoute son site pour que je le lise.')
+                  ? tr('Not read yet.')
+                  : tr('Add their website so I can read it.')
             }}
           </p>
           <div class="row">
@@ -530,17 +527,17 @@ watch(
               :disabled="locked"
               @click="collect('collect')"
             >
-              {{ collection ? tr('Relire son site') : tr('Lire son site') }}
+              {{ collection ? tr('Read their website again') : tr('Read their website') }}
             </button>
             <button
               v-if="collection"
               type="button"
               class="btn sm ghost"
               :disabled="locked"
-              :title="tr('À partir des pages déjà lues')"
+              :title="tr('From the pages already read')"
               @click="collect('extract')"
             >
-              {{ tr('Refaire sa fiche') }}
+              {{ tr('Redo their profile') }}
             </button>
           </div>
         </template>
@@ -558,7 +555,7 @@ watch(
           </li>
         </ul>
         <p v-if="collection?.errors.length" class="small muted">
-          {{ tr('Pages illisibles : {errors}', { errors: collection.errors.join(' ; ') }) }}
+          {{ tr('Unreadable pages: {errors}', { errors: collection.errors.join('; ') }) }}
         </p>
       </section>
     </div>

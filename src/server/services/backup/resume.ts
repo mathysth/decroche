@@ -16,7 +16,7 @@ import { markInterruptedSends } from '../outbox/scheduler.js';
  */
 export const resumeInterruptedWork = AsyncResource.bind((log: (message: string) => void): void => {
   const restored = restoreKeys();
-  if (restored) log(`Clés de site ou de numéro recalculées : ${restored}`);
+  if (restored) log(`Website or number keys recalculated: ${restored}`);
   purgeExpiredSessions();
   // An e-mail left “being sent” is never resent automatically
   markInterruptedSends();

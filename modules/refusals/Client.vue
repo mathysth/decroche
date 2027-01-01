@@ -20,7 +20,7 @@ const { data, error, reload } = useAsync(async () => {
     loadReasons(),
     core.team.me(),
   ]);
-  return { refused: role === 'pas_interesse', refusals, reasons, isAdmin: me.role === 'admin' };
+  return { refused: role === 'not_interested', refusals, reasons, isAdmin: me.role === 'admin' };
 });
 for (const event of ['refusals.changed', 'lead.refused', 'lead.unrefused', 'lead.status_changed'])
   on(event, ({ clientId }) => clientId === client.value.id && reload());

@@ -15,8 +15,8 @@ import {
 function message(partial: Partial<InboundMessage>): InboundMessage {
   return {
     from: 'contact@studio.fr',
-    subject: 'Re: Votre page Atelier Nord',
-    text: 'Bonjour, oui ça m’intéresse.',
+    subject: 'Re: Your Atelier Nord page',
+    text: 'Hello, yes I’m interested.',
     headers: {},
     raw: '',
     inReplyTo: null,
@@ -25,12 +25,12 @@ function message(partial: Partial<InboundMessage>): InboundMessage {
   };
 }
 
-describe('classement des messages reçus', () => {
-  it('reconnaît une réponse', () => {
+describe('sorting received messages', () => {
+  it('recognizes a reply', () => {
     expect(classifyInbound(message({}))).toBe('reply');
   });
 
-  it('reconnaît « stop » et la désinscription', () => {
+  it('recognizes “stop” and unsubscribing', () => {
     expect(classifyInbound(message({ text: 'STOP\n\nLe lun. 21 déc. a écrit :\n> Bonjour' }))).toBe(
       'unsubscribe',
     );
@@ -42,13 +42,13 @@ describe('classement des messages reçus', () => {
     expect(
       classifyInbound(
         message({
-          text: 'Bonjour, on en parle jeudi ? Je ne veux pas que ça s’arrête là, stop ou encore.',
+          text: 'Hello, shall we talk about it Thursday? I don’t want it to end there, stop or carry on.',
         }),
       ),
     ).toBe('reply');
   });
 
-  it('reconnaît une réponse automatique', () => {
+  it('recognizes an automatic reply', () => {
     expect(classifyInbound(message({ headers: { 'auto-submitted': 'auto-replied' } }))).toBe(
       'auto_reply',
     );
@@ -57,7 +57,7 @@ describe('classement des messages reçus', () => {
     );
   });
 
-  it('reconnaît un rebond et l’adresse refusée', () => {
+  it('recognizes a bounce and the refused address', () => {
     const raw = [
       'From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>',
       'Content-Type: multipart/report; report-type=delivery-status; boundary="x"',
@@ -92,8 +92,8 @@ describe('classement des messages reçus', () => {
   });
 });
 
-describe('texte d’une réponse', () => {
-  it('retire la citation (français et anglais) et la signature mobile', () => {
+describe('text of a reply', () => {
+  it('strips the quote (French and English) and the mobile signature', () => {
     expect(
       replyText(
         'Oui, appelez-moi demain.\n\nLe lun. 21 déc. 2026 à 10:02, Jeanne a écrit :\n> Bonjour',
@@ -104,13 +104,13 @@ describe('texte d’une réponse', () => {
     ).toBe('Sounds good.');
   });
 
-  it('coupe l’extrait à 300 caractères sur une ligne', () => {
+  it('cuts the excerpt to 300 characters on one line', () => {
     expect(excerptOf('a\n  b')).toBe('a b');
     expect(excerptOf('x'.repeat(400))).toHaveLength(300);
   });
 });
 
-describe('fil de discussion', () => {
+describe('conversation thread', () => {
   it('lit In-Reply-To et References', () => {
     expect(referencedIds({ inReplyTo: '<A@x.fr>', references: ['<a@x.fr>', '<b@x.fr>'] })).toEqual([
       '<a@x.fr>',
@@ -118,7 +118,7 @@ describe('fil de discussion', () => {
     ]);
   });
 
-  it('lit les en-têtes repliés', () => {
+  it('reads folded headers', () => {
     expect(parseHeaderBlock('Subject: a\r\n b\r\nX-One: 1\r\n\r\nbody')).toEqual({
       subject: 'a b',
       'x-one': '1',

@@ -23,10 +23,10 @@ function announce({ id, title, prompt, status }: DiscoverySearchSummary): void {
   const name = title || prompt;
   const params = { search: name.length > 60 ? `${name.slice(0, 59).trimEnd()}…` : name };
   const message = isHalted(status)
-    ? tr('La recherche « {search} » s’est arrêtée.', params)
-    : tr('La recherche « {search} » est finie.', params);
+    ? tr('The search “{search}” stopped.', params)
+    : tr('The search “{search}” is done.', params);
   toast(message, isHalted(status) ? 'danger' : 'ok', 15_000, {
-    label: tr('Voir'),
+    label: tr('View'),
     to: `/find/${id}`,
   });
 }

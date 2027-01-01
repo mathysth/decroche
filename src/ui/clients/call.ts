@@ -19,14 +19,14 @@ import type { Phone } from './phones';
 import { momentInText } from './words';
 
 /** For the server, “Do not contact” isn't a call outcome: it joins the list */
-export type Outcome = CallOutcome | 'ne_plus_contacter';
+export type Outcome = CallOutcome | 'do_not_contact';
 export const OUTCOMES: { key: Outcome; label: string; rare?: boolean }[] = [
-  { key: 'pas_de_reponse', label: tr('Pas de réponse') },
-  { key: 'rappeler', label: tr('À rappeler') },
-  { key: 'interesse', label: tr('Intéressé') },
-  { key: 'pas_interesse', label: tr('Pas intéressé') },
-  { key: 'autre', label: tr('Autre'), rare: true },
-  { key: 'ne_plus_contacter', label: tr('Ne plus contacter'), rare: true },
+  { key: 'no_answer', label: tr('No answer') },
+  { key: 'call_back', label: tr('To call back') },
+  { key: 'interested', label: tr('Interested') },
+  { key: 'not_interested', label: tr('Not interested') },
+  { key: 'other', label: tr('Other'), rare: true },
+  { key: 'do_not_contact', label: tr('Do not contact'), rare: true },
 ];
 
 interface Plan {
@@ -98,10 +98,10 @@ export function callState(leadId: number): 'live' | 'note' | null {
 
 /** Closed: no callback or e-mail to plan */
 export const isOver = (outcome: Outcome | '') =>
-  outcome === 'pas_interesse' || outcome === 'ne_plus_contacter';
+  outcome === 'not_interested' || outcome === 'do_not_contact';
 /** “To call back” without a date makes no sense, and with no answer we always try again */
 export const isAgainForced = (outcome: Outcome | '') =>
-  outcome === 'rappeler' || outcome === 'pas_de_reponse';
+  outcome === 'call_back' || outcome === 'no_answer';
 /** An outcome, and a date for each next step that is on */
 export const canSave = (form: CallForm) =>
   !!form.outcome &&
@@ -110,11 +110,11 @@ export const canSave = (form: CallForm) =>
 /** The chosen outcome suggests the most common next step; what you set yourself doesn't move */
 export function choose(form: CallForm, outcome: Outcome): void {
   if (form.outcome === outcome) return;
-  const interested = outcome === 'interesse';
+  const interested = outcome === 'interested';
   const proposed: Plan = {
     again: isAgainForced(outcome) || interested,
     at:
-      outcome === 'pas_de_reponse'
+      outcome === 'no_answer'
         ? // Not reached in the morning: suggest the afternoon, and vice versa
           workday(1, new Date().getHours() < 13 ? '14:30' : '10:00')
         : workday(interested ? 3 : 1),
@@ -159,10 +159,10 @@ export async function leaveCall(leadId: number): Promise<boolean> {
   const lead = leads.value.find(({ id }) => id === leadId);
   if (form && lead && isWritten(form)) {
     const leave = await confirmAction({
-      title: tr('L’appel avec {name} n’est pas noté', { name: leadName(lead) }),
-      message: tr('Si tu continues, ce que tu as écrit est perdu.'),
-      confirmLabel: tr('Continuer sans noter'),
-      cancelLabel: tr('Revenir à l’appel'),
+      title: tr('Your call with {name} isn’t logged', { name: leadName(lead) }),
+      message: tr('If you carry on, what you wrote is lost.'),
+      confirmLabel: tr('Carry on without logging'),
+      cancelLabel: tr('Back to the call'),
       danger: true,
     });
     if (!leave) return false;
@@ -194,13 +194,13 @@ export async function saveCall(
     undone?.();
   };
   let detail: Undoable;
-  if (outcome === 'ne_plus_contacter') {
+  if (outcome === 'do_not_contact') {
     detail = await api.post<Undoable>(`${path}/do-not-contact`, {
-      reason: tr('Ne souhaite pas être recontacté'),
+      reason: tr('Doesn’t want to be contacted again'),
       note: note.trim(),
       includeInAi,
     });
-    toastUndo(tr('{name} est dans « Ne plus contacter »', { name: leadName(lead) }), detail, undo);
+    toastUndo(tr('{name} is on “Do not contact”', { name: leadName(lead) }), detail, undo);
   } else {
     const over = isOver(outcome);
     const callbackAt = form.again && !over && form.at ? fromLocalInput(form.at) : null;
@@ -214,8 +214,8 @@ export async function saveCall(
     });
     toastUndo(
       callbackAt
-        ? tr('Appel noté. Rappel prévu {when}.', { when: momentInText(callbackAt) })
-        : tr('Appel noté'),
+        ? tr('Call logged. Callback planned for {when}.', { when: momentInText(callbackAt) })
+        : tr('Call logged'),
       detail,
       undo,
     );
@@ -225,6 +225,6 @@ export async function saveCall(
   void refreshSummary();
   noted?.();
   dropCall(lead.id);
-  if (isOver(outcome)) await afterRefusal(detail, tr('Pas intéressé (appel)'));
+  if (isOver(outcome)) await afterRefusal(detail, tr('Not interested (call)'));
   return detail;
 }

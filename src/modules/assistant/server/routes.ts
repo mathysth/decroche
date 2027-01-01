@@ -42,7 +42,7 @@ function account() {
   return user;
 }
 
-const Question = z.string().trim().min(1, 'Écris ta question.').max(QUESTION_MAX);
+const Question = z.string().trim().min(1, 'Write your question.').max(QUESTION_MAX);
 const TimeZone = z
   .string()
   .max(60)
@@ -53,7 +53,7 @@ const TimeZone = z
     } catch {
       return false;
     }
-  }, 'Fuseau horaire inconnu');
+  }, 'Unknown time zone');
 
 routes.get('/conversations', (_req, res) => {
   res.json(listConversations(account().id));
@@ -98,7 +98,9 @@ routes.post('/conversations/:id/ask', async (req, res) => {
   // The one just stopped takes a moment to finish
   for (let wait = 0; busy.has(user.id) && wait < 20; wait += 1) await setTimeout(100);
   if (busy.has(user.id))
-    throw new BadRequestError('Je réponds déjà à une question. Attends la fin, ou arrête-la.');
+    throw new BadRequestError(
+      'I’m already answering a question. Wait for it to finish, or stop it.',
+    );
 
   busy.add(user.id);
   const stop = new AbortController();

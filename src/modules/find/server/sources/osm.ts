@@ -18,7 +18,7 @@ import {
   type SourceResult,
 } from './types.js';
 
-export const OSM_LICENSE = 'ODbL 1.0, © contributeurs OpenStreetMap';
+export const OSM_LICENSE = 'ODbL 1.0, © OpenStreetMap contributors';
 
 /** Public instances, tried in order (the main one sometimes answers 502/504 when loaded) */
 const OVERPASS_ENDPOINTS = [
@@ -168,7 +168,7 @@ async function runOverpass(query: string): Promise<OverpassElement[]> {
       if (error instanceof HttpError && error.status === 400) break;
     }
   }
-  throw lastError instanceof Error ? lastError : new Error('Overpass injoignable');
+  throw lastError instanceof Error ? lastError : new Error('Overpass unreachable');
 }
 
 const wordsOf = (query: SourceQuery) => wordsWithout(query.config.osm.tags, query);
@@ -178,7 +178,7 @@ async function fetchOsm(query: SourceQuery): Promise<SourceResult> {
   const selectors = termsFor(config.osm.tags, kinds);
   const words = wordsOf(query);
   if (selectors.length === 0 && stemsOf(allWords(words)).length === 0)
-    throw new SourceSkipped('Aucun tag OSM configuré pour ce type.');
+    throw new SourceSkipped('No OSM tag set for this type.');
   const elements = await runOverpass(overpassQuery(area.bbox, selectors, allWords(words)));
   const records = osmRecords(
     elements,
@@ -187,7 +187,7 @@ async function fetchOsm(query: SourceQuery): Promise<SourceResult> {
       kindMatching(config.osm.tags, kinds, (selector) => selects(selector, tags)) ??
       kindNamed(words, kinds, tags.name ?? ''),
   );
-  return { records, detail: `${elements.length} éléments OSM` };
+  return { records, detail: `${elements.length} OSM items` };
 }
 
 export const osmSource: SourceDefinition = {

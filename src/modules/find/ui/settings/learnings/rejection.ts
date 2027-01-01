@@ -13,7 +13,7 @@ export const whyRejected = ({ code, note }: RejectFeedback): string =>
 
 /** What the AI made of this reason; nothing when there is no reason to read */
 export function whatBecame({ withdrawnAt, code, processedAt }: RejectFeedback): string {
-  if (withdrawnAt) return tr('Remis à trier');
+  if (withdrawnAt) return tr('Back to sort');
   if (!code) return '';
-  return processedAt ? tr('Déjà lu') : tr('À lire');
+  return processedAt ? tr('Already read') : tr('To read');
 }

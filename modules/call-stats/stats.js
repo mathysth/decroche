@@ -1,8 +1,8 @@
 /** Counting calls: by day, by person, by outcome. Days are in Paris time, as the core gives them. */
 
 /** What a call leads to, from best to worst */
-export const OUTCOMES = ['interesse', 'rappeler', 'pas_de_reponse', 'pas_interesse', 'autre'];
-const outcomeOf = (outcome) => (OUTCOMES.includes(outcome) ? outcome : 'autre');
+export const OUTCOMES = ['interested', 'call_back', 'no_answer', 'not_interested', 'other'];
+const outcomeOf = (outcome) => (OUTCOMES.includes(outcome) ? outcome : 'other');
 
 export const LENGTH = { today: 1, '7d': 7, '30d': 30, all: Infinity };
 export const PERIODS = Object.keys(LENGTH);

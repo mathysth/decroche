@@ -34,15 +34,15 @@ export function redirectTarget(
   try {
     next = new URL(location, from);
   } catch {
-    throw new FetchError(`${from.host} renvoie vers une adresse illisible.`);
+    throw new FetchError(`${from.host} redirects to an address that can’t be read.`);
   }
   if (request.secret && next.origin !== from.origin)
     throw new FetchError(
-      `${from.host} renvoie vers un autre site (${next.host}) : ta clé n’y est pas envoyée. Écris directement la bonne adresse.`,
+      `${from.host} redirects to another site (${next.host}): your key isn’t sent there. Write the right address directly.`,
     );
   if (request.method === 'POST' && status !== 307 && status !== 308)
     throw new FetchError(
-      `${from.host} renvoie vers une autre adresse. Écris directement la bonne.`,
+      `${from.host} redirects to another address. Write the right one directly.`,
     );
   return next.href;
 }
@@ -54,7 +54,7 @@ export async function fetchPublicJson(rawUrl: string, request: JsonRequest = {})
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const url = await assertPublicUrl(current);
     if (request.secret && url.protocol !== 'https:')
-      throw new FetchError('Avec une clé, l’adresse doit commencer par https://');
+      throw new FetchError('With a key, the address must start with https://');
     let response: Response;
     let text: string;
     try {
@@ -74,7 +74,8 @@ export async function fetchPublicJson(rawUrl: string, request: JsonRequest = {})
       if (response.status >= 300 && response.status < 400) {
         await response.body?.cancel();
         const location = response.headers.get('location');
-        if (!location) throw new FetchError(`${url.host} renvoie ailleurs, sans dire où.`);
+        if (!location)
+          throw new FetchError(`${url.host} redirects elsewhere, without saying where.`);
         current = redirectTarget(url, location, response.status, request);
         continue;
       }
@@ -82,14 +83,14 @@ export async function fetchPublicJson(rawUrl: string, request: JsonRequest = {})
         await response.body?.cancel();
         const wait = Number(response.headers.get('retry-after'));
         throw new HttpError(
-          `${url.host} a répondu une erreur (HTTP ${response.status}).`,
+          `${url.host} answered with an error (HTTP ${response.status}).`,
           response.status,
           Number.isFinite(wait) && wait > 0 ? wait : null,
         );
       }
       if (!/^[\w.+/-]*\bjson\b/i.test(response.headers.get('content-type') ?? '')) {
         await response.body?.cancel();
-        throw new FetchError(`${url.host} n’a pas répondu en JSON.`);
+        throw new FetchError(`${url.host} didn’t answer in JSON.`);
       }
       text = (await readLimited(response, maxBytes)).toString('utf8');
     } catch (error) {
@@ -97,14 +98,14 @@ export async function fetchPublicJson(rawUrl: string, request: JsonRequest = {})
       const late =
         error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
       throw new FetchError(
-        late ? `${url.host} met trop de temps à répondre.` : `${url.host} ne répond pas.`,
+        late ? `${url.host} takes too long to answer.` : `${url.host} doesn’t answer.`,
       );
     }
     try {
       return JSON.parse(text.replace(/^\uFEFF/, ''));
     } catch {
-      throw new FetchError(`${url.host} n’a pas répondu en JSON.`);
+      throw new FetchError(`${url.host} didn’t answer in JSON.`);
     }
   }
-  throw new FetchError('Trop de redirections.');
+  throw new FetchError('Too many redirects.');
 }

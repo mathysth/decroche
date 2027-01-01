@@ -28,7 +28,7 @@ const layout = (spaces: unknown[]) => ({
 });
 const audience = { roles: ['admin'], users: [] };
 
-it('laisse le menu de l’équipe aux administrateurs', async () => {
+it('leaves the team menu to administrators', async () => {
   const next = layout([{ id: 'own-abcdef', label: 'Direction', added: true, audience }]);
   expect((await put(sales, 'team/spaces', next)).status).toBe(403);
   expect((await put(admin, 'team/spaces', next)).status).toBe(200);
@@ -38,7 +38,7 @@ it('laisse le menu de l’équipe aux administrateurs', async () => {
   });
 });
 
-it('garde le menu de chacun à part, sans « pour qui »', async () => {
+it('keeps everyone’s own menu apart, without an audience', async () => {
   await put(sales, 'mine/spaces', layout([{ id: 'sell', label: 'Argent', audience }]));
   expect((await read(sales)).mine.spaces?.spaces).toEqual([{ id: 'sell', label: 'Argent' }]);
   expect((await read(admin)).mine.spaces).toBeUndefined();
@@ -47,24 +47,24 @@ it('garde le menu de chacun à part, sans « pour qui »', async () => {
 });
 
 it.each([
-  ['un identifiant inventé', [{ id: 'x' }]],
-  ['deux fois le même espace', [{ id: 'sell' }, { id: 'sell' }]],
-  ['un champ inconnu', [{ id: 'sell', html: '' }]],
-  ['une icône qui n’en est pas une', [{ id: 'sell', icon: '<svg>' }]],
-  ['un nom trop long', [{ id: 'sell', label: 'a'.repeat(41) }]],
+  ['a made-up id', [{ id: 'x' }]],
+  ['the same space twice', [{ id: 'sell' }, { id: 'sell' }]],
+  ['an unknown field', [{ id: 'sell', html: '' }]],
+  ['an icon that isn’t one', [{ id: 'sell', icon: '<svg>' }]],
+  ['a name that is too long', [{ id: 'sell', label: 'a'.repeat(41) }]],
   [
-    'une page ajoutée et enlevée',
+    'a page both added and removed',
     [{ id: 'sell', items: [{ key: 'a', added: true, removed: true }] }],
   ],
   [
-    'trop d’espaces',
+    'too many spaces',
     Array.from({ length: 81 }, (_, at) => ({ id: `own-${String(at).padStart(6, '0')}` })),
   ],
 ])('refuse %s', async (_, spaces) => {
   expect((await put(sales, 'mine/spaces', layout(spaces))).status).toBe(400);
 });
 
-it('lit le menu d’avant, et l’efface au premier rangement sans toucher aux onglets', async () => {
+it('reads the old menu, and clears it on the first rearrangement without touching the tabs', async () => {
   const nav = [{ key: 'clients' }, { key: 'find', hidden: true }];
   const tabs = [{ key: 'notes', label: 'Carnet' }];
   writeSetting(`layout.user.${sales.user.id}`, JSON.stringify({ nav, 'lead-tabs': tabs }));
@@ -75,7 +75,7 @@ it('lit le menu d’avant, et l’efface au premier rangement sans toucher aux o
   expect(mine['lead-tabs']).toEqual(tabs);
 });
 
-it('retient les pages déjà ouvertes, une fois chacune', async () => {
+it('remembers the pages already opened, once each', async () => {
   await put(sales, 'seen', { keys: ['clients', 'find'] });
   await put(sales, 'seen', { keys: ['find', 'agenda'] });
   expect((await read(sales)).mine.seen).toEqual(['clients', 'find', 'agenda']);

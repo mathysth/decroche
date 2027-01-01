@@ -38,31 +38,31 @@ function next(): void {
       <Transition name="swap" mode="out-in"
         ><p :key="entry.name">{{ entry.name }}</p></Transition
       >
-      <button type="button" class="btn primary lg" @click="next">{{ tr('Au suivant') }}</button>
+      <button type="button" class="btn primary lg" @click="next">{{ tr('Next one') }}</button>
     </div>
 
     <div class="two">
-      <h2>{{ tr('Un numéro se lit d’un coup d’œil.') }}</h2>
+      <h2>{{ tr('A number reads at a glance.') }}</h2>
       <div class="text">
         <p>
           {{
             tr(
-              'Une seule famille, Onest. Ses chiffres sont ronds et tous différents : un 6 ne passe pas pour un 8, même au bord d’une route.',
+              'One family, Onest. Its figures are round and all different: a 6 never passes for an 8, even by the side of a road.',
             )
           }}
         </p>
         <dl>
           <div>
             <dt class="name">Château de Mirebelle</dt>
-            <dd>{{ tr('Le nom, graisse 650') }}</dd>
+            <dd>{{ tr('The name, weight 650') }}</dd>
           </div>
           <div>
             <dt class="phone">06 39 98 10 24</dt>
-            <dd>{{ tr('Le numéro, graisse 600') }}</dd>
+            <dd>{{ tr('The number, weight 600') }}</dd>
           </div>
           <div>
-            <dt>{{ tr('Rappelle après 14 h, elle est en visite.') }}</dt>
-            <dd>{{ tr('Le texte, graisse 400') }}</dd>
+            <dt>{{ tr('Call back after 2 pm, she’s showing someone round.') }}</dt>
+            <dd>{{ tr('The text, weight 400') }}</dd>
           </div>
         </dl>
       </div>

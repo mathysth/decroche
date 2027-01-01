@@ -41,7 +41,7 @@ function findTag(id: number): TagRow | null {
 
 function mustFind(id: number): TagRow {
   const tag = findTag(id);
-  if (!tag) throw new NotFoundError('Tag introuvable');
+  if (!tag) throw new NotFoundError('Tag not found');
   return tag;
 }
 
@@ -74,7 +74,7 @@ export function updateTag(
   mustFind(id);
   if (input.label !== undefined) {
     const other = byLabel(input.label);
-    if (other && other.id !== id) throw new StatusError(`Le tag « ${other.label} » existe déjà.`);
+    if (other && other.id !== id) throw new StatusError(`The tag “${other.label}” already exists.`);
   }
   const fields: [string, string][] = [];
   if (input.label !== undefined) fields.push(['label', input.label]);

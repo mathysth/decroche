@@ -21,7 +21,7 @@ const mail = (over: Partial<ReceivedMail> = {}): ReceivedMail => ({
   messageId: '<a@alma.example>',
   from: 'lea@alma.example',
   subject: 'Question',
-  text: 'Bonjour,\nvous êtes libres jeudi ?\n\nLe 3 mars, Moi a écrit :\n> Bonjour',
+  text: 'Hello,\nare you free on Thursday?\n\nOn March 3, Me wrote:\n> Hello',
   at: '2027-03-04T09:00:00.000Z',
   ...over,
 });
@@ -49,7 +49,7 @@ beforeEach(() => {
     .run(nowIso(), nowIso(), nowIso(), nowIso());
 });
 
-it('met le message dans la conversation et l’adresse sur la fiche', () => {
+it('puts the message in the conversation and the address on the record', () => {
   const lead = newLead('contact@alma.example');
   const { addedEmail } = attachReceived(lead, mail(), 'lea@alma.example');
 
@@ -58,7 +58,7 @@ it('met le message dans la conversation et l’adresse sur la fiche', () => {
   expect(leadsByEmail().get('lea@alma.example')).toBe(lead);
   expect(getEvents(lead)[0]).toMatchObject({
     kind: 'email_reply',
-    detail: 'Bonjour,\nvous êtes libres jeudi ?',
+    detail: 'Hello,\nare you free on Thursday?',
     at: '2027-03-04T09:00:00.000Z',
   });
   // Mailbox checking will not count it a second time, and it creates nothing to do
@@ -66,7 +66,7 @@ it('met le message dans la conversation et l’adresse sur la fiche', () => {
   expect(getLeadRow(lead).reply_at).toBeNull();
 });
 
-it('retient le message sans l’adresse d’un « no-reply »', () => {
+it('keeps the message without the address of a “no-reply”', () => {
   const lead = newLead(null);
   expect(attachReceived(lead, mail(), null).addedEmail).toBeNull();
   expect(leadEmails(getLeadRow(lead))).toEqual([]);
@@ -75,20 +75,20 @@ it('retient le message sans l’adresse d’un « no-reply »', () => {
   );
 });
 
-it('ne rattache pas deux fois le même message', () => {
+it('doesn’t link the same message twice', () => {
   const lead = newLead(null);
   attachReceived(lead, mail(), null);
-  expect(() => attachReceived(newLead(null), mail(), null)).toThrow('déjà rattaché');
+  expect(() => attachReceived(newLead(null), mail(), null)).toThrow('already linked');
 });
 
-it('n’attend plus de réponse de sa part', () => {
+it('no longer waits for a reply from them', () => {
   const lead = newLead('lea@alma.example');
   updateLead(lead, { awaiting_since: '2027-03-01T09:00:00.000Z' });
   attachReceived(lead, mail(), 'lea@alma.example');
   expect(getLeadRow(lead).awaiting_since).toBeNull();
 });
 
-it('annule tout ce que le geste a ajouté, et rien d’autre', () => {
+it('undoes everything the action added, and nothing else', () => {
   const lead = newLead('contact@alma.example');
   const attached = attachReceived(lead, mail(), 'lea@alma.example');
   detachReceived(lead, mail(), attached);

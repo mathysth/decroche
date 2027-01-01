@@ -34,13 +34,13 @@ const write = (extra: Partial<Parameters<typeof sendNow>[0]> = {}) =>
       mailboxId,
       kind: null,
       to: 'client@studio.fr',
-      subject: 'Bonjour',
-      body: 'Un mot.',
+      subject: 'Hello',
+      body: 'A quick note.',
       language: 'fr',
       track: true,
       ...extra,
     },
-    () => addEvent(leadId, 'message_sent', 'Bonjour\n\nUn mot.'),
+    () => addEvent(leadId, 'message_sent', 'Hello\n\nA quick note.'),
   );
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ beforeEach(() => {
     provider: 'google',
     address: 'moi@exemple.fr',
     login: null,
-    displayName: 'Moi',
+    displayName: 'Me',
     appPassword: 'abcdefgh',
     dailyCap: 20,
   });
@@ -72,17 +72,17 @@ beforeEach(() => {
   });
 });
 
-describe('envoi au clic', () => {
-  it('répond dans le fil du message ouvert, pas à la suite d’un autre sujet', async () => {
-    await write({ subject: 'Un autre sujet' });
-    await write({ subject: 'Re: Devis', thread: ['<a@x>', '<b@x>'] });
+describe('sending on click', () => {
+  it('replies in the thread of the open message, not after another subject', async () => {
+    await write({ subject: 'Another subject' });
+    await write({ subject: 'Re: Quote', thread: ['<a@x>', '<b@x>'] });
     expect(send.mock.calls[1]![0]).toMatchObject({
       inReplyTo: '<b@x>',
       references: ['<a@x>', '<b@x>'],
     });
   });
 
-  it('part avec son image et rejoint la conversation', async () => {
+  it('goes out with its image and joins the conversation', async () => {
     await write();
     const [email] = send.mock.calls[0]!;
     expect(email.html).toContain(`https://crm.exemple.fr/i/${tracked().token}.gif`);
@@ -91,7 +91,7 @@ describe('envoi au clic', () => {
     expect(sentCountOnDay(mailboxId, '2027-01-12')).toBe(1);
   });
 
-  it('sans suivi : pas d’image, aucun compte, mais sa réponse est reconnue', async () => {
+  it('without tracking: no image, no count, but their reply is recognized', async () => {
     await write({ track: false });
     expect(send.mock.calls[0]![0].html).not.toContain('/i/');
     expect(toSummary(getLeadRow(leadId)).sentEmails).toBeNull();
@@ -102,44 +102,44 @@ describe('envoi au clic', () => {
     expect(getLeadRow(leadId).reply_at).toBeTruthy();
   });
 
-  it('l’e-mail de test se suit aussi', async () => {
+  it('the test email is tracked too', async () => {
     const { messageId } = await sendTestEmail(mailboxId, 'moi@ailleurs.fr');
     expect(send.mock.calls[0]![0].html).toContain(`/i/${tracked().token}.gif`);
     recordOpen(tracked().token, BROWSER, later(5));
     expect(opensByMessageId([messageId]).get(messageId)).toMatchObject({ opens: 1 });
   });
 
-  it('refusé : rien n’est noté', async () => {
-    send.mockRejectedValueOnce(Object.assign(new Error('refusé'), { responseCode: 550 }));
-    await expect(write()).rejects.toThrow('n’est pas parti');
+  it('refused: nothing is recorded', async () => {
+    send.mockRejectedValueOnce(Object.assign(new Error('refused'), { responseCode: 550 }));
+    await expect(write()).rejects.toThrow('didn’t go out');
     expect(tracked()).toBeUndefined();
     expect(getEvents(leadId)).toEqual([]);
   });
 
-  it('coupure en plein envoi : pas noté, mais sa réponse compte', async () => {
-    send.mockRejectedValueOnce(Object.assign(new Error('coupé'), { command: 'DATA' }));
-    await expect(write()).rejects.toThrow('peut-être parti');
+  it('cut off mid-send: not recorded, but their reply counts', async () => {
+    send.mockRejectedValueOnce(Object.assign(new Error('cut off'), { command: 'DATA' }));
+    await expect(write()).rejects.toThrow('may have gone out');
     const source = `From: patron@studio.fr\r\nIn-Reply-To: ${tracked().message_id}\r\n\r\nD’accord\r\n`;
     const { kind } = await handleMessage(getMailboxRow(mailboxId)!, '1', 1, Buffer.from(source));
     expect(kind).toBe('reply');
     expect(getLeadRow(leadId).reply_at).toBeTruthy();
   });
 
-  it('ne part pas deux fois en même temps', async () => {
+  it('doesn’t go out twice at the same time', async () => {
     const results = await Promise.allSettled([write(), write()]);
     expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected']);
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('un rebond sans adresse n’en bloque aucune quand il y en avait plusieurs', async () => {
-    await write({ to: 'client@studio.fr, autre@studio.fr' });
-    const reply = 'From: autre@studio.fr\r\nSubject: Re: Bonjour\r\n\r\nOui\r\n';
+  it('a bounce with no address blocks none of them when there were several', async () => {
+    await write({ to: 'client@studio.fr, other@studio.fr' });
+    const reply = 'From: other@studio.fr\nSubject: Re: Hello\n\nYes\n';
     const { kind } = await handleMessage(getMailboxRow(mailboxId)!, '1', 2, Buffer.from(reply));
     expect(kind).toBe('reply');
   });
 
-  it('ne garde pas le courrier des autres', async () => {
-    const source = 'From: ami@ailleurs.fr\r\nSubject: Privé\r\n\r\nSecret\r\n';
+  it('doesn’t keep other people’s mail', async () => {
+    const source = 'From: friend@ailleurs.fr\nSubject: Private\n\nSecret\n';
     await handleMessage(getMailboxRow(mailboxId)!, '1', 3, Buffer.from(source));
     expect(db().prepare('SELECT kind, subject, excerpt FROM inbound_emails').get()).toEqual({
       kind: 'unmatched_reply',
@@ -150,7 +150,7 @@ describe('envoi au clic', () => {
 });
 
 describe('ouvertures', () => {
-  it('compte les vraies, regroupe celles de la même minute', async () => {
+  it('counts the real ones, groups those from the same minute', async () => {
     await write();
     const { token } = tracked();
     recordOpen(token, BROWSER, later(5));
@@ -171,14 +171,14 @@ describe('ouvertures', () => {
     });
   });
 
-  it('met à part celles d’une machine', async () => {
+  it('sets aside those from a machine', async () => {
     await write();
     recordOpen(tracked().token, 'Mozilla/5.0', later(5));
     expect(tracked()).toMatchObject({ opens: 0, opened_at: null });
     expect(tracked().maybe_opened_at).toBeTruthy();
   });
 
-  it('ne compte plus rien après sa réponse, qui cite notre message', async () => {
+  it('counts nothing more after their reply, which quotes our message', async () => {
     await write();
     const source = `From: client@studio.fr\r\nIn-Reply-To: ${tracked().message_id}\r\n\r\nOui\r\n`;
     await handleMessage(getMailboxRow(mailboxId)!, '1', 4, Buffer.from(source));
@@ -187,17 +187,17 @@ describe('ouvertures', () => {
   });
 });
 
-it('n’utilise que l’adresse publique de Décroche', () => {
+it('only uses Décroche’s public address', () => {
   expect(publicOrigin(['localhost', '127.0.0.1', '[::1]'])).toBeNull();
   expect(publicOrigin(['localhost', 'crm.exemple.fr'])).toBe('https://crm.exemple.fr');
 });
 
-it('ne touche pas au mot de passe d’une boîte Hostinger', () => {
-  expect(cleanPassword('mon mot 1', 'hostinger')).toBe('mon mot 1');
+it('doesn’t touch the password of a Hostinger mailbox', () => {
+  expect(cleanPassword('my word 1', 'hostinger')).toBe('my word 1');
   expect(cleanPassword('abcd efgh', 'google')).toBe('abcdefgh');
 });
 
-it('se connecte avec la vraie boîte quand l’adresse d’envoi est un alias', () => {
+it('signs in with the real mailbox when the sending address is an alias', () => {
   const add = (address: string, login: string | null) =>
     mailboxAccount(
       getMailboxRow(
@@ -205,7 +205,7 @@ it('se connecte avec la vraie boîte quand l’adresse d’envoi est un alias', 
           provider: 'hostinger',
           address,
           login,
-          displayName: 'Moi',
+          displayName: 'Me',
           appPassword: 'abcdefgh',
           dailyCap: 20,
         }),

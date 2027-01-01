@@ -32,17 +32,17 @@ describe('isPrivateIp', () => {
   ])('refuse l’IPv6 %s', (ip) => expect(isPrivateIp(ip)).toBe(true));
 
   it.each(['8.8.8.8', '172.32.0.1', '93.184.216.34', '2001:4860:4860::8888', '::ffff:8.8.8.8'])(
-    'accepte l’adresse publique %s',
+    'accepts the public address %s',
     (ip) => expect(isPrivateIp(ip)).toBe(false),
   );
 
-  it('refuse ce qui n’est pas une IP', () => {
+  it('refuses anything that is not an IP', () => {
     expect(isPrivateIp('pas-une-ip')).toBe(true);
   });
 });
 
 describe('checkUrlShape', () => {
-  it('accepte une adresse web publique', () => {
+  it('accepts a public web address', () => {
     expect(checkUrlShape('https://studio.fr/tarifs').hostname).toBe('studio.fr');
     expect(checkUrlShape('http://93.184.216.34/').hostname).toBe('93.184.216.34');
   });
@@ -61,7 +61,7 @@ describe('checkUrlShape', () => {
     'http://user:pw@studio.fr/',
     'https://intranet/',
     'http://printer.local/',
-    'pas une url',
+    'not a url',
   ])('refuse %s', (url) => {
     expect(() => checkUrlShape(url)).toThrow(UnsafeUrlError);
   });

@@ -2,9 +2,9 @@ import type { ModuleManifest } from '../../../sdk/shared.js';
 
 export const manifest: ModuleManifest = {
   id: 'builder',
-  name: 'Créateur de modules',
+  name: 'Module builder',
   description:
-    'Dis à l’IA ce qu’il te faut : elle écrit un vrai module, avec ses pages, ses graphiques et ses données. Tu vois le résultat à côté, et tu peux tout changer.',
+    'Tell the AI what you need: it writes a real module, with its pages, charts and data. You see the result beside it, and you can change everything.',
   version: '1.0.0',
   author: 'Décroche',
   category: 'manage',
@@ -15,8 +15,8 @@ export const manifest: ModuleManifest = {
     {
       key: 'maxCost',
       type: 'number',
-      label: 'Coût d’une demande à l’IA, au plus',
-      help: 'Arrivée à ce montant, elle s’arrête et te rend ce qui est écrit.',
+      label: 'Cost of one AI request, at most',
+      help: 'Once it reaches this amount, it stops and gives you what is written.',
       default: 3,
       min: 0.2,
       max: 30,

@@ -26,7 +26,7 @@ const own = (id: string): SourceDefinition => ({
   rank: OWN_RANK,
 });
 
-it('garde l’ordre et les identifiants d’origine : ils sont écrits dans les bases existantes', () => {
+it('keeps the original order and IDs: they are written in existing databases', () => {
   expect(allSources().map(({ id }) => id)).toEqual([
     'claude',
     'sirene',
@@ -42,14 +42,14 @@ it('garde l’ordre et les identifiants d’origine : ils sont écrits dans les 
   ).toMatchObject([{ id: 'google' }]);
 });
 
-it('refuse un identifiant déjà pris ou qui casserait une clé', () => {
-  expect(() => registerSource(own('osm'))).toThrow(/déjà rangée/);
-  expect(() => registerSource(own('own:1'))).toThrow(/refusé/);
+it('refuses an ID already taken or one that would break a key', () => {
+  expect(() => registerSource(own('osm'))).toThrow(/already registered/);
+  expect(() => registerSource(own('own:1'))).toThrow(/refused/);
   expect(['own-1', 'service-visits'].every(isSourceId)).toBe(true);
   expect(['', '1a', 'A', '__proto__', 'a b'].some(isSourceId)).toBe(false);
 });
 
-it('suit une liste qui change, sans laisser remplacer une source d’ici', () => {
+it('follows a list that changes, without letting it replace a built-in source', () => {
   let list = [own('own-1'), own('sirene')];
   registerSourceProvider(() => list);
   expect(sourceName('own-1')).toBe('Source own-1');
@@ -58,9 +58,9 @@ it('suit une liste qui change, sans laisser remplacer une source d’ici', () =>
   expect(rankOf('own-1', 'phone')).toBeLessThan(rankOf('osm', 'phone')!);
 
   list = [];
-  provideRemovedNames((id) => (id === 'own-1' ? 'Mon annuaire' : null));
-  expect(sourceName('own-1')).toBe('Mon annuaire');
-  expect(sourceName('own-2')).toBe('Source retirée');
+  provideRemovedNames((id) => (id === 'own-1' ? 'My directory' : null));
+  expect(sourceName('own-1')).toBe('My directory');
+  expect(sourceName('own-2')).toBe('Removed source');
   // A departed source ranks after all the others; a source that does not give this field gives none
   expect(rankOf('own-1', 'phone')).toBeGreaterThan(rankOf('osm', 'phone')!);
   expect(rankOf('claude', 'phone')).toBeNull();

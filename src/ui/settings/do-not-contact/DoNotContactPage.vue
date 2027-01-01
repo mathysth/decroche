@@ -22,15 +22,15 @@ import LoadState from '../shared/LoadState.vue';
 import { guessKind, matches, readable } from './kind';
 
 const KINDS: { value: DncKind; label: string }[] = [
-  { value: 'email', label: tr('Un e-mail') },
-  { value: 'phone', label: tr('Un numéro') },
-  { value: 'domain', label: tr('Un site et tous ses e-mails') },
-  { value: 'siret', label: tr('Une entreprise, par son SIRET') },
+  { value: 'email', label: tr('An email address') },
+  { value: 'phone', label: tr('A phone number') },
+  { value: 'domain', label: tr('A website and all its email addresses') },
+  { value: 'siret', label: tr('A company, by its SIRET') },
 ];
 /** What is blocked in addition to the written value */
 const REACH: Partial<Record<DncKind, string>> = {
-  domain: tr('Tout le site, et ses e-mails'),
-  siret: tr('Toute l’entreprise'),
+  domain: tr('The whole website, and its email addresses'),
+  siret: tr('The whole company'),
 };
 
 const { data: entries, error, load } = useLoad(() => api.get<DncEntry[]>('/dnc'));
@@ -49,8 +49,8 @@ watch(text, (value) => {
 function since({ reason, createdAt }: DncEntry): string {
   const date = formatDate(createdAt);
   return reason
-    ? tr('{reason}, depuis le {date}', { reason: trServer(reason).replace(/[\s.]+$/, ''), date })
-    : tr('Depuis le {date}', { date });
+    ? tr('{reason}, since {date}', { reason: trServer(reason).replace(/[\s.]+$/, ''), date })
+    : tr('Since {date}', { date });
 }
 
 const found = computed(() => (entries.value ?? []).filter((entry) => matches(entry, text.value)));
@@ -68,59 +68,59 @@ async function add(): Promise<void> {
   if (!list) return;
   entries.value = list;
   text.value = reason.value = '';
-  if (list.length > before) toast(tr('Ajouté'));
-  else toast(tr('Déjà dans la liste'), 'info');
+  if (list.length > before) toast(tr('Added'));
+  else toast(tr('Already on the list'), 'info');
 }
 
 async function remove(entry: DncEntry): Promise<void> {
   const ok = await confirmAction({
-    title: tr('Retirer {value} ?', { value: readable(entry) }),
-    message: tr('On pourra de nouveau lui écrire, et le retrouver dans une recherche.'),
-    confirmLabel: tr('Retirer'),
+    title: tr('Remove {value}?', { value: readable(entry) }),
+    message: tr('You’ll be able to write to them again, and find them in a search.'),
+    confirmLabel: tr('Remove'),
     danger: true,
   });
   if (!ok) return;
   const list = await run('remove', () => api.delete<DncEntry[]>(`/dnc/${entry.id}`));
   if (!list) return;
   entries.value = list;
-  toast(tr('Retiré de la liste'));
+  toast(tr('Removed from the list'));
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Ne plus contacter')"
+    :title="tr('Do not contact')"
     :text="
       tr(
-        'Ils ont dit non : aucun e-mail ne part vers eux, et ils ne reviennent ni dans tes recherches ni dans tes imports.',
+        'They said no: no emails go out to them, and they won’t come back in your searches or imports.',
       )
     "
   >
     <template #actions>
       <a v-if="entries?.length" class="btn" href="/api/data/export/dnc.csv">
-        <Icon name="download" :size="17" />{{ tr('Exporter') }}
+        <Icon name="download" :size="17" />{{ tr('Export') }}
       </a>
     </template>
 
     <LoadState :ready="!!entries" :error="error" @retry="load">
       <FindOrAdd
         v-model="text"
-        :label="tr('Chercher, ou coller un e-mail, un numéro, un site')"
+        :label="tr('Search, or paste an email, a number, a website')"
         :maxlength="300"
         :can-add="!!kind && !busy"
         @add="add"
       >
         <div v-if="kind" class="fields">
-          <UiField :label="tr('C’est')" group>
+          <UiField :label="tr('It’s')" group>
             <UiSelect
               :model-value="kind"
               :options="KINDS"
-              :aria-label="tr('C’est')"
+              :aria-label="tr('It’s')"
               @change="corrected = $event"
             />
           </UiField>
-          <UiField :label="tr('Pourquoi')">
-            <input v-model="reason" maxlength="300" :placeholder="tr('Facultatif')" />
+          <UiField :label="tr('Why')">
+            <input v-model="reason" maxlength="300" :placeholder="tr('Optional')" />
           </UiField>
         </div>
       </FindOrAdd>
@@ -137,24 +137,24 @@ async function remove(entry: DncEntry): Promise<void> {
           <button
             type="button"
             class="btn ghost"
-            :aria-label="tr('Retirer {value}', { value: readable(entry) })"
+            :aria-label="tr('Remove {value}', { value: readable(entry) })"
             @click="remove(entry)"
           >
-            {{ tr('Retirer') }}
+            {{ tr('Remove') }}
           </button>
         </li>
       </ul>
       <p v-else class="muted">
         {{
           entries?.length
-            ? tr('Personne avec ces mots.')
+            ? tr('No one matches these words.')
             : tr(
-                'Personne pour l’instant. Quand quelqu’un te demande d’arrêter, choisis « Ne plus contacter » dans sa conversation : il arrive ici.',
+                'No one yet. When someone asks you to stop, choose “Do not contact” in their conversation: they end up here.',
               )
         }}
       </p>
       <button v-if="more" type="button" class="btn more" @click="all = true">
-        {{ tr('Tout afficher ({count})', { count: found.length }) }}
+        {{ tr('Show all ({count})', { count: found.length }) }}
       </button>
     </LoadState>
   </SectionPage>

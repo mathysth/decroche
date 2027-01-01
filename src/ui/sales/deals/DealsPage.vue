@@ -51,18 +51,18 @@ const frozen = computed(() => busy.value || !!error.value);
 const inGroup = (group: DealGroup) => (sales.value ?? []).filter((sale) => groupOf(sale) === group);
 const waiting = computed(() =>
   [
-    { key: 'due' as const, title: tr('À encaisser') },
-    { key: 'quoted' as const, title: tr('Devis sans réponse') },
-    { key: 'signed' as const, title: tr('Devis signés à confirmer') },
-    { key: 'todo' as const, title: tr('À faire') },
+    { key: 'due' as const, title: tr('To collect') },
+    { key: 'quoted' as const, title: tr('Quotes waiting for an answer') },
+    { key: 'signed' as const, title: tr('Signed quotes awaiting confirmation') },
+    { key: 'todo' as const, title: tr('To do') },
   ]
     .map((group) => ({ ...group, sales: inGroup(group.key).sort(byWait) }))
     .filter((group) => group.sales.length),
 );
 const closed = computed(() =>
   [
-    { key: 'settled' as const, title: tr('Réglées') },
-    { key: 'lost' as const, title: tr('Perdues') },
+    { key: 'settled' as const, title: tr('Settled') },
+    { key: 'lost' as const, title: tr('Lost sales') },
   ]
     .map((group) => ({ ...group, sales: inGroup(group.key) }))
     .filter((group) => group.sales.length),
@@ -97,20 +97,20 @@ const menu = computed<MenuItem[]>(() => [
     ? [
         {
           key: 'seller',
-          label: tr('Mes coordonnées'),
-          hint: tr('Imprimées sur tes devis'),
+          label: tr('My details'),
+          hint: tr('Printed on your quotes'),
           icon: 'user' as const,
         },
         {
           key: 'products',
-          label: tr('Ce que tu vends'),
-          hint: tr('Tes produits et leurs prix'),
+          label: tr('What you sell'),
+          hint: tr('Your products and their prices'),
           icon: 'tag' as const,
         },
       ]
     : []),
   ...(sales.value?.length
-    ? [{ key: 'export', label: tr('Exporter les ventes (CSV)'), icon: 'download' as const }]
+    ? [{ key: 'export', label: tr('Export sales (CSV)'), icon: 'download' as const }]
     : []),
 ]);
 async function onMenu(key: string): Promise<void> {
@@ -129,13 +129,13 @@ async function onMenu(key: string): Promise<void> {
 }
 function sellerSaved(): void {
   seller.value = null;
-  toast(tr('Coordonnées enregistrées'));
+  toast(tr('Details saved'));
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Ventes')"
+    :title="tr('Sales')"
     :text="sales?.length ? monthLine(summary) : undefined"
     :class="{ answered: sales?.length }"
   >
@@ -144,19 +144,19 @@ function sellerSaved(): void {
     >
     <template #actions>
       <button v-if="sales?.length" type="button" class="btn primary" @click="startSale()">
-        {{ tr('Noter une vente') }}
+        {{ tr('Record a sale') }}
       </button>
       <button v-if="isAdmin" type="button" class="btn" @click="startSale(true)">
-        {{ tr('Nouveau devis') }}
+        {{ tr('New quote') }}
       </button>
       <button v-if="isAdmin" type="button" class="btn" @click="signedQuotes = true">
-        {{ tr('Devis signés') }}
+        {{ tr('Signed quotes') }}
       </button>
       <UiMenu
         v-if="menu.length"
         :items="menu"
         icon="more"
-        :aria-label="tr('Autres actions')"
+        :aria-label="tr('More actions')"
         align="end"
         button-class="btn icon"
         @select="onMenu"
@@ -165,22 +165,22 @@ function sellerSaved(): void {
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="load">{{ tr('Réessayer') }}</button>
+      <button type="button" class="link" @click="load">{{ tr('Try again') }}</button>
     </p>
     <div v-if="!sales && !error" class="stack" aria-busy="true">
       <span v-for="n in 4" :key="n" class="skeleton"></span>
     </div>
     <EmptyState
       v-else-if="sales && !sales.length"
-      :title="tr('Rien de vendu pour l’instant')"
+      :title="tr('Nothing sold yet')"
       :text="
         tr(
-          'Dès qu’un client dit oui ou te demande un devis, note-le ici. Tu verras ce qu’il a payé, ce qu’il doit encore et qui relancer.',
+          'As soon as a client says yes or asks for a quote, record it here. You’ll see what they’ve paid, what they still owe and who to chase.',
         )
       "
     >
       <button type="button" class="btn primary" @click="startSale()">
-        {{ tr('Noter une vente') }}
+        {{ tr('Record a sale') }}
       </button>
     </EmptyState>
     <template v-else-if="sales">
@@ -214,7 +214,7 @@ function sellerSaved(): void {
       </Fold>
       <p class="muted small total">
         {{
-          tr('Depuis le début : {collected} encaissés, {sold} vendus hors abonnements.', {
+          tr('Since the start: {collected} collected, {sold} sold excluding subscriptions.', {
             collected: formatShortCents(summary.collectedCents),
             sold: formatShortCents(summary.soldCents),
           })

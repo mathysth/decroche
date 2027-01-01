@@ -47,21 +47,21 @@ export async function callMethod<C extends CoreCaller>(
   caller: C,
 ): Promise<unknown> {
   const method = methods.get(name);
-  if (!method) throw new AppError(`Le core n’a pas de méthode « ${name} ».`, 422);
+  if (!method) throw new AppError(`The core has no method “${name}”.`, 422);
   if (method.permission && !caller.can(method.permission))
     throw new AppError(
-      `Ce module n’a pas le droit « ${method.permission} ». Ajoute-le à permissions dans module.json, puis accepte-le.`,
+      `This module does not have the “${method.permission}” permission. Add it to permissions in module.json, then accept it.`,
       403,
     );
   if (method.pageOnly && caller.fromServer)
-    throw new AppError(`core.${name} s’appelle depuis une page, pas depuis server.js.`, 422);
+    throw new AppError(`core.${name} is called from a page, not from server.js.`, 422);
   const parsed = method.input.safeParse(input ?? {});
   if (!parsed.success)
     throw new AppError(
-      `core.${name} : ${parsed.error.issues
+      `core.${name}: ${parsed.error.issues
         .slice(0, 3)
-        .map((issue) => `${issue.path.join('.') || 'entrée'}, ${issue.message}`)
-        .join(' ; ')}`,
+        .map((issue) => `${issue.path.join('.') || 'input'}, ${issue.message}`)
+        .join('; ')}`,
       422,
     );
   return method.run(parsed.data as never, caller);
@@ -86,8 +86,8 @@ interface JsonSchema {
 
 /** What the core refuses is readable before the call, not in an error afterwards */
 function boundsText({ maximum, maxItems }: JsonSchema): string | false {
-  if (maxItems !== undefined) return `${maxItems} au plus`;
-  return maximum !== undefined && maximum < Number.MAX_SAFE_INTEGER && `${maximum} au plus`;
+  if (maxItems !== undefined) return `at most ${maxItems}`;
+  return maximum !== undefined && maximum < Number.MAX_SAFE_INTEGER && `at most ${maximum}`;
 }
 
 function typeText(schema: JsonSchema): string {
@@ -108,7 +108,7 @@ function typeText(schema: JsonSchema): string {
           const about = [
             field.description,
             boundsText(field),
-            field.default !== undefined && `${JSON.stringify(field.default)} par défaut`,
+            field.default !== undefined && `${JSON.stringify(field.default)} by default`,
           ]
             .filter(Boolean)
             .join(', ');
@@ -138,7 +138,7 @@ export const methodInfo = <C extends CoreCaller>({
   pageOnly,
 }: CoreMethod<C>): CoreMethodInfo => ({
   name,
-  about: pageOnly ? `${about} Dans une page seulement.` : about,
+  about: pageOnly ? `${about} In a page only.` : about,
   permission,
   input: typeText(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }) as JsonSchema),
   returns,

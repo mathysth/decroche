@@ -299,7 +299,7 @@ function textOf(name: string): string {
   if (error) return error;
   const format = cells.value[name]?.format ?? typed;
   if (value === null) return '';
-  if (typeof value === 'boolean') return value ? tr('VRAI') : tr('FAUX');
+  if (typeof value === 'boolean') return value ? tr('TRUE') : tr('FALSE');
   if (typeof value === 'string') return format === 'date' ? date(value) : value;
   switch (format) {
     case 'money':
@@ -316,10 +316,10 @@ const isNumber = (name: string) => typeof read.value(name).value === 'number';
 const failed = (name: string) => read.value(name).error !== null;
 
 const FORMATS = [
-  { value: 'auto', label: tr('Automatique') },
-  { value: 'number', label: tr('Nombre') },
-  { value: 'money', label: tr('Montant') },
-  { value: 'percent', label: tr('Pourcentage') },
+  { value: 'auto', label: tr('Automatic') },
+  { value: 'number', label: tr('Number') },
+  { value: 'money', label: tr('Amount') },
+  { value: 'percent', label: tr('Percentage') },
   { value: 'date', label: tr('Date') },
 ];
 const format = computed(() => cells.value[active.value]?.format ?? 'auto');
@@ -348,7 +348,7 @@ const summary = computed(() => {
   });
   if (values.length < 2) return '';
   const total = values.reduce((sum, value) => sum + value, 0);
-  return tr('Somme {sum}, moyenne {average}', {
+  return tr('Sum {sum}, average {average}', {
     sum: number(total),
     average: number(total / values.length),
   });
@@ -390,8 +390,8 @@ const widthOf = (column: number) => {
         class="formula"
         :value="editing ? draft : rawOf(active)"
         :readonly="readonly"
-        :aria-label="tr('Contenu de {cell}', { cell: active })"
-        :placeholder="tr('Un nombre, un texte, ou =SOMME(A1:A9)')"
+        :aria-label="tr('Contents of {cell}', { cell: active })"
+        :placeholder="tr('A number, some text, or =SUM(A1:A9)')"
         @input="draft = ($event.target as HTMLInputElement).value"
         @focus="
           draft = rawOf(active);
@@ -406,7 +406,7 @@ const widthOf = (column: number) => {
           type="button"
           class="btn ghost icon sm"
           :aria-pressed="bold"
-          :aria-label="tr('Gras')"
+          :aria-label="tr('Bold')"
           @click="toggleBold"
         >
           <Icon name="bold" :size="17" />
@@ -427,7 +427,7 @@ const widthOf = (column: number) => {
       class="grid"
       tabindex="0"
       role="grid"
-      :aria-label="tr('Feuille de calcul')"
+      :aria-label="tr('Spreadsheet')"
       :aria-activedescendant="`sheet-${active}`"
       @keydown="onKey"
       @copy="onCopy"
@@ -502,7 +502,7 @@ const widthOf = (column: number) => {
     </div>
     <div class="under muted small">
       <button v-if="!readonly" type="button" class="link" @click="extra += 20">
-        {{ tr('Ajouter 20 lignes') }}
+        {{ tr('Add 20 rows') }}
       </button>
       <span role="status" class="num">{{ summary }}</span>
     </div>

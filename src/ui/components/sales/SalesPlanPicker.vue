@@ -26,7 +26,7 @@ const options = computed(() => [
       label: product.name,
       hint: productPriceText(product),
     })),
-  ...(isAdmin.value ? [{ value: NEW, label: tr('Nouveau produit') }] : []),
+  ...(isAdmin.value ? [{ value: NEW, label: tr('New product') }] : []),
 ]);
 
 function save(ids: number[]): void {
@@ -45,8 +45,8 @@ function created(id: number): void {
 </script>
 
 <template>
-  <div class="plan" role="group" :aria-label="tr('À lui vendre')">
-    <span class="label">{{ tr('À lui vendre') }}</span>
+  <div class="plan" role="group" :aria-label="tr('To sell them')">
+    <span class="label">{{ tr('To sell them') }}</span>
     <RemovableChip
       v-for="product in linked"
       :key="product.id"
@@ -68,8 +68,8 @@ function created(id: number): void {
       :options="options"
       variant="pill"
       size="sm"
-      :placeholder="linked.length ? tr('Ajouter') : tr('Choisir un produit')"
-      :aria-label="tr('Ajouter un produit à lui vendre')"
+      :placeholder="linked.length ? tr('Add') : tr('Pick a product')"
+      :aria-label="tr('Add a product to sell them')"
       :disabled="disabled"
       @change="choose"
     />

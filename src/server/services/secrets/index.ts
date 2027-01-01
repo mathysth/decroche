@@ -42,7 +42,7 @@ function stored(): Map<string, { value: string; hint: string }> {
     for (const row of database.prepare('SELECT * FROM api_keys').all() as unknown as Row[]) {
       const value = openSecret(row.value_enc);
       if (value !== null) keys.set(row.name, { value, hint: row.hint });
-      else console.error(`[decroche] ${row.name} : clé enregistrée illisible, à retaper.`);
+      else console.error(`[decroche] ${row.name}: the saved key can’t be read, enter it again.`);
     }
     cache.set(database, keys);
   }

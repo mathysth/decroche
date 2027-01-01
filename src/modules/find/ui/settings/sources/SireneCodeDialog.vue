@@ -32,24 +32,24 @@ const save = () =>
 
 <template>
   <FormDialog
-    :title="rule ? tr('Modifier ce code') : tr('Ajouter un code')"
-    :submit-label="rule ? tr('Enregistrer') : tr('Ajouter')"
+    :title="rule ? tr('Edit this code') : tr('Add a code')"
+    :submit-label="rule ? tr('Save') : tr('Add')"
     :disabled="!code.trim()"
     :submit="save"
     @close="$emit('close')"
   >
-    <UiField :label="tr('Code d’activité')">
+    <UiField :label="tr('Activity code')">
       <input v-model="code" placeholder="59.20Z" maxlength="6" autocomplete="off" />
     </UiField>
-    <UiField v-if="TYPES.length > 1" :label="tr('C’est')" group>
-      <UiSegmented v-model="entityType" :options="TYPES" :label="tr('C’est')" />
+    <UiField v-if="TYPES.length > 1" :label="tr('It’s')" group>
+      <UiSegmented v-model="entityType" :options="TYPES" :label="tr('It’s')" />
     </UiField>
     <UiField
-      :label="tr('Mots à trouver dans le nom')"
-      :hint="tr('Facultatif. Sans mot, toutes les entreprises de ce code.')"
+      :label="tr('Words to find in the name')"
+      :hint="tr('Optional. Without any words, every company with this code.')"
       group
     >
-      <ChipsInput v-model="keywords" :label="tr('Mots à trouver dans le nom')" :max="10" />
+      <ChipsInput v-model="keywords" :label="tr('Words to find in the name')" :max="10" />
     </UiField>
   </FormDialog>
 </template>

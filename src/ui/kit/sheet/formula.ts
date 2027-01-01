@@ -2,6 +2,8 @@
  * The spreadsheet formulas: =SOMME(A1:A9), =SI(B2>10;"oui";"non"), =A1*1,2. French and English names, “;” between two
  * arguments, or “,” when it doesn't separate decimals. Pure functions, tested in formula.spec.ts.
  */
+import { tr } from '../../../shared/i18n';
+
 export interface Cell {
   /** What is typed: a text, a number, or a formula starting with “=” */
   v: string | number;
@@ -67,7 +69,7 @@ function tokens(source: string, commaDecimals: boolean): Token[] {
   while (at < source.length) {
     pattern.lastIndex = at;
     const match = pattern.exec(source);
-    if (!match) throw new FormulaError('#ERREUR!');
+    if (!match) throw new FormulaError('#ERROR!');
     let [whole] = match;
     const [, number, text, broken, name, sign] = match;
     if (broken) throw new FormulaError('#REF!');
@@ -94,13 +96,13 @@ function toNumber(value: Argument): number {
   if (typeof single === 'number') return single;
   if (typeof single === 'boolean') return Number(single);
   const typed = typedNumber(single);
-  if (!typed) throw new FormulaError('#VALEUR!');
+  if (!typed) throw new FormulaError('#VALUE!');
   return typed.value;
 }
 const toText = (value: Argument): string => {
   const single = Array.isArray(value) ? value[0] : value;
   if (single === null || single === undefined) return '';
-  return typeof single === 'boolean' ? (single ? 'VRAI' : 'FAUX') : String(single);
+  return typeof single === 'boolean' ? (single ? tr('TRUE') : tr('FALSE')) : String(single);
 };
 const toBoolean = (value: Argument): boolean =>
   typeof value === 'string' ? value !== '' : Boolean(toNumber(value));
@@ -157,7 +159,7 @@ const FUNCTIONS: Record<string, (args: Argument[]) => Value> = {
   PRODUCT: (args) => numbers(args).reduce((product, value) => product * value, 1),
   MEDIAN: (args) => {
     const sorted = numbers(args).sort((a, b) => a - b);
-    if (!sorted.length) throw new FormulaError('#NOMBRE!');
+    if (!sorted.length) throw new FormulaError('#NUM!');
     const middle = Math.floor(sorted.length / 2);
     return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
   },
@@ -235,7 +237,7 @@ function evaluate(source: string, commaDecimals: boolean, read: (name: string) =
     return true;
   };
   const need = (value: string) => {
-    if (!take(value)) throw new FormulaError('#ERREUR!');
+    if (!take(value)) throw new FormulaError('#ERROR!');
   };
   const single = (value: Argument): Value => (Array.isArray(value) ? (value[0] ?? null) : value);
 
@@ -250,7 +252,7 @@ function evaluate(source: string, commaDecimals: boolean, read: (name: string) =
   }
   function cellOrRange(name: string): Argument {
     const from = parseAddress(name);
-    if (!from) throw new FormulaError('#NOM?');
+    if (!from) throw new FormulaError('#NAME?');
     if (!take(':')) return idle ? 0 : read(address(from.column, from.row));
     const next = all[at++];
     const to = next?.kind === 'name' ? parseAddress(next.value) : null;
@@ -297,12 +299,12 @@ function evaluate(source: string, commaDecimals: boolean, read: (name: string) =
       need(')');
     }
     const run = FUNCTIONS[name];
-    if (!run) throw new FormulaError('#NOM?');
+    if (!run) throw new FormulaError('#NAME?');
     return idle ? 0 : run(args);
   }
   function primary(): Argument {
     const token = all[at++];
-    if (!token) throw new FormulaError('#ERREUR!');
+    if (!token) throw new FormulaError('#ERROR!');
     if (token.kind === 'number' || token.kind === 'text') return token.value;
     if (token.kind === 'name') {
       if (take('(')) return call(token.value);
@@ -310,7 +312,7 @@ function evaluate(source: string, commaDecimals: boolean, read: (name: string) =
       if (token.value === 'FAUX' || token.value === 'FALSE') return false;
       return cellOrRange(token.value);
     }
-    if (token.value !== '(') throw new FormulaError('#ERREUR!');
+    if (token.value !== '(') throw new FormulaError('#ERROR!');
     const inside = expression();
     need(')');
     return inside;
@@ -364,8 +366,8 @@ function evaluate(source: string, commaDecimals: boolean, read: (name: string) =
     }
   }
   const result = single(expression());
-  if (at < all.length) throw new FormulaError('#ERREUR!');
-  if (typeof result === 'number' && !Number.isFinite(result)) throw new FormulaError('#NOMBRE!');
+  if (at < all.length) throw new FormulaError('#ERROR!');
+  if (typeof result === 'number' && !Number.isFinite(result)) throw new FormulaError('#NUM!');
   return result;
 }
 
@@ -391,7 +393,7 @@ export function calculator(cells: Cells, commaDecimals: boolean): (name: string)
         ? { value: typed.value, error: null, format: typed.format }
         : { value: cell.v, error: null };
     } else {
-      if (running.has(name)) throw new FormulaError('#BOUCLE!');
+      if (running.has(name)) throw new FormulaError('#CYCLE!');
       running.add(name);
       try {
         const value = evaluate(cell.v, commaDecimals, (other) => {
@@ -416,7 +418,7 @@ export function calculator(cells: Cells, commaDecimals: boolean): (name: string)
     } catch (error) {
       if (error instanceof FormulaError) return { value: null, error: error.message };
       // A thousand cells calling each other in a chain
-      if (error instanceof RangeError) return { value: null, error: '#BOUCLE!' };
+      if (error instanceof RangeError) return { value: null, error: '#CYCLE!' };
       throw error;
     }
   };

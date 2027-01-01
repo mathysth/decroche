@@ -16,9 +16,9 @@ const props = defineProps<{
 }>();
 
 const HELP: Record<TaggedSource, string> = {
-  osm: tr('Des tags, comme amenity=theatre. La liste est sur le wiki d’OpenStreetMap.'),
-  overture: tr('Des catégories, en minuscules et en anglais, comme music_venue.'),
-  foursquare: tr('Un morceau du nom de la catégorie, comme Concert Hall.'),
+  osm: tr('Tags, like amenity=theatre. The list is on the OpenStreetMap wiki.'),
+  overture: tr('Categories, in lower case and in English, like music_venue.'),
+  foursquare: tr('Part of the category’s name, like Concert Hall.'),
 };
 /** As many as the server accepts */
 const MAX = { osm: 15, overture: 30, foursquare: 30 } as const;
@@ -32,13 +32,13 @@ const saveList = (kind: string) => (terms: string[]) =>
 
 <template>
   <section>
-    <h2 class="section-title">{{ tr('Chercher autre chose en plus') }}</h2>
+    <h2 class="section-title">{{ tr('Search for something else too') }}</h2>
     <p class="muted">{{ HELP[source] }}</p>
     <div class="cells">
       <TermsCell
         v-for="{ id } in leadKinds()"
         :key="id"
-        :label="tr('Pour les {kinds}', { kinds: kindPlural(id).toLowerCase() })"
+        :label="tr('For {kinds}', { kinds: kindPlural(id).toLowerCase() })"
         :terms="extra[id] ?? []"
         :max="MAX[source]"
         :save="saveList(id)"

@@ -8,8 +8,8 @@ defineProps<BudgetSlotProps>();
 
 <template>
   <InputCell
-    :label="tr('Note minimum d’un lieu')"
-    :hint="tr('L’IA note chaque lieu trouvé sur 100. En dessous, il reste à vérifier.')"
+    :label="tr('Minimum score for a place')"
+    :hint="tr('The AI scores each place it finds out of 100. Below this, it still needs checking.')"
     :value="String(values.qualificationThreshold)"
     :save="(text) => save({ qualificationThreshold: wholeNumber(text, 0, 100) })"
   />

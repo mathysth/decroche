@@ -66,7 +66,7 @@ async function wiringOf({
       .map(({ action }) => ({
         file: MANIFEST_FILE,
         line: null,
-        message: `assistant : server.js n’a pas d’action « ${action} ».`,
+        message: `assistant: server.js has no “${action}” action.`,
       }));
   if (!server) return { wiring: null, errors: errors.length ? [] : absent(null) };
   try {
@@ -128,13 +128,13 @@ export async function readDraft(id: string): Promise<AppDraft> {
 export async function draftCode(id: string): Promise<Runnable> {
   const app = getApp(id);
   const { manifest, server, code } = await compiledDraft(app);
-  if (!manifest) throw new AppError('module.json n’est pas valable.');
+  if (!manifest) throw new AppError('module.json is not valid.');
   return { id, manifest, server, granted: app.granted, draft: true, texts: code?.texts };
 }
 
 export function checkFiles(files: AppFiles): AppFiles {
   const wrong = Object.keys(files).find((path) => !isFilePath(path));
-  if (wrong !== undefined) throw new AppError(`« ${wrong} » n’est pas un nom de fichier valable.`);
+  if (wrong !== undefined) throw new AppError(`“${wrong}” is not a valid file name.`);
   const problem = filesProblem(files);
   if (problem) throw new AppError(problem);
   return files;
@@ -171,7 +171,7 @@ export async function publishApp(
   const app = getApp(id);
   if (app.revision !== revision)
     throw new ConflictError(
-      'Ce module a changé entre-temps. Recharge la page pour repartir de la dernière version.',
+      'This module has changed in the meantime. Reload the page to start again from the latest version.',
     );
   const draft = await compiledDraft(app);
   const { manifest, code, server, errors } = draft;
@@ -179,14 +179,14 @@ export async function publishApp(
   const [first] = [...errors, ...wiringErrors];
   if (first || !manifest || !code)
     throw new AppError(
-      `Il reste une erreur${first ? ` dans ${first.file} : ${first.message}` : ''}`,
+      `There is still an error${first ? ` in ${first.file}: ${first.message}` : ''}`,
       409,
     );
   const { pages, client, found, sale, trade } = manifest;
   if (!pages.length && !client && !found && !sale && !trade && !server)
-    throw new AppError('Ce module n’a encore ni page, ni bloc, ni travail à faire.', 409);
+    throw new AppError('This module has no page, no block and nothing to run yet.', 409);
   if (!isEmptyGrant(missingGrant(manifest, app.granted))) {
-    if (!accept) throw new AppError('Accepte d’abord ce que ce module demande.', 409);
+    if (!accept) throw new AppError('First accept what this module asks for.', 409);
     acceptGrant(id);
   }
   const isFirst = app.liveVersion === null;
@@ -200,7 +200,7 @@ export async function publishApp(
 export function acceptGrant(id: string): void {
   const app = getApp(id);
   const { manifest } = readManifest(app.files);
-  if (!manifest) throw new AppError('module.json n’est pas valable.');
+  if (!manifest) throw new AppError('module.json is not valid.');
   const live = app.liveVersion === null ? null : readManifest(versionFiles(id, app.liveVersion));
   const union = <T>(wanted: readonly T[], before: readonly T[], still: readonly T[] = []) => [
     ...new Set([...wanted, ...before.filter((item) => still.includes(item))]),
@@ -215,7 +215,7 @@ export function acceptGrant(id: string): void {
 
 export async function deleteApp(id: string): Promise<void> {
   if (isShipped(id))
-    throw new ConflictError('Ce module est livré avec Décroche : éteins-le plutôt.');
+    throw new ConflictError('This module comes with Décroche: turn it off instead.');
   // First: if storage does not respond, the module stays and we can try again
   await eraseFilesOfModule(getApp(id).id);
   removeApp(id);

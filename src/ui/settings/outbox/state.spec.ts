@@ -4,7 +4,7 @@ import { DEFAULT_SENDING_SETTINGS, type OutboxResponse } from '../../../shared/o
 import { sendingState } from './state';
 
 const state = (response: OutboxResponse, admin = true) =>
-  sendingState(response, admin, () => 'demain à 9 h');
+  sendingState(response, admin, () => 'tomorrow at 9 am');
 const outbox = (changes: {
   settings?: Partial<OutboxResponse['settings']>;
   mailboxes?: { active: boolean }[];
@@ -24,9 +24,9 @@ const scheduled = [
   { dryRun: false, leadName: 'Péniche Alma', scheduledFor: '2026-12-28T08:00:00.000Z' },
 ];
 
-it('dit d’abord ce qui empêche tout envoi', () => {
+it('says first what stops all sending', () => {
   const noKey = state(outbox({ encryptionReady: false, mailboxes: [] }));
-  expect(noKey).toMatchObject({ title: 'Rien ne part encore', ready: false });
+  expect(noKey).toMatchObject({ title: 'Nothing is going out yet', ready: false });
   expect(noKey.fix?.to).toBe('/settings/mailboxes');
 
   const noBox = outbox({ mailboxes: [] });
@@ -34,24 +34,24 @@ it('dit d’abord ce qui empêche tout envoi', () => {
   expect(state(noBox, false).fix).toBeUndefined();
 
   const allPaused = state(outbox({ mailboxes: [{ active: false }] }));
-  expect(allPaused).toMatchObject({ title: 'Rien ne part', ready: false });
+  expect(allPaused).toMatchObject({ title: 'Nothing is going out', ready: false });
 });
 
-it('laisse valider pendant une pause ou un essai', () => {
+it('lets you approve during a pause or a test', () => {
   const paused = state(outbox({ settings: { paused: true, dryRun: true } }));
-  expect(paused).toMatchObject({ title: 'C’est en pause', ready: true });
+  expect(paused).toMatchObject({ title: 'Paused', ready: true });
   const trial = state(outbox({ settings: { dryRun: true } }));
   expect(trial).toMatchObject({ title: 'Mode essai', ready: true });
 });
 
-it('prévient qu’un e-mail validé avant le mode essai partira', () => {
+it('warns that an email approved before test mode will go out', () => {
   const { text } = state(outbox({ settings: { dryRun: true }, scheduled }));
-  expect(text).toContain('sauf 1 e-mail validé avant');
+  expect(text).toContain('except for 1 email you approved before');
 });
 
-it('annonce le prochain départ', () => {
+it('announces the next one to go out', () => {
   expect(state(outbox({ scheduled }))).toMatchObject({
-    title: 'Ça part tout seul',
-    text: 'Prochain départ demain à 9 h, pour Péniche Alma.',
+    title: 'Emails go out on their own',
+    text: 'The next one goes out tomorrow at 9 am, to Péniche Alma.',
   });
 });

@@ -46,19 +46,19 @@ export interface ThreadDay {
 }
 
 const CALLS: Record<CallOutcome, string> = {
-  pas_de_reponse: tr('Appel, pas de réponse'),
-  rappeler: tr('Appel, à rappeler'),
-  interesse: tr('Appel, intéressé'),
-  pas_interesse: tr('Appel, pas intéressé'),
-  autre: tr('Appel'),
+  no_answer: tr('Call, no answer'),
+  call_back: tr('Call, to call back'),
+  interested: tr('Call, interested'),
+  not_interested: tr('Call, not interested'),
+  other: tr('Phone call'),
 };
 
 /** Nothing: the line above (a reply, a bounced email) already says why */
 const STOPPED: Partial<Record<StopReason, string>> = {
-  manual: tr('Envois arrêtés'),
-  lead_closed: tr('Envois arrêtés'),
-  do_not_contact: tr('Envois arrêtés'),
-  mailbox_removed: tr('Envois arrêtés : la boîte d’envoi a été supprimée'),
+  manual: tr('Emails stopped'),
+  lead_closed: tr('Emails stopped'),
+  do_not_contact: tr('Emails stopped'),
+  mailbox_removed: tr('Emails stopped: the sending mailbox was deleted'),
 };
 
 type Said = Pick<ThreadEntry, 'title'> & Partial<ThreadEntry>;
@@ -88,76 +88,78 @@ function sayEvent(event: LeadEvent): Said | null {
         kind: 'sent',
         title: parts
           .slice(1)
-          .filter((part) => !/^(?:depuis|via) /.test(part))
+          .filter((part) => !/^(?:from|via) /.test(part))
           .join(' · '),
       };
     case 'email_reply':
-      return { kind: 'received', title: '', text: detail || tr('A répondu à ton e-mail') };
+      return { kind: 'received', title: '', text: detail || tr('Replied to your email') };
     case 'email_auto_reply':
-      return { title: tr('Réponse automatique'), text: detail, icon: 'mail' };
+      return { title: tr('Automatic reply'), text: detail, icon: 'mail' };
     case 'email_unsubscribe':
       return {
-        title: tr('Il ne veut plus recevoir d’e-mail'),
+        title: tr('They don’t want any more emails'),
         text: detail,
         icon: 'ban',
         danger: true,
       };
     case 'email_bounced':
       return {
-        title: tr('L’e-mail est revenu : {address} n’existe pas', { address: detail ?? '' }),
+        title: tr('The email bounced: {address} doesn’t exist', { address: detail ?? '' }),
         icon: 'alert',
         danger: true,
       };
     case 'email_failed':
       return {
-        title: tr('L’e-mail n’est pas parti'),
+        title: tr('The email didn’t go out'),
         text: words.at(-1) ?? null,
         icon: 'alert',
         danger: true,
       };
     case 'email_dry_run':
       return {
-        title: tr('Essai : « {subject} » n’est pas vraiment parti', { subject: parts[1] ?? '' }),
+        title: tr('Test: “{subject}” didn’t really go out', { subject: parts[1] ?? '' }),
         icon: 'mail',
       };
     case 'reply_positive':
-      return { title: tr('Il a répondu : intéressé'), text: detail, icon: 'message' };
+      return { title: tr('They replied: interested'), text: detail, icon: 'message' };
     case 'meeting_booked':
-      return { title: tr('Rendez-vous pris'), text: detail, icon: 'calendar' };
+      return { title: tr('Meeting booked'), text: detail, icon: 'calendar' };
     case 'meeting_held':
-      return { title: tr('Rendez-vous passé'), text: detail, icon: 'calendar' };
+      return { title: tr('Meeting held'), text: detail, icon: 'calendar' };
     case 'meeting_missed':
-      return { title: tr('Il n’est pas venu au rendez-vous'), text: detail, icon: 'calendar' };
+      return { title: tr('They didn’t show up to the meeting'), text: detail, icon: 'calendar' };
     case 'reply_negative':
-      return { title: tr('Il a répondu : pas intéressé'), text: detail, icon: 'message' };
+      return { title: tr('They replied: not interested'), text: detail, icon: 'message' };
     case 'no_reply':
-      return { title: tr('Toujours pas de réponse'), text: detail, icon: 'clock' };
+      return { title: tr('Still no reply'), text: detail, icon: 'clock' };
     case 'reply_handled':
-      return { title: tr('Réponse réglée'), icon: 'check' };
+      return { title: tr('Reply dealt with'), icon: 'check' };
     case 'follow_up_resumed':
-      return { title: tr('Les relances reprennent'), icon: 'mail' };
+      return { title: tr('Follow-ups are back on'), icon: 'mail' };
     case 'sequence_queued':
-      return { title: tr('Quatre e-mails préparés'), icon: 'mail' };
+      return { title: tr('Four emails prepared'), icon: 'mail' };
     case 'sequence_approved':
-      return { title: tr('Les e-mails partent tout seuls'), icon: 'mail' };
+      return { title: tr('The emails go out on their own'), icon: 'mail' };
     case 'sequence_finished':
-      return { title: words[0] ?? tr('Tous les e-mails sont partis'), icon: 'mail' };
+      return { title: words[0] ?? tr('All the emails have gone out'), icon: 'mail' };
     case 'sequence_stopped': {
       const reason = stopReasonOf(parts[0]);
-      const title = reason ? STOPPED[reason] : tr('Envois arrêtés');
+      const title = reason ? STOPPED[reason] : tr('Emails stopped');
       return title ? { title, icon: 'mail' } : null;
     }
     case 'assigned': {
-      const name = /^À (.+)$/.exec(detail ?? '')?.[1];
+      const name = /^To (.+)$/.exec(detail ?? '')?.[1];
       return {
-        title: name ? tr('Suivi par {name}', { name }) : tr('Plus suivi par personne'),
+        title: name
+          ? tr('Looked after by {name}', { name })
+          : tr('No longer looked after by anyone'),
         icon: 'user',
       };
     }
     case 'recontacted':
-      return { title: tr('Recontacté : {theme}', { theme: words[0] ?? '' }), icon: 'mail' };
+      return { title: tr('Contacted again: {theme}', { theme: words[0] ?? '' }), icon: 'mail' };
     case 'action_undone':
-      return { title: tr('Annulé : {what}', { what: words.join(', ') }), icon: 'undo' };
+      return { title: tr('Undone: {what}', { what: words.join(', ') }), icon: 'undo' };
     default:
       return moduleEventLine(event);
   }
@@ -203,7 +205,7 @@ export function threadOf(lead: LeadDetail): ThreadDay[] {
       title: CALLS[call.outcome],
       text: call.note,
       by: notMe(call.userName),
-      missed: call.outcome === 'pas_de_reponse',
+      missed: call.outcome === 'no_answer',
     })),
     ...sent.map((text) => {
       const event = lead.events.find(

@@ -170,15 +170,13 @@ const wordsOf = (query: SourceQuery) => wordsWithout(codesByKind(query), query);
 
 async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
   const { area, kinds, config } = query;
-  if (area.countryCode !== 'FR') throw new SourceSkipped('Sirene ne couvre que la France.');
+  if (area.countryCode !== 'FR') throw new SourceSkipped('Sirene only covers France.');
   if (area.departements.length === 0)
     throw new SourceSkipped(
-      'Zone sans département français reconnu (précise une ville ou un département).',
+      'No French department recognised in the area (give a city or a department).',
     );
   if (area.departements.length > MAX_DEPARTEMENTS)
-    throw new SourceSkipped(
-      `Zone trop large pour Sirene (${area.departements.length} départements).`,
-    );
+    throw new SourceSkipped(`Area too large for Sirene (${area.departements.length} departments).`);
   const rules: (Rule & { keywords: string[]; named?: string[] })[] = [
     ...config.sirene.naf.filter((rule) => rule.enabled && kinds.includes(rule.entityType)),
     ...Object.entries(wordsOf(query)).map(([entityType, words]) => ({
@@ -189,8 +187,7 @@ async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
       named: words,
     })),
   ];
-  if (rules.length === 0)
-    throw new SourceSkipped('Aucun code NAF actif pour ce type d’établissement.');
+  if (rules.length === 0) throw new SourceSkipped('No active NAF code for this type of business.');
 
   const records = new Map<string, SourceRecord>();
   let requests = 0;
@@ -222,8 +219,8 @@ async function fetchSirene(query: SourceQuery): Promise<SourceResult> {
   }
   return {
     records: [...records.values()],
-    detail: `${requests} requête${requests > 1 ? 's' : ''}, départements ${area.departements.join(', ')}${
-      truncated ? ' (limite de pages atteinte)' : ''
+    detail: `${requests} request(s), departments ${area.departements.join(', ')}${
+      truncated ? ' (page limit reached)' : ''
     }`,
   };
 }

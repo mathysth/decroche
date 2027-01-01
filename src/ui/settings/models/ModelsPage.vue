@@ -68,7 +68,7 @@ async function saveModels(choices: Partial<Record<AiTask, ModelChoice | null>>):
 }
 async function saveModel(task: AiTask, choice: ModelChoice): Promise<void> {
   await saveModels({ [task]: choice });
-  toast(tr('C’est noté'));
+  toast(tr('Noted'));
 }
 
 /* ---- Reset to default ------------------------------------------------------------------------------------------------------ */
@@ -77,13 +77,13 @@ const resets = computed(() => {
   return [
     {
       key: 'budget',
-      label: tr('Remettre le budget de départ'),
-      hint: tr('La monnaie et les autres limites aussi'),
+      label: tr('Go back to the original budget'),
+      hint: tr('The currency and the other limits too'),
       disabled: !BUDGET_KEYS.some((key) => stored.includes(key)),
     },
     {
       key: 'models',
-      label: tr('Remettre les modèles de départ'),
+      label: tr('Go back to the original models'),
       disabled: !data.value?.models.stored.length,
     },
   ];
@@ -101,8 +101,8 @@ async function reset(what: string): Promise<void> {
       : [() => saveModels(nothing(AI_TASKS)), () => saveModels(models.values)];
   const done = await run('reset', () => apply().then(() => true));
   if (done)
-    toast(tr('C’est remis comme au départ'), 'ok', undefined, {
-      label: tr('Annuler'),
+    toast(tr('Back to how it was at the start'), 'ok', undefined, {
+      label: tr('Cancel'),
       run: () => void run('undo', undo),
     });
 }
@@ -110,8 +110,8 @@ async function reset(what: string): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Modèles et budget')"
-    :text="tr('Combien l’IA peut dépenser, et quel modèle travaille pour toi.')"
+    :title="tr('Models and budget')"
+    :text="tr('How much the AI can spend, and which model works for you.')"
   >
     <template v-if="ready" #actions>
       <UiMenu
@@ -119,7 +119,7 @@ async function reset(what: string): Promise<void> {
         icon="more"
         button-class="btn ghost icon"
         align="end"
-        :aria-label="tr('Autres actions')"
+        :aria-label="tr('More actions')"
         @select="reset"
       />
     </template>

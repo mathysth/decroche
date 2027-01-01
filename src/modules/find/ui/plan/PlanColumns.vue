@@ -48,27 +48,27 @@ function remove(index: number): void {
           :value="column.label"
           type="text"
           maxlength="60"
-          :aria-label="tr('Ce que je note')"
-          :placeholder="tr('Par exemple : parking')"
+          :aria-label="tr('What I note down')"
+          :placeholder="tr('For example: parking')"
           @input="set(index, { label: ($event.target as HTMLInputElement).value })"
         />
         <input
           :value="column.description"
           type="text"
           maxlength="300"
-          :aria-label="tr('Ce que je dois chercher')"
-          :placeholder="tr('Ce que je dois chercher')"
+          :aria-label="tr('What I should look for')"
+          :placeholder="tr('What I should look for')"
           @input="set(index, { description: ($event.target as HTMLInputElement).value })"
         />
         <div class="row">
-          <button type="submit" class="btn sm">{{ tr('C’est bon') }}</button>
+          <button type="submit" class="btn sm">{{ tr('Looks good') }}</button>
           <button
             v-if="isRemovable(column)"
             type="button"
             class="btn danger sm"
             @click="remove(index)"
           >
-            {{ tr('Retirer') }}
+            {{ tr('Remove') }}
           </button>
         </div>
       </form>
@@ -83,8 +83,8 @@ function remove(index: number): void {
           v-if="!disabled && editing === null"
           type="button"
           class="btn ghost icon sm"
-          :aria-label="tr('Corriger {name}', { name: trServer(column.label) })"
-          :title="tr('Corriger {name}', { name: trServer(column.label) })"
+          :aria-label="tr('Edit {name}', { name: trServer(column.label) })"
+          :title="tr('Edit {name}', { name: trServer(column.label) })"
           @click="open(index)"
         >
           <Icon name="edit" :size="16" />
@@ -98,7 +98,7 @@ function remove(index: number): void {
     class="btn ghost sm add"
     @click="add"
   >
-    <Icon name="plus" :size="16" />{{ tr('Noter autre chose') }}
+    <Icon name="plus" :size="16" />{{ tr('Note something else') }}
   </button>
 </template>
 

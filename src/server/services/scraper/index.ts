@@ -54,14 +54,14 @@ export async function collectSite(
     return parsed;
   };
 
-  onProgress("Lecture de la page d'accueil");
+  onProgress('Reading the home page');
   const home = await fetchHtml(website);
   const homePage = absorb(home.url, home.body.toString('utf8'), true);
   const links = selectInternalLinks(home.url, homePage.anchors, MAX_INTERNAL_PAGES);
 
   for (const [index, link] of links.entries()) {
     if (totalChars >= MAX_TOTAL_TEXT) break;
-    onProgress(`Lecture des pages (${index + 1}/${links.length})`);
+    onProgress(`Reading the pages (${index + 1}/${links.length})`);
     try {
       const page = await fetchHtml(link);
       absorb(page.url, page.body.toString('utf8'), false);

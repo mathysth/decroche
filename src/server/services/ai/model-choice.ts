@@ -20,13 +20,13 @@ export function modelSettingKey(task: AiTask): string {
 
 /** Model identifier: letters, digits and . _ - : / (gpt-6-luna, claude-sonnet-5-5, ft:gpt-…) */
 export const ModelChoiceSchema = z.object({
-  provider: z.enum(AI_PROVIDERS, { message: 'Fournisseur inconnu' }),
+  provider: z.enum(AI_PROVIDERS, { message: 'Unknown provider' }),
   model: z
-    .string({ message: 'Modèle : texte attendu' })
+    .string({ message: 'Model: text expected' })
     .trim()
-    .min(1, 'Modèle : identifiant attendu')
-    .max(100, 'Modèle : 100 caractères au plus')
-    .regex(/^[A-Za-z0-9._:/-]+$/, 'Modèle : lettres, chiffres et . _ - : / seulement'),
+    .min(1, 'Model: ID expected')
+    .max(100, 'Model: at most 100 characters')
+    .regex(/^[A-Za-z0-9._:/-]+$/, 'Model: letters, digits and . _ - : / only'),
 });
 
 export function encodeModelChoice(choice: ModelChoice): string {

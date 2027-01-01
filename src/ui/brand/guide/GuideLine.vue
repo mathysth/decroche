@@ -52,15 +52,15 @@ const PLAIN: Piece = {
 const PIECES: Piece[] = [
   {
     ...PLAIN,
-    alt: tr('Un combiné vert décroché, son fil part vers la gauche'),
+    alt: tr('A green handset off the hook, its cord running to the left'),
     at: 1536,
     box: [880, 1500, 90],
   },
   PLAIN,
   {
     src: castle,
-    alt: tr('Un château dessiné avec le fil du téléphone'),
-    say: tr('un château.'),
+    alt: tr('A château drawn with the telephone cord'),
+    say: tr('a château.'),
     k: 1,
     cut: 0,
     left: 866.5,
@@ -70,8 +70,8 @@ const PIECES: Piece[] = [
   },
   {
     src: barge,
-    alt: tr('Une péniche dessinée avec le même fil'),
-    say: tr('une péniche.'),
+    alt: tr('A barge drawn with the same cord'),
+    say: tr('a barge.'),
     k: 1.03,
     cut: 36,
     left: 708,
@@ -81,8 +81,8 @@ const PIECES: Piece[] = [
   },
   {
     src: hall,
-    alt: tr('Une halle dessinée avec le même fil'),
-    say: tr('une halle.'),
+    alt: tr('A market hall drawn with the same cord'),
+    say: tr('a hall.'),
     k: 1.03,
     cut: 0,
     left: 794,
@@ -92,8 +92,8 @@ const PIECES: Piece[] = [
   },
   {
     src: glasses,
-    alt: tr('Deux coupes qui trinquent, toujours avec le même fil'),
-    say: tr('une soirée.'),
+    alt: tr('Two glasses clinking, still with the same cord'),
+    say: tr('a party.'),
     k: 0.805,
     cut: 0,
     left: 1176,
@@ -222,7 +222,7 @@ onUnmounted(() => {
 <template>
   <section v-if="calm" class="still">
     <h1><BrandWord /></h1>
-    <p class="tag-line">{{ tr('Au bout du fil, un client.') }}</p>
+    <p class="tag-line">{{ tr('At the end of the line, a client.') }}</p>
     <img v-for="piece in SHOWN" :key="piece.say" :src="piece.src" :alt="piece.alt" />
   </section>
   <section v-else ref="section" class="line" :style="{ height: `${SHOWN.length * 110}vh` }">
@@ -243,7 +243,7 @@ onUnmounted(() => {
         </p>
       </div>
       <p class="tag-line" :style="{ opacity: 1 - progress * 9 }">
-        {{ tr('Au bout du fil, un client.') }}
+        {{ tr('At the end of the line, a client.') }}
       </p>
     </div>
   </section>

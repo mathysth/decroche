@@ -14,7 +14,7 @@ defineProps<{ row: CriterionRow }>();
     <div>
       <p class="label">{{ row.label }}</p>
       <p class="proof">
-        {{ row.evidence || tr('Je n’ai rien trouvé là-dessus.') }}
+        {{ row.evidence || tr('I found nothing on this.') }}
         <a
           v-for="link in row.links"
           :key="link"

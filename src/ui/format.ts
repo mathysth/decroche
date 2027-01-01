@@ -3,7 +3,7 @@ import { formatter } from '../shared/base';
 import { formatMoney as formatMoneyIn } from '../shared/money';
 import { formatPhone } from '../shared/phones';
 import { moneyDisplay } from './money';
-import { currentLocale, tr } from '../shared/i18n';
+import { currentLocale, either, tr } from '../shared/i18n';
 
 /** Shared formatter, in the interface language (no language hardcoded elsewhere) */
 const fmt = formatter(currentLocale());
@@ -46,8 +46,8 @@ export function weekdayName(index: number): string {
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024)
-    return tr('{number} Ko', { number: fmt.number(Math.max(1, Math.round(bytes / 1024))) });
-  return tr('{number} Mo', { number: fmt.number(Math.round((bytes / 1024 / 1024) * 10) / 10) });
+    return tr('{number} KB', { number: fmt.number(Math.max(1, Math.round(bytes / 1024))) });
+  return tr('{number} MB', { number: fmt.number(Math.round((bytes / 1024 / 1024) * 10) / 10) });
 }
 
 /** Minutes since midnight → “14:30” (beyond midnight: “02:00 (+1)”) */
@@ -94,16 +94,16 @@ export function formatPrice(amount: number, unit: string): string {
   if (unit === 'percent')
     return fmt.number(amount / 100, { style: 'percent', maximumFractionDigits: 2 });
   const euros = fmt.cents(Math.round(amount * 100));
-  if (unit === 'per_month') return tr('{amount} / mois', { amount: euros });
-  if (unit === 'per_year') return tr('{amount} / an', { amount: euros });
-  return tr('{amount} / résa', { amount: euros });
+  if (unit === 'per_month') return tr('{amount} / month', { amount: euros });
+  if (unit === 'per_year') return tr('{amount} / year', { amount: euros });
+  return tr('{amount} / booking', { amount: euros });
 }
 
 export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** “3 candidates”: agreement follows the language (0 is singular in French, plural in English); keys in en.ts */
+/** “3 candidates”: agreement follows the language (0 is singular in French, plural in English) */
 export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${tr(currentLocale() === 'fr' ? (count > 1 ? many : one) : count === 1 ? one : many)}`;
+  return `${count} ${either(count, one, many)}`;
 }
 
 /** “4812 lines” → “4 812 lines”: a file can have thousands */
@@ -114,7 +114,7 @@ export const grouped = (text: string): string =>
 export const inWords = (words: readonly string[]): string =>
   words.length < 2
     ? words.join('')
-    : tr('{list} et {last}', { list: words.slice(0, -1).join(', '), last: words.at(-1) });
+    : tr('{list} and {last}', { list: words.slice(0, -1).join(', '), last: words.at(-1) });
 
 export function initialOf(name: string): string {
   return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();

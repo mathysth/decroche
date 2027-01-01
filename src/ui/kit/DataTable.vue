@@ -99,11 +99,11 @@ function open(event: Event, row: Row): void {
         <input
           v-model="typed"
           type="search"
-          :placeholder="tr('Chercher')"
-          :aria-label="tr('Chercher')"
+          :placeholder="tr('Search')"
+          :aria-label="tr('Search')"
         />
       </label>
-      <span class="muted small" role="status">{{ plural(sorted.length, 'ligne') }}</span>
+      <span class="muted small" role="status">{{ plural(sorted.length, 'row') }}</span>
     </div>
     <div v-if="shown.length" class="tbl-wrap">
       <table class="tbl stack-sm">
@@ -113,7 +113,7 @@ function open(event: Event, row: Row): void {
               <UiCheckbox
                 :model-value="allChosen"
                 :indeterminate="!allChosen && chosen.size > 0"
-                :aria-label="tr('Tout cocher')"
+                :aria-label="tr('Tick all')"
                 @update:model-value="chooseAll"
               />
             </th>
@@ -167,7 +167,7 @@ function open(event: Event, row: Row): void {
             >
               <slot :name="column.key" :row="row" :value="row[column.key]">
                 <button v-if="at === 0 && onOpen" type="button" class="name" @click="onOpen(row)">
-                  {{ textOf(row, column) || tr('Sans nom') }}
+                  {{ textOf(row, column) || tr('No name') }}
                 </button>
                 <template v-else>{{ textOf(row, column) }}</template>
               </slot>
@@ -180,14 +180,14 @@ function open(event: Event, row: Row): void {
       </table>
     </div>
     <p v-else class="muted none">
-      {{ typed ? tr('Rien avec ces mots.') : (empty ?? tr('Rien à montrer pour l’instant.')) }}
+      {{ typed ? tr('Nothing with these words.') : (empty ?? tr('Nothing to show yet.')) }}
     </p>
-    <nav v-if="pages > 1" class="pager" :aria-label="tr('Pages du tableau')">
+    <nav v-if="pages > 1" class="pager" :aria-label="tr('Table pages')">
       <button type="button" class="btn sm" :disabled="current === 0" @click="page = current - 1">
-        {{ tr('Précédent') }}
+        {{ tr('Previous') }}
       </button>
       <span class="muted small num">{{
-        tr('{page} sur {pages}', { page: current + 1, pages })
+        tr('{page} of {pages}', { page: current + 1, pages })
       }}</span>
       <button
         type="button"
@@ -195,7 +195,7 @@ function open(event: Event, row: Row): void {
         :disabled="current >= pages - 1"
         @click="page = current + 1"
       >
-        {{ tr('Suivant') }}
+        {{ tr('Next') }}
       </button>
     </nav>
   </div>

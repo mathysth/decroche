@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { backupsToPrune, hasAutomaticBackup } from './prune.js';
 
-it('garde les sauvegardes les plus récentes', () => {
+it('keeps the most recent backups', () => {
   const names = Array.from(
     { length: 16 },
     (_, i) => `decroche-2026-12-${String(i + 1).padStart(2, '0')}T00-00-00-000Z-auto.sqlite`,
@@ -11,7 +11,7 @@ it('garde les sauvegardes les plus récentes', () => {
   expect(backupsToPrune(names.slice(0, 3))).toEqual([]);
 });
 
-it('compte chaque sorte à part : des sauvegardes manuelles n’effacent pas l’historique', () => {
+it('counts each kind separately: manual backups don’t erase the history', () => {
   const name = (hour: number, label: string) =>
     `decroche-2026-12-28T${String(hour).padStart(2, '0')}-00-00-000Z-${label}.sqlite`;
   const manual = Array.from({ length: 16 }, (_, i) => name(i + 1, 'manuelle'));
@@ -19,7 +19,7 @@ it('compte chaque sorte à part : des sauvegardes manuelles n’effacent pas l�
   expect(backupsToPrune([...manual, ...others])).toEqual([manual[0], manual[1]]);
 });
 
-it('reconnaît la sauvegarde automatique du jour, et elle seule', () => {
+it('recognises today’s automatic backup, and only that one', () => {
   const now = new Date('2026-12-28T18:00:00.000Z');
   const name = (day: string, label: string) => `decroche-${day}T08-00-00-000Z-${label}.sqlite`;
   expect(hasAutomaticBackup([name('2026-12-28', 'auto')], now)).toBe(true);

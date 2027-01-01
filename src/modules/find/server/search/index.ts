@@ -238,11 +238,11 @@ export async function planSearch(
       provider: planner.provider,
       model: planner.model,
       system: withLearnedRules(systemPrompt('search_plan'), parseRulesSnapshot(rules.json)),
-      user: `Demande : ${prompt}\nObjectif : ${target} prospects`,
+      user: `Request: ${prompt}\nTarget: ${target} prospects`,
       schema: planOutputSchema(),
       leadId: null,
       searchId: id,
-      purpose: 'recherche : plan',
+      purpose: 'search: plan',
       maxTokens: 16_000,
     });
     const plan = normalizePlan(data);
@@ -259,17 +259,17 @@ export async function planSearch(
 export async function improveRequest(prompt: string): Promise<ImprovedRequest> {
   const { data } = await structuredCall({
     ...modelFor('writing'),
-    system: basePrompt('improve_request', IMPROVE_REQUEST_SYSTEM, 'en'),
+    system: basePrompt('improve_request', IMPROVE_REQUEST_SYSTEM),
     user: `<request>\n${prompt}\n</request>`,
     schema: ImprovedRequestSchema,
     leadId: null,
-    purpose: 'recherche : demande',
+    purpose: 'search: request',
     maxTokens: 4000,
   });
   const text = data.prompt.trim();
   if (text.length < MIN_PROMPT || text.length > MAX_PROMPT)
     throw new BadRequestError(
-      'La proposition est vide ou trop longue. Précise ou raccourcis ta demande.',
+      'The suggestion is empty or too long. Make your request clearer or shorter.',
     );
   const missing = data.missing.map((detail) => detail.trim()).filter(Boolean);
   return { prompt: text, missing: missing.slice(0, 3) };
@@ -284,8 +284,7 @@ export const isActive = (status: string) => status === 'queued' || status === 'r
  */
 export function copySearchPlan(id: number): number {
   const row = getSearchRow(id);
-  if (isActive(row.status))
-    throw new StateError('Recherche en cours : attends qu’elle se termine.');
+  if (isActive(row.status)) throw new StateError('Search in progress: wait until it finishes.');
   return insertSearch({
     prompt: row.prompt,
     plan: searchPlan(row),
@@ -302,12 +301,12 @@ export function copySearchPlan(id: number): number {
 export function replaySearch(id: number): number {
   const row = getSearchRow(id);
   if (row.status === 'draft')
-    throw new StateError('Lance d’abord cette recherche : on rejoue une recherche terminée.');
+    throw new StateError('Start this search first: only a finished search can be run again.');
   if (isActive(row.status))
-    throw new StateError('Recherche en cours : attends qu’elle se termine pour la rejouer.');
+    throw new StateError('Search in progress: wait until it finishes to run it again.');
   const provider = otherProvider(row.provider);
   if (!providerAvailability()[provider])
-    throw new StateError(`${providerLabel(provider)} n’est pas branché : ajoute d’abord ta clé.`);
+    throw new StateError(`${providerLabel(provider)} isn’t connected: add your key first.`);
   const models = searchModels(provider);
   return insertSearch({
     prompt: row.prompt,
@@ -330,7 +329,7 @@ export function replaySearch(id: number): number {
 export function refreshSearchRules(id: number): void {
   const row = getSearchRow(id);
   if (isActive(row.status) || discoveryQueue.has(`search:${id}`))
-    throw new StateError('Recherche en cours : attends qu’elle se termine.');
+    throw new StateError('Search in progress: wait until it finishes.');
   const rules = rulesSnapshot();
   updateSearch(id, { rules_json: rules.json, rules_hash: rules.hash });
 }
@@ -338,9 +337,9 @@ export function refreshSearchRules(id: number): void {
 export function editPlan(id: number, plan: DiscoveryPlan, targetCount: number): void {
   const row = getSearchRow(id);
   if (isActive(row.status))
-    throw new StateError('Recherche en cours : arrête-la avant de modifier le plan.');
+    throw new StateError('Search in progress: stop it before editing the plan.');
   const normalized = normalizePlan({ ...plan, terms: plan.terms ?? searchPlan(row).terms });
-  if (normalized.criteria.length === 0) throw new StateError('Garde au moins un critère.');
+  if (normalized.criteria.length === 0) throw new StateError('Keep at least one criterion.');
   updateSearchPlan(id, normalized, clampTarget(targetCount));
 }
 
@@ -350,14 +349,14 @@ export function editPlan(id: number, plan: DiscoveryPlan, targetCount: number): 
 export function launchSearch(id: number, more: number | null): void {
   const row = getSearchRow(id);
   if (isActive(row.status) || discoveryQueue.has(`search:${id}`))
-    throw new StateError('Cette recherche tourne déjà.');
+    throw new StateError('This search is already running.');
   if (more !== null) {
     const qualified = listItems(id).filter(isQualified).length;
     updateSearch(id, { target_count: clampTarget(qualified + more) });
   }
   updateSearch(id, {
     status: 'queued',
-    progress: 'En attente',
+    progress: 'Waiting',
     error: null,
     stop_requested: 0,
   });
@@ -379,7 +378,7 @@ export function setSearchCap(id: number, maxUsd: number | null): void {
 export function requestStop(id: number): void {
   const row = getSearchRow(id);
   if (!isActive(row.status)) return;
-  updateSearch(id, { stop_requested: 1, progress: 'Arrêt demandé…' });
+  updateSearch(id, { stop_requested: 1, progress: 'Stop requested…' });
 }
 
 // --- 2 and 3. Discovery and verification ----------------------------------------------------------------------------
@@ -401,7 +400,7 @@ class StopSearch extends Error {
 function guard(searchId: number, reserveUsd: number): () => void {
   return () => {
     const row = getSearchRow(searchId);
-    if (row.stop_requested) throw new StopSearch('stopped', 'Recherche arrêtée à ta demande.');
+    if (row.stop_requested) throw new StopSearch('stopped', 'Search stopped at your request.');
     try {
       assertBudgetAvailable();
     } catch (error) {
@@ -414,8 +413,8 @@ function guard(searchId: number, reserveUsd: number): () => void {
     if (!canAfford(row.cost_usd, cap, reserveUsd)) {
       throw new StopSearch(
         'stopped_budget',
-        `Plafond de la recherche atteint (${formatMoney(row.cost_usd, settings)} dépensés sur ${formatMoney(cap, settings)}). ` +
-          'Relève le plafond de cette recherche sur sa page, puis relance-la.',
+        `Search cap reached (${formatMoney(row.cost_usd, settings)} spent out of ${formatMoney(cap, settings)}). ` +
+          'Raise this search’s cap on its page, then restart it.',
       );
     }
   };
@@ -450,7 +449,7 @@ function context(searchId: number): Context {
   const visible = duplicateVisibility(searchId);
   for (const lead of knownLeadPlaces()) {
     const reason = visible.lead(lead.id)
-      ? `Déjà dans tes clients (n° ${lead.id}${lead.name ? `, ${lead.name}` : ''})`
+      ? `Already in your clients (no. ${lead.id}${lead.name ? `, ${lead.name}` : ''})`
       : FOLLOWED_BY_TEAM;
     if (lead.siteKey) settled.set(`site:${lead.siteKey}`, reason);
     const key = placeKey(lead.name, lead.city);
@@ -460,8 +459,8 @@ function context(searchId: number): Context {
   }
   for (const item of rejectedElsewhere(searchId)) {
     const reason = visible.search(item.searchId)
-      ? `Déjà écarté dans une autre recherche (« ${item.name} »)`
-      : 'Déjà écarté dans une autre recherche';
+      ? `Already rejected in another search (“${item.name}”)`
+      : 'Already set aside in another search';
     for (const key of strongKeys(candidateKeys(item)))
       if (!settled.has(key)) settled.set(key, reason);
     excluded.push({ name: item.name, domain: item.domain, city: item.city });
@@ -491,14 +490,14 @@ function classify(
   if (blocked.length > 0)
     return {
       status: 'blocked',
-      reason: `Ne plus contacter : ${blocked.map(describeRule).join(', ')}`,
+      reason: `Do not contact: ${blocked.map(describeRule).join(', ')}`,
     };
   const duplicate = findDuplicate(ids, ctx.known);
   if (duplicate)
     return {
       status: 'duplicate',
       reason: ctx.visible.lead(duplicate.lead.id)
-        ? `Déjà dans tes clients (n° ${duplicate.lead.id}, ${duplicate.reason})`
+        ? `Already in your clients (no. ${duplicate.lead.id}, ${duplicate.reason})`
         : FOLLOWED_BY_TEAM,
     };
   for (const key of strongKeys(candidateKeys(identity))) {
@@ -527,16 +526,16 @@ async function discoverRound(searchId: number, round: number, wanted: number): P
     300,
   );
   const user = [
-    `Demande : ${row.prompt}`,
-    `Type d'établissement : ${plan.entityType}`,
-    `Zone : ${plan.geography || 'non précisée'}${plan.countries.length ? ` (${plan.countries.join(', ')})` : ''}`,
-    `Critères (la vérification détaillée viendra ensuite) :\n${plan.criteria.map((c) => `- ${c}`).join('\n')}`,
-    `Requêtes prévues :\n${plan.searchQueries.map((q) => `- ${q}`).join('\n')}`,
+    `Request: ${row.prompt}`,
+    `Kind of business: ${plan.entityType}`,
+    `Area: ${plan.geography || 'not specified'}${plan.countries.length ? ` (${plan.countries.join(', ')})` : ''}`,
+    `Criteria (each candidate is verified in detail later):\n${plan.criteria.map((c) => `- ${c}`).join('\n')}`,
+    `Planned queries:\n${plan.searchQueries.map((q) => `- ${q}`).join('\n')}`,
     round > 1
-      ? 'Ces requêtes ont déjà servi aux tours précédents : varie (autres quartiers, villes voisines, annuaires, autres langues).'
+      ? 'These queries were already used in earlier rounds: vary them (other neighbourhoods, nearby towns, directories, other languages).'
       : '',
-    `Trouve jusqu'à ${wanted} nouveaux établissements.`,
-    `Déjà trouvés, à exclure :\n${exclusion}`,
+    `Find up to ${wanted} new businesses.`,
+    `Already found, to be excluded:\n${exclusion}`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -552,7 +551,7 @@ async function discoverRound(searchId: number, round: number, wanted: number): P
     submitTool: SUBMIT_CANDIDATES_TOOL,
     parse: (input) => CandidatesSchema.parse(input),
     searchId,
-    purpose: 'recherche : découverte',
+    purpose: 'search: discovery',
     beforeRequest: guard(searchId, callReserveUsd(row.model, DISCOVERY_CALL_PROFILE, row.provider)),
   });
 
@@ -624,17 +623,17 @@ async function discoverRound(searchId: number, round: number, wanted: number): P
 function verificationPrompt(item: DiscoveryItem, plan: DiscoveryPlan, prompt: string): string {
   const mandatory = mandatoryLabels(plan.geography);
   return [
-    `Recherche : ${prompt}`,
-    `Établissement : ${item.name}`,
-    `Site : ${item.website ?? 'inconnu (cherche-le)'}`,
-    `Ville : ${item.city ?? 'inconnue'}${item.country ? `, ${item.country}` : ''}`,
-    item.sources.length ? `Vu sur :\n${item.sources.map((s) => `- ${s}`).join('\n')}` : '',
-    item.discoveryNote ? `Note de la découverte : ${item.discoveryNote}` : '',
+    `Search: ${prompt}`,
+    `Business: ${item.name}`,
+    `Website: ${item.website ?? 'unknown (look for it)'}`,
+    `City: ${item.city ?? 'unknown'}${item.country ? `, ${item.country}` : ''}`,
+    item.sources.length ? `Seen on:\n${item.sources.map((s) => `- ${s}`).join('\n')}` : '',
+    item.discoveryNote ? `Discovery note: ${item.discoveryNote}` : '',
     openDataPrompt(item),
-    `Critères obligatoires, à rendre en premier :\n${mandatory.map((c, i) => `M${i + 1}. ${c}`).join('\n')}`,
-    `Zone demandée : ${plan.geography || 'libre (M3 vaut « yes »)'}`,
-    `Critères de la recherche, à rendre ensuite dans cet ordre et avec ce texte :\n${plan.criteria.map((c, i) => `${i + 1}. ${c}`).join('\n')}`,
-    `Colonnes à remplir (clé : ce qu'il faut trouver) :\n${plan.enrichments.map((e) => `- ${e.key} : ${e.label}. ${e.description}`).join('\n')}`,
+    `Mandatory criteria, to return first:\n${mandatory.map((c, i) => `M${i + 1}. ${c}`).join('\n')}`,
+    `Requested area: ${plan.geography || 'any (M3 is “yes”)'}`,
+    `Search criteria, to return next, in this order and with this wording:\n${plan.criteria.map((c, i) => `${i + 1}. ${c}`).join('\n')}`,
+    `Columns to fill (key: what to find):\n${plan.enrichments.map((e) => `- ${e.key}: ${e.label}. ${e.description}`).join('\n')}`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -740,7 +739,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
       submitTool: submitVerificationTool(),
       parse: (input) => VerificationSchema.parse(input),
       searchId,
-      purpose: 'recherche : vérification',
+      purpose: 'search: verification',
       beforeRequest: guard(
         searchId,
         callReserveUsd(row.verify_model, VERIFY_CALL_PROFILE, row.verify_provider),
@@ -805,7 +804,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
     const twin = others.find((other) => candidateKeys(other).some((key) => keys.has(key)));
     if (twin && twin.id < item.id) {
       finalStatus = 'duplicate';
-      finalReason = `Même établissement que « ${twin.name} » dans cette recherche`;
+      finalReason = `Same business as “${twin.name}” in this search`;
     }
   }
   // Automatic checks (site, company, contact details), only for a candidate still to be decided
@@ -858,9 +857,11 @@ export async function setItemContact(
   input: { phone?: string | null; email?: string | null },
 ): Promise<void> {
   const [item] = getItems([id]);
-  if (!item) throw new NotFoundError('Candidat introuvable');
+  if (!item) throw new NotFoundError('Candidate not found');
   if (item.status !== 'pending')
-    throw new StateError('Ce candidat est déjà trié : son contact ne se change plus ici.');
+    throw new StateError(
+      'This candidate is already sorted: their contact details can no longer be changed here.',
+    );
   const update: Parameters<typeof updateItem>[1] = {};
   const manual: Record<string, string> = {};
   if (input.phone) {
@@ -870,13 +871,13 @@ export async function setItemContact(
       item.country ?? (plan.countries.length === 1 ? plan.countries[0]! : null),
     );
     if (check.status !== 'valid')
-      throw new StateError(`Téléphone invalide : ${check.detail ?? 'format illisible'}.`);
+      throw new StateError(`Invalid phone: ${check.detail ?? 'unreadable format'}.`);
     update.phone = check.e164;
     manual.phone = MANUAL_SOURCE;
   }
   if (input.email) {
     const parsed = emailSyntax(input.email);
-    if (!parsed) throw new StateError('Adresse e-mail mal formée.');
+    if (!parsed) throw new StateError('Malformed email address.');
     update.email = parsed.email;
     manual.email = MANUAL_SOURCE;
   }
@@ -898,7 +899,7 @@ async function verifyAll(searchId: number, items: DiscoveryItem[], label: string
   let done = 0;
   let stop: StopSearch | null = null;
   const progress = () =>
-    updateSearch(searchId, { progress: `${label} : vérification ${done} / ${items.length}` });
+    updateSearch(searchId, { progress: `${label}: verification ${done} / ${items.length}` });
   progress();
   const worker = async (): Promise<void> => {
     while (!stop && next < items.length) {
@@ -952,7 +953,7 @@ async function runSearch(searchId: number): Promise<void> {
   try {
     // Candidates left waiting by a stop or an interruption
     const leftovers = itemsToVerify(searchId);
-    if (leftovers.length > 0) await verifyAll(searchId, leftovers, 'Reprise');
+    if (leftovers.length > 0) await verifyAll(searchId, leftovers, 'Resuming');
 
     // Free sources: pool of candidates at €0, poured in before Claude's web search
     const selection = searchSelection(searchId);
@@ -961,7 +962,7 @@ async function runSearch(searchId: number): Promise<void> {
       plan: searchPlan(getSearchRow(searchId)),
       checkStop: () => {
         if (getSearchRow(searchId).stop_requested)
-          throw new StopSearch('stopped', 'Recherche arrêtée à ta demande.');
+          throw new StopSearch('stopped', 'Search stopped at your request.');
       },
       progress: (text) => updateSearch(searchId, { progress: text }),
     });
@@ -975,7 +976,7 @@ async function runSearch(searchId: number): Promise<void> {
       if (qualified >= target) break;
       const round = startRound + i;
       updateSearch(searchId, {
-        progress: `Tour ${round} : recherche de candidats (${qualified} / ${target} trouvés)`,
+        progress: `Round ${round}: looking for candidates (${qualified} / ${target} found)`,
       });
       const wanted = discoveryBatchSize(target - qualified);
       const fromPool = await insertFromPool(searchId, wanted, {
@@ -989,7 +990,7 @@ async function runSearch(searchId: number): Promise<void> {
       updateSearch(searchId, { rounds: round });
       emptyRounds = added === 0 ? emptyRounds + 1 : 0;
       const toVerify = itemsToVerify(searchId);
-      if (toVerify.length > 0) await verifyAll(searchId, toVerify, `Tour ${round}`);
+      if (toVerify.length > 0) await verifyAll(searchId, toVerify, `Round ${round}`);
     }
     const qualified = qualifiedCount(searchId);
     updateSearch(searchId, {
@@ -997,7 +998,7 @@ async function runSearch(searchId: number): Promise<void> {
       progress:
         qualified >= target
           ? null
-          : `Objectif non atteint : ${qualified} sur ${target} (plus de nouveaux candidats). Essaie « En trouver d’autres » ou élargis la zone.`,
+          : `Target not reached: ${qualified} of ${target} (no new candidates left). Try “Find more” or widen the area.`,
     });
   } catch (error) {
     if (error instanceof StopSearch) {
@@ -1021,7 +1022,7 @@ async function runSearch(searchId: number): Promise<void> {
 export function reverifyItems(searchId: number, ids: readonly number[] | null): number {
   const row = getSearchRow(searchId);
   if (isActive(row.status) || discoveryQueue.has(`search:${searchId}`))
-    throw new StateError('Cette recherche tourne déjà.');
+    throw new StateError('This search is already running.');
   const wanted = ids ? new Set(ids) : null;
   // The search is not running: a candidate “waiting” or “in progress” was cut off (stop, restart) and is picked up
   // again
@@ -1035,7 +1036,7 @@ export function reverifyItems(searchId: number, ids: readonly number[] | null): 
   for (const item of targets) updateItem(item.id, { verify_state: 'queued', verify_error: null });
   updateSearch(searchId, {
     status: 'queued',
-    progress: 'En attente',
+    progress: 'Waiting',
     error: null,
     stop_requested: 0,
   });
@@ -1050,15 +1051,15 @@ async function runReverify(searchId: number): Promise<void> {
   updateSearch(searchId, { status: 'running', error: null });
   try {
     const toVerify = itemsToVerify(searchId);
-    if (toVerify.length > 0) await verifyAll(searchId, toVerify, 'Revérification');
+    if (toVerify.length > 0) await verifyAll(searchId, toVerify, 'Checking again');
     const failed = listItems(searchId).filter(
       (item) => item.status === 'pending' && item.verifyState === 'error',
     ).length;
     updateSearch(searchId, {
       status: 'done',
       progress: failed
-        ? `Revérification terminée : ${failed} candidat${failed > 1 ? 's' : ''} encore en erreur.`
-        : 'Revérification terminée.',
+        ? `Second check finished: ${failed} candidate(s) still with errors.`
+        : 'Second check finished.',
     });
   } catch (error) {
     if (error instanceof StopSearch) {
@@ -1078,38 +1079,38 @@ async function runReverify(searchId: number): Promise<void> {
 
 function leadNotes(item: DiscoveryItem, prompt: string): string {
   const lines = [
-    `Trouvé par la recherche « ${prompt} »${item.fitScore !== null ? ` (score ${item.fitScore}/100)` : ''}.`,
+    `Found by the search “${prompt}”${item.fitScore !== null ? ` (score ${item.fitScore}/100)` : ''}.`,
   ];
   if (item.fitReason) lines.push(item.fitReason);
   for (const [key, value] of Object.entries(item.enrichments)) {
-    if (value.value) lines.push(`${key.replace(/_/g, ' ')} : ${value.value}`);
+    if (value.value) lines.push(`${key.replace(/_/g, ' ')}: ${value.value}`);
   }
-  if (item.instagram) lines.push(`Instagram : ${item.instagram}`);
-  if (item.googleMapsUrl) lines.push(`Google Maps : ${item.googleMapsUrl}`);
-  if (item.country) lines.push(`Pays : ${item.country}`);
+  if (item.instagram) lines.push(`Instagram: ${item.instagram}`);
+  if (item.googleMapsUrl) lines.push(`Google Maps: ${item.googleMapsUrl}`);
+  if (item.country) lines.push(`Country: ${item.country}`);
   if (item.qualification)
     lines.push(
-      `Qualification : ${item.qualification.status.replace('_', ' ')} (${
+      `Qualification: ${item.qualification.status.replace('_', ' ')} (${
         item.qualification.reasons
           .filter((reason) => reason.tone !== 'ok')
           .map((reason) => reason.text)
-          .join(' ; ') || 'aucun signal'
+          .join('; ') || 'nothing to report'
       })`,
     );
   const company = item.checks?.company;
   if (company?.officialName)
     lines.push(
-      `Registre : ${company.officialName}${company.siret ? `, SIRET ${company.siret}` : ''}${company.naf ? `, NAF ${company.naf}` : ''} (${company.status})`,
+      `Register: ${company.officialName}${company.siret ? `, SIRET ${company.siret}` : ''}${company.naf ? `, NAF ${company.naf}` : ''} (${company.status})`,
     );
   if (item.checks && item.email && !['valid', 'unknown'].includes(item.checks.email.status))
-    lines.push(`E-mail trouvé mais invalide (non repris) : ${item.email}`);
+    lines.push(`Email found but invalid (not kept): ${item.email}`);
   if (item.checks && item.phone && item.checks.phone.status !== 'valid')
-    lines.push(`Téléphone trouvé mais invalide (non repris) : ${item.phone}`);
-  if (item.foundVia?.query) lines.push(`Trouvé via la recherche web « ${item.foundVia.query} »`);
-  if (item.address) lines.push(`Adresse : ${item.address}`);
+    lines.push(`Phone found but invalid (not kept): ${item.phone}`);
+  if (item.foundVia?.query) lines.push(`Found through the web search “${item.foundVia.query}”`);
+  if (item.address) lines.push(`Address: ${item.address}`);
   if (item.origins.length)
     lines.push(
-      `Sources : ${[...new Set(item.origins.map((origin) => sourceName(origin.source)))].join(', ')}`,
+      `Sources: ${[...new Set(item.origins.map((origin) => sourceName(origin.source)))].join(', ')}`,
     );
   return lines.join('\n').slice(0, 5000);
 }
@@ -1119,7 +1120,7 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
   const report: DiscoveryAcceptReport = { accepted: [], skipped: [] };
   for (const item of getItems(ids)) {
     if (item.status === 'accepted') {
-      report.skipped.push({ itemId: item.id, reason: 'déjà gardé' });
+      report.skipped.push({ itemId: item.id, reason: 'already kept' });
       continue;
     }
     if (item.status === 'duplicate' || item.status === 'blocked') {
@@ -1143,7 +1144,7 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
             .slice(0, 5000),
         },
       ],
-      `recherche: ${prompt}`.slice(0, 200),
+      `search: ${prompt}`.slice(0, 200),
       true,
       getSearchRow(item.searchId).journey ?? 'call_first',
     );
@@ -1170,7 +1171,7 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
     const problem = result.blocked[0] ?? result.duplicates[0] ?? result.invalid[0];
     const status = result.blocked[0] ? 'blocked' : result.duplicates[0] ? 'duplicate' : item.status;
     updateItem(item.id, { status, status_reason: problem?.reason ?? null });
-    report.skipped.push({ itemId: item.id, reason: problem?.reason ?? 'non importé' });
+    report.skipped.push({ itemId: item.id, reason: problem?.reason ?? 'not imported' });
   }
   return report;
 }
@@ -1212,6 +1213,6 @@ export function setItemsStatus(
 
 export function removeSearch(id: number): void {
   const row = getSearchRow(id);
-  if (isActive(row.status)) throw new StateError('Arrête la recherche avant de la supprimer.');
+  if (isActive(row.status)) throw new StateError('Stop the search before deleting it.');
   deleteSearch(id);
 }

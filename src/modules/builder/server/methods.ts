@@ -55,15 +55,15 @@ export interface AppCaller extends CoreCaller {
 }
 
 export const PAGE_SECRET =
-  'Une clé ne s’utilise que dans server.js : fais-en une action, et appelle-la avec core.server.run.';
+  'A key can only be used in server.js: make it an action, and call it with core.server.run.';
 
-const Collection = CollectionName.describe('nom libre, créé au premier ajout : « visites »');
+const Collection = CollectionName.describe('any name, created with the first entry: “visits”');
 const Id = z.number().int().positive();
 const From = z
   .string()
   .max(40)
   .optional()
-  .describe('un autre module, « expenses », à déclarer dans reads ; sans lui, celui-ci');
+  .describe('another module, “expenses”, to declare in reads; without it, this one');
 
 /** Which module's data we read. Its own, or another, with an administrator's consent and the person's rights. */
 function sourceOf(module: string | undefined, collection: string, caller: AppCaller): string {
@@ -72,17 +72,17 @@ function sourceOf(module: string | undefined, collection: string, caller: AppCal
     return caller.moduleId;
   }
   if (!caller.manifest.reads.includes(module))
-    throw new AppError(`Ajoute « ${module} » à reads dans module.json pour lire ses données.`, 403);
+    throw new AppError(`Add “${module}” to reads in module.json to read its data.`, 403);
   if (!caller.canRead(module))
-    throw new AppError(`Accepte d’abord que ce module lise les données de « ${module} ».`, 403);
+    throw new AppError(`First allow this module to read the data of “${module}”.`, 403);
   const manifest = caller.manifestOf(module);
   if (!manifest)
-    throw new AppError(`Le module « ${module} » est éteint, ou tu n’y as pas accès.`, 404);
+    throw new AppError(`The module “${module}” is off, or you don’t have access to it.`, 404);
   if (manifest.collections[collection]?.read && salesScope() !== null)
     throw new AppError(ADMIN, 403);
   return module;
 }
-const ADMIN = 'Seul un administrateur peut faire ça.';
+const ADMIN = 'Only an administrator can do that.';
 /** `collections` from module.json: what a page may not do in someone else's place. `server.js` checks for itself. */
 function assertMay(
   what: 'read' | 'create' | 'update' | 'remove',
@@ -93,13 +93,11 @@ function assertMay(
   const who: AppWho | undefined = manifest.collections[collection]?.[what];
   const user = currentUser();
   if (!who || fromServer) return;
-  if (who === 'server') throw new AppError('Seul server.js peut faire ça.', 403);
+  if (who === 'server') throw new AppError('Only server.js can do that.', 403);
   if (!user || user.role === 'admin') return;
   if (who === 'author' && getRecord(moduleId, collection, id!).createdBy?.id === user.id) return;
   throw new AppError(
-    who === 'admin'
-      ? ADMIN
-      : 'Seule la personne qui l’a ajouté peut faire ça, ou un administrateur.',
+    who === 'admin' ? ADMIN : 'Only the person who added it, or an administrator, can do that.',
     403,
   );
 }
@@ -112,39 +110,39 @@ function logged<T>(
 ): T {
   if (log === undefined) return run();
   if (!manifest.sale?.journal?.actions[log])
-    throw new AppError(`Déclare « ${log} » dans sale.journal.actions de module.json.`);
+    throw new AppError(`Declare “${log}” in sale.journal.actions of module.json.`);
   if (!can('sales:write'))
-    throw new AppError('Ajoute « sales:write » à permissions pour écrire au journal.', 403);
+    throw new AppError('Add “sales:write” to permissions to write to the journal.', 403);
   if (typeof saleId !== 'number')
-    throw new AppError('Seule une donnée qui a un saleId s’inscrit au journal des ventes.');
+    throw new AppError('Only an entry with a saleId can go in the sales journal.');
   return auditedSale(`${moduleId}.${log}`, saleId, run);
 }
 const Log = z
   .string()
   .max(40)
   .optional()
-  .describe('l’inscrit au journal des ventes : un nom de sale.journal.actions');
+  .describe('writes it in the sales journal: a name from sale.journal.actions');
 const Data = z.record(z.string().max(80), z.unknown());
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const Where = z
   .record(z.string().max(80), Scalar)
   .optional()
-  .describe('valeurs exactes : { step: "todo" }');
+  .describe('exact values: { step: "todo" }');
 const RECORD =
-  '{ id: number; clientId: number | null; createdAt: string; updatedAt: string; createdBy: { id: number; name: string } | null; …tes champs }';
+  '{ id: number; clientId: number | null; createdAt: string; updatedAt: string; createdBy: { id: number; name: string } | null; …your fields }';
 
 const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'data.list',
     about:
-      'Les données gardées par ce module. Un champ clientId les attache à un client : un commercial ne voit alors que celles de ses clients. Avec module, celles d’un autre module, en lecture seule.',
+      'The entries kept by this module. A clientId field ties them to a client: a salesperson then sees only those of their own clients. With module, those of another module, read-only.',
     permission: null,
     input: z.object({
       collection: Collection,
       module: From,
       clientId: Id.optional(),
       where: Where,
-      sort: z.string().max(80).optional().describe('un de tes champs, ou createdAt, updatedAt'),
+      sort: z.string().max(80).optional().describe('one of your fields, or createdAt, updatedAt'),
       desc: z.boolean().default(false),
       limit: z.number().int().min(1).max(MAX_LIST).default(1000),
       offset: z.number().int().min(0).default(0),
@@ -155,7 +153,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'data.count',
-    about: 'Combien de données.',
+    about: 'How many entries.',
     permission: null,
     input: z.object({
       collection: Collection,
@@ -169,7 +167,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'data.get',
-    about: 'Une donnée.',
+    about: 'One entry.',
     permission: null,
     input: z.object({ collection: Collection, module: From, id: Id }),
     returns: RECORD,
@@ -179,7 +177,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'data.create',
     about:
-      'Garde une donnée : n’importe quel objet JSON. Un champ saleId l’attache à une vente : elle s’efface avec elle.',
+      'Keeps an entry: any JSON object. A saleId field ties it to a sale: it is erased with the sale.',
     permission: null,
     input: z.object({ collection: Collection, data: Data, log: Log }),
     returns: RECORD,
@@ -195,7 +193,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'data.createMany',
-    about: 'En garde plusieurs d’un coup, toutes ou aucune.',
+    about: 'Keeps several at once, all or none.',
     permission: null,
     input: z.object({ collection: Collection, items: z.array(Data).min(1).max(2000) }),
     returns: `(${RECORD})[]`,
@@ -206,7 +204,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'data.update',
-    about: 'Change des champs ; les autres restent.',
+    about: 'Changes some fields; the others stay.',
     permission: null,
     input: z.object({
       collection: Collection,
@@ -216,7 +214,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
         .string()
         .max(40)
         .optional()
-        .describe('son updatedAt, tel que tu l’as lu : refusé si elle a changé depuis'),
+        .describe('its updatedAt, as you read it: refused if the entry has changed since'),
       log: Log,
     }),
     returns: RECORD,
@@ -230,7 +228,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'data.remove',
-    about: 'Efface une donnée pour de bon.',
+    about: 'Erases an entry for good.',
     permission: null,
     input: z.object({ collection: Collection, id: Id }),
     returns: 'void',
@@ -242,7 +240,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'settings.get',
     about:
-      'Les réglages déclarés dans module.json, avec leur valeur. Changés dans Réglages → Modules.',
+      'The settings declared in module.json, with their values. Changed in Settings → Modules.',
     permission: null,
     input: z.object({}),
     returns: 'Record<string, string | number | boolean>',
@@ -254,13 +252,13 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'http.json',
     about:
-      'Parle à un autre service en JSON. Son site doit être dans `hosts`. Une clé se déclare dans `secrets` et s’écrit {{NOM}} dans un en-tête ou l’adresse, seulement dans server.js : une page passe par une `action`, qui vérifie ce qu’elle reçoit.',
+      'Talks to another service in JSON. Its site must be in `hosts`. A key is declared in `secrets` and written {{NAME}} in a header or the address, only in server.js: a page goes through an `action`, which checks what it receives.',
     permission: null,
     input: z.object({
       url: z.string().max(2000).describe('https://…'),
       method: z.enum(['GET', 'POST']).default('GET'),
       headers: z.record(z.string().max(80), z.string().max(1000)).optional(),
-      body: z.unknown().optional().describe('envoyé en JSON'),
+      body: z.unknown().optional().describe('sent as JSON'),
     }),
     returns: 'any',
     run: async ({ url, method, headers = {}, body }, caller: AppCaller) => {
@@ -268,9 +266,9 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
         text.replace(/\{\{([A-Z][A-Z0-9_]*)\}\}/g, (_, name: string) => {
           if (!caller.fromServer) throw new AppError(PAGE_SECRET, 403);
           if (!caller.manifest.secrets.some((known) => known.name === name))
-            throw new AppError(`Le secret ${name} n’est pas déclaré dans module.json.`);
+            throw new AppError(`The secret ${name} is not declared in module.json.`);
           const value = readSecret(caller.moduleId, name);
-          if (!value) throw new AppError(`Donne d’abord le secret ${name} de ce module.`, 409);
+          if (!value) throw new AppError(`First enter this module’s secret ${name}.`, 409);
           return value;
         });
       // The site is read before setting a key: the key never chooses where it goes
@@ -280,15 +278,15 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
         host = target.hostname.toLowerCase();
         if (target.protocol !== 'https:') throw new Error();
       } catch {
-        throw new AppError('core.http.json : l’adresse doit commencer par https://');
+        throw new AppError('core.http.json: the address must start with https://');
       }
       if (!caller.manifest.hosts.includes(host))
-        throw new AppError(`Ajoute « ${host} » à hosts dans module.json pour lui parler.`, 403);
+        throw new AppError(`Add “${host}” to hosts in module.json to talk to it.`, 403);
       if (!caller.hosts.includes(host))
-        throw new AppError(`Accepte d’abord que ce module parle à « ${host} ».`, 403);
+        throw new AppError(`First let this module talk to “${host}”.`, 403);
       const address = filled(url);
       if (new URL(address).hostname.toLowerCase() !== host)
-        throw new AppError('Un secret ne se met pas dans le nom du site.', 403);
+        throw new AppError('A secret cannot go in the site’s name.', 403);
       const sent = Object.fromEntries(
         Object.entries(headers).map(([key, value]) => [key, filled(value)]),
       );
@@ -304,17 +302,17 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'events.emit',
-    about: 'Prévient les autres modules. L’événement est déclaré dans `events` de module.json.',
+    about: 'Tells the other modules. The event is declared in `events` of module.json.',
     permission: null,
     input: z.object({
-      name: z.string().max(40).describe('sans le nom du module'),
+      name: z.string().max(40).describe('without the module’s name'),
       clientId: Id.nullable().optional(),
       data: z.record(z.string().max(40), Scalar).default({}),
     }),
     returns: 'void',
     run: ({ name, clientId, data }, { moduleId, manifest, draft }: AppCaller) => {
       if (!manifest.events.some((event) => event.name === name))
-        throw new AppError(`Déclare « ${name} » dans events de module.json.`);
+        throw new AppError(`Declare “${name}” in events of module.json.`);
       // Not live yet: it is in no registry, nobody listens to it
       if (draft) return;
       // Nobody announces anything about a client they don't follow
@@ -325,7 +323,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'modules.ask',
     about:
-      'Appelle un service prêté par un autre module écrit dans l’application : « <module>.<nom> ». Null s’il est éteint.',
+      'Calls a service offered by another module written in the app: “<module>.<name>”. Null if that module is off.',
     permission: null,
     input: z.object({ service: z.string().max(90), input: z.unknown().optional() }),
     returns: 'any | null',
@@ -337,7 +335,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   }),
   defineMethod({
     name: 'server.run',
-    about: 'Lance une `action` de server.js, et rend ce qu’elle renvoie.',
+    about: 'Runs an `action` from server.js, and returns what it returns.',
     permission: null,
     input: z.object({ name: z.string().max(60), input: z.unknown().optional() }),
     returns: 'any',
@@ -346,7 +344,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
   defineMethod({
     name: 'server.start',
     about:
-      'Lance une `action` longue de server.js sans l’attendre, dix minutes au plus : lire un site, chercher sur le web. L’action écrit où elle en est dans core.data et prévient avec events.emit.',
+      'Starts a long `action` from server.js without waiting for it, ten minutes at most: reading a website, searching the web. The action writes its progress in core.data and announces it with events.emit.',
     permission: null,
     input: z.object({ name: z.string().max(60), input: z.unknown().optional() }),
     returns: 'void',
@@ -369,7 +367,7 @@ export async function callApp(name: string, input: unknown, caller: AppCaller): 
   const module = WRITES.has(name) ? (input as { module?: unknown } | null)?.module : undefined;
   if (module !== undefined && module !== caller.moduleId)
     throw new AppError(
-      'Un module lit les données d’un autre, il ne les change pas. Demande-lui avec core.modules.ask.',
+      'A module reads another one’s data, it doesn’t change it. Ask it with core.modules.ask.',
       403,
     );
   return callMethod(byName, name, input, caller);

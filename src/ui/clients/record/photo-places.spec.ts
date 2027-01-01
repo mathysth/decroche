@@ -15,7 +15,7 @@ const start = () => {
 };
 
 describe('placedPhotos', () => {
-  it('montre celles qui sont rangées, la principale d’abord, puis celles qu’on n’a pas gardées', () => {
+  it('shows the placed ones, main first, then those that weren’t kept', () => {
     const { draft, inRoom } = start();
     movePhoto(draft, 'd', 'studio', '');
     const photos = placedPhotos(groupsOf(draft), {
@@ -30,11 +30,11 @@ describe('placedPhotos', () => {
       ['d', ''],
     ]);
     expect(photos.map(({ view }) => view.caption)).toEqual([
-      'Établissement',
-      'Établissement',
+      'Business',
+      'Business',
       'Studio A',
       'Studio A',
-      'Pas gardée',
+      'Not kept',
     ]);
   });
 });
@@ -46,7 +46,7 @@ describe('movePhoto', () => {
     expect(draft.studioPhotoUrls).toEqual(['b', 'a', 'd']);
   });
 
-  it('déplace une photo d’un endroit à l’autre, sans la mettre deux fois', () => {
+  it('moves a photo from one place to another, without adding it twice', () => {
     const { draft, inRoom } = start();
     movePhoto(draft, 'a', 'main', inRoom);
     movePhoto(draft, 'b', 'studio', inRoom);
@@ -54,7 +54,7 @@ describe('movePhoto', () => {
     expect(draft.rooms[0]!.photoUrls).toEqual(['c', 'a', 'b']);
   });
 
-  it('retire une photo de l’endroit d’où on la retire, pas de l’autre', () => {
+  it('removes a photo from the place you remove it from, not from the other', () => {
     const { draft, inRoom } = start();
     movePhoto(draft, 'b', inRoom, '');
     expect(draft.rooms[0]!.photoUrls).toEqual(['c']);
@@ -63,7 +63,7 @@ describe('movePhoto', () => {
 });
 
 describe('placesFor', () => {
-  it('montre un endroit plein sans le proposer, sauf à une photo qui y est déjà', () => {
+  it('shows a full place without offering it, except to a photo already there', () => {
     const { draft } = start();
     draft.rooms[0]!.photoUrls = ['1', '2', '3', '4', '5'];
     const fullFor = (url: string) =>

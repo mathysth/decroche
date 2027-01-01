@@ -18,10 +18,9 @@ export const safeLinks = (urls: readonly string[]): string[] =>
 /** “Venue in Lyon” */
 export function placeOf({ entityType, city }: Pick<DiscoveryItem, 'entityType' | 'city'>): string {
   const kind =
-    entityType &&
-    (entityType === OTHER_KIND ? tr('Un autre genre d’endroit') : kindLabel(entityType));
-  if (kind && city) return tr('{kind} à {city}', { kind, city });
-  return kind || city || tr('Ville inconnue');
+    entityType && (entityType === OTHER_KIND ? tr('Another kind of place') : kindLabel(entityType));
+  if (kind && city) return tr('{kind} in {city}', { kind, city });
+  return kind || city || tr('Unknown city');
 }
 
 /** A name and what we know about it: “First seen on”, then pages */

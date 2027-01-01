@@ -23,7 +23,7 @@ import { composeEmail, domainOf, withPixel } from './message.js';
 import { getMailboxRow, type MailboxRow } from './store.js';
 import { forgetTracked, markTrackedSent, pixelUrl, threadIds, trackEmail } from './tracking.js';
 
-const log = (message: string) => console.log(`[decroche] envoi : ${message}`);
+const log = (message: string) => console.log(`[decroche] sending: ${message}`);
 
 /** Google itself files what goes out over SMTP; elsewhere, it is up to the sender to drop their copy */
 async function keepCopy(account: SmtpAccount, email: OutgoingEmail): Promise<void> {
@@ -32,11 +32,11 @@ async function keepCopy(account: SmtpAccount, email: OutgoingEmail): Promise<voi
     const raw = await rawMessage(account, email);
     await withImap(account, async (client) => {
       const sent = await sentFolder(client);
-      if (!sent) throw new Error('dossier « Messages envoyés » introuvable');
+      if (!sent) throw new Error('“Sent” folder not found');
       await client.append(sent, raw, ['\\Seen'], new Date());
     });
   } catch (error) {
-    log(`copie non rangée · ${account.address} · ${connectionError(error, account)}`);
+    log(`copy not filed · ${account.address} · ${connectionError(error, account)}`);
   }
 }
 
@@ -50,7 +50,7 @@ export async function deliver(
     html: email.html && pixel ? withPixel(email.html, pixel) : email.html,
   });
   // Sent: the copy is filed alongside, without making the sending wait or fail
-  if (result.mode === 'sent') void trackActivity('copie d’un e-mail', keepCopy(account, email));
+  if (result.mode === 'sent') void trackActivity('copying an email', keepCopy(account, email));
   return result;
 }
 
@@ -80,9 +80,9 @@ export async function sendNow(
   assertContactable(leadIdentifiers(getLeadRow(leadId)));
   const mailbox = getMailboxRow(mailboxId);
   if (!mailbox || mailbox.active !== 1 || !encryptionKeyReady(config.mailboxEncryptionKey))
-    throw new ConflictError('Cette boîte d’envoi n’est plus en service : choisis-en une autre.');
-  if (!to) throw new ConflictError('Je n’ai pas son adresse e-mail : ajoute-la à sa fiche.');
-  if (leaving.has(leadId)) throw new ConflictError('Un e-mail est déjà en train de partir.');
+    throw new ConflictError('This mailbox is no longer active: pick another one.');
+  if (!to) throw new ConflictError('I don’t have their email address: add it to their profile.');
+  if (leaving.has(leadId)) throw new ConflictError('An email is already going out.');
   const account = mailboxAccount(mailbox);
   const messageId = `<${randomUUID()}@${domainOf(mailbox.address)}>`;
   const inThread = /^\s*re\s*:/i.test(subject) || (!!kind && kind !== 'email_after_call');
@@ -123,26 +123,26 @@ export async function sendNow(
       sentAt = result.mode === 'manual' ? new Date().toISOString() : result.sentAt;
     } catch (error) {
       const message = connectionError(error, account);
-      log(`échec · prospect ${leadId} · ${message}`);
+      log(`failed · client ${leadId} · ${message}`);
       if (deliveryUnknown(error))
         throw new ConflictError(
-          'Connexion coupée pendant l’envoi : il est peut-être parti. Regarde s’il est arrivé avant de recommencer.',
+          'Connection lost while sending: it may have gone out. Check whether it arrived before trying again.',
         );
       forgetTracked(tracked.id);
-      throw new ConflictError(`L’e-mail n’est pas parti : ${message}`);
+      throw new ConflictError(`The email didn’t go out: ${message}`);
     }
     try {
       transaction(() => markTrackedSent(tracked.id, sentAt, record(mailbox, sentAt)));
     } catch (error) {
       log(
-        `parti mais mal noté · prospect ${leadId} · ${error instanceof Error ? error.message : error}`,
+        `sent but not recorded properly · client ${leadId} · ${error instanceof Error ? error.message : error}`,
       );
       markTrackedSent(tracked.id, sentAt, null);
       throw new ConflictError(
-        'L’e-mail est parti, mais je n’ai pas pu le noter dans la conversation : ne le renvoie pas.',
+        'The email went out, but I couldn’t add it to the conversation: don’t send it again.',
       );
     }
-    log(`envoyé · prospect ${leadId} · ${kind ?? 'message libre'} · ${mailbox.address}`);
+    log(`sent · client ${leadId} · ${kind ?? 'free-form message'} · ${mailbox.address}`);
   } finally {
     leaving.delete(leadId);
   }

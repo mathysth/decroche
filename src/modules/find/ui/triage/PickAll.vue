@@ -14,7 +14,7 @@ const { picked, pickable, allPicked, pickAll } = props.table;
     :indeterminate="picked.size > 0 && !allPicked"
     :disabled="!pickable.length"
     :label="label"
-    :aria-label="tr('Tout sélectionner')"
+    :aria-label="tr('Select all')"
     @update:model-value="pickAll"
   />
 </template>

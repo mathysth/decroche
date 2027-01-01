@@ -50,14 +50,14 @@ function apply(): void {
   <div class="document-text">
     <RichTextEditor v-model="value" :label="label" :placeholder="placeholder" :maxlength="max" />
     <details class="assistant">
-      <summary>{{ tr('Rédiger avec l’IA') }}</summary>
+      <summary>{{ tr('Write with AI') }}</summary>
       <label class="instruction">
-        <span>{{ tr('Consignes de rédaction') }}</span>
+        <span>{{ tr('Writing instructions') }}</span>
         <textarea
           v-model="instructions"
           rows="2"
           maxlength="4000"
-          :placeholder="placeholder || tr('Indique les éléments à reprendre dans ce texte.')"
+          :placeholder="placeholder || tr('Describe what should go in this text.')"
         ></textarea>
       </label>
       <button
@@ -66,13 +66,13 @@ function apply(): void {
         :disabled="busy || !instructions.trim()"
         @click="suggest"
       >
-        {{ busy ? tr('Rédaction en cours…') : tr('Proposer un texte') }}
+        {{ busy ? tr('Writing…') : tr('Suggest a text') }}
       </button>
       <p v-if="error" class="danger-text small" role="alert">{{ error }}</p>
       <div v-if="proposal" class="proposal">
         <RichTextView :value="proposal" />
         <button type="button" class="btn primary sm" :disabled="busy" @click="apply">
-          {{ value.trim() ? tr('Remplacer par la proposition') : tr('Insérer la proposition') }}
+          {{ value.trim() ? tr('Replace with suggestion') : tr('Insert suggestion') }}
         </button>
       </div>
     </details>

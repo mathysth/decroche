@@ -42,7 +42,7 @@ export const isModuleActive = (id: string): boolean =>
 /** Addresses of a turned-off module: as if they did not exist */
 export function requireModule(id: string) {
   return (_req: Request, _res: Response, next: NextFunction): void => {
-    if (!isModuleActive(id)) throw new NotFoundError('Ce module est éteint.');
+    if (!isModuleActive(id)) throw new NotFoundError('This module is off.');
     next();
   };
 }
@@ -52,7 +52,7 @@ export function safely<T>(module: ServerModule, action: () => T, fallback: T): T
   try {
     return action();
   } catch (error) {
-    console.error(`[decroche] Module « ${module.manifest.id} »`, error);
+    console.error(`[decroche] Module “${module.manifest.id}”`, error);
     return fallback;
   }
 }
@@ -95,7 +95,7 @@ export async function beforeLeadOpens(leadId: number): Promise<void> {
       try {
         await module.lead?.beforeOpen?.(leadId);
       } catch (error) {
-        console.error(`[decroche] Module « ${module.manifest.id} »`, error);
+        console.error(`[decroche] Module “${module.manifest.id}”`, error);
       }
     }),
   );

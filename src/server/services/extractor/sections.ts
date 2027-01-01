@@ -31,24 +31,27 @@ const RoomsSchema = z.object({
         z.object({
           label: z.string(),
           durationMin: z.number().int().nullable(),
-          priceCents: z.number().int().describe('Prix affiché TTC en centimes (25 € → 2500)'),
+          priceCents: z
+            .number()
+            .int()
+            .describe('Displayed price including tax, in cents (€25 → 2500)'),
         }),
       ),
       photoUrls: z
         .array(z.string())
-        .describe('Jusqu’à 5 URL prises dans la liste des photos candidates'),
+        .describe('Up to 5 URLs taken from the list of candidate photos'),
     }),
   ),
 });
 const HoursSchema = z.object({
   openingHours: z.array(
     z.object({
-      weekday: z.number().int().describe('0 = dimanche, 1 = lundi … 6 = samedi'),
-      startMin: z.number().int().describe('Minutes depuis minuit (10 h → 600)'),
+      weekday: z.number().int().describe('0 = Sunday, 1 = Monday … 6 = Saturday'),
+      startMin: z.number().int().describe('Minutes since midnight (10 a.m. → 600)'),
       endMin: z
         .number()
         .int()
-        .describe('Minutes depuis minuit ; après minuit : 1440 + minutes (2 h → 1560)'),
+        .describe('Minutes since midnight; after midnight: 1440 + minutes (2 a.m. → 1560)'),
     }),
   ),
 });
@@ -56,11 +59,11 @@ const OnSiteSchema = z.object({
   amenities: z
     .array(z.enum(RECORD_AMENITY_IDS))
     .describe(
-      'Seulement ce que le site affirme explicitement (Wi-Fi, toilettes, parking, restauration…) ; liste vide sinon',
+      'Only what the website explicitly states (Wi-Fi, toilets, parking, food and drink…); otherwise an empty list',
     ),
   smoking: z
     .enum([...SMOKING_VALUES, 'unknown'])
-    .describe('Règle tabac écrite sur le site ; unknown si le site n’en dit rien'),
+    .describe('Smoking rule written on the website; unknown if the website says nothing about it'),
 });
 
 const positiveInt = (value: number | null, max: number): number | null =>
@@ -81,8 +84,8 @@ interface Section {
 const SECTIONS: Record<RecordSection, Section> = {
   rooms: {
     schema: RoomsSchema.shape,
-    rules: `- rooms : une entrée par salle ou espace réservable. equipment : liste courte d'éléments concrets (« Batterie Pearl Export », « Console SSL »). capacity : nombre de personnes ; surfaceM2 : surface en m², entier. photoUrls : jusqu'à 5 photos qui montrent clairement cette salle (nom de salle dans l'URL ou le texte alternatif).
-- prices : prix tels qu'affichés, TTC, convertis en centimes (25 € → 2500 ; 12,50 € → 1250). durationMin : durée de la prestation en minutes (« l'heure » → 60, « la séance de 3 h » → 180, « la journée » : la durée indiquée, sinon null). Un tarif commun à toutes les salles se répète dans chaque salle. Les tarifs d'abonnement, de cours ou de forfaits non liés à une salle vont dans notes, pas dans prices.`,
+    rules: `- rooms: one entry per room or bookable space. equipment: short list of concrete items (“Pearl Export drum kit”, “SSL console”). capacity: number of people; surfaceM2: floor area in m², integer. photoUrls: up to 5 photos that clearly show this room (room name in the URL or the alt text).
+- prices: prices as displayed, including tax, converted to cents (€25 → 2500; €12.50 → 1250). durationMin: length of the service in minutes (“per hour” → 60, “3-hour session” → 180, “full day”: the stated length, otherwise null). A price shared by all rooms is repeated in each room. Prices for memberships, classes or packages not tied to a room go in notes, not in prices.`,
     clean: (output, { keepPhotos }) => ({
       rooms: RoomsSchema.parse(output)
         .rooms.slice(0, 20)
@@ -101,7 +104,7 @@ const SECTIONS: Record<RecordSection, Section> = {
               prices: room.prices
                 .filter(({ priceCents }) => priceCents >= 0 && priceCents <= 10_000_000)
                 .map(({ label, durationMin, priceCents }) => ({
-                  label: clip(label, 80) ?? 'Tarif',
+                  label: clip(label, 80) ?? 'Price',
                   durationMin:
                     durationMin !== null && durationMin >= 5 && durationMin <= 1440
                       ? durationMin
@@ -122,14 +125,14 @@ const SECTIONS: Record<RecordSection, Section> = {
         equipement: room.equipment.slice(0, 8),
         tarifs: room.prices.map(
           (price) =>
-            `${price.label} : ${(price.priceCents / 100).toFixed(2)} € (${price.durationMin ?? '?'} min)`,
+            `${price.label}: ${(price.priceCents / 100).toFixed(2)} € (${price.durationMin ?? '?'} min)`,
         ),
       })),
     }),
   },
   hours: {
     schema: HoursSchema.shape,
-    rules: `- openingHours : weekday 0 = dimanche … 6 = samedi ; minutes depuis minuit ; une fermeture après minuit s'écrit 1440 + minutes (2 h → 1560). « 24 h/24 » → 0 à 1440. Horaires introuvables → liste vide.`,
+    rules: `- openingHours: weekday 0 = Sunday … 6 = Saturday; minutes since midnight; a closing time after midnight is written as 1440 + minutes (2 a.m. → 1560). “Open 24 hours” → 0 to 1440. Opening hours not found → empty list.`,
     clean: (output) => ({
       openingHours: HoursSchema.parse(output)
         .openingHours.filter(
@@ -147,8 +150,8 @@ const SECTIONS: Record<RecordSection, Section> = {
   },
   'on-site': {
     schema: OnSiteSchema.shape,
-    rules: `- amenities : coche uniquement ce que le site affirme explicitement, dans la liste proposée : wifi, toilets, parking, step-free-access, wheelchair-accessible, outdoor-space (terrasse, jardin), air-conditioning, kitchen (cuisine à disposition), sound-system, stage… ; bar s'il a un bar ; on-site-catering s'il sert à manger ou propose son propre traiteur ; outside-catering-allowed si un traiteur extérieur est autorisé. Ne déduis rien d'une photo ou d'une habitude (« une salle de réception a forcément des toilettes » : non). Rien d'écrit → liste vide.
-- smoking : non_smoking (non-fumeur), outdoor_area (espace fumeur extérieur, terrasse fumeurs), designated_area (fumoir ou espace fumeur dédié), smoking (fumer autorisé à l'intérieur) ; unknown si le site n'en dit rien.`,
+    rules: `- amenities: tick only what the website explicitly states, from the list provided: wifi, toilets, parking, step-free-access, wheelchair-accessible, outdoor-space (terrace, garden), air-conditioning, kitchen (kitchen available for use), sound-system, stage…; bar if there is a bar; on-site-catering if they serve food or offer their own catering; outside-catering-allowed if an outside caterer is permitted. Infer nothing from a photo or from habit (“a reception hall must have toilets”: no). Nothing written → empty list.
+- smoking: non_smoking (no smoking), outdoor_area (outdoor smoking area, smoking terrace), designated_area (smoking room or dedicated smoking area), smoking (smoking allowed indoors); unknown if the website says nothing about it.`,
     clean: (output) => {
       const { amenities, smoking } = OnSiteSchema.parse(output);
       return {
@@ -179,7 +182,7 @@ export function sectionRules(): string {
       const kinds = kindsWith(section);
       const only =
         kinds.length < all
-          ? `\nCes champs-là ne valent que pour : ${kinds.map(({ id }) => id).join(', ')}. Vides pour les autres.`
+          ? `\nThese fields only apply to: ${kinds.map(({ id }) => id).join(', ')}. Leave them empty for the others.`
           : '';
       return SECTIONS[section].rules + only;
     })

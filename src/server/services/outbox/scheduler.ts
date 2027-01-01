@@ -50,7 +50,7 @@ import { markTrackedSent, pixelUrl, threadIds, trackEmail } from './tracking.js'
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 15 * 60_000;
 
-const log = (message: string) => console.log(`[decroche] envoi : ${message}`);
+const log = (message: string) => console.log(`[decroche] sending: ${message}`);
 
 /** Due e-mails whose mailbox is active, oldest first */
 function dueEmails(now: Date): OutgoingRow[] {
@@ -98,7 +98,7 @@ function readyToSend(id: number, now: Date): Ready | null {
   if (settings.paused || !email || email.status !== 'scheduled') return null;
   const sequence = getSequenceRow(email.sequence_id);
   if (!sequence || sequence.status !== 'active') {
-    updateOutgoing(email.id, { status: 'canceled', error: 'Envois arrêtés' });
+    updateOutgoing(email.id, { status: 'canceled', error: 'Emails stopped' });
     return null;
   }
   let lead: LeadRow;
@@ -151,19 +151,13 @@ function recordSent(
     if (!sequence) return;
     if (!sequence.started_at) updateSequence(sequence.id, { started_at: result.sentAt });
     if (result.mode === 'sent') {
-      const eventId = recordEmailSent(
-        lead.id,
-        email.step,
-        subject,
-        `depuis ${mailbox.address}`,
-        to,
-      );
+      const eventId = recordEmailSent(lead.id, email.step, subject, `from ${mailbox.address}`, to);
       if (trackedId !== null) markTrackedSent(trackedId, result.sentAt, eventId);
     } else
       addEvent(
         lead.id,
         'email_dry_run',
-        `${TEXT_KIND_LABELS[email.step]} · ${subject} · depuis ${mailbox.address}`,
+        `${TEXT_KIND_LABELS[email.step]} · ${subject} · from ${mailbox.address}`,
       );
     scheduleNextStep(sequence, { ...email, sent_at: result.sentAt });
   });
@@ -184,7 +178,7 @@ function recordSentOnly({ email }: Ready, sentAt: string): void {
     addEvent(
       email.lead_id,
       'email_failed',
-      'L’e-mail est parti, mais je n’ai pas pu préparer la suite : les envois sont arrêtés.',
+      'The email went out, but I couldn’t prepare the next ones: sending is stopped.',
     );
   });
 }
@@ -197,7 +191,7 @@ function retryLater(email: OutgoingRow, message: string, now: Date): void {
       scheduled_for: new Date(now.getTime() + RETRY_DELAY_MS).toISOString(),
       error: message,
     });
-  else updateOutgoing(email.id, { status: 'canceled', error: 'Envois arrêtés' });
+  else updateOutgoing(email.id, { status: 'canceled', error: 'Emails stopped' });
 }
 
 /** Processes a due e-mail; true if it was sent (or simulated) */
@@ -303,16 +297,16 @@ async function processDue(id: number, now: Date): Promise<boolean> {
     if (deliveryUnknown(error))
       fail(
         email,
-        'Connexion coupée pendant l’envoi : vérifie dans « Messages envoyés » de la boîte s’il est parti, sinon « Réessayer ».',
+        'Connection lost while sending: check in the mailbox’s “Sent” folder whether it went out, otherwise “Try again”.',
       );
-    else if (email.attempts + 1 >= MAX_ATTEMPTS || /identifiants refusés|^5\d\d/i.test(message))
+    else if (email.attempts + 1 >= MAX_ATTEMPTS || /credentials refused|^5\d\d/i.test(message))
       fail(email, message);
     else retryLater(email, message, now);
-    log(`échec · prospect ${lead.id} · ${email.step} · ${message}`);
+    log(`failed · client ${lead.id} · ${email.step} · ${message}`);
     return false;
   }
   if (result.mode === 'manual') {
-    fail(email, 'Envoi manuel inattendu');
+    fail(email, 'Unexpected manual send');
     return false;
   }
   // Outside the sending try: a write error must never cause an already delivered e-mail to go out again
@@ -320,11 +314,11 @@ async function processDue(id: number, now: Date): Promise<boolean> {
     recordSent(ready, { subject: composed.subject, to: resolved.to }, result, tracked?.id ?? null);
   } catch (error) {
     log(
-      `parti mais mal noté · e-mail ${email.id} · ${error instanceof Error ? error.message : String(error)}`,
+      `sent but not recorded properly · email ${email.id} · ${error instanceof Error ? error.message : String(error)}`,
     );
     recordSentOnly(ready, result.sentAt);
   }
-  log(`${dryRun ? 'essai' : 'envoyé'} · prospect ${lead.id} · ${email.step} · ${mailbox.address}`);
+  log(`${dryRun ? 'dry run' : 'sent'} · client ${lead.id} · ${email.step} · ${mailbox.address}`);
   return true;
 }
 
@@ -334,7 +328,7 @@ let running = false;
 export async function sendDueEmails(now = new Date()): Promise<void> {
   if (running) return;
   running = true;
-  const endActivity = beginActivity('envoi d’e-mails');
+  const endActivity = beginActivity('sending emails');
   try {
     finishWaitingSequences(now);
     if (sendingSettings().paused || !encryptionKeyReady(config.mailboxEncryptionKey)) return;
@@ -346,7 +340,7 @@ export async function sendDueEmails(now = new Date()): Promise<void> {
         await processDue(email.id, now);
       } catch (error) {
         log(
-          `erreur inattendue · e-mail ${email.id} · ${error instanceof Error ? error.message : String(error)}`,
+          `unexpected error · email ${email.id} · ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }
@@ -367,6 +361,6 @@ export function markInterruptedSends(): void {
   for (const email of rows)
     fail(
       email,
-      'Envoi interrompu par un redémarrage : vérifie dans « Messages envoyés » de la boîte s’il est parti, sinon « Réessayer ».',
+      'Sending interrupted by a restart: check in the mailbox’s “Sent” folder whether it went out, otherwise “Try again”.',
     );
 }

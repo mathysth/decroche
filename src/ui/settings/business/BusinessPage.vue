@@ -26,15 +26,15 @@ const form = reactive({ ...EMPTY_BUSINESS });
 watch(data, (value) => value && Object.assign(form, value.profile));
 
 const FIELDS: Record<BusinessField, { label: string; hint?: string; rows?: number }> = {
-  company: { label: tr('Le nom de ton entreprise') },
+  company: { label: tr('Your company name') },
   offer: {
-    label: tr('Ce que tu vends'),
-    hint: tr('Écris les prix et les faits que l’IA a le droit d’avancer. Elle n’en inventera pas.'),
+    label: tr('What you sell'),
+    hint: tr('Write down the prices and facts the AI is allowed to use. It won’t make any up.'),
     rows: 7,
   },
-  goodFit: { label: tr('Tes bons clients'), rows: 4 },
-  badFit: { label: tr('Ceux à écarter'), rows: 4 },
-  signature: { label: tr('Ta signature dans les e-mails') },
+  goodFit: { label: tr('Your good clients'), rows: 4 },
+  badFit: { label: tr('The ones to skip'), rows: 4 },
+  signature: { label: tr('Your email signature') },
 };
 const dirty = computed(
   () => !!data.value && BUSINESS_FIELDS.some((field) => form[field] !== data.value!.profile[field]),
@@ -51,24 +51,20 @@ async function save(): Promise<void> {
   );
   if (!next) return;
   data.value = next;
-  toast(tr('C’est noté pour la prochaine fois'));
+  toast(tr('Noted for next time'));
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Mon activité')"
-    :text="
-      tr('Ce que tu vends et à qui. L’IA s’en sert pour chercher, écrire et préparer tes appels.')
-    "
+    :title="tr('My business')"
+    :text="tr('What you sell and to whom. The AI uses it to search, write and prepare your calls.')"
   >
     <LoadState :ready="!!data" :error="error" @retry="load">
       <p v-if="writers" class="notice">
         <span
-          >{{
-            tr('Pour l’instant, ces textes viennent de tes modules : {names}.', { names: writers })
-          }}
-          <RouterLink to="/settings/modules" class="link">{{ tr('Voir les modules') }}</RouterLink>
+          >{{ tr('For now, these texts come from your modules: {names}.', { names: writers }) }}
+          <RouterLink to="/settings/modules" class="link">{{ tr('See the modules') }}</RouterLink>
         </span>
       </p>
       <form class="stack" @submit.prevent="save">
@@ -88,7 +84,7 @@ async function save(): Promise<void> {
         </UiField>
         <div class="row">
           <button type="submit" class="btn primary" :disabled="!dirty || !!busy">
-            {{ tr('Enregistrer') }}
+            {{ tr('Save') }}
           </button>
         </div>
       </form>

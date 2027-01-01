@@ -17,19 +17,19 @@ const others = computed(() =>
     <p v-for="other in others" :key="other.id">
       {{
         other.status === 'draft'
-          ? tr('La même demande attend d’être lancée avec {name}.', {
+          ? tr('The same request is waiting to be started with {name}.', {
               name: providerName(other.provider),
             })
-          : tr('La même demande a été faite avec {name}, pour {cost}.', {
+          : tr('The same request was run with {name}, for {cost}.', {
               name: providerName(other.provider),
               cost: formatMoney(other.costUsd),
             })
       }}
-      <RouterLink class="link" :to="`/find/${other.id}`">{{ tr('La voir') }}</RouterLink>
+      <RouterLink class="link" :to="`/find/${other.id}`">{{ tr('See it') }}</RouterLink>
     </p>
     <p v-if="isAdmin">
       <RouterLink class="link" to="/settings/sources/comparison">{{
-        tr('Comparer les deux IA')
+        tr('Compare the two AIs')
       }}</RouterLink>
     </p>
   </div>

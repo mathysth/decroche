@@ -29,25 +29,25 @@ const groups = computed(() => {
   const all: Group[] = [
     {
       key: 'created',
-      title: plural(created.length, 'client ajouté', 'clients ajoutés'),
+      title: plural(created.length, 'client added', 'clients added'),
       lines: created,
       say: trServer,
     },
     {
       key: 'duplicates',
-      title: plural(duplicates.length, 'déjà là', 'déjà là'),
+      title: plural(duplicates.length, 'already here', 'already here'),
       lines: duplicates,
       say: recognisedBy,
     },
     {
       key: 'blocked',
-      title: plural(blocked.length, 'bloqué, à ne plus contacter', 'bloqués, à ne plus contacter'),
+      title: plural(blocked.length, 'blocked, do not contact', 'blocked, do not contact'),
       lines: blocked,
       say: blockedBy,
     },
     {
       key: 'invalid',
-      title: plural(invalid.length, 'ligne illisible', 'lignes illisibles'),
+      title: plural(invalid.length, 'row I couldn’t read', 'rows I couldn’t read'),
       lines: invalid,
       say: trServer,
     },
@@ -82,10 +82,10 @@ const groups = computed(() => {
         </li>
       </ul>
       <button v-if="others" type="button" class="link" @click="whole.add(key)">
-        {{ grouped(tr('Voir les {count} autres', { count: others })) }}
+        {{ grouped(tr('See the other {count}', { count: others })) }}
       </button>
     </Fold>
-    <p v-if="!groups.length" class="muted">{{ tr('Il n’y avait rien à importer.') }}</p>
+    <p v-if="!groups.length" class="muted">{{ tr('There was nothing to import.') }}</p>
   </div>
 </template>
 

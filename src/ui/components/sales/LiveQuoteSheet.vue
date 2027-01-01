@@ -35,32 +35,32 @@ const draft = computed(() => {
       <p class="qs-hint">
         {{
           preview
-            ? tr('Voici ce que ton client verra.')
-            : tr('Clique sur un texte ou un prix pour le modifier.')
+            ? tr('This is what your client will see.')
+            : tr('Click any text or price to change it.')
         }}
       </p>
       <QuoteSheetMode
         v-model="preview"
         class="segmented"
-        :label="tr('Affichage du devis')"
-        :edit-label="tr('Modifier')"
-        :preview-label="tr('Voir comme le client')"
+        :label="tr('Quote display')"
+        :edit-label="tr('Edit')"
+        :preview-label="tr('View as the client')"
       />
     </div>
 
     <QuotePreview v-if="preview" :draft="draft" />
-    <QuoteSheetFrame v-show="!preview" :issuer="issuer" :title="tr('Devis')">
+    <QuoteSheetFrame v-show="!preview" :issuer="issuer" :title="tr('Quotes')">
       <QuoteFields v-model="quote" />
       <section>
-        <h2>{{ tr('Détail du prix') }}</h2>
+        <h2>{{ tr('Price details') }}</h2>
         <SaleLinesEditor v-model="drafts" v-model:discount="totalDiscount" sheet />
       </section>
       <section>
-        <h2>{{ tr('Ce qui est prévu') }}</h2>
+        <h2>{{ tr('What’s included') }}</h2>
         <DocumentTextEditor
           v-model="quote.details"
           field="quoteDetails"
-          :label="tr('Précisions imprimées sur le devis (facultatif)')"
+          :label="tr('Details printed on the quote (optional)')"
           :context="
             drafts
               .map(({ label }) => label)
@@ -68,7 +68,7 @@ const draft = computed(() => {
               .join(', ')
               .slice(0, 2000)
           "
-          :placeholder="tr('Par exemple : 5 pages, 2 allers-retours, livraison sous 3 semaines')"
+          :placeholder="tr('For example: 5 pages, 2 rounds of changes, delivery within 3 weeks')"
         />
       </section>
     </QuoteSheetFrame>

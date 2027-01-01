@@ -80,7 +80,7 @@ export function parseSalesPlan(body: unknown, current: SalesPlan | null): string
     let value = changed ?? current?.values?.[field.id];
     if (changed && field.type === 'link') {
       const url = normalizeUrl(changed);
-      if (!url) throw new BadRequestError('Lien invalide');
+      if (!url) throw new BadRequestError('Invalid link');
       value = url;
     }
     if (value) values[field.id] = value;
@@ -106,7 +106,7 @@ const DiscountBody = z
     }),
   ])
   .refine((discount) => discount.value > 0 || discount.label || discount.description, {
-    message: 'Indique une remise, un libellé ou une précision.',
+    message: 'Enter a discount, a label or a detail.',
   });
 const LinePriceBody = z.object({
   grossCents: Cents,
@@ -121,21 +121,21 @@ const QuoteAmounts = z.object({
     .array(
       z.object({
         productId: z.number().int().positive().nullable(),
-        label: z.string().trim().min(1, 'Décris ce qui est vendu.').max(500),
+        label: z.string().trim().min(1, 'Describe what is being sold.').max(500),
         description: OptionalText(2000),
         amountCents: Cents,
         billing: z.enum(BILLINGS),
         price: LinePriceBody.optional(),
       }),
     )
-    .min(1, 'Ajoute au moins une ligne.')
+    .min(1, 'Add at least one line.')
     .max(20)
     .transform((lines, ctx) => {
       const priced = priceSaleLines(lines);
       if (priced) return priced;
       ctx.addIssue({
         code: 'custom',
-        message: 'Une remise dépasse le montant auquel elle s’applique.',
+        message: 'A discount is larger than the amount it applies to.',
       });
       return z.NEVER;
     }),
@@ -218,21 +218,21 @@ salesRouter.get('/export.csv', (_req, res) => {
     ];
   });
   res.setHeader('content-type', 'text/csv; charset=utf-8');
-  res.setHeader('content-disposition', `attachment; filename="ventes-${today()}.csv"`);
+  res.setHeader('content-disposition', `attachment; filename="sales-${today()}.csv"`);
   res.send(
     toCsv(
       [
         'client',
-        'vendu',
-        'avancement',
-        'date de vente',
-        'montant une fois',
-        'par mois',
-        'par an',
-        'encaissé (une fois)',
-        'encaissé (abonnement)',
-        'reste à encaisser',
-        'devis',
+        'sold',
+        'stage',
+        'sale date',
+        'one-time amount',
+        'per month',
+        'per year',
+        'collected (one-time)',
+        'collected (subscription)',
+        'still to collect',
+        'quotes',
         'notes',
       ],
       rows,
@@ -247,10 +247,10 @@ salesRouter.get('/seller', requireAdmin, (_req, res) => {
 salesRouter.put('/seller', requireAdmin, (req, res) => {
   const body = parseBody(
     z.object({
-      name: z.string().trim().min(1, 'Indique ton nom.').max(200),
+      name: z.string().trim().min(1, 'Enter your name.').max(200),
       legalForm: z.string().trim().max(200),
-      address: z.string().trim().min(1, 'Indique ton adresse.').max(500),
-      siret: z.string().trim().min(1, 'Indique ton SIRET.').max(40),
+      address: z.string().trim().min(1, 'Enter your address.').max(500),
+      siret: z.string().trim().min(1, 'Enter your SIRET.').max(40),
       email: z.string().trim().max(200),
       phone: z.string().trim().max(60),
       vatNote: z.string().trim().max(300),
@@ -262,8 +262,8 @@ salesRouter.put('/seller', requireAdmin, (req, res) => {
 });
 
 const QUOTE_SECTIONS: Record<QuoteTextField, string> = {
-  quoteDetails: 'Périmètre du devis : prestations, livrables, allers-retours et livraison',
-  lineDescription: 'Description d’une seule ligne de prestation du devis',
+  quoteDetails: 'Quote scope: services, deliverables, revision rounds and delivery',
+  lineDescription: 'Description of a single service line on the quote',
 };
 salesRouter.post('/documents/suggest', requireAdmin, async (req, res) => {
   const { field, instructions, current, context } = parseBody(
@@ -312,7 +312,7 @@ salesRouter.post('/quotes/:quoteId/signed', requireAdmin, signedPdfBody, (req, r
 
 salesRouter.get('/quotes/:quoteId/signed', requireAdmin, (req, res) => {
   const quote = getQuote(parseId(req.params.quoteId));
-  sendPdf(res, readSignedQuote(quote.id), `devis-${quote.number}-signe`, true);
+  sendPdf(res, readSignedQuote(quote.id), `quote-${quote.number}-signed`, true);
 });
 
 salesRouter.get('/quotes/:quoteId', requireAdmin, (req, res) => {
@@ -386,7 +386,7 @@ salesRouter.post('/:id/accept-quote', (req, res) => {
   const scope = salesScope();
   const sale = getSale(id, scope);
   if (sale.status !== 'proposed' || !sale.quotes.some((quote) => quote.id === quoteId))
-    throw new BadRequestError('Choisis un devis de cette vente encore proposée.');
+    throw new BadRequestError('Choose a quote from this sale that is still on offer.');
   const { lines, depositPercent } = getQuote(quoteId).content;
   auditedSale('sale.updated', id, () =>
     updateSale(id, { status: 'sold', soldOn: today(), depositPercent, lines, notes: sale.notes }),
@@ -409,7 +409,7 @@ salesRouter.post('/:id/payments', requireAdmin, (req, res) => {
   const { leadId } = getSale(id, null);
   const body = parseBody(
     z.object({
-      amountCents: Cents.min(1, 'Indique un montant.'),
+      amountCents: Cents.min(1, 'Enter an amount.'),
       recurring: z.boolean(),
       paidOn: Day,
       note: OptionalText(500),

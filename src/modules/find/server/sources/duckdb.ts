@@ -47,7 +47,7 @@ export async function duckdbAvailable(): Promise<{ ok: true } | { ok: false; rea
 function duckdb(): Promise<DuckDBInstance> {
   if (!instance) {
     instance = open().catch((error: unknown) => {
-      loadError = `DuckDB indisponible : ${error instanceof Error ? error.message : String(error)}`;
+      loadError = `DuckDB unavailable: ${error instanceof Error ? error.message : String(error)}`;
       instance = null;
       throw new Error(loadError);
     });
@@ -74,7 +74,7 @@ export async function duckdbRows(
       timer = setTimeout(() => {
         connection.interrupt();
         reject(
-          new DuckdbTimeout(`Requête interrompue après ${Math.round(options.timeoutMs / 1000)} s`),
+          new DuckdbTimeout(`Query interrupted after ${Math.round(options.timeoutMs / 1000)} s`),
         );
       }, options.timeoutMs);
     });
@@ -91,6 +91,6 @@ export const sqlString = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 /** Finite number as a SQL literal (throws otherwise) */
 export function sqlNumber(value: number): string {
-  if (!Number.isFinite(value)) throw new Error('Nombre invalide');
+  if (!Number.isFinite(value)) throw new Error('Invalid number');
   return String(value);
 }

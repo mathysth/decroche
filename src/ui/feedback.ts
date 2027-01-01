@@ -40,7 +40,7 @@ function show(
 /** A message with “Undo”, or another action. The answer comes on click, or when the message goes away. */
 export function toastWithUndo(
   message: string,
-  label = tr('Annuler'),
+  label = tr('Cancel'),
 ): { id: number; answer: Promise<boolean> } {
   let clicked = false;
   const run = () => (clicked = true);
@@ -73,14 +73,14 @@ export async function copyText(value: string, done: string): Promise<boolean> {
     toast(done);
     return true;
   } catch {
-    toast(tr('Copie impossible dans ce navigateur'), 'danger');
+    toast(tr('Copying isn’t possible in this browser'), 'danger');
     return false;
   }
 }
 
 /** Click on an email address or a number: copied instead of opening the mail app or the phone */
 export async function copyContact(kind: 'email' | 'phone', value: string): Promise<void> {
-  await copyText(value, kind === 'email' ? tr('Adresse e-mail copiée') : tr('Numéro copié'));
+  await copyText(value, kind === 'email' ? tr('Email address copied') : tr('Phone number copied'));
 }
 
 export interface ConfirmOptions {

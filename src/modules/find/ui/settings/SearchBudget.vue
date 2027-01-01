@@ -8,8 +8,8 @@ defineProps<BudgetSlotProps>();
 
 <template>
   <InputCell
-    :label="tr('Budget d’une recherche')"
-    :hint="tr('Tu peux en choisir un autre pour chaque recherche.')"
+    :label="tr('Budget for one search')"
+    :hint="tr('You can set a different one for each search.')"
     :unit="currencySymbol"
     inputmode="decimal"
     :value="amountText(values.discoveryMaxUsdPerSearch)"

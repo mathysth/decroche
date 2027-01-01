@@ -54,18 +54,18 @@ async function callAgain(at: string): Promise<void> {
   if (!nextActionAt) return;
   again.value = false;
   try {
-    const detail = await setLeadStatus(lead.value.id, statusFor('rappeler'), {
+    const detail = await setLeadStatus(lead.value.id, statusFor('call_back'), {
       nextActionAt,
       exact: true,
     });
-    toastUndo(tr('Appel prévu {when}', { when: momentInText(nextActionAt) }), detail);
+    toastUndo(tr('Call planned for {when}', { when: momentInText(nextActionAt) }), detail);
   } catch (error) {
     toast(errorMessage(error), 'danger');
   }
 }
 
 const labelOf = (kind: Written) =>
-  kind === 'free' ? tr('Message libre') : emailStepLabel(kind, lead.value);
+  kind === 'free' ? tr('Your own message') : emailStepLabel(kind, lead.value);
 const textOf = (kind: Written) => lead.value.texts.find((text) => text.kind === kind);
 /* ---- The following messages --- */
 const listing = ref(false);
@@ -76,14 +76,14 @@ const steps = computed(() =>
     const dueAt =
       mail?.scheduledFor ?? sequence.value.steps.find((step) => step.kind === kind)?.dueAt;
     const state = sentAt
-      ? tr('envoyé {day}', { day: dayInText(sentAt) })
+      ? tr('sent {day}', { day: dayInText(sentAt) })
       : mail?.status === 'failed'
-        ? tr('pas parti')
+        ? tr('not sent')
         : dueAt
           ? momentInText(dueAt)
           : textOf(kind)
-            ? tr('prêt')
-            : tr('à écrire');
+            ? tr('ready')
+            : tr('to write');
     return { kind, label: labelOf(kind), sent: !!sentAt, failed: mail?.status === 'failed', state };
   }),
 );
@@ -96,15 +96,15 @@ function resume(): void {
   void ctx.act(
     'outcome',
     () => api.post<LeadDetail>(`/leads/${ctx.id.value}/follow-up/resume`),
-    tr('Les relances reprennent'),
+    tr('Follow-ups are back on'),
   );
 }
 
 /* ---- They replied ---- */
 const OUTCOMES: { key: FollowUpOutcome; label: string }[] = [
-  { key: 'reply_positive', label: tr('Intéressé') },
-  { key: 'meeting_booked', label: tr('Rendez-vous pris') },
-  { key: 'reply_negative', label: tr('Pas intéressé') },
+  { key: 'reply_positive', label: tr('Interested') },
+  { key: 'meeting_booked', label: tr('Meeting booked') },
+  { key: 'reply_negative', label: tr('Not interested') },
 ];
 const answering = ref(false);
 /** All four messages are sent: this is the only question left */
@@ -114,7 +114,7 @@ const asksAnswer = computed(
 const answers = computed(() =>
   replies.value
     ? OUTCOMES
-    : [...OUTCOMES, { key: 'no_reply' as const, label: tr('Toujours rien') }],
+    : [...OUTCOMES, { key: 'no_reply' as const, label: tr('Still nothing') }],
 );
 const answer = ref('');
 async function noteAnswer(outcome: FollowUpOutcome): Promise<void> {
@@ -125,14 +125,14 @@ async function noteAnswer(outcome: FollowUpOutcome): Promise<void> {
         outcome,
         note: answer.value.trim() || null,
       }),
-    tr('C’est noté'),
+    tr('Noted'),
   );
   if (!done) return;
   answer.value = '';
   answering.value = false;
   // The date is entered while you have it in mind
   if (outcome === 'meeting_booked') openMeeting(lead.value);
-  if (outcome === 'reply_negative') await refused(tr('Réponse négative à un e-mail'));
+  if (outcome === 'reply_negative') await refused(tr('Negative reply to an email'));
 }
 /** A module can offer to store what it had prepared: the displayed record is replaced */
 async function refused(reason: string): Promise<void> {
@@ -142,41 +142,41 @@ function settle(): void {
   void ctx.act(
     'outcome',
     () => api.post<LeadDetail>(`/outbox/leads/${ctx.id.value}/reply-handled`),
-    tr('Réponse réglée'),
+    tr('Reply dealt with'),
   );
 }
 </script>
 
 <template>
   <!-- It is over: one sentence, and a way to reopen the door -->
-  <div v-if="lead.role === 'ne_plus_contacter' || lead.blockedBy.length" class="over">
+  <div v-if="lead.role === 'do_not_contact' || lead.blockedBy.length" class="over">
     <p>
-      <b>{{ tr('Il ne veut plus être contacté.') }}</b>
+      <b>{{ tr('They don’t want to be contacted any more.') }}</b>
     </p>
     <p v-if="lead.blockedBy.length" class="muted small">{{ lead.blockedBy.join(', ') }}</p>
     <RouterLink to="/settings/do-not-contact" class="link small">{{
-      tr('Voir la liste « Ne plus contacter »')
+      tr('See the “Do not contact” list')
     }}</RouterLink>
   </div>
-  <div v-else-if="lead.role === 'converti'" class="over">
+  <div v-else-if="lead.role === 'converted'" class="over">
     <p>
-      <b>{{ wonText(lead) ?? tr('C’est un client : il a payé.') }}</b>
+      <b>{{ wonText(lead) ?? tr('They’re a client: they’ve paid.') }}</b>
     </p>
     <RouterLink :to="`/clients/${lead.id}/sales`" class="link small">{{
-      tr('Voir ses ventes')
+      tr('See their sales')
     }}</RouterLink>
   </div>
 
-  <section v-else class="next" :aria-label="tr('La suite')">
-    <template v-if="lead.role === 'pas_interesse'">
+  <section v-else class="next" :aria-label="tr('What’s next')">
+    <template v-if="lead.role === 'not_interested'">
       <div class="over">
         <p>
-          <b>{{ tr('Il n’est pas intéressé.') }}</b>
+          <b>{{ tr('They’re not interested.') }}</b>
         </p>
       </div>
       <div class="chips add">
         <button type="button" class="chip" :aria-expanded="again" @click="again = !again">
-          <Icon name="undo" :size="15" />{{ tr('Reprendre contact') }}
+          <Icon name="undo" :size="15" />{{ tr('Get back in touch') }}
         </button>
       </div>
     </template>
@@ -186,20 +186,20 @@ function settle(): void {
         <p>
           <b>{{
             replies
-              ? tr('À toi de répondre.')
+              ? tr('Your turn to reply.')
               : sequence.stage === 'finished'
-                ? tr('Les quatre messages sont partis. Il a répondu ?')
-                : tr('Il a répondu ?')
+                ? tr('All four messages have gone out. Did they reply?')
+                : tr('Did they reply?')
           }}</b>
-          {{ replies ? tr('Tu peux aussi noter où ça en est.') : '' }}
+          {{ replies ? tr('You can also note where things stand.') : '' }}
         </p>
         <input
           v-if="!replies"
           v-model="answer"
           type="text"
           maxlength="2000"
-          :placeholder="tr('Ce qu’il a dit, si tu veux t’en souvenir')"
-          :aria-label="tr('Ce qu’il a dit')"
+          :placeholder="tr('What they said, if you want to remember it')"
+          :aria-label="tr('What they said')"
         />
         <div class="chips">
           <button
@@ -219,7 +219,7 @@ function settle(): void {
             :disabled="busy !== null"
             @click="settle"
           >
-            {{ tr('C’est réglé') }}
+            {{ tr('All sorted') }}
           </button>
           <button
             v-else-if="answering"
@@ -227,7 +227,7 @@ function settle(): void {
             class="btn ghost sm"
             @click="answering = false"
           >
-            {{ tr('Annuler') }}
+            {{ tr('Cancel') }}
           </button>
         </div>
       </div>
@@ -254,7 +254,7 @@ function settle(): void {
           class="chip"
           @click="answering = true"
         >
-          <Icon name="message" :size="15" />{{ tr('Il a répondu') }}
+          <Icon name="message" :size="15" />{{ tr('They replied') }}
         </button>
         <button
           v-if="isStarted || auto"
@@ -264,9 +264,7 @@ function settle(): void {
           @click="listing = !listing"
         >
           <Icon name="list" :size="15" />{{
-            left
-              ? tr('{left} {left:message|messages} à venir', { left })
-              : tr('Les quatre messages')
+            left ? tr('{left} {left:message|messages} to come', { left }) : tr('The four messages')
           }}
         </button>
         <button
@@ -276,17 +274,17 @@ function settle(): void {
           :disabled="busy !== null"
           @click="resume"
         >
-          <Icon name="refresh" :size="15" />{{ tr('Reprendre les relances') }}
+          <Icon name="refresh" :size="15" />{{ tr('Resume the follow-ups') }}
         </button>
       </div>
     </template>
 
     <WhenChips
-      v-if="again && lead.role === 'pas_interesse'"
+      v-if="again && lead.role === 'not_interested'"
       confirm
       class="dates"
       model-value=""
-      :label="tr('Quand ?')"
+      :label="tr('When?')"
       @update:model-value="callAgain"
     />
   </section>

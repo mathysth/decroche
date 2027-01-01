@@ -21,7 +21,7 @@ const { open, style, show, hide } = usePopover(trigger, panel, { matchWidth: fal
 const swatches = computed(() =>
   PALETTE.map((color) =>
     props.original && sameColor(color, props.original)
-      ? { ...color, dot: props.original.dot, name: tr('Couleur d’origine') }
+      ? { ...color, dot: props.original.dot, name: tr('Original colour') }
       : { ...color, dot: dotOf(color) },
   ),
 );
@@ -72,7 +72,7 @@ function onKey(event: KeyboardEvent): void {
       ref="panel"
       class="ui-pop palette"
       role="group"
-      :aria-label="tr('Couleurs')"
+      :aria-label="tr('Colours')"
       :style="style"
       @keydown="onKey"
     >

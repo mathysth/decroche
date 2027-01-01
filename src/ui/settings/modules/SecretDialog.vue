@@ -11,13 +11,13 @@ const done = async () => emit('close');
 
 <template>
   <FormDialog
-    :title="tr('Son secret')"
+    :title="tr('Its secret')"
     :hint="
       tr(
-        'Colle-le dans la configuration du module : il vérifie avec que les appels viennent bien d’ici. Je ne le remontrerai pas.',
+        'Paste it into the module’s configuration: it uses it to check that calls really come from here. I won’t show it again.',
       )
     "
-    :submit-label="tr('C’est fait')"
+    :submit-label="tr('It’s done')"
     :submit="done"
     @close="emit('close')"
   >

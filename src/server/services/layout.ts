@@ -27,7 +27,7 @@ const Key = z.string().regex(LAYOUT_KEY);
 const Label = z.string().trim().max(LAYOUT_LABEL_MAX);
 const Icon = z.string().regex(ICON_NAME);
 const distinct = (ids: readonly string[]) => new Set(ids).size === ids.length;
-const TWICE = { message: 'Un élément est cité deux fois.' };
+const TWICE = { message: 'An item is listed twice.' };
 
 export const LayoutEntriesSchema = z
   .array(z.object({ key: Key, label: Label.optional(), hidden: z.boolean().optional() }))

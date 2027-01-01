@@ -29,7 +29,7 @@ const parts = computed(() => {
     .filter(({ value }) => value > 0);
   const kept = all.length > COLORS ? all.slice(0, COLORS) : all;
   const rest = all.slice(kept.length).reduce((sum, { value }) => sum + value, 0);
-  const list = rest ? [...kept, { key: 'rest', label: tr('Autres'), value: rest }] : kept;
+  const list = rest ? [...kept, { key: 'rest', label: tr('Others'), value: rest }] : kept;
   const total = list.reduce((sum, { value }) => sum + value, 0);
   let from = 0;
   return list.map((part, index) => {
@@ -68,7 +68,7 @@ const focused = computed(() => parts.value.find(({ key }) => key === shown.value
       <g v-if="donut">
         <text y="2">{{ text(focused?.value ?? total) }}</text>
         <text y="20" class="under">
-          {{ focused ? percent(focused.share * 100) : tr('au total') }}
+          {{ focused ? percent(focused.share * 100) : tr('in total') }}
         </text>
       </g>
     </svg>

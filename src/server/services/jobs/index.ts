@@ -38,8 +38,7 @@ async function runJob(leadId: number, kind: JobKind): Promise<void> {
   let jsonLd: unknown[] = [];
   if (kind === 'collect' || !collection) {
     const website = normalizeUrl(lead.website);
-    if (!website)
-      throw new Error('Pas de site web à lire : ajoute-le ou remplis la fiche à la main.');
+    if (!website) throw new Error('No website to read: add it or fill in the profile by hand.');
     const result = await collectSite(website, step);
     replacePages(leadId, result.pages);
     updateLead(leadId, { collection_json: JSON.stringify(result.summary) });
@@ -48,14 +47,14 @@ async function runJob(leadId: number, kind: JobKind): Promise<void> {
     jsonLd = result.jsonLd;
     if (pages.every((page) => page.text.trim().length < 50)) {
       throw new Error(
-        'Le site ne contient presque pas de texte lisible (site en JavaScript ou protégé) : remplis la fiche à la main.',
+        'The website has almost no readable text (JavaScript or protected site): fill in the profile by hand.',
       );
     }
   } else {
     pages = getPages(leadId);
   }
 
-  step('Extraction de la fiche avec Claude');
+  step('Extracting the profile with Claude');
   const { record } = await extractRecord({
     leadId,
     hints: {
@@ -76,15 +75,13 @@ async function runJob(leadId: number, kind: JobKind): Promise<void> {
     city: lead.city ?? record.city,
   });
   if (record.siret) {
-    step('Vérification du SIRET');
+    step('Checking the SIRET');
     const check = await checkSiret(record.siret, record);
     updateLead(leadId, { siret_check_json: JSON.stringify(check) });
   }
-  step('Recherche de son entreprise');
+  step('Looking for its company');
   // Public register: its failure does not hinder reading the site
-  await linkLeadCompany(leadId).catch((error: unknown) =>
-    console.error('Entreprise du prospect', error),
-  );
+  await linkLeadCompany(leadId).catch((error: unknown) => console.error('Client’s company', error));
   updateLead(leadId, { job_state: 'done', job_step: null, job_error: null });
 }
 
@@ -93,7 +90,7 @@ export function enqueueJob(leadId: number, kind: JobKind): boolean {
   if (queue.has(key)) return false;
   updateLead(leadId, {
     job_state: 'queued',
-    job_step: kind === 'collect' ? 'En attente de collecte' : "En attente d'extraction",
+    job_step: kind === 'collect' ? 'Waiting to be read' : 'Waiting for extraction',
     job_error: null,
   });
   return queue.push(key, () => runJob(leadId, kind));

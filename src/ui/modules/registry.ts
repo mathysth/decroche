@@ -71,7 +71,7 @@ function safely<T>(module: UiModule, action: () => T, fallback: T): T {
   try {
     return action();
   } catch (error) {
-    console.error(`Module « ${module.id} »`, error);
+    console.error(`Module “${module.id}”`, error);
     return fallback;
   }
 }
@@ -154,7 +154,7 @@ export const moduleFilters = computed<(LeadFilter & { id: string })[]>(() =>
 export async function loadModuleFilters(): Promise<void> {
   await Promise.all(
     moduleFilters.value.map((filter) =>
-      filter.load?.().catch((error: unknown) => console.error(`Filtre « ${filter.id} »`, error)),
+      filter.load?.().catch((error: unknown) => console.error(`Filter “${filter.id}”`, error)),
     ),
   );
 }

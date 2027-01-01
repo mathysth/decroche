@@ -18,7 +18,7 @@ const emit = defineEmits<{ add: [] }>();
         :aria-label="label"
         :maxlength="maxlength"
       />
-      <button type="submit" class="btn primary" :disabled="!canAdd">{{ tr('Ajouter') }}</button>
+      <button type="submit" class="btn primary" :disabled="!canAdd">{{ tr('Add') }}</button>
     </div>
     <slot></slot>
   </form>

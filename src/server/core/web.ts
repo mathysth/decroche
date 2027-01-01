@@ -19,28 +19,28 @@ const Url = z
   .transform((text, context) => {
     const url = normalizeUrl(text);
     if (url) return url;
-    context.addIssue({ code: 'custom', message: 'cette adresse n’est pas valable' });
+    context.addIssue({ code: 'custom', message: 'this address isn’t valid' });
     return z.NEVER;
   });
 const Words = z.array(z.string().max(40)).max(60).default([]);
 
 const COMPANY =
-  '{ siren: string; siret: string | null; name: string; legalForm: string | null; createdOn: string | null; closed: boolean; address: string | null; headcount: string | null; headcountYear: string | null; openSites: number | null; accounts: { closedOn: string; revenue: number | null; netIncome: number | null }[] /* en euros */; fetchedAt: string }';
+  '{ siren: string; siret: string | null; name: string; legalForm: string | null; createdOn: string | null; closed: boolean; address: string | null; headcount: string | null; headcountYear: string | null; openSites: number | null; accounts: { closedOn: string; revenue: number | null; netIncome: number | null }[] /* in euros */; fetchedAt: string }';
 
 export const web: CoreMethod[] = [
   defineMethod({
     name: 'web.read',
     about:
-      'Lit une page publique, et celles du même site dont le lien contient un de tes mots. Le texte seulement, sans rien exécuter : un site qui s’affiche en JavaScript peut être presque vide.',
+      'Read a public page, and those of the same site whose link contains one of your words. Text only, without running anything: a site rendered in JavaScript can be almost empty.',
     permission: 'web',
     input: z.object({
       url: Url,
-      pages: z.number().int().min(1).max(8).default(1).describe('pages au plus'),
-      words: Words.describe('« tarif », « contact » : les liens à suivre'),
-      first: Words.describe('ceux à suivre d’abord'),
+      pages: z.number().int().min(1).max(8).default(1).describe('pages at most'),
+      words: Words.describe('“pricing”, “contact”: the links to follow'),
+      first: Words.describe('those to follow first'),
     }),
     returns:
-      '{ url: string; text: string; links: { url: string; text: string }[] /* de la première page */ }[]',
+      '{ url: string; text: string; links: { url: string; text: string }[] /* from the first page */ }[]',
     run: async ({ url, pages, words, first }) => {
       const home = await fetchHtml(url);
       const { text, anchors } = parsePage(home.body.toString('utf8'), home.url, true);
@@ -69,30 +69,30 @@ export const web: CoreMethod[] = [
   defineMethod({
     name: 'ai.search',
     about:
-      'Fait chercher l’IA sur le web, une à trois minutes : dans server.js, lancé par core.server.start. `urls` : les pages qu’elle a vraiment ouvertes ou vues, pour écarter une source inventée. Même budget que ai.write, et plus cher.',
+      'Have AI search the web, for one to three minutes: in server.js, started with core.server.start. `urls`: the pages it really opened or saw, to rule out a made-up source. Same budget as ai.write, and more expensive.',
     permission: 'ai',
     input: z.object({
       prompt: z.string().trim().min(1).max(20_000),
       system: z.string().max(10_000).optional(),
-      business: z.boolean().default(false).describe('lui dire aussi ce que vend l’équipe'),
+      business: z.boolean().default(false).describe('also tell it what the team sells'),
       schema: z
         .record(z.string(), z.unknown())
         .describe('{ type: "object", properties: { … }, required: [ … ] }'),
       searches: z.number().int().min(1).max(10).default(5),
     }),
-    returns: '{ data: any /* conforme au schéma */; urls: string[] }',
+    returns: '{ data: any /* follows the schema */; urls: string[] }',
     run: async ({ prompt, system, business, schema, searches }, { moduleId }) => {
       const shape = objectSchema(schema, 'ai.search');
       const { data, seenUrls } = await webAgentCall({
         ...modelFor('discoverySearch'),
-        system: withBusiness(system ?? 'Cherche sur le web et réponds avec des faits.', business),
-        user: `${prompt}\n\nQuand tu as fini, appelle submit une seule fois.`,
+        system: withBusiness(system ?? 'Search the web and answer with facts.', business),
+        user: `${prompt}\n\nWhen you are done, call submit exactly once.`,
         effort: 'medium',
         webSearch: { maxUses: searches },
         webFetch: { maxUses: searches, maxContentTokens: 8_000 },
         submitTool: {
           name: 'submit',
-          description: 'Rend la réponse.',
+          description: 'Returns the answer.',
           inputSchema: { ...schema, type: 'object' },
         },
         parse: (input) => shape.parse(input),
@@ -106,7 +106,7 @@ export const web: CoreMethod[] = [
   defineMethod({
     name: 'companies.find',
     about:
-      'Cherche une entreprise au registre français, d’après son site et son nom. `company` : trouvée sans doute possible ; sinon `candidates`, à faire choisir.',
+      'Look up a company in the French register, from its website and name. `company`: found beyond doubt; otherwise `candidates`, for the person to choose from.',
     permission: 'web',
     input: z.object({
       name: z.string().trim().min(1).max(200),
@@ -121,7 +121,7 @@ export const web: CoreMethod[] = [
   }),
   defineMethod({
     name: 'companies.get',
-    about: 'Une entreprise française d’après son SIRET ou son SIREN, avec ses comptes publiés.',
+    about: 'A French company from its SIRET or SIREN, with its published accounts.',
     permission: 'web',
     input: z.object({ number: z.string().max(40) }),
     returns: COMPANY,

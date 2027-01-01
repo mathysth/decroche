@@ -36,7 +36,7 @@ export const dataRouter = Router();
 
 const log = (message: string) => console.log(`[decroche] ${message}`);
 
-watchActivity('collecte de sites', () => queue.running + queue.queued > 0);
+watchActivity('reading websites', () => queue.running + queue.queued > 0);
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -69,24 +69,24 @@ dataRouter.get('/export/leads.csv', (_req, res) => {
   const extra = exportColumns();
   const header = [
     'id',
-    'nom',
-    'statut',
-    'prochaine action',
-    'e-mail à envoyer le',
-    'site',
-    'autres sites',
-    'e-mail',
-    'téléphone',
-    'ville',
+    'name',
+    'status',
+    'next action',
+    'email to send on',
+    'website',
+    'other websites',
+    'email',
+    'phone',
+    'city',
     'type',
     'SIRET',
     'contact',
     'notes',
-    'appels',
-    'dernier appel',
+    'calls',
+    'last call',
     ...extra.map(({ header }) => header),
     'source',
-    'créé le',
+    'created on',
   ];
   const csv = toCsv(
     header,
@@ -123,10 +123,10 @@ dataRouter.get('/export/leads.csv', (_req, res) => {
 
 dataRouter.get('/export/dnc.csv', (_req, res) => {
   const csv = toCsv(
-    ['type', 'valeur', 'raison', 'ajouté le'],
+    ['type', 'value', 'reason', 'added on'],
     listDnc().map((entry) => [entry.kind, entry.value, entry.reason, entry.createdAt]),
   );
-  sendCsv(res, `ne-plus-contacter-${today()}.csv`, csv);
+  sendCsv(res, `do-not-contact-${today()}.csv`, csv);
 });
 
 dataRouter.get('/backups', (_req, res) => {
@@ -134,23 +134,23 @@ dataRouter.get('/backups', (_req, res) => {
 });
 
 dataRouter.post('/backups', (_req, res) => {
-  createBackup('manuelle');
+  createBackup('manual');
   res.json(listBackups());
 });
 
 dataRouter.get('/backups/:name', (req, res) => {
   const path = backupPath(String(req.params.name));
-  if (!path) throw new BadRequestError('Sauvegarde introuvable');
+  if (!path) throw new BadRequestError('Backup not found');
   res.download(path);
 });
 
 dataRouter.post('/restore', express.raw({ type: '*/*', limit: '500mb' }), async (req, res) => {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0)
-    throw new BadRequestError('Aucun fichier reçu');
+    throw new BadRequestError('No file received');
   const [work] = activeWork();
   if (work)
     throw new ConflictError(
-      `Du travail est en cours (${work}) : attends la fin avant de restaurer.`,
+      `Something is still running (${work}): wait until it finishes before restoring.`,
     );
   const dir = mkdtempSync(join(tmpdir(), 'decroche-restore-'));
   try {
@@ -164,9 +164,7 @@ dataRouter.post('/restore', express.raw({ type: '*/*', limit: '500mb' }), async 
     if (!accounts.ok) {
       // Without an account, nobody gets in anymore and the server would not restart
       putBack(safety);
-      throw new ConflictError(
-        `Rien n’a changé : cette sauvegarde n’a aucun compte. ${accounts.message}`,
-      );
+      throw new ConflictError(`Nothing changed: this backup has no account. ${accounts.message}`);
     }
     resumeInterruptedWork(log);
     // Sessions are closed: the interface reloads and asks to sign in again

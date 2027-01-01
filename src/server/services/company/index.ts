@@ -57,21 +57,21 @@ const AccountsResponse = z.object({ results: z.array(AccountsRow) });
 
 /** Insee headcount brackets */
 const HEADCOUNTS: Record<string, string> = {
-  '00': 'Aucun salarié',
-  '01': '1 ou 2 salariés',
-  '02': '3 à 5 salariés',
-  '03': '6 à 9 salariés',
-  '11': '10 à 19 salariés',
-  '12': '20 à 49 salariés',
-  '21': '50 à 99 salariés',
-  '22': '100 à 199 salariés',
-  '31': '200 à 249 salariés',
-  '32': '250 à 499 salariés',
-  '41': '500 à 999 salariés',
-  '42': '1 000 à 1 999 salariés',
-  '51': '2 000 à 4 999 salariés',
-  '52': '5 000 à 9 999 salariés',
-  '53': '10 000 salariés ou plus',
+  '00': 'No employees',
+  '01': '1 or 2 employees',
+  '02': '3 to 5 employees',
+  '03': '6 to 9 employees',
+  '11': '10 to 19 employees',
+  '12': '20 to 49 employees',
+  '21': '50 to 99 employees',
+  '22': '100 to 199 employees',
+  '31': '200 to 249 employees',
+  '32': '250 to 499 employees',
+  '41': '500 to 999 employees',
+  '42': '1,000 to 1,999 employees',
+  '51': '2,000 to 4,999 employees',
+  '52': '5,000 to 9,999 employees',
+  '53': '10,000 employees or more',
 };
 
 function legalForm(code: string | null | undefined): string | null {
@@ -81,8 +81,8 @@ function legalForm(code: string | null | undefined): string | null {
   if (code === '5498') return 'EURL';
   if (code.startsWith('54')) return 'SARL';
   if (code.startsWith('55') || code.startsWith('56')) return 'SA';
-  if (code.startsWith('92')) return 'Association';
-  if (code.startsWith('1')) return 'Entreprise individuelle';
+  if (code.startsWith('92')) return 'Non-profit association';
+  if (code.startsWith('1')) return 'Sole trader';
   return null;
 }
 
@@ -144,8 +144,8 @@ async function readSource<S extends z.ZodType>(
     );
     return schema.parse(json);
   } catch (error) {
-    console.error(`Registre des entreprises (${service})`, error);
-    throw new FetchError('Le registre public ne répond pas. Réessaie dans un moment.');
+    console.error(`Company register (${service})`, error);
+    throw new FetchError('The public register isn’t responding. Try again in a moment.');
   }
 }
 

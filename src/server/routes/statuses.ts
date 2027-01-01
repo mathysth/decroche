@@ -23,8 +23,8 @@ import { parseBody } from './http.js';
 
 export const statusesRouter = Router();
 
-const Label = z.string().trim().min(1, 'Donne un nom au statut.').max(40);
-const Color = z.string().regex(HEX_COLOR, 'Couleur invalide');
+const Label = z.string().trim().min(1, 'Give the status a name.').max(40);
+const Color = z.string().regex(HEX_COLOR, 'Invalid colour');
 
 /** Lead counts cover all records: for the admin only (Statuses page) */
 function payload() {

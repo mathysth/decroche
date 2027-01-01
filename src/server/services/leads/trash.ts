@@ -77,11 +77,11 @@ export async function eraseExpired(
       erased += 1;
     } catch (error) {
       log(
-        `Client ${id} pas encore effacé, nouvel essai dans une heure : ${error instanceof Error ? error.message : String(error)}`,
+        `Client ${id} not erased yet, trying again in an hour: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
-  if (erased) log(`Clients effacés après ${TRASH_DAYS} jours : ${erased}`);
+  if (erased) log(`Clients erased after ${TRASH_DAYS} days: ${erased}`);
   return erased;
 }
 
@@ -91,8 +91,8 @@ export const startTrash = AsyncResource.bind((log: (message: string) => void): v
   const run = () => {
     if (running) return;
     running = true;
-    void trackActivity('effacement de clients supprimés', eraseExpired(log))
-      .catch((error: unknown) => console.error('[decroche] Clients supprimés', error))
+    void trackActivity('erasing deleted clients', eraseExpired(log))
+      .catch((error: unknown) => console.error('[decroche] Deleted clients', error))
       .finally(() => {
         running = false;
       });

@@ -6,11 +6,11 @@ import { sourceName } from '../source-names';
 import { safeLinks, textFact, type Fact } from './candidate';
 
 const FIELDS: [AttributedField, string][] = [
-  ['website', tr('Son site')],
-  ['phone', tr('Son numéro')],
-  ['email', tr('Son e-mail')],
+  ['website', tr('Their website')],
+  ['phone', tr('Their number')],
+  ['email', tr('Their email')],
   ['instagram', tr('Instagram')],
-  ['address', tr('Son adresse')],
+  ['address', tr('Their address')],
   ['siret', tr('SIRET')],
 ];
 
@@ -29,21 +29,21 @@ export function originOf(item: DiscoveryItem, columns: readonly DiscoveryEnrichm
   const sourceOf = ([field, label]: [AttributedField, string]): Fact[] => {
     if (!item[field]) return [];
     if (item.manualFields.some((manual) => manual === field))
-      return textFact(label, tr('ajouté à la main'));
+      return textFact(label, tr('added by hand'));
     const parts = fieldSources(item, field).map(({ note, url }) => ({ text: note, href: url }));
     return [{ label, parts }];
   };
 
   return [
     ...textFact(
-      tr('Trouvé par'),
+      tr('Found by'),
       foundBy(item)
         .map((source) => sourceName(source))
         .join(', '),
     ),
-    ...textFact(tr('En cherchant'), item.foundVia?.query && quoted(item.foundVia.query)),
-    pages(tr('Vu d’abord sur'), item.foundVia?.sources ?? []),
-    ...textFact(tr('Retenu parce que'), webFound(item) ? item.discoveryNote : null),
+    ...textFact(tr('Searching for'), item.foundVia?.query && quoted(item.foundVia.query)),
+    pages(tr('First seen on'), item.foundVia?.sources ?? []),
+    ...textFact(tr('Picked because'), webFound(item) ? item.discoveryNote : null),
     ...FIELDS.flatMap(sourceOf),
     ...columns.map(({ key, label }) => {
       const noted = item.enrichments[key];
@@ -53,6 +53,6 @@ export function originOf(item: DiscoveryItem, columns: readonly DiscoveryEnrichm
       label: sourceName(source),
       parts: [{ text: category ?? externalId, href: safeUrl(url) }],
     })),
-    pages(tr('Pages lues'), [...item.pagesRead, ...item.sources]),
+    pages(tr('Pages read'), [...item.pagesRead, ...item.sources]),
   ].filter(({ parts }) => parts.length > 0);
 }

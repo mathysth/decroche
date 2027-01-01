@@ -27,32 +27,29 @@ const focusZone = () => zone.value?.focus({ preventScroll: true });
 onMounted(focusZone);
 
 const PARTS = [
-  { id: 'idea', name: tr('L’idée') },
-  { id: 'sign', name: tr('Le signe') },
-  { id: 'cord', name: tr('Le fil') },
-  { id: 'green', name: tr('Le vert') },
-  { id: 'letters', name: tr('Les lettres') },
-  { id: 'things', name: tr('Les objets') },
-  { id: 'inside', name: tr('L’appli') },
-  { id: 'voice', name: tr('La voix') },
-  { id: 'end', name: tr('Raccrocher') },
+  { id: 'idea', name: tr('The idea') },
+  { id: 'sign', name: tr('The mark') },
+  { id: 'cord', name: tr('The cord') },
+  { id: 'green', name: tr('The green') },
+  { id: 'letters', name: tr('The type') },
+  { id: 'things', name: tr('The objects') },
+  { id: 'inside', name: tr('The app') },
+  { id: 'voice', name: tr('The voice') },
+  { id: 'end', name: tr('Hang up') },
 ];
 
 /** The brand word in the middle of a sentence: it does not split at the same spot in both languages */
 const around = (text: string) => text.split('*') as [string, string];
 const LINES = [
-  around(tr('Le téléphone sonne : {word}.', { word: '*' })),
-  around(tr('Un château hésite : {word}-le.', { word: '*' })),
+  around(tr('The phone rings: {word}.', { word: '*' })),
+  around(tr('A château hesitates: {word} it.', { word: '*' })),
 ];
 
 const TALK = [
-  [tr('Vous avez 1 tâche en retard.'), tr('Hélène attend ton appel depuis hier.')],
-  [
-    tr('Aucun résultat ne correspond à votre requête.'),
-    tr('Personne avec ces mots. Enlève la ville ?'),
-  ],
-  [tr('Opération effectuée avec succès.'), tr('C’est noté. Au suivant.')],
-  [tr('Toutes vos tâches ont été complétées.'), tr('Tu peux raccrocher.')],
+  [tr('You have 1 overdue task.'), tr('Hélène has been waiting for your call since yesterday.')],
+  [tr('No results match your query.'), tr('Nobody with those words. Drop the city?')],
+  [tr('Operation completed successfully.'), tr('Noted. Next one.')],
+  [tr('All your tasks have been completed.'), tr('You can hang up.')],
 ];
 
 const over = ref(false);
@@ -80,14 +77,14 @@ function toTop(): void {
         <p>
           {{
             tr(
-              'Décrocher, c’est répondre au téléphone. C’est aussi obtenir ce qu’on voulait. Pour trouver des clients il faut faire les deux, dans cet ordre.',
+              'In French, décrocher means picking up the phone. It also means landing what you were after. To find clients you need both, in that order.',
             )
           }}
         </p>
         <p>
           {{
             tr(
-              'Toute la marque tient dans ce mot : un combiné qu’on lève, un fil qu’on suit, et du vert quand on peut appeler.',
+              'The whole brand fits in that word: a handset you lift, a cord you follow, and green when you can call.',
             )
           }}
         </p>
@@ -98,29 +95,25 @@ function toTop(): void {
 
     <section id="cord" class="cord">
       <GuidePad class="paper"
-        ><h2>{{ tr('Un seul trait, jamais coupé.') }}</h2></GuidePad
+        ><h2>{{ tr('One line, never cut.') }}</h2></GuidePad
       >
       <ul class="list-plain">
         <li>
           {{
             tr(
-              'Il entre par la gauche et sort à droite. Deux images posées côte à côte se prolongent toujours.',
+              'It comes in from the left and leaves on the right. Two pictures side by side always join up.',
             )
           }}
         </li>
         <li>
           {{
             tr(
-              'Trois détails suffisent. Deux tours et une porte : c’est un château, pas besoin de fenêtres.',
+              'Three details are enough. Two towers and a door: it’s a château, no need for windows.',
             )
           }}
         </li>
         <li>
-          {{
-            tr(
-              'Vert sur vert, avec la lumière en haut à gauche. Le fil n’a jamais d’autre couleur.',
-            )
-          }}
+          {{ tr('Green on green, lit from the top left. The cord is never any other colour.') }}
         </li>
       </ul>
     </section>
@@ -131,11 +124,11 @@ function toTop(): void {
 
     <section id="inside" class="inside">
       <header class="two">
-        <h2>{{ tr('Dans l’appli, il ne reste que le bouton.') }}</h2>
+        <h2>{{ tr('In the app, only the button is left.') }}</h2>
         <p>
           {{
             tr(
-              'La messagerie est blanche et ne parle que du client. Le vert n’apparaît que là où l’on peut appeler.',
+              'The inbox is white and only talks about the client. Green only shows up where you can call.',
             )
           }}
         </p>
@@ -144,19 +137,19 @@ function toTop(): void {
         <img
           class="desk"
           :src="desk"
-          :alt="tr('La liste des clients et la conversation avec l’un d’eux')"
+          :alt="tr('The client list and the conversation with one of them')"
         />
         <img
           class="phone"
           :src="phone"
-          :alt="tr('Une conversation sur téléphone, avec le bouton vert pour appeler')"
+          :alt="tr('A conversation on a phone, with the green button to call')"
         />
       </div>
-      <RouterLink to="/clients" class="btn primary open">{{ tr('Ouvrir l’appli') }}</RouterLink>
+      <RouterLink to="/clients" class="btn primary open">{{ tr('Open the app') }}</RouterLink>
     </section>
 
     <section id="voice" class="voice">
-      <h2>{{ tr('On écrit comme on parle au téléphone.') }}</h2>
+      <h2>{{ tr('We write the way we talk on the phone.') }}</h2>
       <div class="talk">
         <template v-for="[they, we] in TALK" :key="they">
           <p class="them">{{ they }}</p>
@@ -164,7 +157,7 @@ function toTop(): void {
         </template>
       </div>
       <p class="muted">
-        {{ tr('À gauche, ce que disent les autres logiciels. À droite, nous.') }}
+        {{ tr('On the left, what other software says. On the right, us.') }}
       </p>
     </section>
 
@@ -172,19 +165,19 @@ function toTop(): void {
       <button
         type="button"
         class="hang"
-        :aria-label="over ? tr('Décrocher') : tr('Raccrocher')"
+        :aria-label="over ? tr('Pick up') : tr('Hang up')"
         @click="hang"
       >
         <BrandWord :up="!over" />
       </button>
       <Transition name="swap" mode="out-in">
         <p :key="String(over)">
-          {{ over ? tr('À demain.') : tr('Appuie sur le mot pour raccrocher.') }}
+          {{ over ? tr('See you tomorrow.') : tr('Press the word to hang up.') }}
         </p>
       </Transition>
       <Transition name="swap">
         <button v-if="over" type="button" class="btn primary again" @click="toTop">
-          {{ tr('Revenir au début') }}
+          {{ tr('Back to the start') }}
         </button>
       </Transition>
     </section>

@@ -25,12 +25,12 @@ export interface Slide {
   notes?: string;
 }
 export const layoutLabels = (): Record<Layout, string> => ({
-  title: tr('Titre'),
+  title: tr('Heading'),
   bullets: tr('Points'),
-  columns: tr('Deux colonnes'),
-  chart: tr('Graphique'),
-  number: tr('Un chiffre'),
-  quote: tr('Citation'),
+  columns: tr('Two columns'),
+  chart: tr('Chart'),
+  number: tr('One number'),
+  quote: tr('Quote'),
 });
 
 let made = 0;
@@ -38,7 +38,7 @@ export const newId = (): string => `${Date.now().toString(36)}${(made += 1)}`;
 export const startingChart = (): SlideChart => ({
   type: 'bar',
   x: 'label',
-  series: [{ key: 'value', label: tr('Valeur') }],
+  series: [{ key: 'value', label: tr('Value') }],
   rows: [],
 });
 

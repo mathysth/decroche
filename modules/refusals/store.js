@@ -14,18 +14,18 @@ import {
 } from './refusals.js';
 
 /* ---- Texts ------------------------------------------------------------------------------------------------------- */
-/** The starting reasons are kept in French, as the AI reads them; a renamed reason keeps its name */
+/** The starting reasons are kept in English, as the AI reads them; a renamed reason keeps its name */
 const STARTING = {
-  'Déjà équipé d’un autre outil': t('Already uses another tool'),
-  'Ne veut pas de réservation en ligne': t('Doesn’t want online booking'),
-  'Paiement en ligne ou commission': t('Online payment or commission'),
-  'Prix, budget': t('Price, budget'),
-  'Trop petit, peu de volume': t('Too small, low volume'),
-  'Habitudes : téléphone, bouche-à-oreille': t('Habits: phone, word of mouth'),
-  'Pas le décideur': t('Not the decision-maker'),
-  'Fermeture ou changement d’activité': t('Closing or changing activity'),
-  'Pas le moment': t('Not the right time'),
-  Autre: t('Other'),
+  'Already uses another tool': t('Already uses another tool'),
+  'Doesn’t want online booking': t('Doesn’t want online booking'),
+  'Online payment or commission': t('Online payment or commission'),
+  'Price, budget': t('Price, budget'),
+  'Too small, low volume': t('Too small, low volume'),
+  'Habits: phone, word of mouth': t('Habits: phone, word of mouth'),
+  'Not the decision-maker': t('Not the decision-maker'),
+  'Closing or changing activity': t('Closing or changing activity'),
+  'Not the right time': t('Not the right time'),
+  Other: t('Other'),
 };
 export const labelOf = ({ label }) => STARTING[label] ?? label;
 export const quoted = (text) => t('“{text}”', { text });
@@ -50,7 +50,7 @@ export function useRefusals(more) {
       loadRefusals(),
       loadReasons(),
       core.clients.kinds(),
-      core.calls.list({ outcome: 'pas_interesse', limit: 5000 }),
+      core.calls.list({ outcome: 'not_interested', limit: 5000 }),
       more(),
     ]);
     const rows = await withClients(counted(refusals));

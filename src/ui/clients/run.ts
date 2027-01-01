@@ -42,8 +42,8 @@ export const isOnCall = (id: number): boolean => !!callWith(id) || runStep.value
  * chosen (`chosen`), or if the list contains only them.
  */
 export function callable(list: readonly LeadSummary[], chosen = false): LeadSummary[] {
-  const reachable = list.filter((lead) => lead.phone && lead.role !== 'ne_plus_contacter');
-  const open = reachable.filter(({ role }) => !['pas_interesse', 'converti'].includes(role));
+  const reachable = list.filter((lead) => lead.phone && lead.role !== 'do_not_contact');
+  const open = reachable.filter(({ role }) => !['not_interested', 'converted'].includes(role));
   return !chosen && open.length ? open : reachable;
 }
 
@@ -56,15 +56,14 @@ export function startRun(
   const ids = callable(list, chosen).map((lead) => lead.id);
   const aside = list.length - ids.length;
   if (!ids.length) {
-    toast(aside ? tr('Personne à appeler ici.') : tr('Personne à appeler pour l’instant.'), 'info');
+    toast(aside ? tr('No one to call here.') : tr('Nobody to call for now.'), 'info');
     return null;
   }
   if (aside)
     toast(
-      tr(
-        '{count} {count:client laissé|clients laissés} de côté : pas de numéro, ou à ne pas rappeler',
-        { count: aside },
-      ),
+      tr('{count} {count:client|clients} left out: no number, or not to be called again', {
+        count: aside,
+      }),
       'info',
     );
   const now = Date.now();
@@ -138,7 +137,7 @@ export const tally = computed(() => {
     steps.filter((step) => step.outcome === outcome).map((step) => step.id);
   return [
     ...OUTCOMES.map(({ key, label }) => ({ key, label, ids: ids(key) })),
-    { key: 'skipped' as const, label: tr('Passés'), ids: ids('skipped') },
+    { key: 'skipped' as const, label: tr('Skipped'), ids: ids('skipped') },
   ].filter((item) => item.ids.length);
 });
 export const runCalls = computed(

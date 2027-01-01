@@ -73,12 +73,12 @@ async function ask(config: RequestConfig, values: Values, key: string | null): P
     if (error instanceof HttpError && (error.status === 401 || error.status === 403))
       throw new FetchError(
         key
-          ? `Elle refuse ta clé (HTTP ${error.status}).`
-          : `Elle refuse la demande (HTTP ${error.status}). Il faut peut-être une clé.`,
+          ? `It refuses your key (HTTP ${error.status}).`
+          : `It refuses the request (HTTP ${error.status}). It may need a key.`,
       );
     if (error instanceof HttpError) throw new FetchError(error.message);
     // A response built to trap us: endless levels
-    if (error instanceof RangeError) throw new FetchError('Sa réponse est illisible.');
+    if (error instanceof RangeError) throw new FetchError('Its answer can’t be read.');
     throw error;
   }
 }
@@ -129,7 +129,7 @@ export async function fetchOwn(
   search: for (const { text, kind } of asksOf(used, query))
     for (let page = 0; page < pages; page += 1) {
       if (records.size >= MAX_RECORDS || Date.now() > deadline) {
-        stopped = 'il y en avait plus';
+        stopped = 'there were more';
         break search;
       }
       let answer: unknown;
@@ -138,7 +138,7 @@ export async function fetchOwn(
       } catch (error) {
         // The first page says whether it works; further on, we keep what we already have
         if (requests === 0) throw error;
-        stopped = 'arrêtée avant la fin';
+        stopped = 'stopped early';
         break search;
       }
       requests += 1;
@@ -147,7 +147,7 @@ export async function fetchOwn(
       if (!items) {
         // Some services drop the list when it is empty
         if (page > 0 || records.size > 0 || list === null) break;
-        throw new FetchError('Sa réponse a changé : refais l’essai dans ses réglages.');
+        throw new FetchError('Its answer has changed: run the test again in its settings.');
       }
       const before = records.size;
       for (const item of items.slice(0, MAX_RECORDS)) {
@@ -166,6 +166,6 @@ export async function fetchOwn(
     }
   return {
     records: [...records.values()],
-    detail: `${requests} demande${requests > 1 ? 's' : ''}${stopped ? `, ${stopped}` : ''}`,
+    detail: `${requests} request(s)${stopped ? `, ${stopped}` : ''}`,
   };
 }

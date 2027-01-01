@@ -38,12 +38,12 @@ function send(): void {
 
 <template>
   <p v-if="!room" class="them">
-    {{ tr('J’en ai trouvé {count} ici, c’est mon maximum par recherche.', { count: MAX_TARGET }) }}
-    <RouterLink class="link" to="/find?new=1">{{ tr('Nouvelle recherche') }}</RouterLink>
+    {{ tr('I’ve found {count} here, that’s my limit per search.', { count: MAX_TARGET }) }}
+    <RouterLink class="link" to="/find?new=1">{{ tr('New search') }}</RouterLink>
   </p>
   <form v-else class="ahead" @submit.prevent="send">
     <label class="count">
-      {{ tr('Trouve-m’en encore') }}
+      {{ tr('Find me another') }}
       <input
         v-model.number="count"
         type="number"
@@ -54,21 +54,21 @@ function send(): void {
       />
     </label>
     <p v-if="!valid" class="text-2 small" role="alert">
-      {{ tr('Demande-moi de 1 à {max} lieux.', { max: room }) }}
+      {{ tr('Ask me for 1 to {max} places.', { max: room }) }}
     </p>
     <p v-if="full" class="muted small">
-      {{ tr('Pour demander autre chose en plus, enlève d’abord un critère du plan.') }}
+      {{ tr('To ask for something else as well, remove a criterion from the plan first.') }}
     </p>
     <input
       v-else
       v-model="wish"
       type="text"
       maxlength="200"
-      :aria-label="tr('Ce que tu veux en plus')"
-      :placeholder="tr('En plus : avec un parc, pas d’hôtels…')"
+      :aria-label="tr('Anything else you want')"
+      :placeholder="tr('Also: with a garden, no hotels…')"
     />
     <p v-if="extra" class="muted small">
-      {{ tr('Je l’ajoute à ce qui compte pour toi, et je le vérifie sur chaque nouveau lieu.') }}
+      {{ tr('I’ll add it to what matters to you and check it for every new place.') }}
     </p>
     <CapField
       v-if="short"
@@ -80,18 +80,18 @@ function send(): void {
       <p v-if="valid" class="muted small">
         {{
           short
-            ? tr('Il te reste {left} sur cette recherche, il en faudrait au moins {low}.', {
+            ? tr('You have {left} left on this search, it would take at least {low}.', {
                 left: formatMoney(left),
                 low: formatMoney(cost.low),
               })
-            : tr('Entre {low} et {high}.', {
+            : tr('Between {low} and {high}.', {
                 low: formatMoney(cost.low),
                 high: formatMoney(cost.high),
               })
         }}
       </p>
       <button type="submit" class="btn" :class="{ primary: main }" :disabled="!valid || busy">
-        {{ tr('Chercher encore') }}
+        {{ tr('Keep searching') }}
       </button>
     </div>
   </form>

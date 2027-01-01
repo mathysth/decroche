@@ -40,7 +40,7 @@ function tickAll(): void {
   <section>
     <header>
       <h2 class="section-title">
-        {{ tr('À valider') }} <span class="muted num">{{ emails.length }}</span>
+        {{ tr('To approve') }} <span class="muted num">{{ emails.length }}</span>
       </h2>
       <template v-if="emails.length > 1">
         <button
@@ -52,14 +52,14 @@ function tickAll(): void {
         >
           {{
             every
-              ? tr('Tout valider')
-              : tr('Valider {count} {count:client|clients}', { count: chosen.length })
+              ? tr('Approve all')
+              : tr('Approve {count} {count:client|clients}', { count: chosen.length })
           }}
         </button>
         <UiCheckbox
           :model-value="every"
           :indeterminate="chosen.length > 0 && !every"
-          :label="tr('Tout cocher')"
+          :label="tr('Tick all')"
           @update:model-value="tickAll"
         />
       </template>
@@ -70,7 +70,7 @@ function tickAll(): void {
         <UiCheckbox
           v-if="emails.length > 1"
           :model-value="ticked.has(email.id)"
-          :aria-label="tr('Cocher {name}', { name: email.leadName })"
+          :aria-label="tr('Tick {name}', { name: email.leadName })"
           @update:model-value="tick(email.id)"
         />
         <div class="label">
@@ -88,22 +88,20 @@ function tickAll(): void {
           :aria-expanded="reading === email.id"
           :aria-label="
             reading === email.id
-              ? tr('Replier {name}', { name: email.leadName })
-              : tr('Relire {name}', { name: email.leadName })
+              ? tr('Collapse {name}', { name: email.leadName })
+              : tr('Review {name}', { name: email.leadName })
           "
           @click="reading = reading === email.id ? null : email.id"
         >
-          {{ reading === email.id ? tr('Replier') : tr('Relire') }}
+          {{ reading === email.id ? tr('Collapse') : tr('Review') }}
         </button>
         <div v-if="reading === email.id" class="reading">
           <EmailTexts :lead-id="email.leadId" :since="email.createdAt" />
           <div class="row">
             <button type="button" class="btn ghost" :disabled="busy" @click="emit('remove', email)">
-              {{ tr('Retirer') }}
+              {{ tr('Remove') }}
             </button>
-            <RouterLink class="btn" :to="`/clients/${email.leadId}`">{{
-              tr('Modifier')
-            }}</RouterLink>
+            <RouterLink class="btn" :to="`/clients/${email.leadId}`">{{ tr('Edit') }}</RouterLink>
             <button
               type="button"
               class="btn"
@@ -111,7 +109,7 @@ function tickAll(): void {
               :disabled="!ready || busy"
               @click="emit('approve', [email])"
             >
-              {{ tr('Valider l’envoi') }}
+              {{ tr('Approve the send') }}
             </button>
           </div>
         </div>

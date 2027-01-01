@@ -27,9 +27,9 @@ onMounted(load);
 watch(() => props.updatedAt, load);
 
 function answerOf({ state, fetched, detail }: SourceRunStat): string {
-  if (state === 'error') return trServer(detail) ?? tr('n’a pas répondu');
-  if (state === 'skipped') return trServer(detail) ?? tr('pas interrogée');
-  return plural(fetched, 'lieu', 'lieux');
+  if (state === 'error') return trServer(detail) ?? tr('didn’t answer');
+  if (state === 'skipped') return trServer(detail) ?? tr('not asked');
+  return plural(fetched, 'place');
 }
 
 const canAsk = computed(() =>
@@ -64,14 +64,14 @@ const said = computed(() => {
   if (!summary.value) return '';
   const { found, matched, elsewhere, filtered, waiting, areaError } = summary.value;
   if (areaError) return trServer(areaError);
-  if (!found) return tr('Rien de plus dans ces bases.');
+  if (!found) return tr('Nothing more in those databases.');
   const parts = [
-    matched && tr('{matched} déjà ici', { matched }),
-    elsewhere && tr('{elsewhere} déjà clients ou dans une autre recherche', { elsewhere }),
-    filtered && tr('{filtered} hors sujet', { filtered }),
-    waiting && tr('{waiting} à vérifier la prochaine fois', { waiting }),
+    matched && tr('{matched} already here', { matched }),
+    elsewhere && tr('{elsewhere} already clients or in another search', { elsewhere }),
+    filtered && tr('{filtered} not relevant', { filtered }),
+    waiting && tr('{waiting} to check next time', { waiting }),
   ].flatMap((part) => part || []);
-  return tr('J’en vois {found} : {parts}.', { found, parts: inWords(parts) });
+  return tr('I can see {found}: {parts}.', { found, parts: inWords(parts) });
 });
 </script>
 
@@ -85,22 +85,22 @@ const said = computed(() => {
       <div v-if="data.stats.googleEnriched" class="stat">
         <dt>{{ SOURCE_NAMES.google }}</dt>
         <dd>
-          {{ plural(data.stats.googleEnriched, 'lieu complété', 'lieux complétés') }}
+          {{ plural(data.stats.googleEnriched, 'place filled in', 'places filled in') }}
         </dd>
       </div>
       <div v-if="data.stats.pool.waiting" class="stat">
-        <dt>{{ tr('En réserve') }}</dt>
+        <dt>{{ tr('In reserve') }}</dt>
         <dd>
-          {{ plural(data.stats.pool.waiting, 'lieu à vérifier', 'lieux à vérifier') }}
+          {{ plural(data.stats.pool.waiting, 'place to check', 'places to check') }}
         </dd>
       </div>
     </dl>
     <div v-if="canAsk && !active" class="ask">
       <button type="button" class="link small" :disabled="asking" @click="ask">
-        {{ tr('Regarder maintenant dans les bases gratuites') }}
+        {{ tr('Look in the free databases now') }}
       </button>
       <p v-if="asking" class="muted small" role="status">
-        {{ tr('Je regarde, ça peut prendre une ou deux minutes.') }}
+        {{ tr('Looking now, it can take a minute or two.') }}
       </p>
       <p v-else-if="said" class="small" role="status">{{ said }}</p>
     </div>

@@ -53,13 +53,15 @@ export function attachReceived(leadId: number, mail: ReceivedMail, email: string
         `SELECT 1 FROM inbound_emails JOIN live_leads AS leads ON leads.id = inbound_emails.lead_id WHERE ${SAME} LIMIT 1`,
       )
       .get(...sameAs(mail));
-    if (taken) throw new ConflictError('Ce message est déjà rattaché à un client.');
+    if (taken) throw new ConflictError('This message is already linked to a client.');
 
     const known = leadEmails(row);
     const addedEmail = email && !known.includes(email) ? email : null;
     if (addedEmail) {
       if (known.length >= MAX_EMAILS)
-        throw new ConflictError(`Sa fiche a déjà ${MAX_EMAILS} adresses : retires-en une d’abord.`);
+        throw new ConflictError(
+          `This client already has ${MAX_EMAILS} addresses: remove one first.`,
+        );
       changeLeadEmails(row, { add: addedEmail });
     }
 
@@ -97,7 +99,7 @@ export function detachReceived(
         `UPDATE inbound_emails SET lead_id = NULL, kind = 'unmatched_reply', subject = NULL WHERE lead_id = ? AND ${SAME}`,
       )
       .run(leadId, mail.messageId, mail.mailboxId, mail.uidValidity, mail.uid);
-    if (!changes) throw new NotFoundError('Ce message n’est plus rattaché à ce client.');
+    if (!changes) throw new NotFoundError('This message is no longer linked to this client.');
     db()
       .prepare("DELETE FROM lead_events WHERE id = ? AND lead_id = ? AND kind = 'email_reply'")
       .run(eventId, leadId);

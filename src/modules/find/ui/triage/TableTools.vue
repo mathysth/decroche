@@ -10,7 +10,7 @@ const { filter, filters, words } = props.table;
 
 <template>
   <div class="tools">
-    <div class="chips line" role="group" :aria-label="tr('Filtrer les lieux')">
+    <div class="chips line" role="group" :aria-label="tr('Filter places')">
       <RouterLink
         v-for="choice in filters"
         :key="choice.key"
@@ -21,12 +21,12 @@ const { filter, filters, words } = props.table;
         >{{ choice.label }}<span class="count">{{ choice.count }}</span></RouterLink
       >
     </div>
-    <PickAll class="all" :table="table" :label="tr('Tout')" />
+    <PickAll class="all" :table="table" :label="tr('Everything')" />
     <input
       v-model="words"
       type="search"
-      :aria-label="tr('Chercher un lieu')"
-      :placeholder="tr('Un nom, une ville…')"
+      :aria-label="tr('Search for a place')"
+      :placeholder="tr('A name, a city…')"
     />
   </div>
 </template>

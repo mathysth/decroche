@@ -125,9 +125,9 @@ export const trade = (): Trade => read();
 
 const ANY: LeadKind = {
   id: 'business',
-  label: 'Entreprise',
-  plural: 'Entreprises',
-  about: 'toute entreprise',
+  label: 'Company',
+  plural: 'Companies',
+  about: 'any company',
   usual: true,
 };
 /** A search that targets all types at once */
@@ -164,7 +164,7 @@ export const kindPlural = (id: string): string => trServer(leadKind(id)?.plural 
 export function allKindsLabel(): string {
   const [first, ...rest] = leadKinds().map(({ plural }) => trServer(plural));
   return rest.reduce(
-    (text, plural) => tr('{list} et {last}', { list: text, last: plural.toLowerCase() }),
+    (text, plural) => tr('{list} and {last}', { list: text, last: plural.toLowerCase() }),
     first!,
   );
 }
@@ -175,18 +175,18 @@ export const kindsLabel = (id: string): string =>
 
 /** Criterion texts when no module describes one */
 const ANY_FIT: SearchFit = {
-  label: 'Correspond au type d’entreprise cherché',
-  description: 'Son activité est bien celle de ta demande.',
-  short: 'Le bon type d’entreprise',
-  no: 'Pas le type d’entreprise cherché',
-  unclear: 'Pas sûr que ce soit le bon type d’entreprise',
-  check: 'Regarde sur son site ce qu’elle fait vraiment.',
-  outOfScope: 'Hors cible : ce n’est pas le type d’entreprise cherché',
+  label: 'Is the kind of company you’re looking for',
+  description: 'Their business is the one you asked for.',
+  short: 'The right kind of company',
+  no: 'Not the kind of company you’re looking for',
+  unclear: 'Not sure it’s the right kind of company',
+  check: 'Check on their website what they really do.',
+  outOfScope: 'Off target: not the kind of company you’re looking for',
 };
 const ANY_EXAMPLES = [
-  'Des restaurants autour de Lyon qui font traiteur, avec au moins 40 couverts',
-  'Des garages indépendants à Nantes',
-  'Des cabinets d’architectes à Paris',
+  'Restaurants around Melbourne that do catering, with at least 40 seats',
+  'Independent garages in Newcastle',
+  'Architecture firms in Sydney',
 ];
 export const searchExamples = (): string[] =>
   (trade().examples.length ? trade().examples : ANY_EXAMPLES).map((text) => trServer(text));
@@ -199,7 +199,7 @@ export const knownFits = (): SearchFit[] => [...(trade().fit ? [trade().fit!] : 
 /** “40 seats”, “Yes”: empty if unknown */
 export function recordFieldText(field: RecordField, value: RecordFieldValue | undefined): string {
   if (value === null || value === undefined || value === '') return '';
-  if (typeof value === 'boolean') return value ? tr('Oui') : tr('Non');
+  if (typeof value === 'boolean') return value ? tr('Yes') : tr('No');
   return field.unit ? `${value} ${trServer(field.unit)}` : String(value);
 }
 /** What a field accepts; null for everything else */
@@ -222,12 +222,12 @@ export function cleanFieldValue(field: RecordField, value: unknown): RecordField
 export function tradeProblem({ kinds, recordFields }: Pick<Trade, 'kinds' | 'recordFields'>) {
   const ids = kinds.map(({ id }) => id);
   const reserved = ids.find((id) => id === EVERY_KIND || id === OTHER_KIND);
-  if (reserved) return `Le type ${quoted(reserved)} est réservé.`;
+  if (reserved) return `The kind ${quoted(reserved)} is reserved.`;
   for (const { fields } of recordFields)
     for (const { key, type, choices } of fields) {
       if (!/^[a-zA-Z][a-zA-Z0-9_]{0,22}$/.test(key))
-        return `Champ ${quoted(key)} : lettres, chiffres et _, 23 au plus.`;
-      if (type === 'choice' && !choices?.length) return `Champ ${quoted(key)} : aucun choix.`;
+        return `Field ${quoted(key)}: letters, digits and _, 23 at most.`;
+      if (type === 'choice' && !choices?.length) return `Field ${quoted(key)}: no choices.`;
     }
   return null;
 }

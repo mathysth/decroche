@@ -28,11 +28,11 @@ const said = computed(() => {
   const place = plan.geography.trim();
   if (!place)
     return props.active
-      ? tr('Je cherche {count}, sans limite de zone.', { count })
-      : tr('J’ai cherché {count}, sans limite de zone.', { count });
+      ? tr('I’m looking for {count}, anywhere.', { count })
+      : tr('I looked for {count}, anywhere.', { count });
   return props.active
-    ? tr('Je cherche {count} dans cette zone : {place}.', { count, place })
-    : tr('J’ai cherché {count} dans cette zone : {place}.', { count, place });
+    ? tr('I’m looking for {count} in this area: {place}.', { count, place })
+    : tr('I looked for {count} in this area: {place}.', { count, place });
 });
 
 const editor = ref<InstanceType<typeof PlanEditor> | null>(null);
@@ -45,7 +45,7 @@ defineExpose({ save });
   <p v-if="search.status !== 'draft' && !expanded" class="them">
     {{ said }}
     <button type="button" class="link" :aria-expanded="open" @click="open = !open">
-      {{ open ? tr('Cacher le plan') : tr('Voir le plan') }}
+      {{ open ? tr('Hide the plan') : tr('See the plan') }}
     </button>
   </p>
   <PlanEditor

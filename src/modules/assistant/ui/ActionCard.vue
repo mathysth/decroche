@@ -44,7 +44,7 @@ const open = computed(
       </li>
     </ul>
     <button v-if="hidden || all" type="button" class="link small" @click="all = !all">
-      {{ all ? tr('Réduire') : tr('Voir les {count} autres', { count: hidden }) }}
+      {{ all ? tr('Show less') : tr('See the other {count}', { count: hidden }) }}
     </button>
 
     <p v-if="proposed.state === 'failed'" class="refused small" role="alert">
@@ -59,17 +59,17 @@ const open = computed(
         @click="emit('run')"
       >
         <Spinner v-if="working" :size="15" />{{
-          proposed.state === 'failed' ? tr('Réessayer') : card.verb
+          proposed.state === 'failed' ? tr('Try again') : card.verb
         }}
       </button>
       <button type="button" class="btn ghost sm" :disabled="working" @click="emit('dismiss')">
-        {{ tr('Laisser') }}
+        {{ tr('Leave it') }}
       </button>
     </div>
     <p v-else class="result small" role="status">
       <Icon v-if="proposed.state === 'done'" name="check" :size="16" />
-      <span>{{ proposed.state === 'done' ? proposed.outcome : tr('Laissé de côté') }}</span>
-      <RouterLink v-if="proposed.to" :to="proposed.to" class="link">{{ tr('Ouvrir') }}</RouterLink>
+      <span>{{ proposed.state === 'done' ? proposed.outcome : tr('Left aside') }}</span>
+      <RouterLink v-if="proposed.to" :to="proposed.to" class="link">{{ tr('Open') }}</RouterLink>
     </p>
   </article>
 </template>

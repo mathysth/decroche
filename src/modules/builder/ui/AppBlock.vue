@@ -18,7 +18,7 @@ const context = computed(() => contextOf(props.app.id, { editable: false, ...pro
 
 <template>
   <p v-if="error || problem" class="danger-text small" role="alert">
-    {{ tr('Ce module a rencontré une erreur : {reason}', { reason: error || problem }) }}
+    {{ tr('This module ran into an error: {reason}', { reason: error || problem }) }}
   </p>
   <ModuleFrame
     v-if="code"

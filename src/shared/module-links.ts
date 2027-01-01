@@ -98,5 +98,5 @@ const LINK_NAME = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*$/;
 /** What module `id` gives to others carries its name: the reason to refuse it, or null */
 export function linkProblem(id: string, names: readonly string[]): string | null {
   const wrong = names.find((name) => !LINK_NAME.test(name) || ownerOf(name) !== id);
-  return wrong === undefined ? null : `« ${wrong} » doit s’écrire « ${id}.nom_en_minuscules ».`;
+  return wrong === undefined ? null : `“${wrong}” must be written “${id}.lowercase_name”.`;
 }

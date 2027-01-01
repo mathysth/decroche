@@ -37,7 +37,7 @@ const { limit, end } = useMore(box, () => props.count, 40);
         class="name"
         :type="foldable ? 'button' : undefined"
         :aria-expanded="foldable ? !narrow : undefined"
-        :title="foldable ? (narrow ? tr('Ouvrir') : tr('Replier')) : undefined"
+        :title="foldable ? (narrow ? tr('Open') : tr('Collapse')) : undefined"
         @click="foldable && emit('fold')"
       >
         <span class="status-dot" :style="{ background: step.color }"></span>
@@ -52,8 +52,8 @@ const { limit, end } = useMore(box, () => props.count, 40);
         <li v-for="n in 3" :key="n" class="ghost"></li>
       </template>
       <li v-else-if="!count" class="nobody">
-        <span class="by-hand">{{ tr('Personne ici. Glisse un client pour l’y mettre.') }}</span>
-        <span class="by-touch">{{ tr('Personne ici.') }}</span>
+        <span class="by-hand">{{ tr('No one here. Drag a client in.') }}</span>
+        <span class="by-touch">{{ tr('No one here.') }}</span>
       </li>
       <li ref="end" aria-hidden="true"></li>
     </ul>

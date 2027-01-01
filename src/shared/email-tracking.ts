@@ -53,8 +53,9 @@ export const needsStopLine = (events: readonly { kind: LeadEventKind }[]): boole
 
 const FRENCH = /\b(?:bonjour|vous|votre|vos|nous|je|le|la|les|des|une|est|et|pour|avec|merci)\b/gi;
 const ENGLISH = /\b(?:hi|hello|you|your|we|the|and|is|are|for|with|thanks|this|that|my)\b/gi;
-/** Language of a text written by hand, so the last line matches it */
-export function languageOf(text: string): TextLanguage {
+/** Language of a text written by hand, so the last line matches it; `usual` when nothing tells */
+export function languageOf(text: string, usual: TextLanguage): TextLanguage {
   const count = (pattern: RegExp) => text.match(pattern)?.length ?? 0;
-  return count(ENGLISH) > count(FRENCH) ? 'en' : 'fr';
+  const [english, french] = [count(ENGLISH), count(FRENCH)];
+  return english === french ? usual : english > french ? 'en' : 'fr';
 }

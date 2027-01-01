@@ -14,6 +14,6 @@ onUnmounted(() => setPane(id, false));
 
 <template>
   <div class="pane">
-    <ImportPane back="/clients" :back-label="tr('Retour aux clients')" />
+    <ImportPane back="/clients" :back-label="tr('Back to clients')" />
   </div>
 </template>

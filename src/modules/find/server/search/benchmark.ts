@@ -7,7 +7,7 @@ import type { DiscoveryBenchmarkResponse } from '../../shared/types.js';
 import { listItems, type SearchRow } from '../db/searches.js';
 import { buildBenchmark, isBenchmarkFinished, type BenchmarkSearch } from './benchmark-logic.js';
 
-const PLAN_PURPOSE = 'recherche : plan';
+const PLAN_PURPOSE = 'search: plan';
 
 interface UsageRow {
   search_id: number;

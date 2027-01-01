@@ -63,7 +63,7 @@ function opened(res: Response, session: OpenedSession): void {
   res.json(session.user);
 }
 
-const Password = z.string().min(1, 'Mot de passe obligatoire').max(MAX_PASSWORD_LENGTH);
+const Password = z.string().min(1, 'Password required').max(MAX_PASSWORD_LENGTH);
 
 /** Routes readable without a session */
 export const publicAuthRouter = Router();
@@ -77,7 +77,7 @@ publicAuthRouter.get('/state', (_req, res) => {
 publicAuthRouter.post('/login', async (req, res) => {
   const body = parseBody(
     z.object({
-      email: z.string().trim().min(1, 'E-mail obligatoire').max(254),
+      email: z.string().trim().min(1, 'Email required').max(254),
       password: Password,
     }),
     req.body,
@@ -88,8 +88,8 @@ publicAuthRouter.post('/login', async (req, res) => {
 publicAuthRouter.post('/setup', async (req, res) => {
   const body = parseBody(
     z.object({
-      name: z.string().trim().min(1, 'Nom obligatoire').max(120),
-      email: z.string().trim().toLowerCase().email('Adresse invalide').max(254),
+      name: z.string().trim().min(1, 'Name required').max(120),
+      email: z.string().trim().toLowerCase().email('Invalid address').max(254),
       password: Password,
     }),
     req.body,

@@ -38,7 +38,7 @@ const garage = asKind({
 afterEach(() => giveOwnKinds());
 
 describe('wordsOfQueries', () => {
-  it('enlève la ville, les petits mots et les annuaires', () => {
+  it('removes the city, the small words and the directories', () => {
     expect(wordsOfQueries(plan().searchQueries, 'Nantes')).toEqual([
       'garage automobile',
       'carrosserie',
@@ -47,7 +47,7 @@ describe('wordsOfQueries', () => {
 });
 
 describe('sourceQuery', () => {
-  it('sans aucun métier décrit, prend les mots du plan', () => {
+  it('with no trade described, takes the words from the plan', () => {
     const query = sourceQuery(
       defaultSourcesConfig(),
       plan({
@@ -61,18 +61,18 @@ describe('sourceQuery', () => {
     expect(query.queries).toEqual([{ text: 'garage', kind: 'business' }]);
   });
 
-  it('un plan ancien, sans mots à lui, donne ceux de ses recherches', () => {
+  it('an old plan, with no words of its own, gives those of its searches', () => {
     const { queries } = sourceQuery(defaultSourcesConfig(), plan(), area);
     expect(queries.map(({ text }) => text)).toEqual(['garage automobile', 'carrosserie']);
   });
 
-  it('un type écrit dans les réglages décrit la demande à la place du plan', () => {
+  it('a type written in the settings describes the request instead of the plan', () => {
     giveOwnKinds(garage);
     const query = sourceQuery(
       defaultSourcesConfig(),
       plan({
         entityType: 'my-garage',
-        terms: { words: ['autre'], osm: [], naf: [], overture: [] },
+        terms: { words: ['other'], osm: [], naf: [], overture: [] },
       }),
       area,
     );

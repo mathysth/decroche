@@ -32,24 +32,24 @@ async function backUp(): Promise<void> {
   const list = await run('backup', () => api.post<BackupFile[]>('/data/backups'));
   if (!list) return;
   backups.value = list;
-  toast(tr('Sauvegardé'));
+  toast(tr('Backed up'));
 }
 
 const EXPORTS = [
   {
     href: '/api/data/export/db',
-    label: tr('Toute la base'),
-    hint: tr('Un seul fichier, à garder en lieu sûr (SQLite)'),
+    label: tr('The whole database'),
+    hint: tr('A single file, to keep somewhere safe (SQLite)'),
   },
   {
     href: '/api/data/export/leads.csv',
-    label: tr('Les clients'),
-    hint: tr('Un tableau pour Excel ou Numbers (CSV)'),
+    label: tr('The clients'),
+    hint: tr('A spreadsheet for Excel or Numbers (CSV)'),
   },
   {
     href: '/api/data/export/dnc.csv',
-    label: tr('Ne plus contacter'),
-    hint: tr('Le même genre de tableau (CSV)'),
+    label: tr('Do not contact'),
+    hint: tr('The same kind of spreadsheet (CSV)'),
   },
 ];
 
@@ -61,22 +61,19 @@ interface Copy {
 const chosen = shallowRef<Copy | null>(null);
 
 const ACTIONS: MenuItem[] = [
-  { key: 'download', label: tr('Télécharger'), icon: 'download' },
-  { key: 'restore', label: tr('Revenir à cette sauvegarde'), icon: 'undo' },
+  { key: 'download', label: tr('Download'), icon: 'download' },
+  { key: 'restore', label: tr('Go back to this backup'), icon: 'undo' },
 ];
 function act(key: string, backup: BackupFile): void {
   if (key === 'download') window.location.assign(downloadUrl(backup));
   else
     chosen.value = {
-      hint: tr(
-        'Clients, appels, e-mails, comptes et réglages reviennent à ce qu’ils étaient {when}.',
-        {
-          when: momentInText(backup.createdAt),
-        },
-      ),
+      hint: tr('Clients, calls, emails, accounts and settings go back to this point: {when}.', {
+        when: momentInText(backup.createdAt),
+      }),
       read: async () => {
         const response = await fetch(downloadUrl(backup));
-        if (!response.ok) throw new Error(tr('Cette sauvegarde ne se lit pas.'));
+        if (!response.ok) throw new Error(tr('This backup can’t be read.'));
         return response.blob();
       },
     };
@@ -90,9 +87,12 @@ function pick(event: Event): void {
   input.value = '';
   if (file)
     chosen.value = {
-      hint: tr('Clients, appels, e-mails, comptes et réglages sont remplacés par ceux de {file}.', {
-        file: file.name,
-      }),
+      hint: tr(
+        'Clients, calls, emails, accounts and settings are replaced with the ones from {file}.',
+        {
+          file: file.name,
+        },
+      ),
       read: () => Promise.resolve(file),
     };
 }
@@ -112,16 +112,16 @@ if (restored) void router.replace(PAGE);
 
 <template>
   <SectionPage
-    :title="tr('Sauvegardes et export')"
+    :title="tr('Backups and export')"
     :text="
       tr(
-        'Une sauvegarde se fait toute seule chaque jour. Les 14 dernières restent ici. Les fichiers déposés dans les modules n’en font pas partie.',
+        'A backup is made automatically every day. The last 14 stay here. Files added in modules are not part of it.',
       )
     "
   >
     <template #actions>
       <button type="button" class="btn primary" :disabled="!!busy" @click="backUp">
-        {{ busy === 'backup' ? tr('Sauvegarde…') : tr('Sauvegarder maintenant') }}
+        {{ busy === 'backup' ? tr('Backing up…') : tr('Back up now') }}
       </button>
     </template>
 
@@ -129,21 +129,19 @@ if (restored) void router.replace(PAGE);
       <Icon :name="restored === 'paused' ? 'check' : 'alert'" :size="16" />
       <span>
         <strong>{{
-          restored === 'paused'
-            ? tr('C’est restauré, et les envois automatiques sont en pause.')
-            : tr('C’est restauré.')
+          restored === 'paused' ? tr('Restored, and automatic sending is paused.') : tr('Restored.')
         }}</strong>
         {{
           restored === 'paused'
             ? tr(
-                'Avant de les reprendre, arrête ceux qui sont déjà partis : ta boîte d’envoi garde tous les messages envoyés.',
+                'Before you resume, stop the ones that have already gone out: your sending mailbox keeps every message it sent.',
               )
-            : tr('Des e-mails déjà partis peuvent repartir : arrête-les tout de suite.')
+            : tr('Emails that have already gone out may go out again: stop them straight away.')
         }}
-        <RouterLink to="/settings/outbox">{{ tr('Voir ce qui est prévu') }}</RouterLink>
+        <RouterLink to="/settings/outbox">{{ tr('See what’s scheduled') }}</RouterLink>
         <span class="line">
-          {{ tr('Un compte désactivé depuis a pu se rouvrir.') }}
-          <RouterLink to="/settings/accounts">{{ tr('Vérifier les comptes') }}</RouterLink>
+          {{ tr('An account you’ve turned off since may be open again.') }}
+          <RouterLink to="/settings/accounts">{{ tr('Check the accounts') }}</RouterLink>
         </span>
       </span>
     </p>
@@ -163,19 +161,19 @@ if (restored) void router.replace(PAGE);
             button-class="btn ghost icon"
             align="end"
             :aria-label="
-              tr('Autres actions, sauvegarde {when}', { when: momentInText(backup.createdAt) })
+              tr('More actions, backup from {when}', { when: momentInText(backup.createdAt) })
             "
             @select="act($event, backup)"
           />
         </li>
       </ul>
-      <p v-else class="muted">{{ tr('Aucune sauvegarde pour l’instant.') }}</p>
+      <p v-else class="muted">{{ tr('No backups yet.') }}</p>
       <button v-if="more" type="button" class="btn after" @click="all = true">
-        {{ tr('Tout afficher ({count})', { count: backups!.length }) }}
+        {{ tr('Show all ({count})', { count: backups!.length }) }}
       </button>
     </LoadState>
 
-    <h2 class="section-title">{{ tr('Télécharger') }}</h2>
+    <h2 class="section-title">{{ tr('Download') }}</h2>
     <div class="cells">
       <a v-for="{ href, label, hint } in EXPORTS" :key="href" class="cell" :href="href">
         <span class="label">
@@ -186,12 +184,12 @@ if (restored) void router.replace(PAGE);
       </a>
     </div>
 
-    <Fold :title="tr('Revenir à un fichier que tu as gardé')">
+    <Fold :title="tr('Go back to a file you kept')">
       <div class="cells">
         <button type="button" class="cell" @click="picker?.click()">
           <span class="label">
-            {{ tr('Choisir le fichier') }}
-            <small>{{ tr('Une base téléchargée ici. Elle remplacera tout.') }}</small>
+            {{ tr('Choose the file') }}
+            <small>{{ tr('A database downloaded from here. It will replace everything.') }}</small>
           </span>
           <Icon name="upload" :size="18" />
         </button>

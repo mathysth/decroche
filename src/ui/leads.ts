@@ -159,7 +159,7 @@ export function toastUndo(
     return;
   }
   toast(message, 'ok', steps.length > 1 ? 12_000 : undefined, {
-    label: tr('Annuler'),
+    label: tr('Cancel'),
     run: async () => {
       let refused = '';
       // In reverse: the last action on a client is undone first
@@ -174,7 +174,7 @@ export function toastUndo(
       if (refused) toast(refused, 'danger');
       else {
         undone?.();
-        toast(tr('C’est annulé'));
+        toast(tr('Undone'));
       }
     },
   });
@@ -229,19 +229,19 @@ export function leadName(lead: Pick<LeadSummary, 'id' | 'name' | 'website' | 'em
 }
 
 /** Origin grouped for the filters */
-export type SourceKind = 'recherche' | 'import' | 'manuel' | 'autre';
+export type SourceKind = 'search' | 'import' | 'manual' | 'other';
 
 export const SOURCE_LABELS: Record<SourceKind, string> = {
-  recherche: tr('Recherche'),
+  search: tr('Web search'),
   import: tr('Import'),
-  manuel: tr('Saisie manuelle'),
-  autre: tr('Autre'),
+  manual: tr('Added by hand'),
+  other: tr('Other'),
 };
 
 export function sourceKind(source: string | null): SourceKind {
   const value = (source ?? '').toLowerCase();
-  if (value.startsWith('recherche')) return 'recherche';
-  if (value.includes('manuel')) return 'manuel';
+  if (value.startsWith('search')) return 'search';
+  if (value.includes('manual')) return 'manual';
   if (value.includes('csv') || value.includes('import') || value.includes('url')) return 'import';
-  return 'autre';
+  return 'other';
 }

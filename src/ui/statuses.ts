@@ -16,7 +16,7 @@ const FALLBACK: StatusDef[] = LEAD_STATUSES.map((key, position) => ({
   background: ORIGINAL_COLORS[key][1],
   role: key,
   automatic: true,
-  isDefault: key === 'a_appeler',
+  isDefault: key === 'to_call',
   position,
 }));
 
@@ -49,9 +49,9 @@ export function statusLabel(key: string): string {
   return trServer(statusDef(key)?.label ?? key);
 }
 
-/** Role of a status: base status or `libre` (an unknown key behaves like “To call”) */
+/** Role of a status: base status or `custom` (an unknown key behaves like “To call”) */
 export function roleOfKey(key: string): StatusRole {
-  return statusDef(key)?.role ?? 'a_appeler';
+  return statusDef(key)?.role ?? 'to_call';
 }
 
 /** Color of a status dot */

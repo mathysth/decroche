@@ -53,7 +53,7 @@ const editing = ref<Product | 'new' | null>(null);
 async function saved(id: number): Promise<void> {
   const added = editing.value === 'new';
   editing.value = null;
-  toast(added ? tr('Ajouté') : tr('Enregistré'));
+  toast(added ? tr('Added') : tr('Saved'));
   if (!added) return;
   // The list is sorted by name: we show where it landed
   text.value = '';
@@ -70,8 +70,8 @@ async function setArchived({ id }: Product, value: boolean): Promise<boolean> {
 }
 async function archive(product: Product, value: boolean): Promise<void> {
   if (await setArchived(product, value))
-    toast(value ? tr('Archivé') : tr('Remis en vente'), 'ok', undefined, {
-      label: tr('Annuler'),
+    toast(value ? tr('Now archived') : tr('Back on sale'), 'ok', undefined, {
+      label: tr('Cancel'),
       run: () => void setArchived(product, !value),
     });
 }
@@ -112,7 +112,7 @@ async function saveField(input: Omit<ProductField, 'id'>): Promise<void> {
       : [...fields, input],
   );
   editingField.value = null;
-  toast(field ? tr('Enregistré') : tr('Champ ajouté'));
+  toast(field ? tr('Saved') : tr('Field added'));
 }
 
 async function removeField(product: Product, field: ProductField): Promise<void> {
@@ -122,12 +122,12 @@ async function removeField(product: Product, field: ProductField): Promise<void>
   const ok =
     !count ||
     (await confirmAction({
-      title: tr('Retirer {name} ?', { name: quoted(field.label) }),
+      title: tr('Remove {name}?', { name: quoted(field.label) }),
       message: tr(
-        '{count} {count:client l’a rempli : sa réponse est perdue|clients l’ont rempli : leurs réponses sont perdues}, même si tu recrées un champ du même nom.',
+        '{count} {count:client has it filled in: the answer is|clients have it filled in: the answers are} lost, even if you create a field with the same name again.',
         { count },
       ),
-      confirmLabel: tr('Retirer'),
+      confirmLabel: tr('Remove'),
       danger: true,
     }));
   const without = (fields: ProductField[]) => fields.filter(({ id }) => id !== field.id);
@@ -140,13 +140,13 @@ async function removeField(product: Product, field: ProductField): Promise<void>
     ...fields.slice(place),
   ];
   toast(
-    tr('Champ retiré'),
+    tr('Field removed'),
     'ok',
     undefined,
     // With no response to lose, putting it back costs nothing
     count
       ? undefined
-      : { label: tr('Annuler'), run: () => void run('fields', () => saveFields(product.id, back)) },
+      : { label: tr('Cancel'), run: () => void run('fields', () => saveFields(product.id, back)) },
   );
 }
 
@@ -161,27 +161,27 @@ const gestures = (product: Product) => ({
 
 <template>
   <SectionPage
-    :title="tr('Ce que tu vends')"
+    :title="tr('What you sell')"
     :text="
       tr(
-        'Choisis-les dans les infos d’un client : sa vente et son devis se remplissent seuls. Ajoute-leur des champs, comme « Lien du site », pour retrouver les clients à qui il en manque un.',
+        'Choose them in a client’s details: their sale and quote fill themselves in. Give them fields, like “Website link”, to find the clients who are missing one.',
       )
     "
   >
     <template v-if="products.length" #actions>
       <button type="button" class="btn primary" @click="editing = 'new'">
-        <Icon name="plus" :size="18" />{{ tr('Ajouter un produit') }}
+        <Icon name="plus" :size="18" />{{ tr('Add a product') }}
       </button>
     </template>
 
     <LoadState :ready="!!ready" :error="error" @retry="load">
       <EmptyState
         v-if="!products.length"
-        :title="tr('Rien à vendre pour l’instant')"
-        :text="tr('Commence par ce que tu vends le plus : un nom et un prix.')"
+        :title="tr('Nothing to sell yet')"
+        :text="tr('Start with what you sell most: a name and a price.')"
       >
         <button type="button" class="btn primary" @click="editing = 'new'">
-          {{ tr('Ajouter un produit') }}
+          {{ tr('Add a product') }}
         </button>
       </EmptyState>
 
@@ -190,8 +190,8 @@ const gestures = (product: Product) => ({
         v-model="text"
         type="search"
         class="search"
-        :placeholder="tr('Chercher un produit')"
-        :aria-label="tr('Chercher un produit')"
+        :placeholder="tr('Find a product')"
+        :aria-label="tr('Find a product')"
       />
       <div class="blocks">
         <ProductBlock
@@ -202,14 +202,14 @@ const gestures = (product: Product) => ({
         />
       </div>
       <p v-if="products.length && !found.length" class="muted">
-        {{ text ? tr('Aucun produit avec ces mots.') : tr('Rien en vente pour l’instant.') }}
+        {{ text ? tr('No products match these words.') : tr('Nothing on sale right now.') }}
       </p>
 
       <Fold
         v-if="archived.length"
-        :title="tr('Archivés')"
+        :title="tr('Archived')"
         :count="archived.length"
-        :hint="tr('Plus proposés, mais toujours sur les clients et les ventes qui les ont')"
+        :hint="tr('No longer offered, but still on the clients and sales that have them')"
       >
         <div class="blocks">
           <ProductBlock

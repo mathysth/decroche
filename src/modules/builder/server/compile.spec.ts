@@ -14,7 +14,7 @@ const page = (script: string) =>
   `<script setup>\n${script}\n</script>\n<template><p>ok</p></template>`;
 
 describe('compile', () => {
-  it('compile chaque module de départ', async () => {
+  it('compiles every starter module', async () => {
     const all = templates((text) => text);
     expect(all.map(({ id }) => id)).toEqual([...TEMPLATE_IDS]);
     for (const { files } of all) {
@@ -24,20 +24,20 @@ describe('compile', () => {
     }
   });
 
-  it('compile une liste, avec ou sans client, quels que soient les mots', async () => {
+  it('compiles a list, with or without a client, whatever the words', async () => {
     const all = FIELD_TYPES.map((type) => ({
-      label: `L'été "${type}"`,
+      label: `The café's "${type}"`,
       type,
-      ...(type === 'choice' ? { options: ["L'un", '"L’autre"'] } : {}),
+      ...(type === 'choice' ? { options: ["It's on", '"It’s off"'] } : {}),
     }));
     for (const fields of [all, all.slice(0, 1)]) {
-      const { errors, code } = await compile(simpleList((text) => text, `L'essai "1"`, fields));
+      const { errors, code } = await compile(simpleList((text) => text, `The team's "1"`, fields));
       expect(errors).toEqual([]);
       expect(code?.js).toBeTruthy();
     }
   });
 
-  it('donne à chaque champ une clé à lui', () => {
+  it('gives each field a key of its own', () => {
     expect(fieldKeys(['Date de visite', 'date de visite', '2e tour', '???', 'id'])).toEqual([
       'dateDeVisite',
       'dateDeVisite2',
@@ -47,7 +47,7 @@ describe('compile', () => {
     ]);
   });
 
-  it('parle français au serveur quand le module est écrit en anglais', async () => {
+  it('speaks French to the server when the module is written in English', async () => {
     const { manifest: card, code } = await compile({
       'module.json': manifest({
         name: 'Visits',
@@ -86,7 +86,7 @@ describe('compile', () => {
     expect(code?.texts?.en).toMatchObject({ Visites: 'Visits', Lent: 'Slow' });
   });
 
-  it('refuse ce qui n’est pas à lui', async () => {
+  it('refuses what does not belong to it', async () => {
     for (const from of ['node:fs', 'axios', '../../server/db', 'https://exemple.com/a.js']) {
       const { errors } = await compile({
         'module.json': manifest(),
@@ -96,9 +96,9 @@ describe('compile', () => {
     }
   });
 
-  it('garde les clés hors des pages', async () => {
+  it('keeps keys out of the pages', async () => {
     const { errors, code } = await compile({
-      'module.json': manifest({ secrets: [{ name: 'API_KEY', label: 'Clé' }] }),
+      'module.json': manifest({ secrets: [{ name: 'API_KEY', label: 'Key' }] }),
       'Main.vue': page(
         `import { core } from 'decroche';\ncore.http.json({ url: 'https://a.example.com/?key={{API_KEY}}' });`,
       ),
@@ -107,7 +107,7 @@ describe('compile', () => {
     expect(errors[0]).toMatchObject({ file: 'Main.vue', line: 3 });
   });
 
-  it('dit le droit qui manque pour écouter, avec la ligne', async () => {
+  it('names the permission missing to listen, with the line', async () => {
     const files = {
       'module.json': manifest(),
       'Main.vue': page(`import { on } from 'decroche';\non('sale.changed', () => {});`),

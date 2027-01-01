@@ -42,6 +42,6 @@ export function waitForPage(
 
 export function pageSeen(appId: string, check: string, seen: Seen): void {
   const asked = waiting.get(check);
-  if (asked?.appId !== appId) throw new NotFoundError('Vérification introuvable');
+  if (asked?.appId !== appId) throw new NotFoundError('Check not found');
   asked.finish(seen);
 }

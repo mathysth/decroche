@@ -10,8 +10,8 @@ export async function companyByNumber(payload: unknown): Promise<CompanyInfo> {
   const body = parseBody(z.object({ number: z.string().max(40) }), payload);
   const number = normalizeSiret(body.number);
   if (!number || !isLuhnValid(number))
-    throw new BadRequestError('Numéro invalide : un SIRET a 14 chiffres, un SIREN 9.');
+    throw new BadRequestError('Invalid number: a SIRET has 14 digits, a SIREN 9.');
   const company = await readCompany(number.slice(0, 9));
-  if (!company) throw new BadRequestError('Ce numéro est introuvable au registre.');
+  if (!company) throw new BadRequestError('This number isn’t in the register.');
   return company;
 }

@@ -33,11 +33,11 @@ const priceOf = (cost: 'free' | 'quota' | 'paid') => {
   const { ai, google } = props.overview;
   switch (cost) {
     case 'free':
-      return tr('Gratuit');
+      return tr('Free');
     case 'quota':
-      return tr('Gratuit jusqu’à {free} demandes par mois', { free: google.freeTier });
+      return tr('Free up to {free} requests per month', { free: google.freeTier });
     case 'paid':
-      return tr('Le modèle, plus {price} pour 1 000 recherches sur le web', {
+      return tr('The model, plus {price} per 1,000 web searches', {
         price: formatMoney(ai.webSearchUsd[ai.search.provider] * 1000),
       });
   }
@@ -48,24 +48,24 @@ const facts = computed(() => {
   return [
     ...(about.value
       ? [
-          { label: tr('Ce qu’on y trouve'), text: about.value.brings },
-          { label: tr('Pays'), text: about.value.coverage },
-          { label: tr('Ce que ça coûte'), text: priceOf(about.value.cost) },
+          { label: tr('What you find there'), text: about.value.brings },
+          { label: tr('Country'), text: about.value.coverage },
+          { label: tr('What it costs'), text: priceOf(about.value.cost) },
         ]
       : []),
     {
-      label: tr('Dernière réponse'),
-      text: lastUsedAt ? formatDate(lastUsedAt) : tr('Jamais interrogée'),
+      label: tr('Last answer'),
+      text: lastUsedAt ? formatDate(lastUsedAt) : tr('Never asked'),
     },
-    ...(records === null ? [] : [{ label: tr('Gardé ici'), text: plural(records, 'fiche') }]),
+    ...(records === null ? [] : [{ label: tr('Kept here'), text: plural(records, 'record') }]),
     ...(about.value ? [{ label: tr('Licence'), text: about.value.license }] : []),
   ];
 });
 </script>
 
 <template>
-  <Fold v-if="asked.length" :title="tr('Ce qu’on lui demande')">
-    <p class="muted">{{ tr('D’après les types choisis dans « Sources ».') }}</p>
+  <Fold v-if="asked.length" :title="tr('What we ask for')">
+    <p class="muted">{{ tr('Based on the types chosen in “Sources”.') }}</p>
     <ul class="cells">
       <li v-for="{ kind, terms } in asked" :key="kind.id" class="cell">
         <span class="label terms">
@@ -76,18 +76,18 @@ const facts = computed(() => {
     </ul>
   </Fold>
 
-  <Fold v-if="overview.recentSearches.length" :title="tr('Dernières recherches')">
+  <Fold v-if="overview.recentSearches.length" :title="tr('Latest searches')">
     <ul class="cells">
       <li v-for="search in overview.recentSearches" :key="search.id" class="cell">
         <RouterLink class="label" :to="`/find/${search.id}`">{{ search.prompt }}</RouterLink>
         <span class="muted num">{{
-          tr('{done} sur {total}', { done: search.bySource[source] ?? 0, total: search.total })
+          tr('{done} of {total}', { done: search.bySource[source] ?? 0, total: search.total })
         }}</span>
       </li>
     </ul>
   </Fold>
 
-  <Fold :title="tr('En savoir plus')">
+  <Fold :title="tr('Find out more')">
     <p v-if="about" class="who">{{ about.who }}</p>
     <dl>
       <div v-for="{ label, text } in facts" :key="label">

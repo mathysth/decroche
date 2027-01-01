@@ -25,11 +25,11 @@ export const quoteDownloadUrl = (quote: SaleQuote): string => `${quoteUrl(quote)
 export function notifySaleCreated(sale: Sale): void {
   const [quote] = sale.quotes;
   if (!quote) {
-    toast(tr('Vente notée'));
+    toast(tr('Sale recorded'));
     return;
   }
-  toast(tr('Devis {number} créé', { number: quote.number }), 'ok', undefined, {
-    label: tr('Télécharger le PDF'),
+  toast(tr('Quote {number} created', { number: quote.number }), 'ok', undefined, {
+    label: tr('Download PDF'),
     run: () => {
       Object.assign(document.createElement('a'), {
         href: quoteDownloadUrl(quote),
@@ -70,7 +70,7 @@ export function useSaleActions(changed: () => unknown) {
         done,
         'ok',
         undefined,
-        undo && { label: tr('Annuler'), run: () => void run(undo, tr('C’est annulé')) },
+        undo && { label: tr('Cancel'), run: () => void run(undo, tr('Undone')) },
       );
     } catch (error) {
       toast(errorMessage(error), 'danger');
@@ -90,20 +90,20 @@ export function useSaleActions(changed: () => unknown) {
 
   async function remove(sale: Sale): Promise<void> {
     const sure = await confirmAction({
-      title: tr('Supprimer cette vente ?'),
+      title: tr('Delete this sale?'),
       message: tr(
-        'Ses paiements et les documents attachés à cette vente seront supprimés. Les devis et leurs PDF signés seront conservés.',
+        'Its payments and the documents attached to this sale will be deleted. Quotes and their signed PDFs will be kept.',
       ),
-      confirmLabel: tr('Supprimer'),
+      confirmLabel: tr('Delete'),
       danger: true,
     });
-    if (sure) await run(() => api.delete(`/sales/${sale.id}`), tr('Vente supprimée'));
+    if (sure) await run(() => api.delete(`/sales/${sale.id}`), tr('Sale deleted'));
   }
 
   function removePayment(sale: Sale, { id, ...payment }: SalePayment): Promise<void> {
     return run(
       () => api.delete(`/sales/${sale.id}/payments/${id}`),
-      tr('Paiement supprimé'),
+      tr('Payment deleted'),
       () => api.post(`/sales/${sale.id}/payments`, payment),
     );
   }
@@ -115,15 +115,15 @@ export function useSaleActions(changed: () => unknown) {
         return quote
           ? run(
               () => api.post(`/sales/${sale.id}/accept-quote`, { quoteId: quote.id }),
-              tr('Marqué accepté'),
+              tr('Marked as accepted'),
               () => save(sale),
             )
-          : setStatus(sale, 'sold', tr('Marqué accepté'));
+          : setStatus(sale, 'sold', tr('Marked as accepted'));
       }
       case 'deliver':
-        return setStatus(sale, 'delivered', tr('Marqué livré'));
+        return setStatus(sale, 'delivered', tr('Marked as delivered'));
       case 'lose':
-        return setStatus(sale, 'lost', tr('Marqué perdu'));
+        return setStatus(sale, 'lost', tr('Marked as lost'));
       case 'remove':
         return remove(sale);
       case 'openQuote':
@@ -154,15 +154,14 @@ export function useSaleActions(changed: () => unknown) {
   function dialogDone(kind: SaleDialogKind, sale: Sale): void {
     dialog.value = null;
     void refresh();
-    if (kind === 'edit') toast(tr('Vente enregistrée'));
+    if (kind === 'edit') toast(tr('Sale saved'));
     else if (kind === 'quote') notifySaleCreated(sale);
     else if (kind === 'payment') {
       // The one just recorded has the highest number, whatever its date
       const id = Math.max(...sale.payments.map((payment) => payment.id));
-      toast(tr('Paiement noté'), 'ok', undefined, {
-        label: tr('Annuler'),
-        run: () =>
-          void run(() => api.delete(`/sales/${sale.id}/payments/${id}`), tr('C’est annulé')),
+      toast(tr('Payment recorded'), 'ok', undefined, {
+        label: tr('Cancel'),
+        run: () => void run(() => api.delete(`/sales/${sale.id}/payments/${id}`), tr('Undone')),
       });
     }
   }

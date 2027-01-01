@@ -50,10 +50,10 @@ export interface MenuSpace extends Space {
 }
 
 export const CATEGORIES: Record<SpaceCategory, { label: string; icon: IconName }> = {
-  prospect: { label: tr('Prospection'), icon: 'target' },
-  follow: { label: tr('Suivi'), icon: 'heart' },
-  sell: { label: tr('Ventes'), icon: 'euro' },
-  manage: { label: tr('Pilotage'), icon: 'chart' },
+  prospect: { label: tr('Prospecting'), icon: 'target' },
+  follow: { label: tr('Follow-up'), icon: 'heart' },
+  sell: { label: tr('Sales'), icon: 'euro' },
+  manage: { label: tr('Insights'), icon: 'chart' },
 };
 export const ALL_ROOT = '/all';
 export const ARRANGE_ROOT = '/menu';
@@ -69,16 +69,16 @@ const CORE: Raw[] = [
     label: tr('Clients'),
     icon: 'message',
     categories: ['prospect', 'follow'],
-    words: tr('aujourd’hui à faire conversations'),
+    words: tr('today to do inbox conversations leads prospects'),
     count: () => dueCount.value,
   },
   {
     key: 'agenda',
     to: '/agenda',
-    label: tr('Agenda'),
+    label: tr('Calendar'),
     icon: 'calendar',
     categories: ['prospect', 'follow'],
-    words: tr('rendez-vous aujourd’hui demain semaine prévu'),
+    words: tr('meeting appointment today tomorrow week planned'),
   },
 ];
 
@@ -103,7 +103,7 @@ const allPages = computed<MenuPage[]>(() => {
               label,
               icon: icon ?? 'euro',
               categories: [category ?? 'sell'],
-              words: `${tr('Ventes')} ${hint} ${words}`,
+              words: `${tr('Sales')} ${hint} ${words}`,
               adminOnly,
             }),
           ),
@@ -155,7 +155,7 @@ export function described(space: Space, pages: readonly MenuPage[]): MenuSpace {
   const start = CATEGORIES[space.id as SpaceCategory];
   return {
     ...space,
-    name: space.label ?? start?.label ?? tr('Espace'),
+    name: space.label ?? start?.label ?? tr('Space'),
     glyph: isIcon(space.icon) ? space.icon : (start?.icon ?? 'briefcase'),
     pages: space.keys.flatMap((key) => pages.find((page) => page.key === key) ?? []),
   };
@@ -178,7 +178,7 @@ export const settingsLabel = computed(
   () =>
     [layoutOf('team'), layoutOf('mine')]
       .flatMap((layout) => layout?.pages ?? [])
-      .findLast(({ key }) => key === 'settings')?.label ?? tr('Réglages'),
+      .findLast(({ key }) => key === 'settings')?.label ?? tr('Settings'),
 );
 
 /* ---- Where you are ---------------------------------------------------------------------------------------------------- */

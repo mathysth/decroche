@@ -27,8 +27,8 @@ const list = computed(
 const choices = computed(() =>
   props.lists.map(({ path, count }) => ({
     value: pathKey(path),
-    label: pathText(path) || tr('Toute la réponse'),
-    hint: plural(count, 'fiche'),
+    label: pathText(path) || tr('The whole answer'),
+    hint: plural(count, 'record'),
   })),
 );
 function pick(key: string): void {
@@ -65,12 +65,12 @@ const choose = (field: string, path: FieldPath) =>
 </script>
 
 <template>
-  <UiField v-if="lists.length > 1" :label="tr('La liste à lire')" group class="list">
+  <UiField v-if="lists.length > 1" :label="tr('The list to read')" group class="list">
     <UiSelect
       :model-value="pathKey(list.path)"
       :options="choices"
       :searchable="false"
-      :aria-label="tr('La liste à lire')"
+      :aria-label="tr('The list to read')"
       @change="pick"
     />
   </UiField>
@@ -99,8 +99,8 @@ const choose = (field: string, path: FieldPath) =>
     </table>
   </div>
 
-  <h3>{{ tr('Ce que contient une fiche') }}</h3>
-  <p class="muted">{{ tr('Touche une ligne pour dire ce que c’est, ou pour l’enlever.') }}</p>
+  <h3>{{ tr('What a record contains') }}</h3>
+  <p class="muted">{{ tr('Tap a line to say what it is, or to remove it.') }}</p>
   <ul class="cells">
     <li v-for="{ path, values } in shown" :key="pathKey(path)" class="cell pick">
       <UiMenu
@@ -114,10 +114,10 @@ const choose = (field: string, path: FieldPath) =>
           <button type="button" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
             <span class="label">
               {{ pathText(path) }}
-              <small>{{ example(values) ?? tr('Vide dans ces fiches') }}</small>
+              <small>{{ example(values) ?? tr('Empty in these records') }}</small>
             </span>
             <strong v-if="meanings(path)">{{ meanings(path) }}</strong>
-            <span v-else class="muted">{{ tr('Choisir') }}</span>
+            <span v-else class="muted">{{ tr('Choose') }}</span>
             <Icon name="chevronDown" :size="14" />
           </button>
         </template>
@@ -125,7 +125,7 @@ const choose = (field: string, path: FieldPath) =>
     </li>
   </ul>
   <button v-if="fields.length > shown.length" type="button" class="link small" @click="all = true">
-    {{ plural(fields.length - shown.length, 'autre champ', 'autres champs') }}
+    {{ plural(fields.length - shown.length, 'other field') }}
   </button>
 </template>
 

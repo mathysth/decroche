@@ -14,11 +14,11 @@ const start = vi.fn();
 const base: ServerModule = {
   manifest: {
     ...manifest('base'),
-    leadKinds: [{ id: 'garage', label: 'Garage', plural: 'Garages', about: 'répare des voitures' }],
+    leadKinds: [{ id: 'garage', label: 'Garage', plural: 'Garages', about: 'repairs cars' }],
   },
   migrations: [
     'CREATE TABLE base_notes (text TEXT NOT NULL)',
-    "INSERT INTO base_notes VALUES ('gardée')",
+    "INSERT INTO base_notes VALUES ('kept')",
   ],
   start,
 };
@@ -42,25 +42,25 @@ const silent = () => undefined;
 // Before the first read of the database: their tables are created when it opens
 beforeAll(() => setRegisteredModules([base, extra, broken]));
 
-it('n’allume rien sans qu’on le demande', () => {
+it('turns nothing on unless asked', () => {
   expect(active()).toEqual([]);
   expect(activeTrade().kinds).toEqual([]);
 });
 
-it('allume aussi ce dont un module a besoin', () => {
+it('also turns on what a module needs', () => {
   setModuleEnabled('extra', true, silent);
   expect(active()).toEqual(['base', 'extra']);
   expect(start).toHaveBeenCalledTimes(1);
   expect(activeTrade().kinds.map(({ id }) => id)).toEqual(['garage']);
 });
 
-it('refuse d’éteindre un module dont un autre a besoin', () => {
-  expect(() => setModuleEnabled('base', false, silent)).toThrow(/a besoin de ce module/);
+it('refuses to turn off a module another one needs', () => {
+  expect(() => setModuleEnabled('base', false, silent)).toThrow(/needs this module/);
   expect(active()).toEqual(['base', 'extra']);
   expect(listModules().find(({ id }) => id === 'base')?.requiredBy).toEqual(['extra']);
 });
 
-it('garde les autres blocs quand un module est en panne', async () => {
+it('keeps the other blocks when a module is failing', async () => {
   setModuleEnabled('broken', true, silent);
   const id = insertLead({
     name: 'Garage du Port',
@@ -76,7 +76,7 @@ it('garde les autres blocs quand un module est en panne', async () => {
   expect(errors).toEqual([{ moduleId: 'broken', name: 'broken', message: 'en panne' }]);
 });
 
-it('éteint sans rien effacer, et ne rejoue pas ses tables en se rallumant', () => {
+it('turns off without erasing anything, and doesn’t replay its tables when turned back on', () => {
   setModuleEnabled('extra', false, silent);
   setModuleEnabled('base', false, silent);
   expect(active()).toEqual(['broken']);

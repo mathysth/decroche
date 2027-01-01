@@ -49,8 +49,8 @@ async function salesRep(): Promise<CurrentUser> {
 
 beforeEach(() => setRegisteredModules([]));
 
-describe('clients supprimés', () => {
-  it('disparaissent partout, et reviennent entiers', async () => {
+describe('deleted clients', () => {
+  it('disappear everywhere, and come back whole', async () => {
     const user = await salesRep();
     const id = newLead('Villa Mirabel', user.id);
     runAsUser(user, () => trashClient(id));
@@ -74,7 +74,7 @@ describe('clients supprimés', () => {
     expect(last().action).toBe('client.restored');
   });
 
-  it('ne se récupèrent pas par un autre commercial', async () => {
+  it('can’t be restored by another salesperson', async () => {
     const id = newLead('Le Hangar', (await salesRep()).id);
     trashClient(id);
     const other = await salesRep();
@@ -82,7 +82,7 @@ describe('clients supprimés', () => {
     expect(() => restoreClient(id, other.id)).toThrow();
   });
 
-  it('s’effacent après le délai, pas avant, et leur nom quitte le journal', async () => {
+  it('are erased after the delay, not before, and their name leaves the journal', async () => {
     const id = newLead('Studio Vauban');
     trashClient(id);
     await eraseExpired(silent, inDays(TRASH_DAYS - 1));
@@ -95,7 +95,7 @@ describe('clients supprimés', () => {
     expect(entries.every(({ subject }) => subject === null)).toBe(true);
   });
 
-  it('attendent si un module n’a pas pu effacer ce qu’il garde ailleurs', async () => {
+  it('wait if a module couldn’t erase what it keeps elsewhere', async () => {
     const beforeDelete = vi.fn().mockRejectedValueOnce(new Error('en panne'));
     setRegisteredModules([
       {
@@ -118,7 +118,7 @@ describe('clients supprimés', () => {
   });
 });
 
-describe('journal des ventes', () => {
+describe('sales journal', () => {
   const input = {
     status: 'proposed' as const,
     soldOn: null,
@@ -127,7 +127,7 @@ describe('journal des ventes', () => {
     notes: null,
   };
 
-  it('note ce qui a changé, et rien si rien n’a changé', () => {
+  it('records what changed, and nothing if nothing changed', () => {
     const leadId = newLead('Garage du Port');
     const id = auditedSale('sale.created', null, () => createSale(leadId, 'Garage du Port', input));
     expect(last()).toMatchObject({ action: 'sale.created', saleId: id, leadId });
@@ -144,20 +144,20 @@ describe('journal des ventes', () => {
     expect(last().id).toBe(before);
   });
 
-  it('ne garde aucune ligne d’un geste qui échoue', () => {
+  it('keeps no line from an action that fails', () => {
     const before = auditPage(null).entries.length;
     const id = createSale(newLead('Péniche Alma'), 'Péniche Alma', input);
     expect(() =>
       auditedSale('sale.updated', id, () => {
         updateSale(id, { ...input, depositPercent: 10 });
-        throw new Error('raté');
+        throw new Error('failed');
       }),
-    ).toThrow('raté');
+    ).toThrow('failed');
     expect(auditPage(null).entries).toHaveLength(before);
   });
 
-  it('ne s’efface pas et ne se modifie pas', () => {
-    expect(() => db().exec('DELETE FROM audit_log')).toThrow(/ne s'efface pas/);
-    expect(() => db().exec("UPDATE audit_log SET user_name = 'x'")).toThrow(/ne se modifie pas/);
+  it('can’t be erased or changed', () => {
+    expect(() => db().exec('DELETE FROM audit_log')).toThrow(/can’t be erased/);
+    expect(() => db().exec("UPDATE audit_log SET user_name = 'x'")).toThrow(/can’t be changed/);
   });
 });

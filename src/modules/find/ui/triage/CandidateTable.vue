@@ -54,27 +54,27 @@ async function prove(asked: HTMLElement, answers: CriterionRow[]): Promise<void>
 <template>
   <TableTools :table="table" />
   <p v-if="!rows.length" class="muted none">
-    {{ words.trim() ? tr('Aucun lieu avec ces mots.') : tr('Aucun lieu ici pour l’instant.') }}
+    {{ words.trim() ? tr('No place with those words.') : tr('No places here yet.') }}
   </p>
   <div v-else ref="scroller" class="scroll tbl-wrap">
     <table class="tbl sticky-first stack-sm">
       <thead>
         <tr>
-          <SortHead v-model="sort" by="name" :label="tr('Nom')"
+          <SortHead v-model="sort" by="name" :label="tr('Name')"
             ><PickAll :table="table"
           /></SortHead>
-          <SortHead v-model="sort" by="promise" :label="tr('Où il en est')" />
-          <SortHead v-model="sort" by="score" :label="tr('Note sur 100')" />
+          <SortHead v-model="sort" by="promise" :label="tr('Where it stands')" />
+          <SortHead v-model="sort" by="score" :label="tr('Score out of 100')" />
           <th v-for="criterion in search.plan.criteria" :key="criterion" :title="criterion">
             <span class="criterion">{{ shortCriterion(criterion) }}</span>
           </th>
           <th :title="search.mandatoryCriteria.map(shortCriterion).join(', ')">
-            {{ tr('L’essentiel') }}
+            {{ tr('The basics') }}
           </th>
           <th v-for="column in search.plan.enrichments" :key="column.key">
             {{ trServer(column.label) }}
           </th>
-          <th>{{ tr('Le joindre') }}</th>
+          <th>{{ tr('How to reach them') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -98,7 +98,7 @@ async function prove(asked: HTMLElement, answers: CriterionRow[]): Promise<void>
       ref="panel"
       class="ui-pop proof"
       role="dialog"
-      :aria-label="tr('Ce que j’ai trouvé')"
+      :aria-label="tr('What I found')"
       tabindex="-1"
       :style="style"
       @keydown.esc.stop="hide()"

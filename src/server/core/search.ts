@@ -52,7 +52,7 @@ export interface SearchEngine {
 
 const engine = (): SearchEngine => {
   const found = searchEngine();
-  if (!found) throw new AppError('La recherche de clients est éteinte.', 409);
+  if (!found) throw new AppError('The client search is turned off.', 409);
   return found;
 };
 
@@ -61,12 +61,12 @@ const Ids = z.array(Id).min(1).max(100);
 const SEARCH =
   '{ id: number; title: string | null; request: string; running: boolean; problem: string | null; wanted: number; found: number; toDecide: number; kept: number; costUsd: number; createdAt: string }';
 const COMPANY_FOUND =
-  '{ id: number /* le foundId du bloc found */; searchId: number; name: string; website: string | null; city: string | null; phone: string | null; email: string | null; kind: string | null; score: number | null /* sur 100 */; reason: string | null; status: "pending" | "accepted" | "rejected" | "duplicate" | "blocked"; clientId: number | null }';
+  '{ id: number /* the foundId of the found block */; searchId: number; name: string; website: string | null; city: string | null; phone: string | null; email: string | null; kind: string | null; score: number | null /* out of 100 */; reason: string | null; status: "pending" | "accepted" | "rejected" | "duplicate" | "blocked"; clientId: number | null }';
 
 export const search: CoreMethod[] = [
   defineMethod({
     name: 'search.list',
-    about: 'Les recherches de nouveaux clients, la plus récente d’abord.',
+    about: 'The searches for new clients, most recent first.',
     permission: 'search:read',
     input: z.object({ limit: z.number().int().min(1).max(200).default(50) }),
     returns: `(${SEARCH})[]`,
@@ -74,14 +74,14 @@ export const search: CoreMethod[] = [
   }),
   defineMethod({
     name: 'search.results',
-    about: 'Les entreprises trouvées par une recherche, la meilleure d’abord.',
+    about: 'The companies found by a search, best first.',
     permission: 'search:read',
     input: z.object({
       searchId: Id,
       status: z
         .enum(['pending', 'accepted', 'rejected', 'duplicate', 'blocked'])
         .optional()
-        .describe('pending : à décider'),
+        .describe('pending: to decide'),
     }),
     returns: `(${COMPANY_FOUND})[]`,
     run: ({ searchId, status }) =>
@@ -92,23 +92,18 @@ export const search: CoreMethod[] = [
   defineMethod({
     name: 'search.start',
     about:
-      'Lance une recherche de nouveaux clients. Elle dure plusieurs minutes et dépense de l’IA, jusqu’au plafond par recherche : find.finished dit quand elle a fini.',
+      'Start a search for new clients. It takes several minutes and spends AI budget, up to the cap per search: find.finished says when it’s done.',
     permission: 'search:run',
     input: z.object({
-      request: z
-        .string()
-        .trim()
-        .min(5)
-        .max(2000)
-        .describe('« Des boulangeries indépendantes à Lille »'),
+      request: z.string().trim().min(5).max(2000).describe('“Independent bakeries in Lille”'),
       count: z.number().int().min(1).max(100).default(10),
     }),
-    returns: 'number /* le numéro de la recherche */',
+    returns: 'number /* the number of the search */',
     run: ({ request, count }) => engine().start(request, count),
   }),
   defineMethod({
     name: 'search.stop',
-    about: 'Arrête une recherche. Ce qu’elle a trouvé reste.',
+    about: 'Stop a search. What it found stays.',
     permission: 'search:run',
     input: z.object({ searchId: Id }),
     returns: 'void',
@@ -117,7 +112,7 @@ export const search: CoreMethod[] = [
   defineMethod({
     name: 'search.keep',
     about:
-      'Garde des entreprises trouvées : chacune devient un client. Rend celles qui ont été gardées ; une déjà connue n’y est pas.',
+      'Keep companies that were found: each one becomes a client. Returns those that were kept; one already known isn’t included.',
     permission: 'search:run',
     input: z.object({ ids: Ids }),
     returns: '{ id: number; clientId: number }[]',
@@ -125,7 +120,7 @@ export const search: CoreMethod[] = [
   }),
   defineMethod({
     name: 'search.reject',
-    about: 'Écarte des entreprises trouvées. La raison sert aux recherches d’après.',
+    about: 'Reject companies that were found. The reason helps later searches.',
     permission: 'search:run',
     input: z.object({ ids: Ids, why: z.string().trim().max(500).nullable().default(null) }),
     returns: 'void',

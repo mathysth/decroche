@@ -9,8 +9,8 @@ const props = defineProps<{ status: string; short?: boolean }>();
 
 /** Short version of the original statuses with long names, as long as the admin hasn't renamed them */
 const SHORT: Record<string, [string, string]> = {
-  pas_de_reponse: [tr('Appelé (pas de réponse)'), tr('Pas de réponse')],
-  rappeler: [tr('Rappeler le…'), tr('À rappeler')],
+  no_answer: [tr('Called (no answer)'), tr('No answer')],
+  call_back: [tr('Call back on…'), tr('To call back')],
 };
 const label = computed(() => {
   const full = statusLabel(props.status);

@@ -37,8 +37,8 @@ const rows = computed(() =>
   }),
 );
 function problemOf(reason: string | null, lacksKey: boolean): string {
-  if (!isAdmin.value) return tr('Pas encore branché');
-  return lacksKey ? tr('Il manque sa clé') : (trServer(reason) ?? tr('Ne répond pas'));
+  if (!isAdmin.value) return tr('Not connected yet');
+  return lacksKey ? tr('Its key is missing') : (trServer(reason) ?? tr('Not answering'));
 }
 </script>
 
@@ -50,7 +50,7 @@ function problemOf(reason: string | null, lacksKey: boolean): string {
         }}<small
           >{{ row.hint }}
           <RouterLink v-if="row.connect" class="link" to="/settings/models#keys">{{
-            tr('L’ajouter')
+            tr('Add it')
           }}</RouterLink></small
         ></span
       >

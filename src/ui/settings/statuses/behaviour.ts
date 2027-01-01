@@ -3,15 +3,15 @@ import type { StatusRole } from '../../../shared/statuses';
 import { tr } from '../../../shared/i18n';
 
 export const BEHAVIOUR: Record<StatusRole, string> = {
-  a_appeler: tr('Il est dans les appels à passer.'),
-  pas_de_reponse: tr('Personne n’a répondu : il revient dans les appels deux jours plus tard.'),
-  rappeler: tr('Il revient dans les appels à la date choisie.'),
-  interesse: tr('Il veut en savoir plus : on lui écrit, ou on le rappelle.'),
-  lien_envoye: tr(
-    'Se met tout seul quand on lui écrit sans connaître encore son avis. On attend sa réponse.',
+  to_call: tr('They’re in your calls to make.'),
+  no_answer: tr('No one picked up: they’re back in your calls two days later.'),
+  call_back: tr('They’re back in your calls on the date you choose.'),
+  interested: tr('They want to know more: write to them, or call them back.'),
+  emailed: tr(
+    'Sets itself when you write to them before knowing what they think. You’re waiting for their reply.',
   ),
-  converti: tr('Il a payé. Se met tout seul dès que tu notes un paiement.'),
-  pas_interesse: tr('Il a dit non : plus d’appel ni d’e-mail, et sa raison est gardée.'),
-  ne_plus_contacter: tr('Plus aucun appel ni e-mail.'),
-  libre: tr('C’est toi qui le suis : aucun appel ni e-mail prévu.'),
+  converted: tr('They’ve paid. Set by itself as soon as you record a payment.'),
+  not_interested: tr('They said no: no more calls or emails, and their reason is kept.'),
+  do_not_contact: tr('No more calls or emails at all.'),
+  custom: tr('You look after them yourself: no calls or emails planned.'),
 };

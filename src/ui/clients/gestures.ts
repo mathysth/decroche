@@ -50,22 +50,20 @@ export async function plan(
   const before = kind === 'call' ? lead.nextActionAt : lead.emailDueAt;
   // A chosen date replaces the automatic retry after “No answer”
   const agreed =
-    kind === 'call' && at && lead.role === 'pas_de_reponse'
-      ? { status: 'rappeler', exact: true }
-      : {};
+    kind === 'call' && at && lead.role === 'no_answer' ? { status: 'call_back', exact: true } : {};
   try {
     const detail = await patch(lead.id, { ...dateOf(kind, at), ...agreed });
     const message = !at
       ? kind === 'call'
-        ? tr('Appel retiré')
-        : tr('E-mail retiré')
+        ? tr('Call removed')
+        : tr('Email removed')
       : kind === 'call'
-        ? tr('Appel prévu {when}', { when: momentInText(at) })
-        : tr('E-mail prévu {when}', { when: momentInText(at) });
+        ? tr('Call planned for {when}', { when: momentInText(at) })
+        : tr('Email planned for {when}', { when: momentInText(at) });
     if (detail.undoId) toastUndo(message, detail);
     else
       toast(message, 'ok', undefined, {
-        label: tr('Annuler'),
+        label: tr('Cancel'),
         run: () => void putBack(lead.id, kind, before),
       });
     return detail;
@@ -77,7 +75,7 @@ export async function plan(
 async function putBack(id: number, kind: Planned, at: string | null): Promise<void> {
   try {
     await patch(id, dateOf(kind, at));
-    toast(tr('C’est annulé'));
+    toast(tr('Undone'));
   } catch (error) {
     toast(errorMessage(error), 'danger');
   }
@@ -92,15 +90,15 @@ export async function setLinkSent(lead: LeadSummary, linkSent: boolean): Promise
     await patch(lead.id, { linkSent });
     toast(
       linkSent
-        ? tr('Lien envoyé à {name}', { name })
-        : tr('{name} n’a pas encore le lien', { name }),
+        ? tr('Link sent to {name}', { name })
+        : tr('{name} doesn’t have the link yet', { name }),
       'ok',
       undefined,
       {
-        label: tr('Annuler'),
+        label: tr('Cancel'),
         run: () =>
           void patch(lead.id, { linkSent: before }).then(
-            () => toast(tr('C’est annulé')),
+            () => toast(tr('Undone')),
             (error: unknown) => toast(errorMessage(error), 'danger'),
           ),
       },
@@ -115,12 +113,12 @@ export async function askCallbackDate(
   status: string,
   count = 1,
 ): Promise<{ ok: boolean; at?: string }> {
-  if (roleOfKey(status) !== 'rappeler') return { ok: true };
+  if (roleOfKey(status) !== 'call_back') return { ok: true };
   const value = await ask({
-    title: tr('Quand {count:le|les} rappeler ?', { count }),
-    message: tr('Tu {count:le|les} retrouveras dans « À faire » ce jour-là.', { count }),
-    confirmLabel: tr('Prévoir le rappel'),
-    dateTime: { label: tr('Rappeler le') },
+    title: tr('When do you want to call {count:them|them} back?', { count }),
+    message: tr('You’ll find {count:them|them} in “To do” that day.', { count }),
+    confirmLabel: tr('Plan the callback'),
+    dateTime: { label: tr('Call back on') },
   });
   const at = value ? fromLocalInput(value) : null;
   return at ? { ok: true, at } : { ok: false };
@@ -129,16 +127,16 @@ export async function askCallbackDate(
 /** Someone interested stays so when we have to call them back: only the date changes */
 function statusMessage(lead: LeadSummary, wanted: string): string {
   if (lead.alsoStatuses.length)
-    return tr('{name} : {statuses}', {
+    return tr('{name}: {statuses}', {
       name: leadName(lead),
       statuses: statusesOf(lead).map(statusLabel).join(', '),
     });
   if (lead.status === wanted || !lead.nextActionAt)
-    return tr('{name} passe à « {step} »', {
+    return tr('{name} moves to “{step}”', {
       name: leadName(lead),
       step: statusLabel(lead.status),
     });
-  return tr('Appel prévu {when}. {name} reste « {step} ».', {
+  return tr('Call planned for {when}. {name} stays “{step}”.', {
     when: momentInText(lead.nextActionAt),
     name: leadName(lead),
     step: statusLabel(lead.status),
@@ -160,19 +158,19 @@ export async function blockLead(
 /** Never call or write to them again: their address, number and site join the list */
 export async function forget(lead: LeadSummary, status?: string): Promise<boolean> {
   const reason = await ask({
-    title: tr('Ne plus contacter {name} ?', { name: leadName(lead) }),
+    title: tr('Stop contacting {name}?', { name: leadName(lead) }),
     message: tr(
-      'Son e-mail, son domaine, son téléphone et son SIRET rejoignent la liste. Il ne pourra plus être importé ni contacté.',
+      'Their email, domain, phone and SIRET are added to the list. They can no longer be imported or contacted.',
     ),
-    input: { label: tr('Raison'), value: tr('Ne souhaite pas être recontacté') },
-    confirmLabel: tr('Ne plus contacter'),
+    input: { label: tr('Reason'), value: tr('Doesn’t want to be contacted again') },
+    confirmLabel: tr('Do not contact'),
     danger: true,
   });
   if (reason === null) return false;
   try {
     const { detail, undo } = await blockLead(lead.id, reason, status);
-    toastUndo(tr('{name} est dans « Ne plus contacter »', { name: leadName(lead) }), undo);
-    await afterRefusal(detail, tr('Ne plus contacter'));
+    toastUndo(tr('{name} is on “Do not contact”', { name: leadName(lead) }), undo);
+    await afterRefusal(detail, tr('Do not contact'));
     return true;
   } catch (error) {
     toast(errorMessage(error), 'danger');
@@ -193,12 +191,12 @@ export function useGestures() {
       return;
     }
     const ok = await confirmAction({
-      title: tr('Bravo ! Tu notes la vente ?'),
-      message: tr('Ce que {name} a acheté et à quel prix. Tu pourras aussi le faire plus tard.', {
+      title: tr('Well done! Log the sale?'),
+      message: tr('What {name} bought and for how much. You can also do it later.', {
         name: leadName(lead),
       }),
-      confirmLabel: tr('Noter la vente'),
-      cancelLabel: tr('Plus tard'),
+      confirmLabel: tr('Record the sale'),
+      cancelLabel: tr('Later'),
     });
     if (ok) await router.push({ path: `/clients/${lead.id}/sales`, query: { new: '1' } });
   }
@@ -214,26 +212,26 @@ export function useGestures() {
   ): Promise<boolean> {
     if (status === lead.status) return false;
     const role = roleOfKey(status);
-    if (role === 'ne_plus_contacter') return forget(lead, status);
+    if (role === 'do_not_contact') return forget(lead, status);
     const callback = exact ? { ok: true } : await askCallbackDate(status);
     if (!callback.ok) return false;
-    const refused = role === 'pas_interesse';
+    const refused = role === 'not_interested';
     const before = statusesOf(lead);
     // Nothing goes away: it's one more status
     const beside = add && before.every((key) => addStatus(before, status, roleOfKey).includes(key));
     const answer = await askWithChoice({
       title: refused
-        ? tr('Pourquoi il a dit non ?')
+        ? tr('Why did they say no?')
         : beside
-          ? tr('Ajouter « {status} »', { status: statusLabel(status) })
-          : tr('Passer à « {status} »', { status: statusLabel(status) }),
+          ? tr('Add “{status}”', { status: statusLabel(status) })
+          : tr('Move to “{status}”', { status: statusLabel(status) }),
       input: {
-        label: tr('Note liée au statut (facultative)'),
+        label: tr('Status note (optional)'),
         value: '',
         maxLength: STATUS_NOTE_MAX,
       },
       checkbox: { label: AI_MAY_READ, checked: true },
-      confirmLabel: beside ? tr('Ajouter') : tr('Changer le statut'),
+      confirmLabel: beside ? tr('Add') : tr('Change status'),
     });
     if (!answer) return false;
     const note = answer.value.trim();
@@ -245,8 +243,8 @@ export function useGestures() {
         statusNote: note ? { note, includeInAi: answer.checked } : undefined,
       });
       toastUndo(statusMessage(detail, status), detail);
-      if (role === 'pas_interesse') await afterRefusal(detail, statusLabel(status));
-      else if (role === 'converti') await offerSale(detail);
+      if (role === 'not_interested') await afterRefusal(detail, statusLabel(status));
+      else if (role === 'converted') await offerSale(detail);
       return true;
     } catch (error) {
       toast(errorMessage(error), 'danger');
@@ -265,7 +263,7 @@ export function useGestures() {
     if (current.length === 1) return;
     try {
       const detail = await patch(lead.id, { removeStatus: status });
-      toastUndo(tr('« {status} » retiré', { status: statusLabel(status) }), detail);
+      toastUndo(tr('“{status}” removed', { status: statusLabel(status) }), detail);
     } catch (error) {
       toast(errorMessage(error), 'danger');
     }
@@ -276,20 +274,20 @@ export function useGestures() {
    * changes.
    */
   async function closeFile(lead: LeadSummary): Promise<void> {
-    const status = statuses.value.find(({ role }) => role === 'pas_interesse')?.key;
-    const refused = lead.role === 'pas_interesse' || !status;
+    const status = statuses.value.find(({ role }) => role === 'not_interested')?.key;
+    const refused = lead.role === 'not_interested' || !status;
     const answer = await askWithChoice({
-      title: tr('Fermer le dossier de {name} ?', { name: leadName(lead) }),
+      title: tr('Close the file of {name}?', { name: leadName(lead) }),
       message: refused
-        ? tr('Il ne remontera plus dans « Sans nouvelles ».')
-        : tr('Il passe à « {status} » et ne remontera plus.', { status: statusLabel(status) }),
+        ? tr('They will no longer come up in “No news”.')
+        : tr('They move to “{status}” and no longer come up.', { status: statusLabel(status) }),
       input: {
-        label: tr('Pourquoi (facultatif)'),
-        value: refused ? '' : tr('Jamais répondu à mon e-mail'),
+        label: tr('Why (optional)'),
+        value: refused ? '' : tr('Never answered my email'),
         maxLength: STATUS_NOTE_MAX,
       },
       checkbox: { label: AI_MAY_READ, checked: true },
-      confirmLabel: tr('Fermer le dossier'),
+      confirmLabel: tr('Close the file'),
     });
     if (!answer) return;
     const note = answer.value.trim();
@@ -300,7 +298,7 @@ export function useGestures() {
             add: true,
             statusNote: note ? { note, includeInAi: answer.checked } : undefined,
           });
-      toastUndo(tr('Dossier de {name} fermé', { name: leadName(lead) }), detail);
+      toastUndo(tr('File of {name} closed', { name: leadName(lead) }), detail);
     } catch (error) {
       toast(errorMessage(error), 'danger');
     }

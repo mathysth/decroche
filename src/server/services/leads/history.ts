@@ -11,12 +11,12 @@ const short = (text: string) => {
 };
 
 const EVENTS: Record<string, string> = {
-  note: 'Note interne',
-  message_sent: 'E-mail envoyé',
-  email_reply: 'Sa réponse',
-  reply_positive: 'Il a répondu, intéressé',
-  reply_negative: 'Il a répondu, pas intéressé',
-  meeting_booked: 'Rendez-vous pris',
+  note: 'Internal note',
+  message_sent: 'Email sent',
+  email_reply: 'Their reply',
+  reply_positive: 'They replied, interested',
+  reply_negative: 'They replied, not interested',
+  meeting_booked: 'Meeting booked',
 };
 
 /** From oldest to newest. Notes kept out of the AI are not in it. */
@@ -36,19 +36,19 @@ export function leadHistory(leadId: number, max = 15): string[] {
   const lines = [
     ...calls.map(({ at, outcome, note, included }) => ({
       at,
-      text: `Appel, ${CALL_OUTCOME_LABELS[outcome].toLowerCase()}${note && included ? ` : ${note}` : ''}`,
+      text: `Call, ${CALL_OUTCOME_LABELS[outcome].toLowerCase()}${note && included ? `: ${note}` : ''}`,
     })),
     ...getTexts(leadId)
       .filter((text) => isEmailKind(text.kind) && text.sentAt)
       .map((text) => ({
         at: text.sentAt!,
-        text: `E-mail envoyé : ${text.subject ?? ''} : ${text.body}`,
+        text: `Email sent: ${text.subject ?? ''}: ${text.body}`,
       })),
     ...events.flatMap(({ at, kind, detail }) => {
       if (kind !== 'status_note')
         return [{ at, text: `${EVENTS[kind]}${detail ? ` : ${detail}` : ''}` }];
       const note = readStatusNote(detail);
-      return note ? [{ at, text: `Statut « ${note.label} » : ${note.note}` }] : [];
+      return note ? [{ at, text: `Status “${note.label}”: ${note.note}` }] : [];
     }),
   ];
   return lines

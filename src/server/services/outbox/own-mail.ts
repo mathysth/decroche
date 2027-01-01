@@ -65,7 +65,7 @@ export function ownMailboxes(): OwnMailbox[] {
 
 function ownRow(id: number): MailboxRow {
   const row = ownRows().find((item) => item.id === id);
-  if (!row) throw new NotFoundError('Boîte introuvable');
+  if (!row) throw new NotFoundError('Mailbox not found');
   return row;
 }
 
@@ -95,7 +95,7 @@ const sentPaths = new WeakMap<ImapFlow, string>();
 async function pathOf(client: ImapFlow, folder: OwnFolder): Promise<string> {
   if (folder === 'inbox') return 'INBOX';
   const path = sentPaths.get(client) ?? (await sentFolder(client));
-  if (!path) throw new ConflictError('Je ne trouve pas le dossier des messages envoyés.');
+  if (!path) throw new ConflictError('I can’t find the sent messages folder.');
   sentPaths.set(client, path);
   return path;
 }
@@ -150,7 +150,7 @@ export async function inOwnMailbox<T>(
     return await useLine(`${account.login} ${row.password_updated_at}`, account, folder, run);
   } catch (error) {
     if (error instanceof AppError) throw error;
-    throw new ConflictError(`Boîte illisible pour l’instant : ${connectionError(error, account)}`);
+    throw new ConflictError(`Can’t read the mailbox right now: ${connectionError(error, account)}`);
   }
 }
 
@@ -173,7 +173,7 @@ export interface OwnReply {
 export async function sendOwnReply(reply: OwnReply): Promise<void> {
   const row = ownRow(reply.from);
   if (row.active !== 1)
-    throw new ConflictError('Cette boîte d’envoi n’est plus en service : choisis-en une autre.');
+    throw new ConflictError('This mailbox is no longer active: pick another one.');
   const account = mailboxAccount(row);
   const messageId = `<${randomUUID()}@${domainOf(row.address)}>`;
   const composed = composeEmail({
@@ -181,7 +181,7 @@ export async function sendOwnReply(reply: OwnReply): Promise<void> {
     subject: reply.subject,
     body: reply.body,
     firstSubject: null,
-    language: 'fr',
+    language: 'en',
     image: null,
     from: { address: row.address, displayName: row.display_name },
     to: reply.to,
@@ -226,9 +226,9 @@ export async function sendOwnReply(reply: OwnReply): Promise<void> {
   } catch (error) {
     if (deliveryUnknown(error))
       throw new ConflictError(
-        'Connexion coupée pendant l’envoi : il est peut-être parti. Regarde s’il est arrivé avant de recommencer.',
+        'Connection lost while sending: it may have gone out. Check whether it arrived before trying again.',
       );
     forgetTracked(tracked.id);
-    throw new ConflictError(`L’e-mail n’est pas parti : ${connectionError(error, account)}`);
+    throw new ConflictError(`The email didn’t go out: ${connectionError(error, account)}`);
   }
 }

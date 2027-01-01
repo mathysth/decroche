@@ -20,6 +20,7 @@ import {
 } from '../../modules/registry.js';
 import type { PromptId } from '../../modules/types.js';
 import { businessProfile } from './business.js';
+import { languageLine } from './language.js';
 import { AI_PROMPTS } from './registry.js';
 
 const settingKey = (id: string) => `aiInstructions.${id}`;
@@ -58,20 +59,20 @@ function stored(id: string): StoredInstruction {
  * Starting text of a step: that of an enabled module, which knows its trade, otherwise the neutral text followed by “My
  * business”.
  */
-export function basePrompt(id: PromptId, neutral: string, language: 'fr' | 'en'): string {
+export function basePrompt(id: PromptId, neutral: string): string {
   const own = modulePrompt(id);
   if (own !== undefined) return own;
-  return [neutral, businessBlock(businessProfile(), language)].filter(Boolean).join('\n\n');
+  return [neutral, businessBlock(businessProfile())].filter(Boolean).join('\n\n');
 }
 
-type Definition = Pick<AiInstruction, 'id' | 'language' | 'base' | 'learnedRules' | 'step'>;
+type Definition = Pick<AiInstruction, 'id' | 'base' | 'learnedRules' | 'step'>;
 /** Step of the core or of a module */
 function definitionOf(id: string): Definition {
   if (id in AI_PROMPTS) return { ...AI_PROMPTS[id as AiPromptId], learnedRules: false };
   const step = moduleAiStep(id);
-  if (!step) throw new Error(`Étape de l’IA inconnue : ${id}`);
-  const { language, base, learnedRules = false, moment, label, text, example } = step;
-  return { id, language, base, learnedRules, step: { moment, label, text, example } };
+  if (!step) throw new Error(`Unknown AI step: ${id}`);
+  const { base, learnedRules = false, moment, label, text, example } = step;
+  return { id, base, learnedRules, step: { moment, label, text, example } };
 }
 /** Those that can be configured: the steps of a disabled module are not among them */
 export const instructionIds = (): string[] => [
@@ -79,18 +80,13 @@ export const instructionIds = (): string[] => [
   ...moduleAiSteps().map(({ id }) => id),
 ];
 
-const baseOf = ({ id, base, language }: Definition): string => basePrompt(id, base, language);
+const baseOf = ({ id, base }: Definition): string => basePrompt(id, base);
 
-/** System prompt to send: base text (or replaced) and your instructions; learned instructions are added after */
+/** System prompt to send: base text (or replaced), your instructions and your language; learned ones are added after */
 export function systemPrompt(id: string): string {
-  const definition = definitionOf(id);
   const { extra, override } = stored(id);
-  return assemblePrompt({
-    base: baseOf(definition),
-    language: definition.language,
-    extra,
-    override,
-  });
+  const text = assemblePrompt({ base: baseOf(definitionOf(id)), extra, override });
+  return `${text}\n\n${languageLine()}`;
 }
 
 function instruction(id: string): AiInstruction {

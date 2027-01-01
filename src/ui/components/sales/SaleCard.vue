@@ -53,10 +53,10 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
         <span class="status-dot" :style="{ background: SALE_STATUS_DOTS[sale.status] }"></span>
         <strong>{{ SALE_STATUS_LABELS[sale.status] }}</strong>
         <span v-if="sale.soldOn" class="muted small">{{
-          tr('le {soldOn}', { soldOn: formatDate(sale.soldOn) })
+          tr('on {soldOn}', { soldOn: formatDate(sale.soldOn) })
         }}</span>
         <span v-if="sale.userName" class="muted small">{{
-          tr('par {userName}', { userName: sale.userName })
+          tr('by {userName}', { userName: sale.userName })
         }}</span>
       </p>
       <button
@@ -71,7 +71,7 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
       <UiMenu
         :items="menu.others"
         icon="more"
-        :aria-label="tr('Autres actions sur cette vente')"
+        :aria-label="tr('More actions on this sale')"
         align="end"
         button-class="btn ghost icon sm"
         :disabled="busy"
@@ -95,7 +95,7 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
     <RichTextView v-if="sale.notes" class="muted small text notes" :value="sale.notes" />
 
     <template v-if="sale.payments.length || (isConcluded(sale.status) && totals.onceCents > 0)">
-      <h3>{{ tr('Paiements reçus') }}</h3>
+      <h3>{{ tr('Payments received') }}</h3>
       <p v-if="isConcluded(sale.status) && totals.onceCents > 0" class="muted">
         {{ leftText(totals) }}
       </p>
@@ -104,7 +104,9 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
           <span class="grow">
             {{ formatDate(payment.paidOn) }}
             <span v-if="payment.recurring || payment.note" class="muted small">{{
-              [payment.recurring ? tr('Abonnement') : null, payment.note].filter(Boolean).join(', ')
+              [payment.recurring ? tr('Subscription') : null, payment.note]
+                .filter(Boolean)
+                .join(', ')
             }}</span>
           </span>
           <strong class="num">{{ formatShortCents(payment.amountCents) }}</strong>
@@ -113,11 +115,11 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
             type="button"
             class="btn ghost icon sm"
             :aria-label="
-              tr('Supprimer le paiement de {amount}', {
+              tr('Delete the payment of {amount}', {
                 amount: formatShortCents(payment.amountCents),
               })
             "
-            :title="tr('Supprimer')"
+            :title="tr('Delete')"
             :disabled="busy"
             @click="removePayment(sale, payment)"
           >
@@ -137,7 +139,7 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
     />
 
     <template v-if="isAdmin && sale.quotes.length">
-      <h3>{{ tr('Devis') }}</h3>
+      <h3>{{ tr('Quotes') }}</h3>
       <ul class="list-plain">
         <li v-for="(quote, index) in sale.quotes" :key="quote.id" class="quote-row">
           <span class="grow">
@@ -145,7 +147,7 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
               quote.number
             }}</a>
             <span class="muted small">{{
-              tr('du {issuedOn}, valable jusqu’au {validUntil}', {
+              tr('from {issuedOn}, valid until {validUntil}', {
                 issuedOn: formatDate(quote.issuedOn),
                 validUntil: formatDate(quote.validUntil),
               })
@@ -158,11 +160,9 @@ const menu = computed(() => saleMenu(props.sale, isAdmin.value));
             :disabled="busy"
             @click="act('quote', sale)"
           >
-            {{ tr('Modifier le devis') }}
+            {{ tr('Edit quote') }}
           </button>
-          <a class="btn sm" :href="quoteDownloadUrl(quote)" download>{{
-            tr('Télécharger le PDF')
-          }}</a>
+          <a class="btn sm" :href="quoteDownloadUrl(quote)" download>{{ tr('Download PDF') }}</a>
           <SignedPdf
             :endpoint="`/sales/quotes/${quote.id}/signed`"
             :signed-at="quote.signedAt"

@@ -54,7 +54,7 @@ function onEnter(line: number): void {
 }
 function remove(line: number): void {
   if (isBlank(prices.value[line]!)) prices.value.splice(line, 1);
-  else removeWithUndo(() => prices.value, line, tr('Tarif retiré'));
+  else removeWithUndo(() => prices.value, line, tr('Price removed'));
   void focusAt(root.value, '.remove, .add', line);
 }
 </script>
@@ -62,10 +62,10 @@ function remove(line: number): void {
 <template>
   <div ref="root" class="field" :data-field="field">
     <div class="head label">
-      <span>{{ tr('Tarifs') }}</span>
+      <span>{{ tr('Prices') }}</span>
       <template v-if="prices.length">
-        <span class="column" aria-hidden="true">{{ tr('Durée') }}</span>
-        <span class="column" aria-hidden="true">{{ tr('Prix') }}</span>
+        <span class="column" aria-hidden="true">{{ tr('Time taken') }}</span>
+        <span class="column" aria-hidden="true">{{ tr('Price') }}</span>
       </template>
     </div>
     <ul v-if="prices.length" class="list-plain">
@@ -81,7 +81,7 @@ function remove(line: number): void {
           class="name"
           maxlength="80"
           autocomplete="off"
-          :aria-label="tr('Nom du tarif, {room}', { room })"
+          :aria-label="tr('Name of the price, {room}', { room })"
           :placeholder="priceName(price)"
           @keydown.enter.prevent="onEnter(line)"
         />
@@ -89,7 +89,7 @@ function remove(line: number): void {
           v-model="price.duration"
           autocomplete="off"
           :data-field="`${field}.${line}.duration`"
-          :aria-label="tr('Durée du tarif {price}', { price: priceName(price) })"
+          :aria-label="tr('Duration of the {price} price', { price: priceName(price) })"
           :aria-invalid="Number.isNaN(readDuration(price.duration))"
           :placeholder="durationText(60)"
           @change="tidy(price)"
@@ -100,15 +100,15 @@ function remove(line: number): void {
           :unit="currency"
           :invalid="isWrong(price)"
           :data-field="`${field}.${line}.amount`"
-          :aria-label="tr('Prix du tarif {price}', { price: priceName(price) })"
+          :aria-label="tr('Amount of the {price} price', { price: priceName(price) })"
           @change="tidy(price)"
           @keydown.enter.prevent="onEnter(line)"
         />
         <button
           type="button"
           class="btn ghost icon remove"
-          :aria-label="tr('Retirer le tarif {price}', { price: priceName(price) })"
-          :title="tr('Retirer')"
+          :aria-label="tr('Remove the {price} price', { price: priceName(price) })"
+          :title="tr('Remove')"
           @click="remove(line)"
         >
           <Icon name="x" :size="17" />
@@ -116,7 +116,7 @@ function remove(line: number): void {
       </li>
     </ul>
     <button v-if="prices.length < MAX_PRICES" type="button" class="btn sm add" @click="add">
-      <Icon name="plus" :size="16" />{{ tr('Ajouter un tarif') }}
+      <Icon name="plus" :size="16" />{{ tr('Add a price') }}
     </button>
   </div>
 </template>

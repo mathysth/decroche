@@ -10,8 +10,8 @@ import {
 import { STOP_FOOTER } from '../../../shared/email-tracking.js';
 
 const base = {
-  subject: 'Votre page Atelier Nord est prête',
-  body: 'Bonjour,\n\nVotre page : https://atelier-nord.fr/devis/abc.\n\nJeanne, Atelier Nord',
+  subject: 'Your Atelier Nord page is ready',
+  body: 'Hello,\n\nYour page: https://atelier-nord.fr/devis/abc.\n\nJeanne, Atelier Nord',
   firstSubject: null,
   language: 'fr' as const,
   image: null,
@@ -21,8 +21,8 @@ const base = {
   previousMessageIds: [],
 };
 
-describe('mise en forme des e-mails envoyés', () => {
-  it('ajoute la ligne « stop », List-Unsubscribe en mailto, sans pixel ni lien réécrit', () => {
+describe('formatting of sent emails', () => {
+  it('adds the “stop” line, List-Unsubscribe as mailto, with no pixel or rewritten link', () => {
     const email = composeEmail({ ...base, step: 'email_after_call' });
     expect(email.text).toContain(STOP_FOOTER.fr);
     expect(email.html).toContain('Répondez « stop »');
@@ -34,7 +34,7 @@ describe('mise en forme des e-mails envoyés', () => {
     expect(email.inReplyTo).toBeNull();
   });
 
-  it('glisse l’image d’un module dans le premier e-mail seulement', () => {
+  it('slips a module’s image into the first email only', () => {
     const image = {
       url: 'https://s3/x.gif',
       width: 600,
@@ -48,26 +48,26 @@ describe('mise en forme des e-mails envoyés', () => {
     expect(composeEmail({ ...base, step: 'follow_up', image }).html).not.toContain('<img');
   });
 
-  it('envoie les relances dans le même fil', () => {
+  it('sends follow-ups in the same thread', () => {
     const email = composeEmail({
       ...base,
       step: 'follow_up_2',
-      subject: 'Autre objet',
-      firstSubject: 'Re: Votre page Atelier Nord est prête',
+      subject: 'Another subject',
+      firstSubject: 'Re: Your Atelier Nord page is ready',
       previousMessageIds: ['<m1@x>', '<m2@x>'],
     });
-    expect(email.subject).toBe('Re: Votre page Atelier Nord est prête');
+    expect(email.subject).toBe('Re: Your Atelier Nord page is ready');
     expect(email.inReplyTo).toBe('<m2@x>');
     expect(email.references).toEqual(['<m1@x>', '<m2@x>']);
   });
 
-  it('échappe le HTML du texte', () => {
+  it('escapes the HTML in the text', () => {
     expect(textToHtml('<b>a</b>')).toContain('&lt;b&gt;');
-    expect(threadSubject('email_after_call', 'Objet', null)).toBe('Objet');
+    expect(threadSubject('email_after_call', 'Subject', null)).toBe('Subject');
     expect(listUnsubscribe('a@b.fr')).toBe('<mailto:a@b.fr?subject=unsubscribe>');
   });
 
-  it('met la signature après le message et avant la ligne « stop »', () => {
+  it('puts the signature after the message and before the “stop” line', () => {
     const signature =
       '<table><tr><td><b>Camille</b></td></tr><tr><td>Tel&nbsp;: 01 &amp; 02</td></tr></table>';
     const { html, text } = composeEmail({ ...base, step: 'free', signature });
@@ -80,11 +80,12 @@ describe('mise en forme des e-mails envoyés', () => {
   });
 });
 
-describe('texte d’un message reçu', () => {
-  it('vient du HTML quand il n’y a rien d’autre, sans ses styles', () => {
-    const html = '<style>p{color:red}</style><p>D’accord</p><img src="data:image/png;base64,AA">';
-    expect(receivedText({ html })).toBe('D’accord');
-    expect(receivedText({ text: 'Oui', html })).toBe('Oui');
+describe('text of a received message', () => {
+  it('comes from the HTML when there is nothing else, without its styles', () => {
+    const html =
+      '<style>p{color:red}</style><p>That’s fine</p><img src="data:image/png;base64,AA">';
+    expect(receivedText({ html })).toBe('That’s fine');
+    expect(receivedText({ text: 'Yes', html })).toBe('Yes');
     expect(receivedText({ html: false })).toBeNull();
   });
 });

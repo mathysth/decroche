@@ -14,5 +14,5 @@ const rows = computed(() => originOf(props.item, props.columns));
 </script>
 
 <template>
-  <Fold small name="origin" :title="tr('D’où il vient')"><Facts :rows="rows" /></Fold>
+  <Fold small name="origin" :title="tr('Where they come from')"><Facts :rows="rows" /></Fold>
 </template>

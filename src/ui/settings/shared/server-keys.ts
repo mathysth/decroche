@@ -2,6 +2,6 @@
 import { tr } from '../../../shared/i18n';
 
 export const WHERE_KEYS_GO = tr(
-  'À coller dans les variables du serveur, ou dans {file} sur ton ordinateur. Redémarre ensuite l’application.',
+  'Paste it into the server’s environment, or into {file} on your computer. Then restart the app.',
   { file: '~/.decroche/.env' },
 );

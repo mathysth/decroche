@@ -42,17 +42,17 @@ const LINK = 'link';
 /** A number, and never “Do not contact” */
 const canCall = computed(() => callable([props.lead]).length > 0);
 const items = computed<MenuItem[]>(() => [
-  ...(canCall.value ? [{ key: CALL, label: tr('Appeler'), icon: 'phone' as const }] : []),
+  ...(canCall.value ? [{ key: CALL, label: tr('Call'), icon: 'phone' as const }] : []),
   ...steps.value.map((step, index) => ({
     key: step.key,
     label: step.label,
     dot: step.color,
     on: step.statuses.includes(props.lead.status),
-    group: index ? undefined : tr('Déplacer vers'),
+    group: index ? undefined : tr('Move to'),
   })),
   {
     key: LINK,
-    label: tr('Lien envoyé'),
+    label: tr('Link sent'),
     icon: 'link' as const,
     on: !!props.lead.linkSentAt,
     separated: true,
@@ -60,8 +60,8 @@ const items = computed<MenuItem[]>(() => [
 ]);
 const menuLabel = computed(() =>
   canCall.value
-    ? tr('Appeler ou déplacer {name}', { name: name.value })
-    : tr('Déplacer {name}', { name: name.value }),
+    ? tr('Call or move {name}', { name: name.value })
+    : tr('Move {name}', { name: name.value }),
 );
 function onSelect(key: string): void {
   if (key === CALL) emit('call');
@@ -102,7 +102,7 @@ function onClick(event: MouseEvent): void {
         >{{ statusLabel(key) }}
       </p>
       <p v-if="lead.linkSentAt" class="sent">
-        <Icon name="link" :size="14" />{{ tr('Lien envoyé') }}
+        <Icon name="link" :size="14" />{{ tr('Link sent') }}
       </p>
     </div>
     <button
@@ -110,7 +110,7 @@ function onClick(event: MouseEvent): void {
       class="tick"
       role="checkbox"
       :aria-checked="isSelected"
-      :aria-label="tr('Choisir {name}', { name })"
+      :aria-label="tr('Select {name}', { name })"
       @click="toggleSelected(lead.id, $event.shiftKey)"
     >
       <Icon v-if="isSelected" name="check" :size="13" />

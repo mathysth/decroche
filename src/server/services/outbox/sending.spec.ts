@@ -64,7 +64,7 @@ beforeEach(() => {
     provider: 'google',
     address: 'moi@exemple.fr',
     login: null,
-    displayName: 'Moi',
+    displayName: 'Me',
     appPassword: 'abcdefgh',
     dailyCap: 20,
   });
@@ -79,7 +79,7 @@ beforeEach(() => {
   });
   updateLead(leadId, { journey: 'email_first' });
   for (const kind of EMAIL_KINDS)
-    saveGeneratedText(leadId, kind, { subject: 'Bonjour', body: 'Texte', language: 'fr' });
+    saveGeneratedText(leadId, kind, { subject: 'Hello', body: 'Text', language: 'fr' });
 });
 
 const emails = () => sequenceEmails(latestSequence(leadId)!.id);
@@ -99,15 +99,15 @@ const makeDue = () =>
     .prepare("UPDATE outgoing_emails SET scheduled_for = ? WHERE status = 'scheduled'")
     .run(new Date(NOW.getTime() - 60_000).toISOString());
 
-describe('actions simultanées', () => {
-  it('deux mises en file ne créent qu’une séquence', async () => {
+describe('simultaneous actions', () => {
+  it('two queueings create only one sequence', async () => {
     const reports = await Promise.all([enqueueLeads([leadId]), enqueueLeads([leadId])]);
     expect(reports.flatMap((report) => report.done)).toEqual([leadId]);
-    expect(reports.flatMap((report) => report.skipped)[0]?.reason).toContain('déjà prêts');
-    expect(() => insertSequence(leadId, true)).toThrow('déjà prêts');
+    expect(reports.flatMap((report) => report.skipped)[0]?.reason).toContain('already queued');
+    expect(() => insertSequence(leadId, true)).toThrow('already queued');
   });
 
-  it('une validation ne réactive pas des envois arrêtés entre-temps', async () => {
+  it('an approval doesn’t reactivate emails stopped in the meantime', async () => {
     const email = await queued();
     const approval = approveEmails([email.id]);
     stopSequenceById(email.sequence_id);
@@ -116,18 +116,18 @@ describe('actions simultanées', () => {
     expect(emails()[0]!.status).toBe('canceled');
   });
 
-  it('deux validations n’en font qu’une', async () => {
+  it('two approvals make only one', async () => {
     const email = await queued();
     const reports = await Promise.all([approveEmails([email.id]), approveEmails([email.id])]);
     expect(reports.flatMap((report) => report.done)).toEqual([email.id]);
   });
 
   it.each([
-    ['arrêt', () => stopSequenceById(latestSequence(leadId)!.id)],
+    ['stop', () => stopSequenceById(latestSequence(leadId)!.id)],
     ['pause', () => saveSendingSettings({ ...sendingSettings(), paused: true })],
-    ['client clos', () => updateLead(leadId, { status: statusFor('ne_plus_contacter') })],
-    ['adresse changée', () => updateLead(leadId, { email: 'autre@studio.fr' })],
-  ])('rien ne part après un changement pendant la préparation : %s', async (_, change) => {
+    ['client clos', () => updateLead(leadId, { status: statusFor('do_not_contact') })],
+    ['changed address', () => updateLead(leadId, { email: 'other@studio.fr' })],
+  ])('nothing goes out after a change during preparation: %s', async (_, change) => {
     await due();
     const pass = sendDueEmails(NOW);
     change();
@@ -137,7 +137,7 @@ describe('actions simultanées', () => {
 });
 
 describe('envoi', () => {
-  it('envoie une fois et programme la relance', async () => {
+  it('sends once and schedules the follow-up', async () => {
     await due();
     await sendDueEmails(NOW);
     await sendDueEmails(NOW);
@@ -145,7 +145,7 @@ describe('envoi', () => {
     expect(emails().map((email) => email.status)).toEqual(['sent', 'scheduled']);
   });
 
-  it('ne programme rien si les envois sont arrêtés pendant le départ', async () => {
+  it('schedules nothing if the emails are stopped while one is going out', async () => {
     const email = await due();
     send.mockImplementationOnce(async () => {
       stopSequenceById(email.sequence_id);
@@ -155,10 +155,10 @@ describe('envoi', () => {
     expect(emails().map(({ status }) => status)).toEqual(['sent']);
   });
 
-  it('refus passager : nouvel essai avec le même Message-ID', async () => {
+  it('temporary refusal: tries again with the same Message-ID', async () => {
     await due();
     send.mockRejectedValueOnce(
-      Object.assign(new Error('occupé'), { responseCode: 421, command: 'MAIL FROM' }),
+      Object.assign(new Error('busy'), { responseCode: 421, command: 'MAIL FROM' }),
     );
     await sendDueEmails(NOW);
     expect(emails()[0]!.status).toBe('scheduled');
@@ -169,7 +169,7 @@ describe('envoi', () => {
     expect(second).toBe(first);
   });
 
-  it('coupure en plein message : à vérifier, jamais renvoyé seul', async () => {
+  it('cut off mid-message: to be checked, never resent on its own', async () => {
     const email = await due();
     send.mockRejectedValueOnce(
       Object.assign(new Error('Connection closed'), { code: 'ECONNECTION', command: 'CONN' }),
@@ -179,15 +179,15 @@ describe('envoi', () => {
     await sendDueEmails(NOW);
     expect(send).toHaveBeenCalledTimes(1);
     expect(emails()[0]).toMatchObject({ status: 'failed' });
-    expect(emails()[0]!.error).toContain('Messages envoyés');
+    expect(emails()[0]!.error).toContain('“Sent” folder');
     // It had arrived after all: the “stop” reply counts
     const source = `From: patron@studio.fr\r\nIn-Reply-To: ${emails()[0]!.message_id}\r\nSubject: Re: Bonjour\r\n\r\nstop\r\n`;
     const { kind } = await handleMessage(getMailboxRow(mailboxId)!, '1', 1, Buffer.from(source));
     expect(kind).toBe('unsubscribe');
-    expect(getLeadRow(email.lead_id).status).toBe('ne_plus_contacter');
+    expect(getLeadRow(email.lead_id).status).toBe('do_not_contact');
   });
 
-  it('une erreur d’écriture après l’envoi ne le fait pas repartir', async () => {
+  it('a write error after sending doesn’t make it go out again', async () => {
     await due();
     db().exec(
       "CREATE TEMP TRIGGER broken BEFORE INSERT ON outgoing_emails BEGIN SELECT RAISE(ABORT, 'panne'); END;",
@@ -203,26 +203,26 @@ describe('envoi', () => {
     expect(latestSequence(leadId)!.status).toBe('stopped');
   });
 
-  it('refuse de reprendre une ancienne série quand une nouvelle est ouverte', async () => {
+  it('refuses to resume an old sequence when a new one is open', async () => {
     const email = await due();
     db().exec("UPDATE outgoing_emails SET status = 'sending'");
     markInterruptedSends();
     expect(getSequenceRow(email.sequence_id)!.stop_reason).toBe('failed');
     insertSequence(leadId, false);
-    expect(() => retryEmail(email.id)).toThrow('déjà prêts');
-    expect(() => updateSequence(email.sequence_id, { status: 'active' })).toThrow('déjà prêts');
+    expect(() => retryEmail(email.id)).toThrow('already queued');
+    expect(() => updateSequence(email.sequence_id, { status: 'active' })).toThrow('already queued');
   });
 });
 
-describe('relances allumées après un premier e-mail envoyé à la main', () => {
+describe('follow-ups turned on after a first email sent by hand', () => {
   const DAY = 86_400_000;
   const sentDaysAgo = (days: number) => {
     vi.setSystemTime(NOW.getTime() - days * DAY);
-    recordEmailSent(leadId, 'email_after_call', 'Bonjour');
+    recordEmailSent(leadId, 'email_after_call', 'Hello');
     vi.setSystemTime(NOW);
   };
 
-  it('programme la relance 1, trois jours après le premier', async () => {
+  it('schedules follow-up 1, three days after the first', async () => {
     sentDaysAgo(0);
     await startFollowUps(leadId);
     const [email] = emails();
@@ -230,7 +230,7 @@ describe('relances allumées après un premier e-mail envoyé à la main', () =>
     expect(email!.scheduled_for!.slice(0, 10)).toBe('2027-01-15');
   });
 
-  it('allumées tard, elles ne partent pas toutes le même jour', async () => {
+  it('turned on late, they don’t all go out the same day', async () => {
     sentDaysAgo(40);
     await startFollowUps(leadId);
     makeDue();
@@ -241,35 +241,35 @@ describe('relances allumées après un premier e-mail envoyé à la main', () =>
     expect(emails()[1]!.scheduled_for!.slice(0, 10)).toBe('2027-01-18');
   });
 
-  it('s’éteignent et se rallument', async () => {
+  it('turn off and back on', async () => {
     sentDaysAgo(0);
     await startFollowUps(leadId);
     stopSequenceById(latestSequence(leadId)!.id);
     expect(emails()[0]!.status).toBe('canceled');
     await startFollowUps(leadId);
     expect(emails()[0]!.status).toBe('scheduled');
-    await expect(startFollowUps(leadId)).rejects.toThrow('déjà prêts');
+    await expect(startFollowUps(leadId)).rejects.toThrow('already queued');
   });
 
-  it('refusées sans premier e-mail, ou quand il a répondu', async () => {
-    await expect(startFollowUps(leadId)).rejects.toThrow('pas de relance');
+  it('refused without a first email, or when they have replied', async () => {
+    await expect(startFollowUps(leadId)).rejects.toThrow('no follow-up');
     sentDaysAgo(1);
     updateLead(leadId, { reply_at: NOW.toISOString() });
-    await expect(startFollowUps(leadId)).rejects.toThrow('répondu');
+    await expect(startFollowUps(leadId)).rejects.toThrow('replied');
   });
 });
 
 describe('alias', () => {
-  it('se connecte comme sa boîte et suit son mot de passe', () => {
-    const alias = addAlias(mailboxId, { address: 'autre@exemple.fr', displayName: 'Moi' });
+  it('signs in like its mailbox and follows its password', () => {
+    const alias = addAlias(mailboxId, { address: 'other@exemple.fr', displayName: 'Me' });
     const account = () => mailboxAccount(getMailboxRow(alias)!);
     expect(account()).toMatchObject({ login: 'moi@exemple.fr', password: 'abcdefgh' });
     editMailbox(mailboxId, { appPassword: 'ijklmnop' });
     expect(account().password).toBe('ijklmnop');
   });
 
-  it('adresse par défaut : elle passe devant, pour cette personne seulement', () => {
-    const alias = addAlias(mailboxId, { address: 'autre@exemple.fr', displayName: 'Moi' });
+  it('default address: it comes first, for this person only', () => {
+    const alias = addAlias(mailboxId, { address: 'other@exemple.fr', displayName: 'Me' });
     const now = NOW.toISOString();
     db()
       .prepare(
@@ -286,12 +286,12 @@ describe('alias', () => {
   });
 });
 
-describe('messages reçus', () => {
-  it('passe un message qui fait échouer l’outil, sans avaler une panne de base', async () => {
+describe('received messages', () => {
+  it('skips a message that makes the tool fail, without swallowing a database failure', async () => {
     const mailbox = getMailboxRow(mailboxId)!;
     await due();
     await sendDueEmails(NOW);
-    const source = Buffer.from('From: client@studio.fr\r\nSubject: Re\r\n\r\nBonjour\r\n');
+    const source = Buffer.from('From: client@studio.fr\nSubject: Re\n\nHello\n');
     const breakWith = (action: string) =>
       db().exec(
         `CREATE TEMP TRIGGER broken BEFORE UPDATE ON leads BEGIN SELECT RAISE(${action}, 'panne'); END;`,
@@ -309,7 +309,7 @@ describe('messages reçus', () => {
     expect((await handleMessage(mailbox, '1', 8, source)).kind).toBe('reply');
   });
 
-  it('distingue une panne de base d’une erreur du message', () => {
+  it('tells a database failure apart from an error in the message', () => {
     const sqlite = (errcode: number) =>
       Object.assign(new Error('x'), { code: 'ERR_SQLITE_ERROR', errcode });
     expect(isDatabaseOutage(sqlite(5))).toBe(true);

@@ -1,0 +1,20 @@
+/** Clients: the stages and the board */
+export const board: Record<string, string> = {
+  'Move to': 'Déplacer vers',
+  'Call or move {name}': 'Appeler ou déplacer {name}',
+  'No one here. Drag a client in.': 'Personne ici. Glisse un client pour l’y mettre.',
+  'No one here.': 'Personne ici.',
+  'Call to log': 'Appel à noter',
+  'The list isn’t loading.': 'La liste ne s’affiche pas.',
+  'No one matches these filters.': 'Personne avec ces filtres.',
+  Columns: 'Colonnes',
+  'Back to the original columns': 'Remettre les colonnes de départ',
+  'Filled in': 'Rempli',
+  'Hide this column': 'Masquer la colonne',
+  'The server isn’t answering. Try again.': 'Le serveur ne répond pas. Réessaie.',
+  'Not saved for {name}. {reason}': 'Pas enregistré pour {name}. {reason}',
+  'You’re no longer selling “{product}” to {name}': 'Tu ne proposes plus « {product} » à {name}',
+  'Reading…': 'Lecture en cours…',
+  Score: 'Score',
+  'Last call': 'Dernier appel',
+};

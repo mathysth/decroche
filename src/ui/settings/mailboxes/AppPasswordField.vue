@@ -10,14 +10,12 @@ const password = defineModel<string>({ required: true });
 
 <template>
   <UiField
-    :label="provider === 'google' ? tr('Mot de passe d’application') : tr('Mot de passe')"
+    :label="provider === 'google' ? tr('App password') : tr('Password')"
     :hint="
       provider === 'hostinger'
-        ? tr(
-            'Celui de cette adresse, le même que sur le webmail. Pas celui de ton compte Hostinger.',
-          )
+        ? tr('The one for this address, same as in webmail. Not your Hostinger account password.')
         : tr(
-            '16 lettres, données par Inboxkit ou créées dans le compte Google de la boîte. Ce n’est pas le mot de passe de la messagerie.',
+            '16 letters, given by Inboxkit or created in the mailbox’s Google account. It’s not the password you use to open the mailbox.',
           )
     "
   >

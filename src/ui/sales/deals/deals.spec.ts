@@ -30,18 +30,18 @@ const sale = (status: SaleStatus, extra: Partial<Sale> = {}): Sale => ({
 });
 
 describe('groupOf', () => {
-  it('attend d’abord l’argent, même quand c’est livré', () => {
+  it('waits for the money first, even when it’s delivered', () => {
     expect(groupOf(sale('sold'))).toBe('due');
     expect(groupOf(sale('delivered', { payments: paid(40_000) }))).toBe('due');
   });
 
-  it('range une vente payée selon ce qui reste à livrer', () => {
+  it('sorts a paid sale by what is left to deliver', () => {
     expect(groupOf(sale('sold', { payments: paid(89_000) }))).toBe('todo');
     expect(groupOf(sale('delivered', { payments: paid(89_000) }))).toBe('settled');
     expect(groupOf(sale('ended', { lines: [line(4_900, 'monthly')] }))).toBe('settled');
   });
 
-  it('sépare une proposition avec devis d’une proposition sans devis', () => {
+  it('separates a proposal with a quote from one without', () => {
     expect(groupOf(sale('proposed'))).toBe('todo');
     expect(groupOf(sale('proposed', { quotes: [quote] }))).toBe('quoted');
     expect(groupOf(sale('lost', { quotes: [quote] }))).toBe('lost');
@@ -49,13 +49,13 @@ describe('groupOf', () => {
 });
 
 describe('byWait', () => {
-  it('commence par le devis qui attend depuis le plus longtemps, pas par la vente la plus ancienne', () => {
+  it('starts with the quote that has been waiting longest, not the oldest sale', () => {
     const first = sale('proposed', { id: 1, quotes: [quote] });
     const second = sale('proposed', { id: 2, quotes: [{ ...quote, issuedOn: '2026-11-03' }] });
     expect([first, second].sort(byWait)).toEqual([second, first]);
   });
 
-  it('puis par le jour de la vente', () => {
+  it('then by the day of the sale', () => {
     const recent = sale('sold', { id: 1, soldOn: '2026-12-10' });
     const old = sale('delivered', { id: 2, soldOn: '2026-10-02' });
     expect([recent, old].sort(byWait)).toEqual([old, recent]);
@@ -63,7 +63,7 @@ describe('byWait', () => {
 });
 
 describe('nextAction', () => {
-  it('propose le geste qui débloque la vente', () => {
+  it('suggests the action that moves the sale forward', () => {
     expect(nextAction(sale('sold'), true)).toBe('payment');
     expect(nextAction(sale('proposed'), true)).toBe('quote');
     expect(nextAction(sale('proposed', { quotes: [quote] }), true)).toBe('accept');
@@ -71,7 +71,7 @@ describe('nextAction', () => {
     expect(nextAction(sale('delivered', { payments: paid(89_000) }), true)).toBeNull();
   });
 
-  it('ne propose à un commercial ni paiement ni devis', () => {
+  it('offers a salesperson neither payment nor quote', () => {
     expect(nextAction(sale('sold'), false)).toBeNull();
     expect(nextAction(sale('proposed'), false)).toBe('accept');
     const { others } = saleMenu(sale('sold', { quotes: [quote] }), false);
@@ -80,12 +80,12 @@ describe('nextAction', () => {
 });
 
 describe('headline', () => {
-  it('dit ce qu’il y a à encaisser et combien de devis attendent', () => {
+  it('says what there is to collect and how many quotes are waiting', () => {
     expect(headline(124_000, 3)).toMatch(
-      /^1\s240\s€ à encaisser, et 3 devis attendent une réponse\.$/u,
+      /^1\s240\s€ to collect, and 3 quotes are waiting for an answer\.$/u,
     );
-    expect(headline(124_000, 0)).toMatch(/^1\s240\s€ à encaisser\.$/u);
-    expect(headline(0, 1)).toBe('Rien à encaisser, et un devis attend une réponse.');
-    expect(headline(0, 0)).toBe('Rien à encaisser, et aucun devis n’attend de réponse.');
+    expect(headline(124_000, 0)).toMatch(/^1\s240\s€ to collect\.$/u);
+    expect(headline(0, 1)).toBe('Nothing to collect, and one quote is waiting for an answer.');
+    expect(headline(0, 0)).toBe('Nothing to collect, and no quotes waiting for an answer.');
   });
 });

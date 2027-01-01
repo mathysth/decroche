@@ -11,36 +11,38 @@ import { parseTime } from './schedule.js';
 const KEY = 'sending';
 
 const time = (label: string) =>
-  z.string().refine((value) => parseTime(value) !== null, `${label} : heure « HH:MM » attendue`);
+  z
+    .string()
+    .refine((value) => parseTime(value) !== null, `${label}: time in “HH:MM” format expected`);
 
 /** Settings fields, without the cross-check of the window (for partial updates) */
 export const SendingSettingsFields = z.object({
   paused: z.boolean(),
   dryRun: z.boolean(),
-  windowStart: time('Début de la fenêtre'),
-  windowEnd: time('Fin de la fenêtre'),
+  windowStart: time('Window start'),
+  windowEnd: time('Window end'),
   defaultDailyCap: z
     .number()
-    .int('Plafond par jour : nombre entier attendu')
-    .min(1, 'Plafond par jour : 1 au moins')
-    .max(100, 'Plafond par jour : 100 au plus (au-delà, Google suspend la boîte)'),
-  rampUp: z.array(z.number().int().min(0).max(100)).max(30, 'Montée en charge : 30 jours au plus'),
+    .int('Daily cap: whole number expected')
+    .min(1, 'Daily cap: at least 1')
+    .max(100, 'Daily cap: at most 100 (beyond that, Google suspends the mailbox)'),
+  rampUp: z.array(z.number().int().min(0).max(100)).max(30, 'Warm-up: at most 30 days'),
   minGapMinutes: z
     .number()
-    .int('Écart minimal : nombre entier de minutes')
-    .min(1, 'Écart minimal : 1 minute au moins')
-    .max(120, 'Écart minimal : 120 minutes au plus'),
+    .int('Minimum gap: whole number of minutes')
+    .min(1, 'Minimum gap: at least 1 minute')
+    .max(120, 'Minimum gap: at most 120 minutes'),
   replyWaitDays: z
     .number()
-    .int('Attente après le dernier message : nombre entier de jours')
-    .min(1, 'Attente après le dernier message : 1 jour au moins')
-    .max(30, 'Attente après le dernier message : 30 jours au plus'),
+    .int('Wait after the last message: whole number of days')
+    .min(1, 'Wait after the last message: at least 1 day')
+    .max(30, 'Wait after the last message: at most 30 days'),
 });
 
 export const SendingSettingsSchema = SendingSettingsFields.refine(
   (value) => parseTime(value.windowEnd)! > parseTime(value.windowStart)!,
   {
-    message: 'La fin de la fenêtre d’envoi doit suivre son début.',
+    message: 'The sending window must end after it starts.',
     path: ['windowEnd'],
   },
 );

@@ -22,11 +22,15 @@ export interface Step {
 }
 
 const BASE: { key: string; label: string; roles: LeadStatus[]; lost?: boolean }[] = [
-  { key: 'new', label: tr('À contacter'), roles: ['a_appeler'] },
-  { key: 'contacted', label: tr('Contacté'), roles: ['rappeler', 'pas_de_reponse', 'lien_envoye'] },
-  { key: 'interested', label: tr('Intéressé'), roles: ['interesse'] },
-  { key: 'won', label: tr('Client converti'), roles: ['converti'] },
-  { key: 'lost', label: tr('Perdu'), roles: ['pas_interesse', 'ne_plus_contacter'], lost: true },
+  { key: 'new', label: tr('To contact'), roles: ['to_call'] },
+  {
+    key: 'contacted',
+    label: tr('Contacted'),
+    roles: ['call_back', 'no_answer', 'emailed'],
+  },
+  { key: 'interested', label: tr('Interested'), roles: ['interested'] },
+  { key: 'won', label: tr('Converted client'), roles: ['converted'] },
+  { key: 'lost', label: tr('Lost'), roles: ['not_interested', 'do_not_contact'], lost: true },
 ];
 
 export const steps = computed<Step[]>(() => {
@@ -85,7 +89,7 @@ export function moveTo(
   if (stepOf(lead.status).key === 'new') return { log: true };
   return {
     log: false,
-    status: lead.nextActionAt ? 'rappeler' : 'pas_de_reponse',
+    status: lead.nextActionAt ? 'call_back' : 'no_answer',
     exact: true,
   };
 }

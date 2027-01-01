@@ -156,7 +156,7 @@ onUnmounted(() => {
     <canvas
       ref="paper"
       role="img"
-      :aria-label="tr('Le mot « allo » écrit d’un seul trait avec un fil de téléphone')"
+      :aria-label="tr('The word “allo” written in one stroke with a telephone cord')"
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
@@ -179,12 +179,12 @@ onUnmounted(() => {
       <p>
         {{
           state === 'done'
-            ? tr('Un seul trait. C’est tout le principe.')
-            : tr('À toi : dessine un lieu sans lever le doigt.')
+            ? tr('One stroke. That’s the whole idea.')
+            : tr('Your turn: draw a venue without lifting your finger.')
         }}
       </p>
       <button v-if="state === 'done'" type="button" class="btn primary" @click="save">
-        {{ tr('Garder l’image') }}
+        {{ tr('Keep the picture') }}
       </button>
       <button
         v-if="state === 'done' || state === 'word'"
@@ -192,10 +192,10 @@ onUnmounted(() => {
         class="btn primary"
         @click="wipe"
       >
-        {{ touch && state === 'word' ? tr('Dessiner') : tr('Effacer') }}
+        {{ touch && state === 'word' ? tr('Draw') : tr('Clear') }}
       </button>
       <button v-else-if="state === 'empty'" type="button" class="btn primary" @click="write">
-        {{ tr('Réécrire « allo »') }}
+        {{ tr('Write “allo” again') }}
       </button>
     </footer>
   </div>

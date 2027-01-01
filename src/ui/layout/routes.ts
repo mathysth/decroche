@@ -7,11 +7,11 @@ import AllPage from './spaces/AllPage.vue';
 
 /** Everything that is enabled, and the means to arrange the menu */
 export const menuRoutes: RouteRecordRaw[] = [
-  { path: ALL_ROOT, component: AllPage, meta: { title: tr('Tous les modules') } },
+  { path: ALL_ROOT, component: AllPage, meta: { title: tr('All modules') } },
   {
     path: ARRANGE_ROOT,
     component: LayoutPage,
     props: { menuOnly: true },
-    meta: { title: tr('Ranger le menu') },
+    meta: { title: tr('Arrange the menu') },
   },
 ];

@@ -75,6 +75,6 @@ A module can also [open slots in its own pages](./communication.md#slots) for ot
 
 ## Texts
 
-French is the key: `tr('Noter une visite')`. English goes in `ui/locales/en.ts`: `en` for texts passed to `tr()` or `plural()`,
-`enServer` for the manifest and server messages. `pnpm i18n:check` lists what is missing or unused. Do not translate again what
+Write in English: `tr('Log a visit')`. French goes in `ui/locales/fr.ts`: `fr` for texts passed to `tr()` or `plural()`,
+`frServer` for the manifest and server messages. `pnpm i18n:check` lists what is missing or unused. Do not translate again what
 the core already translates.

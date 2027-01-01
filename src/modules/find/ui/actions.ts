@@ -31,7 +31,7 @@ export function useActions(
       const copy = await api.post<DiscoverySearchDetail>(`${own}/${action}`);
       void loadSearches();
       await router.push(`/find/${copy.id}`);
-      toast(tr('Le plan est prêt, il n’y a plus qu’à lancer'));
+      toast(tr('The plan’s ready, just start it'));
     });
   }
 
@@ -57,7 +57,7 @@ export function useActions(
           `${own}/reverify`,
           { ids },
         );
-        if (!count) throw new Error(tr('Il n’y a rien à revérifier ici.'));
+        if (!count) throw new Error(tr('There’s nothing to check again here.'));
         return search;
       }),
 
@@ -67,7 +67,7 @@ export function useActions(
         await api.post('/modules/find/items/recheck', { ids: [itemId] });
         return api.get(own);
       });
-      if (done) toast(tr('Recontrôlé'));
+      if (done) toast(tr('Checked again'));
     },
 
     /** “Later”, when it offers to draw instructions from the refusals */
@@ -82,9 +82,9 @@ export function useActions(
 
     remove: async () => {
       const sure = await confirmAction({
-        title: tr('Supprimer cette recherche ?'),
-        message: tr('Les lieux que tu n’as pas gardés partent avec elle. Tes clients restent.'),
-        confirmLabel: tr('Supprimer'),
+        title: tr('Delete this search?'),
+        message: tr('The places you didn’t keep go with it. Your clients stay.'),
+        confirmLabel: tr('Delete'),
         danger: true,
       });
       if (!sure) return;
@@ -93,7 +93,7 @@ export function useActions(
         await api.delete(own);
         dropSearch(id);
         await router.push('/find');
-        toast(tr('Recherche supprimée'));
+        toast(tr('Search deleted'));
       });
     },
   };

@@ -5,7 +5,7 @@ import { nextAfter, queueOf } from './queue';
 
 const item = (
   id: number,
-  verdict: 'qualifie' | 'a_verifier' | 'non_qualifie' | null,
+  verdict: 'qualified' | 'to_check' | 'not_qualified' | null,
   extra: Partial<DiscoveryItem> = {},
 ) =>
   ({
@@ -18,29 +18,29 @@ const item = (
   }) as Pick<DiscoveryItem, 'id' | 'status' | 'verifyState' | 'qualification' | 'fitScore'>;
 
 describe('queueOf', () => {
-  it('met les meilleurs d’abord et les non vérifiés à la fin', () => {
+  it('puts the best first and the unchecked ones last', () => {
     const queue = queueOf([
       item(1, null, { verifyState: 'error' }),
-      item(2, 'a_verifier', { fitScore: 90 }),
-      item(3, 'qualifie', { fitScore: 70 }),
-      item(4, 'qualifie', { fitScore: 85 }),
+      item(2, 'to_check', { fitScore: 90 }),
+      item(3, 'qualified', { fitScore: 70 }),
+      item(4, 'qualified', { fitScore: 85 }),
     ]);
     expect(queue.map(({ id }) => id)).toEqual([4, 3, 2, 1]);
   });
 
-  it('laisse de côté ce qui est décidé, en vérification ou ne convient pas', () => {
+  it('leaves aside what is decided, being checked or doesn’t fit', () => {
     expect(
       queueOf([
-        item(1, 'qualifie', { status: 'accepted' }),
+        item(1, 'qualified', { status: 'accepted' }),
         item(2, null, { verifyState: 'running' }),
-        item(3, 'non_qualifie'),
+        item(3, 'not_qualified'),
       ]),
     ).toEqual([]);
   });
 });
 
 describe('nextAfter', () => {
-  it('avance, puis revient en arrière quand c’était le dernier', () => {
+  it('moves forward, then goes back when it was the last one', () => {
     const queue = [{ id: 1 }, { id: 2 }, { id: 3 }];
     expect(nextAfter(queue, 1)).toEqual({ id: 2 });
     expect(nextAfter(queue, 3)).toEqual({ id: 2 });

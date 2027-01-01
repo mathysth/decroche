@@ -217,7 +217,7 @@ export function leadFollowUp(
 }
 
 /** Closed behaviors: no more manual follow-up */
-const CLOSED_ROLES: LeadStatus[] = ['converti', 'pas_interesse', 'ne_plus_contacter'];
+const CLOSED_ROLES: LeadStatus[] = ['converted', 'not_interested', 'do_not_contact'];
 
 /** Automatic sequence that counts (a sequence canceled before approval does not count) */
 function autoSequenceStatus(row: LeadRow): SequenceStatus | null {
@@ -565,7 +565,7 @@ export const statusFields = ([status, ...also]: string[]): Updatable => ({
 export function markEmailed(row: LeadRow): void {
   updateLead(row.id, {
     also_statuses: JSON.stringify(
-      addStatus(allStatuses(row), statusFor('lien_envoye'), roleOf).slice(1),
+      addStatus(allStatuses(row), statusFor('emailed'), roleOf).slice(1),
     ),
   });
 }
@@ -584,7 +584,7 @@ function awaitingAfter(row: LeadRow, fields: Updatable): string | null | undefin
   // Unchecking the box also removes the wait it had started
   if (link_sent_at === null && row.awaiting_since === row.link_sent_at) return null;
   if (status === undefined && also_statuses === undefined) return undefined;
-  const emailed = (keys: string[]) => keys.some((key) => roleOf(key) === 'lien_envoye');
+  const emailed = (keys: string[]) => keys.some((key) => roleOf(key) === 'emailed');
   const [was, is] = [
     emailed(allStatuses(row)),
     emailed(allStatuses({ ...row, ...stripped(fields) })),
@@ -753,7 +753,7 @@ export function deleteNote(leadId: number, eventId: number): void {
   const result = db()
     .prepare("DELETE FROM lead_events WHERE id = ? AND lead_id = ? AND kind = 'note'")
     .run(eventId, leadId);
-  if (result.changes === 0) throw new NotFoundError('Note introuvable');
+  if (result.changes === 0) throw new NotFoundError('Note not found');
 }
 
 /** Removes the latest event of this kind: the action that wrote it is undone */
@@ -883,7 +883,7 @@ export function getVariants(leadId: number): TextVariant[] {
 /** The chosen proposal becomes the email to send (its send date, if any, is kept) */
 export function chooseVariant(leadId: number, kind: EmailKind, variant: EmailVariant): void {
   const chosen = getVariants(leadId).find((item) => item.kind === kind && item.variant === variant);
-  if (!chosen) throw new NotFoundError('Proposition introuvable : rédige les propositions d’abord');
+  if (!chosen) throw new NotFoundError('Suggestion not found: write the suggestions first');
   db()
     .prepare(
       `INSERT INTO texts (lead_id, kind, subject, body, language, generated_at, edited, sent_at, variant, context)
@@ -910,7 +910,7 @@ export function editText(
   text: { subject: string | null; body: string },
   /** The lead's situation: saving counts as proofreading; null for the call script */
   context: EmailContext | null,
-  language?: TextLanguage,
+  language: TextLanguage,
 ): void {
   const result = db()
     .prepare(
@@ -939,23 +939,14 @@ export function editText(
       `INSERT INTO texts (lead_id, kind, subject, body, language, generated_at, edited, sent_at, edited_by_user_id, context)
        VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
     )
-    .run(
-      leadId,
-      kind,
-      text.subject,
-      text.body,
-      language ?? 'fr',
-      nowIso(),
-      currentUserId(),
-      context,
-    );
+    .run(leadId, kind, text.subject, text.body, language, nowIso(), currentUserId(), context);
 }
 
 export function markTextSent(leadId: number, kind: TextKind): void {
   const result = db()
     .prepare('UPDATE texts SET sent_at = ? WHERE lead_id = ? AND kind = ?')
     .run(nowIso(), leadId, kind);
-  if (result.changes === 0) throw new NotFoundError('Texte introuvable');
+  if (result.changes === 0) throw new NotFoundError('Text not found');
 }
 
 /** Number of leads per status; `assignedTo`: only those of one account (salesperson) */
@@ -983,7 +974,7 @@ export function assignLeads(
       const row = getLeadRow(id);
       if ((row.assigned_user_id ?? null) === (user?.id ?? null)) continue;
       updateLead(id, { assigned_user_id: user?.id ?? null });
-      addEvent(id, 'assigned', user ? `À ${user.name}` : 'Plus attribué à personne');
+      addEvent(id, 'assigned', user ? `À ${user.name}` : 'No longer assigned to anyone');
       changed.push(id);
     }
   });
@@ -1019,14 +1010,13 @@ export function recordEmailSent(
   });
   const role = roleOf(row.status);
   // Their opinion does not change because we write to them: interested or not, they stay so
-  const keepsOpinion = role === 'interesse' || role === 'pas_interesse';
+  const keepsOpinion = role === 'interested' || role === 'not_interested';
   // Callback agreed with them: it still stands after the email
-  const keepsCallback = isEngaged(role) || role === 'rappeler' || role === 'pas_interesse';
-  if (kind !== 'email_after_call' || isWonByModule(id) || role === 'ne_plus_contacter')
-    return eventId;
+  const keepsCallback = isEngaged(role) || role === 'call_back' || role === 'not_interested';
+  if (kind !== 'email_after_call' || isWonByModule(id) || role === 'do_not_contact') return eventId;
   if (keepsOpinion) markEmailed(row);
   updateLead(id, {
-    status: keepsOpinion ? undefined : statusFor('lien_envoye'),
+    status: keepsOpinion ? undefined : statusFor('emailed'),
     // Follow-ups have their own due date (sequence): the next call action is cleared
     next_action_at: keepsCallback ? undefined : null,
   });
@@ -1046,7 +1036,7 @@ export function doNotContactLead(id: number, reason: string): void {
   for (const phone of ids.phones) addDnc('phone', phone, reason);
   for (const siret of ids.sirets) addDnc('siret', siret, reason);
   updateLead(id, {
-    status: statusFor('ne_plus_contacter'),
+    status: statusFor('do_not_contact'),
     next_action_at: null,
     email_due_at: null,
   });

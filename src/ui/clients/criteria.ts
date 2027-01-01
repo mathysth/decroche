@@ -194,7 +194,7 @@ function stepCriterion(): Criterion {
     pool.filter((lead) => statusesOf(lead).some((key) => keys.includes(key))).length;
   return {
     key: 'statuses',
-    label: tr('Étape'),
+    label: tr('Step'),
     choices: steps.value.flatMap((step) => {
       const all = step.statuses.every((status) => chosen.includes(status));
       const without = (keys: readonly string[]) => () => ({
@@ -291,15 +291,15 @@ function todoCriterion(): Criterion {
   };
   return {
     key: 'todos',
-    label: tr('À faire'),
+    label: tr('To do'),
     choices: [
-      bySegment('today', tr('Aujourd’hui')),
-      bySegment('to_call', tr('À appeler')),
+      bySegment('today', tr('Today')),
+      bySegment('to_call', tr('To call')),
       byTodo('meeting'),
       byTodo('callback'),
       byTodo('email'),
-      bySegment('replied', tr('A répondu')),
-      bySegment('waiting', tr('En attente')),
+      bySegment('replied', tr('Replied')),
+      bySegment('waiting', tr('Waiting')),
     ].filter((choice) => choice.count || choice.on || choice.off),
   };
 }
@@ -310,7 +310,7 @@ function linkCriterion(): Criterion {
   const pool = others({ link: null });
   return {
     key: 'link',
-    label: tr('Lien'),
+    label: tr('Link'),
     choices: (['sent', 'not_sent'] as const).map((value) => ({
       value,
       label: LINK_FILTER_LABELS[value],
@@ -329,7 +329,7 @@ function openedCriterion(): Criterion {
   );
   return {
     key: 'opened',
-    label: tr('E-mails reçus'),
+    label: tr('Emails received'),
     choices: VIEW_OPENED.map((value) => {
       const { allowed, ...except } = excluding('opened', [value], () => ({
         opened: chosen === value ? null : chosen,
@@ -358,8 +358,8 @@ function websiteCriterion(): Criterion {
   });
   return {
     key: 'website',
-    label: tr('Site internet'),
-    choices: [choice('with', tr('Avec un site')), choice('without', tr('Sans site'))],
+    label: tr('Website'),
+    choices: [choice('with', tr('With a website')), choice('without', tr('Without a website'))],
   };
 }
 
@@ -387,7 +387,7 @@ function productCriterion(): Criterion {
   const count = (test: (lead: LeadSummary) => boolean) => pool.filter(test).length;
   return {
     key: 'products',
-    label: tr('Produits'),
+    label: tr('Products'),
     choices: products.value.flatMap(({ id, name, fields }) => {
       const { allowed, ...except } = excluding('products', [id], () => ({
         products: chosen.filter((other) => other !== id),
@@ -462,15 +462,15 @@ export const criteria = computed<Criterion[]>(() => {
     websiteCriterion(),
     listCriterion(
       'cities',
-      tr('Ville'),
+      tr('City'),
       [...cities]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([value]) => ({ value, label: value === '—' ? tr('Ville inconnue') : value })),
+        .map(([value]) => ({ value, label: value === '—' ? tr('Unknown city') : value })),
       (lead) => [cityOf(lead)],
     ),
     listCriterion(
       'tags',
-      tr('Étiquettes'),
+      tr('Labels'),
       tags.value.map((tag) => ({ value: tag.id, label: tag.label, dot: tag.color })),
       (lead) => lead.tagIds,
     ),
@@ -478,7 +478,7 @@ export const criteria = computed<Criterion[]>(() => {
     productCriterion(),
     listCriterion(
       'sources',
-      tr('Trouvé par'),
+      tr('Found by'),
       (Object.keys(SOURCE_LABELS) as SourceKind[]).map((value) => ({
         value,
         label: SOURCE_LABELS[value],
@@ -489,7 +489,7 @@ export const criteria = computed<Criterion[]>(() => {
       ? [
           listCriterion(
             'assignees',
-            tr('Suivi par'),
+            tr('Looked after by'),
             people.map((value) => ({ value, label: assigneeLabel(value) })),
             (lead) => [assignedOf(lead)],
           ),
@@ -507,20 +507,20 @@ export function clearFilters(): void {
 /** Sort orders offered in the menu; the table also sorts by its headers */
 /** In the usual order, then reversed when chosen a second time */
 const SORTS: { key: SortKey; label: string; reversed: string }[] = [
-  { key: 'next', label: tr('Le plus pressé d’abord'), reversed: tr('Le moins pressé d’abord') },
+  { key: 'next', label: tr('Most urgent first'), reversed: tr('Least urgent first') },
   {
     key: 'score',
-    label: tr('Les plus prometteurs d’abord'),
-    reversed: tr('Les moins prometteurs d’abord'),
+    label: tr('Most promising first'),
+    reversed: tr('Least promising first'),
   },
   {
     key: 'lastCall',
-    label: tr('Appelés récemment d’abord'),
-    reversed: tr('Pas appelés depuis longtemps d’abord'),
+    label: tr('Recently called first'),
+    reversed: tr('Longest since last call first'),
   },
-  { key: 'name', label: tr('Par nom, de A à Z'), reversed: tr('Par nom, de Z à A') },
-  { key: 'city', label: tr('Par ville, de A à Z'), reversed: tr('Par ville, de Z à A') },
-  { key: 'status', label: tr('Par étape'), reversed: tr('Par étape, la dernière d’abord') },
+  { key: 'name', label: tr('By name, A to Z'), reversed: tr('By name, Z to A') },
+  { key: 'city', label: tr('By city, A to Z'), reversed: tr('By city, Z to A') },
+  { key: 'status', label: tr('By step'), reversed: tr('By step, last one first') },
 ];
 /** Sorted by identifier: the first and last type give the direction */
 function activitySort() {
@@ -528,7 +528,7 @@ function activitySort() {
     .map(({ id }) => id)
     .sort();
   if (ids.length < 2) return [];
-  const first = (id: string) => tr('{kinds} d’abord', { kinds: kindPlural(id) });
+  const first = (id: string) => tr('{kinds} first', { kinds: kindPlural(id) });
   return [{ key: 'activity', label: first(ids[0]!), reversed: first(ids.at(-1)!) }];
 }
 export const sorts = computed(() => [

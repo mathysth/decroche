@@ -68,7 +68,7 @@ async function addFreeLine(): Promise<void> {
 <template>
   <component
     :is="sheet ? 'div' : UiField"
-    v-bind="sheet ? {} : { label: tr('Ce que tu lui vends'), group: true }"
+    v-bind="sheet ? {} : { label: tr('What you’re selling them'), group: true }"
     :class="{ 'sheet-lines': sheet }"
   >
     <ul v-if="lines.length" ref="list" class="list-plain">
@@ -79,12 +79,12 @@ async function addFreeLine(): Promise<void> {
           maxlength="500"
           autocomplete="off"
           :aria-label="
-            line.billing === 'once' ? tr('Ce que tu lui vends') : tr('Nom de l’abonnement')
+            line.billing === 'once' ? tr('What you’re selling them') : tr('Subscription name')
           "
           :placeholder="
             line.billing === 'once'
-              ? tr('Par exemple : séance photo')
-              : tr('Par exemple : maintenance du site')
+              ? tr('For example: photo shoot')
+              : tr('For example, website maintenance')
           "
         />
         <span :class="{ 'qs-money': sheet }">
@@ -92,31 +92,31 @@ async function addFreeLine(): Promise<void> {
             v-model="line.amount"
             inputmode="decimal"
             autocomplete="off"
-            :aria-label="tr('Montant (€)')"
-            :placeholder="tr('Montant (€)')"
+            :aria-label="tr('Amount (€)')"
+            :placeholder="tr('Amount (€)')"
             :aria-invalid="line.amount !== '' && parseEuros(line.amount) === null"
           />
           <span v-if="sheet" aria-hidden="true">€</span>
         </span>
-        <UiSelect v-model="line.billing" :options="billingOptions" :aria-label="tr('Paiement')" />
+        <UiSelect v-model="line.billing" :options="billingOptions" :aria-label="tr('Payment')" />
         <button
           type="button"
           :class="sheet ? 'qs-icon' : 'btn ghost icon'"
-          :aria-label="tr('Retirer {label}', { label: line.label || tr('la ligne') })"
-          :title="tr('Retirer')"
+          :aria-label="tr('Remove {label}', { label: line.label || tr('the line') })"
+          :title="tr('Remove')"
           @click="lines.splice(index, 1)"
         >
           <Icon name="x" :size="17" />
         </button>
         <p v-if="rangeText(line)" class="muted small full">
-          {{ tr('Prix prévu au catalogue : {rangeText}', { rangeText: rangeText(line) }) }}
+          {{ tr('Catalogue price: {rangeText}', { rangeText: rangeText(line) }) }}
         </p>
         <DocumentTextEditor
           v-if="sheet && (line.described || line.billing !== 'once')"
           v-model="line.description"
           field="lineDescription"
-          :label="tr('Description (imprimée sur le devis)')"
-          :placeholder="tr('Description (imprimée sur le devis)')"
+          :label="tr('Description (printed on the quote)')"
+          :placeholder="tr('Description (printed on the quote)')"
           :context="line.label"
           class="full"
         />
@@ -126,17 +126,17 @@ async function addFreeLine(): Promise<void> {
           class="full"
           :rows="2"
           :maxlength="2000"
-          :label="tr('Description (imprimée sur le devis)')"
-          :placeholder="tr('Description (imprimée sur le devis)')"
+          :label="tr('Description (printed on the quote)')"
+          :placeholder="tr('Description (printed on the quote)')"
         />
         <button v-else type="button" class="link muted small full" @click="line.described = true">
-          {{ tr('Ajouter une description') }}
+          {{ tr('Add a description') }}
         </button>
         <SaleDiscountFields
           v-if="line.discount"
           v-model="line.discount"
           class="full"
-          :label="tr('Remise sur la ligne')"
+          :label="tr('Line discount')"
           @remove="line.discount = null"
         />
         <button
@@ -145,7 +145,7 @@ async function addFreeLine(): Promise<void> {
           class="link muted small full"
           @click="line.discount = newDiscount()"
         >
-          {{ tr('Ajouter une remise à cette ligne') }}
+          {{ tr('Add discount to this line') }}
         </button>
       </li>
     </ul>
@@ -161,13 +161,13 @@ async function addFreeLine(): Promise<void> {
         }}<span class="count">{{ productPriceText(product) }}</span>
       </button>
       <button type="button" class="chip sm" :disabled="lines.length >= 20" @click="addFreeLine">
-        <Icon name="plus" :size="14" />{{ tr('Autre chose') }}
+        <Icon name="plus" :size="14" />{{ tr('Something else') }}
       </button>
     </div>
     <SaleDiscountFields
       v-if="totalDiscount"
       v-model="totalDiscount"
-      :label="tr('Remise sur le montant unique')"
+      :label="tr('Discount on the one-off total')"
       @remove="totalDiscount = null"
     />
     <button
@@ -176,12 +176,10 @@ async function addFreeLine(): Promise<void> {
       class="chip sm"
       @click="totalDiscount = newDiscount()"
     >
-      {{ tr('Remise sur le montant unique') }}
+      {{ tr('Discount on the one-off total') }}
     </button>
     <p v-if="priceProblem" class="danger-text small" role="alert">
-      {{
-        tr('Vérifie les remises. Elles doivent rester inférieures ou égales au montant concerné.')
-      }}
+      {{ tr('Check the discounts. A discount cannot exceed the amount it applies to.') }}
     </p>
     <p v-if="lines.length" :class="sheet ? 'qs-total' : 'total'">
       <span>{{ tr('Total') }}</span> <strong class="num">{{ totalsText(totals) }}</strong>

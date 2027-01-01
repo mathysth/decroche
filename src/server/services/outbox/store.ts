@@ -318,7 +318,7 @@ function oneOpenSequence<T>(write: () => T): T {
     return write();
   } catch (error) {
     if (error instanceof Error && /UNIQUE constraint failed: email_sequences/.test(error.message))
-      throw new ConflictError('Ses e-mails sont déjà prêts ou en train de partir.');
+      throw new ConflictError('Their emails are already queued or going out.');
     throw error;
   }
 }

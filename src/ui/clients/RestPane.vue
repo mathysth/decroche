@@ -17,18 +17,18 @@ const resting = computed(
 const text = computed(() => {
   const next = agendaOf(itemsOf(leads.value, now.value), now.value).days[0]?.items[0];
   return next?.todo.at
-    ? tr('Plus personne n’attend. La suite : {name}, {when}.', {
+    ? tr('Nobody is waiting any more. Next up: {name}, {when}.', {
         name: leadName(next.lead),
         when: momentInText(next.todo.at),
       })
-    : tr('Plus personne n’attend.');
+    : tr('Nobody is waiting any more.');
 });
 </script>
 
 <template>
-  <EmptyState v-if="resting" class="rest" :title="tr('Tu peux raccrocher.')" :text="text">
+  <EmptyState v-if="resting" class="rest" :title="tr('You can hang up.')" :text="text">
     <button v-if="fresh.length" type="button" class="btn primary" @click="show('new')">
-      {{ tr('Voir les nouveaux ({count})', { count: fresh.length }) }}
+      {{ tr('See the new ones ({count})', { count: fresh.length }) }}
     </button>
     <MoreClientsLink v-else />
   </EmptyState>

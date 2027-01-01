@@ -42,7 +42,7 @@ async function put(what: 'cap' | 'journey', body: object): Promise<void> {
         body,
       ),
     );
-    toast(tr('C’est noté'));
+    toast(tr('Noted'));
   } catch (e) {
     toast(errorMessage(e), 'danger');
   }
@@ -78,8 +78,8 @@ const models = computed(() => {
   const searching = modelName({ provider, model }, catalog.value);
   const checking = modelName({ provider: verifyProvider, model: verifyModel }, catalog.value);
   return searching === checking
-    ? tr('{name} cherche et vérifie.', { name: searching })
-    : tr('{searching} cherche, {checking} vérifie.', { searching, checking });
+    ? tr('{name} searches and checks.', { name: searching })
+    : tr('{searching} searches, {checking} checks.', { searching, checking });
 });
 const costs = computed(() =>
   props.search.costByProvider
@@ -94,7 +94,7 @@ const costs = computed(() =>
     <section class="fields">
       <JourneyField
         :model-value="search.journey"
-        :label="tr('Pour commencer avec ceux que tu gardes')"
+        :label="tr('How to start with the ones you keep')"
         @update:model-value="put('journey', { journey: $event as Journey })"
       />
       <CapField
@@ -105,7 +105,7 @@ const costs = computed(() =>
     </section>
 
     <section>
-      <h2>{{ tr('Ce que je note en plus de ses coordonnées') }}</h2>
+      <h2>{{ tr('What I note besides their contact details') }}</h2>
       <PlanColumns
         :model-value="plan.enrichments"
         :disabled="disabled"
@@ -114,13 +114,13 @@ const costs = computed(() =>
     </section>
 
     <section>
-      <h2>{{ tr('Où je cherche') }}</h2>
+      <h2>{{ tr('Where I look') }}</h2>
       <SearchSources :search-id="search.id" :geography="plan.geography" :disabled="disabled" />
     </section>
 
     <UiField
-      :label="tr('Ce que je tape sur internet')"
-      :hint="tr('Une recherche par ligne, {max} au plus.', { max: MAX_QUERIES })"
+      :label="tr('What I search for online')"
+      :hint="tr('One search per line, {max} at most.', { max: MAX_QUERIES })"
     >
       <textarea
         v-model="queries"
@@ -131,32 +131,32 @@ const costs = computed(() =>
 
     <UiField
       v-if="words && !disabled"
-      :label="tr('Ce que je cherche dans les bases de lieux')"
-      :hint="tr('Des mots qu’on lit dans leur nom, 5 au plus.')"
+      :label="tr('What I look for in the place databases')"
+      :hint="tr('Words found in their name, 5 at most.')"
       group
     >
       <ChipsInput
         :model-value="words"
-        :label="tr('Ce que je cherche dans les bases de lieux')"
+        :label="tr('What I look for in the place databases')"
         :max="5"
         @update:model-value="setWords"
       />
     </UiField>
 
     <section>
-      <h2>{{ tr('Ce que tu m’as appris') }}</h2>
+      <h2>{{ tr('What you’ve taught me') }}</h2>
       <LearnedRules :search="search" :disabled="disabled" :update="update" />
     </section>
 
     <p class="muted small">
       {{ models }}
       {{
-        tr('J’estime {places} à vérifier et {queries}.', {
-          places: plural(search.estimate.candidates, 'lieu', 'lieux'),
-          queries: plural(search.estimate.webSearches, 'recherche web', 'recherches web'),
+        tr('I expect {places} to check and {queries}.', {
+          places: plural(search.estimate.candidates, 'place'),
+          queries: plural(search.estimate.webSearches, 'web search', 'web searches'),
         })
       }}
-      <template v-if="costs">{{ tr('Dépensé : {costs}.', { costs }) }}</template>
+      <template v-if="costs">{{ tr('Spent: {costs}.', { costs }) }}</template>
     </p>
   </div>
 </template>

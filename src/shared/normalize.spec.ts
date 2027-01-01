@@ -14,82 +14,82 @@ import {
 } from './normalize.js';
 
 describe('normalizeUrl', () => {
-  it('ajoute https:// et retire l’ancre', () => {
+  it('adds https:// and removes the anchor', () => {
     expect(normalizeUrl('example.com')).toBe('https://example.com/');
     expect(normalizeUrl('http://studio.fr/tarifs#haut')).toBe('http://studio.fr/tarifs');
   });
 
-  it('refuse ce qui n’est pas une adresse web', () => {
+  it('refuses what isn’t a web address', () => {
     expect(normalizeUrl('ftp://studio.fr')).toBeNull();
-    expect(normalizeUrl('pas une url')).toBeNull();
+    expect(normalizeUrl('not a url')).toBeNull();
     expect(normalizeUrl('localhost')).toBeNull();
     expect(normalizeUrl('')).toBeNull();
     expect(normalizeUrl(null)).toBeNull();
   });
 });
 
-describe('hostOf et siteKey', () => {
-  it('retire www et passe en minuscules', () => {
+describe('hostOf and siteKey', () => {
+  it('removes www and lowercases', () => {
     expect(hostOf('https://WWW.Studio.fr/tarifs')).toBe('studio.fr');
     expect(siteKey('studio.fr/contact')).toBe('studio.fr');
   });
 
-  it('garde le premier segment du chemin pour les hébergeurs partagés', () => {
+  it('keeps the first path segment for shared hosts', () => {
     expect(siteKey('https://www.facebook.com/MonStudio/photos')).toBe('facebook.com/monstudio');
     expect(siteKey('instagram.com/autre.studio')).toBe('instagram.com/autre.studio');
   });
 });
 
 describe('normalizeEmail', () => {
-  it('normalise la casse, les espaces et mailto:', () => {
+  it('normalizes case, spaces and mailto:', () => {
     expect(normalizeEmail(' Contact@Studio.FR ')).toBe('contact@studio.fr');
-    expect(normalizeEmail('mailto:a@b.fr?subject=Bonjour')).toBe('a@b.fr');
+    expect(normalizeEmail('mailto:a@b.fr?subject=Hello')).toBe('a@b.fr');
     expect(emailDomain('Hello@Studio.fr')).toBe('studio.fr');
   });
 
-  it('refuse ce qui n’a pas la forme d’une adresse', () => {
-    expect(normalizeEmail('pas un email')).toBeNull();
+  it('refuses what isn’t shaped like an address', () => {
+    expect(normalizeEmail('not an email')).toBeNull();
     expect(normalizeEmail('a@b')).toBeNull();
   });
 });
 
 describe('normalizePhone', () => {
-  it('passe un numéro national en E.164 (France par défaut)', () => {
+  it('turns a national number into E.164 (France by default)', () => {
     expect(normalizePhone('06 12 34 56 78')).toBe('+33612345678');
     expect(normalizePhone('tel:06.12.34.56.78')).toBe('+33612345678');
   });
 
-  it('lit le numéro dans le pays du prospect', () => {
+  it('reads the number in the prospect’s country', () => {
     expect(normalizePhone('079 123 45 67', 'CH')).toBe('+41791234567');
     expect(normalizePhone('+41 79 123 45 67')).toBe('+41791234567');
   });
 
-  it('garde les chiffres d’un numéro qu’il ne sait pas lire, refuse ce qui est trop court', () => {
+  it('keeps the digits of a number it can’t read, refuses what is too short', () => {
     expect(normalizePhone('02 123 45 67', 'BE')).toBe('021234567');
     expect(normalizePhone('12')).toBeNull();
   });
 });
 
 describe('SIRET', () => {
-  it('garde 9 ou 14 chiffres, espaces retirés', () => {
+  it('keeps 9 or 14 digits, spaces removed', () => {
     expect(normalizeSiret('552 081 317 66522')).toBe('55208131766522');
     expect(normalizeSiret('552081317')).toBe('552081317');
     expect(normalizeSiret('123')).toBeNull();
   });
 
-  it('vérifie la clé de Luhn', () => {
+  it('checks the Luhn key', () => {
     expect(isLuhnValid('55208131766522')).toBe(true);
     expect(isLuhnValid('552081317')).toBe(true);
     expect(isLuhnValid('12345678901234')).toBe(false);
   });
 });
 
-it('simplifyText retire accents et ponctuation', () => {
+it('simplifyText removes accents and punctuation', () => {
   expect(simplifyText('Électricité  de France !')).toBe('electricite de france');
 });
 
 describe('fullSizeImageUrl', () => {
-  it('remplace une vignette Wix floutée en AVIF par la photo en grand', () => {
+  it('replaces a blurred AVIF Wix thumbnail with the full-size photo', () => {
     expect(
       fullSizeImageUrl(
         'https://static.wixstatic.com/media/1d8c71_10461f~mv2.jpg/v1/fill/w_147,h_184,al_c,q_80,blur_2,enc_avif,quality_auto/1d8c71_10461f~mv2.jpg',
@@ -99,8 +99,8 @@ describe('fullSizeImageUrl', () => {
     );
   });
 
-  it('laisse les autres adresses telles quelles', () => {
+  it('leaves other addresses as they are', () => {
     expect(fullSizeImageUrl('https://bleu.fr/a.jpg')).toBe('https://bleu.fr/a.jpg');
-    expect(fullSizeImageUrl('pas une url')).toBe('pas une url');
+    expect(fullSizeImageUrl('not a url')).toBe('not a url');
   });
 });

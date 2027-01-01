@@ -73,7 +73,7 @@ function ownRow(userId: number, id: number): ViewRow {
   const row = db()
     .prepare('SELECT * FROM lead_views WHERE id = ? AND user_id = ?')
     .get(id, userId) as ViewRow | undefined;
-  if (!row) throw new NotFoundError('Vue introuvable');
+  if (!row) throw new NotFoundError('View not found');
   return row;
 }
 

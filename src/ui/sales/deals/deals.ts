@@ -65,28 +65,28 @@ export function saleMenu(
   const proposed = sale.status === 'proposed';
   const underway = sale.status === 'sold' || sale.status === 'in_progress';
   const items: (SaleMenuItem | false | undefined)[] = [
-    admin && { key: 'payment', label: tr('Noter un paiement'), icon: 'euro' },
+    admin && { key: 'payment', label: tr('Record a payment'), icon: 'euro' },
     admin &&
       quote && {
         key: 'openQuote',
-        label: tr('Ouvrir le devis {number}', { number: quote.number }),
+        label: tr('Open quote {number}', { number: quote.number }),
         icon: 'file',
       },
     admin && {
       key: 'quote',
-      label: quote ? tr('Modifier le devis') : tr('Créer le devis'),
+      label: quote ? tr('Edit quote') : tr('Create the quote'),
       icon: 'plus',
     },
     ...saleLinks(sale)
       .filter(({ adminOnly }) => admin || !adminOnly)
       .map(({ key, label, icon }) => ({ key, label, icon })),
-    proposed && { key: 'accept', label: tr('Marquer accepté'), icon: 'check' },
-    proposed && { key: 'lose', label: tr('Marquer perdu'), icon: 'x' },
-    underway && { key: 'deliver', label: tr('Marquer livré'), icon: 'check' },
-    { key: 'edit', label: tr('Modifier la vente'), icon: 'edit' },
+    proposed && { key: 'accept', label: tr('Mark as accepted'), icon: 'check' },
+    proposed && { key: 'lose', label: tr('Mark as lost'), icon: 'x' },
+    underway && { key: 'deliver', label: tr('Mark as delivered'), icon: 'check' },
+    { key: 'edit', label: tr('Edit the sale'), icon: 'edit' },
     admin && {
       key: 'remove',
-      label: tr('Supprimer la vente'),
+      label: tr('Delete the sale'),
       icon: 'trash',
       danger: true,
       separated: true,
@@ -105,24 +105,24 @@ export function headline(dueCents: number, quotes: number): string {
   const amount = formatShortCents(dueCents);
   const waiting =
     quotes === 1
-      ? tr('un devis attend une réponse')
-      : tr('{count} devis attendent une réponse', { count: quotes });
+      ? tr('one quote is waiting for an answer')
+      : tr('{count} quotes are waiting for an answer', { count: quotes });
   if (dueCents > 0)
     return quotes
-      ? tr('{amount} à encaisser, et {waiting}.', { amount, waiting })
-      : tr('{amount} à encaisser.', { amount });
+      ? tr('{amount} to collect, and {waiting}.', { amount, waiting })
+      : tr('{amount} to collect.', { amount });
   return quotes
-    ? tr('Rien à encaisser, et {waiting}.', { waiting })
-    : tr('Rien à encaisser, et aucun devis n’attend de réponse.');
+    ? tr('Nothing to collect, and {waiting}.', { waiting })
+    : tr('Nothing to collect, and no quotes waiting for an answer.');
 }
 
 export function monthLine(summary: SalesSummary): string {
-  const month = tr('Ce mois-ci : {collected} encaissés, {sold} vendus hors abonnements.', {
+  const month = tr('This month: {collected} collected, {sold} sold excluding subscriptions.', {
     collected: formatShortCents(summary.collectedMonthCents),
     sold: formatShortCents(summary.soldMonthCents),
   });
   if (!summary.subscribers) return month;
-  return `${month} ${tr('Les abonnements font {amount} par mois, chez {clients}.', {
+  return `${month} ${tr('Subscriptions bring in {amount} per month, from {clients}.', {
     amount: formatShortCents(summary.recurringMonthlyCents),
     clients: plural(summary.subscribers, 'client'),
   })}`;

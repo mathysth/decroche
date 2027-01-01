@@ -13,8 +13,8 @@ const router = useRouter();
 const ours = computed(() => isShippedApp(props.module.id));
 
 const ACTIONS: MenuItem[] = [
-  { key: 'edit', label: tr('Modifier'), icon: 'edit' },
-  { key: 'export', label: tr('Exporter le module'), icon: 'download' },
+  { key: 'edit', label: tr('Edit'), icon: 'edit' },
+  { key: 'export', label: tr('Export the module'), icon: 'download' },
 ];
 const act = (key: string) =>
   key === 'edit' ? router.push(editPageOf(props.module.id)) : exportApp(props.module.id);
@@ -27,7 +27,7 @@ const act = (key: string) =>
     icon="more"
     button-class="btn ghost icon"
     align="end"
-    :aria-label="tr('Autres actions, {name}', { name: trServer(module.name) })"
+    :aria-label="tr('More actions, {name}', { name: trServer(module.name) })"
     @select="act"
   />
 </template>

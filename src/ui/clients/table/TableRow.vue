@@ -55,15 +55,15 @@ const todo = computed(() => {
   if (call.value || !next) return dated(call.value || waiting());
   const first = verbOf(next.todo, props.lead);
   const text = next.also
-    ? tr('{first}, puis {then}', { first, then: verbOf(next.also, props.lead).toLowerCase() })
+    ? tr('{first}, then {then}', { first, then: verbOf(next.also, props.lead).toLowerCase() })
     : first;
   return dated(text, next.todo);
 });
 function waiting(): string {
   const { role, autoSequence, followUpStage } = props.lead;
-  if (role === 'converti' || step.value.lost) return '';
-  if (autoSequence === 'active') return tr('Les e-mails partent tout seuls');
-  return followUpStage === 'finished' ? tr('Il a répondu ?') : '';
+  if (role === 'converted' || step.value.lost) return '';
+  if (autoSequence === 'active') return tr('The emails go out on their own');
+  return followUpStage === 'finished' ? tr('Did they reply?') : '';
 }
 
 /** A site of their own: an Instagram page isn't one, as in the “No website” filter */
@@ -108,7 +108,7 @@ function onName(event: MouseEvent): void {
         <div class="who">
           <!-- The checkbox doesn't say whether Shift is pressed: we catch the click before it -->
           <span @click.capture.stop="emit('pick', $event.shiftKey)">
-            <UiCheckbox :model-value="isSelected" :aria-label="tr('Choisir {name}', { name })" />
+            <UiCheckbox :model-value="isSelected" :aria-label="tr('Select {name}', { name })" />
           </span>
           <Face :src="lead.photo" :name="name" :size="32" />
           <a class="name" :href="`/clients/${lead.id}`" :title="name" @click="onName">
@@ -148,7 +148,7 @@ function onName(event: MouseEvent): void {
         {{ todo.text }}
       </td>
       <td v-else-if="column.key === 'website'">
-        <span v-if="reading" class="muted">{{ tr('Lecture en cours…') }}</span>
+        <span v-if="reading" class="muted">{{ tr('Reading…') }}</span>
         <a
           v-else-if="safeUrl(site)"
           class="link ellipsis"
@@ -167,7 +167,7 @@ function onName(event: MouseEvent): void {
           v-if="lead.phone"
           type="button"
           class="copy"
-          :title="tr('Copier')"
+          :title="tr('Copy')"
           @click="copyContact('phone', lead.phone)"
         >
           {{ displayPhone(lead.phone) }}
@@ -181,7 +181,7 @@ function onName(event: MouseEvent): void {
           v-if="lead.email"
           type="button"
           class="copy ellipsis"
-          :title="tr('Copier')"
+          :title="tr('Copy')"
           @click="copyContact('email', lead.email)"
         >
           {{ lead.email }}
@@ -200,8 +200,8 @@ function onName(event: MouseEvent): void {
         v-if="canCall"
         type="button"
         class="call"
-        :aria-label="tr('Appeler {name}', { name })"
-        :title="tr('Appeler')"
+        :aria-label="tr('Call {name}', { name })"
+        :title="tr('Call')"
         @click="emit('call')"
       >
         <Handset :size="19" />

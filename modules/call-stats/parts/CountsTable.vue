@@ -17,17 +17,17 @@ const props = defineProps({
   rate: Boolean,
 });
 const LABELS = {
-  interesse: t('Interested'),
-  rappeler: t('To call back'),
-  pas_de_reponse: t('No answer'),
-  pas_interesse: t('Not interested'),
-  autre: t('Other'),
+  interested: t('Interested'),
+  call_back: t('To call back'),
+  no_answer: t('No answer'),
+  not_interested: t('Not interested'),
+  other: t('Other'),
 };
 /** An empty column teaches nothing */
 const outcomes = computed(() =>
   OUTCOMES.filter((key) => props.rows.some(({ counts }) => counts.byOutcome[key])),
 );
-const rateOf = ({ total, byOutcome }) => percent(Math.round((byOutcome.interesse / total) * 100));
+const rateOf = ({ total, byOutcome }) => percent(Math.round((byOutcome.interested / total) * 100));
 </script>
 
 <template>

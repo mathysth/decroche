@@ -61,7 +61,7 @@ const announced = ref('');
 async function onNudge(event: KeyboardEvent, key: string, name: string): Promise<void> {
   await nudge(event, key);
   if (event.defaultPrevented)
-    announced.value = tr('{name}, place {place} sur {total}', {
+    announced.value = tr('{name}, position {place} of {total}', {
       name,
       place: order.value.indexOf(key) + 1,
       total: order.value.length,
@@ -87,19 +87,19 @@ async function onNudge(event: KeyboardEvent, key: string, name: string): Promise
       <div class="label" :class="{ muted: item.hidden }">
         <InlineText
           :value="item.label"
-          :label="tr('Nom de {name}', { name: item.label })"
+          :label="tr('{name}’s name', { name: item.label })"
           :maxlength="LAYOUT_LABEL_MAX"
           @save="rename(item.key, $event)"
         />
         <small v-if="item.renamed">{{
-          tr('« {name} » au départ', { name: originals.get(item.key) ?? '' })
+          tr('“{name}” originally', { name: originals.get(item.key) ?? '' })
         }}</small>
-        <small v-if="locked(item.key)">{{ tr('Toujours montré') }}</small>
+        <small v-if="locked(item.key)">{{ tr('Always shown') }}</small>
       </div>
       <UiSwitch
         v-if="!locked(item.key)"
         :model-value="!item.hidden"
-        :aria-label="tr('Montrer {name}', { name: item.label })"
+        :aria-label="tr('Show {name}', { name: item.label })"
         @update:model-value="patch(item.key, { hidden: !$event })"
       />
     </li>

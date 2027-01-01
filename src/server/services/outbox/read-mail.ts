@@ -32,7 +32,7 @@ const PAGE_SIZE = 40;
 /** Beyond that, the host itself rejects the message: nothing that heavy arrives in principle */
 const MAX_BYTES = 60 * 1024 * 1024;
 
-const GONE = 'Ce message n’est plus dans ta boîte.';
+const GONE = 'This message is no longer in your mailbox.';
 const NOBODY: Person = { name: '', address: '' };
 const person = (value: { name?: string; address?: string } | undefined): Person => ({
   name: value?.name?.trim() ?? '',
@@ -235,7 +235,7 @@ export function openMail(place: MailPlace): Promise<Mail> {
       showImages: showsImages(line.from.address),
       files: filesOf(parsed).map((file, index) => ({
         index,
-        name: file.filename?.trim() || `fichier-${index + 1}`,
+        name: file.filename?.trim() || `file-${index + 1}`,
         size: file.size,
       })),
     };
@@ -306,8 +306,8 @@ export function mailFile(
 ): Promise<{ name: string; content: Buffer }> {
   return inOwnMailbox(place.boxId, place.folder, async (client) => {
     const file = filesOf((await read(client, place)).parsed)[index];
-    if (!file) throw new AppError('Pièce jointe introuvable', 404);
-    return { name: file.filename?.trim() || `fichier-${index + 1}`, content: file.content };
+    if (!file) throw new AppError('Attachment not found', 404);
+    return { name: file.filename?.trim() || `file-${index + 1}`, content: file.content };
   });
 }
 
@@ -356,7 +356,7 @@ export async function mailImages(
     const { message, parsed } = await read(client, place);
     return { from: person(message.envelope?.from?.[0]).address, html: parsed.html || '' };
   });
-  if (!showsImages(from)) throw new AppError('Les images de cet expéditeur sont masquées.', 403);
+  if (!showsImages(from)) throw new AppError('This sender’s images are hidden.', 403);
   const written = html.replaceAll('&amp;', '&');
   const wanted = urls.filter((url) => written.includes(url));
   const found: Record<string, string> = {};

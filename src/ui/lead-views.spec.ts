@@ -7,7 +7,7 @@ import { EMPTY_FILTERS, ViewFiltersSchema, type ViewFilters } from '../shared/vi
 import { at, lead as summary, NOW } from './lead-fixture';
 import { countForView, hasOwnWebsite, matchesView, sameFilters } from './lead-views';
 
-it('trouve les prospects à qui on compte vendre un des produits choisis', () => {
+it('finds the prospects you plan to sell one of the chosen products to', () => {
   const lead = (productIds: number[] | null) =>
     ({ salesPlan: productIds && { productIds } }) as unknown as LeadSummary;
   const filters = { ...EMPTY_FILTERS, products: [2, 3] };
@@ -19,7 +19,7 @@ it('trouve les prospects à qui on compte vendre un des produits choisis', () =>
   expect(matchesView(lead(null), { ...EMPTY_FILTERS, link: 'not_sent' })).toBe(true);
 });
 
-it('sépare les produits déjà faits de ceux qui restent à remplir', () => {
+it('separates the products already done from those still to fill in', () => {
   const lead = (values?: Record<string, string>) =>
     ({ salesPlan: { productIds: [2], values } }) as unknown as LeadSummary;
   const filled = { ...EMPTY_FILTERS, productFields: ['2/website-link/filled'] };
@@ -32,15 +32,15 @@ it('sépare les produits déjà faits de ceux qui restent à remplir', () => {
   expect(matchesView({ salesPlan: null } as unknown as LeadSummary, empty)).toBe(false);
 });
 
-it('retrouve un client intéressé, à rappeler, avec un site internet', () => {
+it('finds an interested client, to call back, with a website', () => {
   const filters = {
     ...EMPTY_FILTERS,
-    statuses: ['interesse'],
+    statuses: ['interested'],
     todos: ['callback' as const],
     website: 'with' as const,
   };
   const wanted = {
-    status: 'interesse',
+    status: 'interested',
     nextActionAt: at(25),
     website: 'https://studio-test.fr',
   } as const;
@@ -53,15 +53,15 @@ it('retrouve un client intéressé, à rappeler, avec un site internet', () => {
   expect(matchesView(both, { ...filters, todos: ['callback', 'email'] }, NOW)).toBe(true);
 });
 
-it('ne prend pas une page Instagram pour un site internet', () => {
+it('doesn’t take an Instagram page for a website', () => {
   expect(hasOwnWebsite({ website: 'https://www.instagram.com/studio' })).toBe(false);
   expect(hasOwnWebsite({ website: 'https://studio-test.fr' })).toBe(true);
 });
 
-it('compte les fiches trouvées par une recherche IA, sans celles supprimées depuis', () => {
+it('counts the records found by an AI search, without those deleted since', () => {
   const list = [summary({ id: 1 }), summary({ id: 2 }), summary({ id: 3 })];
   const ai = {
-    query: 'salles avec jardin',
+    query: 'venues with a garden',
     mode: 'records' as const,
     at: NOW.toISOString(),
     matches: [1, 3, 99].map((id) => ({ id, reason: '' })),
@@ -72,7 +72,7 @@ it('compte les fiches trouvées par une recherche IA, sans celles supprimées de
   expect(countForView(list, { filters: EMPTY_FILTERS, ai: null })).toBe(3);
 });
 
-it('écarte ceux qui ont une des valeurs exclues, et se cumule avec les autres filtres', () => {
+it('leaves out those with one of the excluded values, and combines with the other filters', () => {
   const except = (excluded: Partial<ViewFilters['excluded']>, more: Partial<ViewFilters> = {}) => ({
     ...EMPTY_FILTERS,
     ...more,
@@ -94,7 +94,7 @@ it('écarte ceux qui ont une des valeurs exclues, et se cumule avec les autres f
   expect(sameFilters(except({ tags: [1] }), EMPTY_FILTERS)).toBe(false);
 });
 
-it('ouvre une vue enregistrée avant les exclusions', () => {
+it('opens a view saved before exclusions', () => {
   const { excluded, ...old } = EMPTY_FILTERS;
   expect(ViewFiltersSchema.parse(old).excluded).toEqual(excluded);
 });

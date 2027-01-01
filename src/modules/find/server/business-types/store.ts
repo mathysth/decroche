@@ -66,12 +66,12 @@ function freeId(label: string): string {
 
 export function saveBusinessType(input: BusinessTypeInput, id?: string): BusinessType {
   const types = listBusinessTypes();
-  if (id && !types.some((type) => type.id === id)) throw new NotFoundError('Type introuvable');
+  if (id && !types.some((type) => type.id === id)) throw new NotFoundError('Type not found');
   const name = simplifyText(input.plural);
   if (leadKinds().some((kind) => kind.id !== id && simplifyText(kind.plural) === name))
-    throw new BadRequestError('Ce type existe déjà.');
+    throw new BadRequestError('This type already exists.');
   if (!id && types.length >= MAX_TYPES)
-    throw new BadRequestError(`${MAX_TYPES} types au plus : supprimes-en un.`);
+    throw new BadRequestError(`${MAX_TYPES} types at most: delete one.`);
   const { label, plural, ...terms } = input;
   const kept = id ?? freeId(label);
   const now = nowIso();
@@ -90,7 +90,7 @@ export function deleteBusinessType(id: string): void {
   const { changes } = db()
     .prepare('UPDATE find_business_types SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL')
     .run(nowIso(), id);
-  if (!changes) throw new NotFoundError('Type introuvable');
+  if (!changes) throw new NotFoundError('Type not found');
   cache.delete(db());
 }
 

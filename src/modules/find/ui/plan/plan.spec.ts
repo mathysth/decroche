@@ -9,23 +9,23 @@ const plan = (extra: Partial<DiscoveryPlan> = {}): DiscoveryPlan => ({
   entityType: 'venue',
   geography: 'Lyon',
   countries: ['FR'],
-  criteria: ['Accueille 100 à 300 personnes'],
-  enrichments: [{ key: 'salles', label: 'Nombre de salles estimé', description: '' }],
-  searchQueries: ['château mariage Lyon'],
+  criteria: ['Hosts 100 to 300 people'],
+  enrichments: [{ key: 'salles', label: 'Estimated number of rooms', description: '' }],
+  searchQueries: ['wedding venue Lyon'],
   ...extra,
 });
 
 describe('withUsualColumns', () => {
-  it('demande la capacité et le prix d’un lieu', () => {
+  it('asks for the capacity and price of a venue', () => {
     const keys = withUsualColumns(plan()).enrichments.map(({ key }) => key);
     expect(keys).toEqual(['salles', 'capacite', 'prix']);
   });
 
-  it('ne double pas une colonne déjà prévue, et laisse les studios tranquilles', () => {
+  it('doesn’t duplicate a column already planned, and leaves studios alone', () => {
     const known = plan({
       enrichments: [
         { key: 'jauge', label: 'Jauge debout', description: '' },
-        { key: 'tarif_journee', label: 'Tarif journée', description: '' },
+        { key: 'tarif_journee', label: 'Day rate', description: '' },
       ],
     });
     expect(withUsualColumns(known)).toBe(known);
@@ -33,7 +33,7 @@ describe('withUsualColumns', () => {
     expect(withUsualColumns(studios)).toBe(studios);
   });
 
-  it('respecte la limite du serveur', () => {
+  it('respects the server limit', () => {
     const columns = Array.from({ length: 7 }, (_, i) => ({
       key: `c${i}`,
       label: `Colonne ${i}`,
@@ -44,7 +44,7 @@ describe('withUsualColumns', () => {
 });
 
 describe('headFacts', () => {
-  it('lit la valeur dans la bonne colonne', () => {
+  it('reads the value in the right column', () => {
     const full = withUsualColumns(plan());
     const item = {
       enrichments: {
@@ -60,19 +60,21 @@ describe('headFacts', () => {
   });
 });
 
-describe('cleanPlan et withWish', () => {
-  it('retire les lignes vides et refuse un plan sans critère', () => {
-    expect(cleanPlan(plan({ criteria: [' ', 'A un parc '] }))?.criteria).toEqual(['A un parc']);
+describe('cleanPlan and withWish', () => {
+  it('removes empty lines and refuses a plan with no criterion', () => {
+    expect(cleanPlan(plan({ criteria: [' ', 'Has a garden '] }))?.criteria).toEqual([
+      'Has a garden',
+    ]);
     expect(cleanPlan(plan({ criteria: ['  '] }))).toBeNull();
   });
 
-  it('ajoute une demande comme critère, une seule fois', () => {
-    expect(withWish(plan(), ' Avec un parc ').criteria).toEqual([
-      'Accueille 100 à 300 personnes',
-      'Avec un parc',
+  it('adds a request as a criterion, only once', () => {
+    expect(withWish(plan(), ' With a garden ').criteria).toEqual([
+      'Hosts 100 to 300 people',
+      'With a garden',
     ]);
     const same = plan();
     expect(withWish(same, '  ')).toBe(same);
-    expect(withWish(same, 'Accueille 100 à 300 personnes')).toBe(same);
+    expect(withWish(same, 'Hosts 100 to 300 people')).toBe(same);
   });
 });

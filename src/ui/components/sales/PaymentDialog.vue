@@ -32,8 +32,8 @@ function expected(target: Target): string {
 const start: Target = hasRecurring && leftCents === 0 ? 'recurring' : 'once';
 const form = reactive({ target: start, amount: expected(start), paidOn: localDay(), note: '' });
 const targets: { value: Target; label: string }[] = [
-  { value: 'once', label: tr('Montant unique') },
-  { value: 'recurring', label: tr('Abonnement') },
+  { value: 'once', label: tr('One-off amount') },
+  { value: 'recurring', label: tr('Subscription') },
 ];
 function setTarget(target: Target): void {
   form.target = target;
@@ -44,8 +44,8 @@ function setTarget(target: Target): void {
 const usual =
   firstCents > 0 && firstCents < leftCents
     ? [
-        { label: tr('L’acompte'), cents: firstCents },
-        { label: tr('Tout'), cents: leftCents },
+        { label: tr('The deposit'), cents: firstCents },
+        { label: tr('Everything'), cents: leftCents },
       ]
     : [];
 
@@ -63,9 +63,9 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Paiement de {name}', { name: sale.clientName })"
+    :title="tr('Payment from {name}', { name: sale.clientName })"
     :hint="hasOnce ? leftText(totals) : undefined"
-    :submit-label="tr('Noter le paiement')"
+    :submit-label="tr('Record the payment')"
     :disabled="!cents || !form.paidOn"
     :submit="submit"
     @close="emit('close')"
@@ -74,10 +74,10 @@ async function submit(): Promise<void> {
       v-if="hasOnce && hasRecurring"
       :model-value="form.target"
       :options="targets"
-      :label="tr('Ce paiement règle')"
+      :label="tr('This payment settles')"
       @update:model-value="setTarget"
     />
-    <UiField :label="tr('Montant (€)')">
+    <UiField :label="tr('Amount (€)')">
       <input
         v-model="form.amount"
         inputmode="decimal"
@@ -97,15 +97,15 @@ async function submit(): Promise<void> {
         {{ choice.label }}<span class="count">{{ formatShortCents(choice.cents) }}</span>
       </button>
     </div>
-    <UiField :label="tr('Reçu le')">
+    <UiField :label="tr('Received on')">
       <input v-model="form.paidOn" type="date" :max="latestDay()" required />
     </UiField>
-    <UiField :label="tr('Note (facultatif)')">
+    <UiField :label="tr('Note (optional)')">
       <input
         v-model="form.note"
         maxlength="500"
         autocomplete="off"
-        :placeholder="tr('Par exemple : acompte, virement')"
+        :placeholder="tr('For example: deposit, bank transfer')"
       />
     </UiField>
   </FormDialog>

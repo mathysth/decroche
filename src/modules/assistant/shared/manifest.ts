@@ -4,7 +4,7 @@ export const manifest: ModuleManifest = {
   id: 'assistant',
   name: 'Assistant',
   description:
-    'Une conversation avec tes données : il lit, répond, et prépare des actions que tu valides d’un clic.',
+    'A conversation with your data: it reads, answers, and prepares actions you confirm with one click.',
   version: '1.0.0',
   author: 'Décroche',
   category: 'prospect',
@@ -13,16 +13,16 @@ export const manifest: ModuleManifest = {
   settings: [
     {
       key: 'instructions',
-      label: 'Consignes',
-      help: 'Ajoutées à chaque question, pour toute l’équipe.',
+      label: 'Instructions',
+      help: 'Added to every question, for the whole team.',
       type: 'longtext',
-      placeholder: 'Propose toujours un appel avant un e-mail.',
+      placeholder: 'Always suggest a call before an email.',
       maxLength: 2000,
     },
     {
       key: 'maxCost',
-      label: 'Dépense maximale par réponse',
-      help: 'Au-delà, il conclut avec ce qu’il a déjà lu.',
+      label: 'Maximum spend per answer',
+      help: 'Beyond that, it concludes with what it has already read.',
       type: 'number',
       default: 0.5,
       min: 0.05,
@@ -31,8 +31,8 @@ export const manifest: ModuleManifest = {
     },
     {
       key: 'memory',
-      label: 'Questions gardées en mémoire',
-      help: 'Moins il en relit, moins une longue conversation coûte.',
+      label: 'Questions kept in memory',
+      help: 'The fewer it rereads, the less a long conversation costs.',
       type: 'number',
       default: 8,
       min: 1,

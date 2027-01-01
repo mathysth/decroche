@@ -8,12 +8,12 @@ const roundTrip = (text: string, mode?: 'rich' | 'blocks' | 'plain') =>
 describe('rich text', () => {
   it.each([
     '',
-    'Rappeler jeudi\n\nDemander Paul\n',
-    '## Offre\n- **Pro** à 49 €\n- commission\nfin',
-    '1. un\n2. deux\n5. cinq\n1. autre',
-    '  - puce en retrait\n* étoile\n#tag\n#### quatre',
-    'nom_de_fichier et 2 ** 3 ** 4, **_les deux_** puis _italique_',
-    '• « Pas le temps »\n→ Je comprends.',
+    'Call back Thursday\n\nAsk for Paul\n',
+    '## Offer\n- **Pro** at €49\n- commission\nend',
+    '1. one\n2. two\n5. five\n1. other',
+    '  - indented bullet\n* star\n#tag\n#### four',
+    'name_of_file and 2 ** 3 ** 4, **_both of them_** then _italic_',
+    '• “No time”\n→ I understand.',
   ])('gives back the same text: %j', (text) => {
     expect(roundTrip(text)).toBe(text);
     expect(roundTrip(text, 'blocks')).toBe(text);
@@ -42,7 +42,7 @@ describe('rich text', () => {
   });
 
   it('shares one pair of marks between touching bold spans', () => {
-    const text = '**un _deux_ trois**';
+    const text = '**one _two_ three**';
     expect(roundTrip(text)).toBe(text);
   });
 

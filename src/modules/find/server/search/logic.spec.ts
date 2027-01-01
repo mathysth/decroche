@@ -28,56 +28,56 @@ const basePlan: DiscoveryPlan = {
   entityType: 'studio',
   geography: ' Lyon ',
   countries: ['fr', 'FR', 'xx1'],
-  criteria: ['Compte au moins 2 salles', 'compte au moins 2 salles !', '', 'Situé à Lyon'],
+  criteria: ['Has at least 2 rooms', 'has at least 2 rooms!', '', 'Located in Lyon'],
   enrichments: [
-    { key: 'Parking', label: 'Parking', description: 'Places de parking' },
-    { key: 'salles', label: 'Doublon', description: '' },
+    { key: 'Parking', label: 'Parking', description: 'Parking spaces' },
+    { key: 'salles', label: 'Duplicate', description: '' },
   ],
-  searchQueries: ['studio répétition Lyon', 'Studio répétition Lyon', 'rehearsal studio Lyon'],
+  searchQueries: ['band practice room Lyon', 'Band practice room Lyon', 'rehearsal studio Lyon'],
 };
 
 describe('normalizePlan', () => {
   const plan = normalizePlan(basePlan);
 
-  it('dédoublonne et nettoie les critères et les requêtes', () => {
-    expect(plan.criteria).toEqual(['Compte au moins 2 salles', 'Situé à Lyon']);
-    expect(plan.searchQueries).toEqual(['studio répétition Lyon', 'rehearsal studio Lyon']);
+  it('removes duplicates from the criteria and queries, and cleans them', () => {
+    expect(plan.criteria).toEqual(['Has at least 2 rooms', 'Located in Lyon']);
+    expect(plan.searchQueries).toEqual(['band practice room Lyon', 'rehearsal studio Lyon']);
     expect(plan.geography).toBe('Lyon');
   });
 
-  it('garde des codes pays ISO en majuscules, sans doublon', () => {
+  it('keeps ISO country codes in upper case, without duplicates', () => {
     expect(plan.countries).toEqual(['FR']);
   });
 
-  it('met toujours les colonnes par défaut en premier et refuse les clés en double', () => {
+  it('always puts the default columns first and refuses duplicate keys', () => {
     expect(plan.enrichments.map((e) => e.key)).toEqual([
       ...defaultEnrichments().map((e) => e.key),
       'parking',
     ]);
   });
 
-  it('borne le nombre de critères', () => {
+  it('caps the number of criteria', () => {
     const many = normalizePlan({
       ...basePlan,
-      criteria: Array.from({ length: 20 }, (_, i) => `Critère ${i}`),
+      criteria: Array.from({ length: 20 }, (_, i) => `Criterion ${i}`),
     });
     expect(many.criteria).toHaveLength(8);
   });
 });
 
-it('enrichmentKey produit une clé snake_case', () => {
+it('enrichmentKey produces a snake_case key', () => {
   expect(enrichmentKey('Capacité (places)')).toBe('capacite_places');
   expect(enrichmentKey('!!!')).toBe('colonne');
 });
 
-it('clampTarget borne l’objectif entre 1 et 100', () => {
+it('clampTarget keeps the target between 1 and 100', () => {
   expect(clampTarget(0)).toBe(1);
   expect(clampTarget(25.4)).toBe(25);
   expect(clampTarget(1000)).toBe(100);
 });
 
-describe('candidateKeys et dedupeCandidates', () => {
-  it('donne les clés site, téléphone et nom + ville', () => {
+describe('candidateKeys and dedupeCandidates', () => {
+  it('gives the website, phone and name + city keys', () => {
     expect(
       candidateKeys({
         name: 'Le Studio Été',
@@ -89,13 +89,13 @@ describe('candidateKeys et dedupeCandidates', () => {
     ).toEqual(['site:lestudio.fr', 'phone:+33478123456', 'name:le studio ete|lyon']);
   });
 
-  it('écarte les doublons par domaine, téléphone ou nom + ville, entre eux et avec les connus', () => {
+  it('drops duplicates by domain, phone or name + city, among themselves and against known ones', () => {
     const known = new Set(['site:deja.fr']);
     const { fresh, duplicates } = dedupeCandidates(
       [
         { name: 'A', website: 'https://studio-a.fr' },
         { name: 'A bis', website: 'http://www.studio-a.fr/contact' },
-        { name: 'Déjà', website: 'deja.fr' },
+        { name: 'Known', website: 'deja.fr' },
         { name: 'Studio B', city: 'Lyon' },
         { name: 'studio b', city: 'lyon', website: 'https://autre.fr' },
         { name: 'Studio B', city: 'Paris' },
@@ -103,11 +103,11 @@ describe('candidateKeys et dedupeCandidates', () => {
       known,
     );
     expect(fresh.map((c) => c.name)).toEqual(['A', 'Studio B', 'Studio B']);
-    expect(duplicates.map((c) => c.name)).toEqual(['A bis', 'Déjà', 'studio b']);
+    expect(duplicates.map((c) => c.name)).toEqual(['A bis', 'Known', 'studio b']);
     expect(known.has('site:studio-a.fr')).toBe(true);
   });
 
-  it('distingue deux pages Facebook différentes', () => {
+  it('tells two different Facebook pages apart', () => {
     const { fresh } = dedupeCandidates(
       [
         { name: 'X', website: 'https://facebook.com/studiox' },
@@ -123,22 +123,22 @@ describe('sources vues', () => {
   const seen = seenUrlSet([
     'https://www.studio.fr/tarifs/',
     'https://annuaire.fr/liste?page=2',
-    'pas une url',
+    'not a url',
   ]);
 
-  it('normalise les URL (schéma, www, / final, ancre)', () => {
+  it('normalizes URLs (scheme, www, trailing /, anchor)', () => {
     expect(normalizeSourceUrl('HTTP://WWW.Studio.fr/Tarifs/#prix')).toBe('studio.fr/Tarifs');
-    expect(normalizeSourceUrl('pas une url')).toBeNull();
+    expect(normalizeSourceUrl('not a url')).toBeNull();
   });
 
-  it('reconnaît une URL vue (les paramètres de requête ne comptent pas)', () => {
+  it('recognizes a URL already seen (query parameters do not count)', () => {
     expect(wasSeen('http://studio.fr/tarifs', seen)).toBe(true);
     expect(wasSeen('https://annuaire.fr/liste', seen)).toBe(true);
     expect(wasSeen('https://annuaire.fr/liste?page=3', seen)).toBe(true);
     expect(wasSeen('https://studio.fr/contact', seen)).toBe(false);
   });
 
-  it('retire les sources inventées et les doublons', () => {
+  it('removes made-up sources and duplicates', () => {
     expect(
       keepSeenSources(
         ['https://studio.fr/tarifs', 'https://www.studio.fr/tarifs/', 'https://invente.fr/page'],
@@ -147,39 +147,44 @@ describe('sources vues', () => {
     ).toEqual(['https://studio.fr/tarifs']);
   });
 
-  it('liste les hôtes vus', () => {
+  it('lists the hosts seen', () => {
     expect([...seenHosts(seen)].sort()).toEqual(['annuaire.fr', 'studio.fr']);
   });
 });
 
 describe('alignCriteria', () => {
-  const criteria = ['Compte au moins 2 salles', 'Situé à Lyon', 'En activité'];
+  const criteria = ['Has at least 2 rooms', 'Located in Lyon', 'In business'];
 
-  it('remet les verdicts dans l’ordre des critères, par texte puis par position', () => {
+  it('puts the verdicts back in the order of the criteria, by text then by position', () => {
     const aligned = alignCriteria(criteria, [
-      { criterion: 'situé à Lyon', verdict: 'yes', evidence: 'Adresse à Lyon 7e', sources: [] },
-      { criterion: 'Autre texte', verdict: 'no', evidence: 'Une seule salle', sources: [] },
+      {
+        criterion: 'located in Lyon',
+        verdict: 'yes',
+        evidence: 'Address in Lyon, 7th district',
+        sources: [],
+      },
+      { criterion: 'Other text', verdict: 'no', evidence: 'Only one room', sources: [] },
     ]);
     expect(aligned.map((r) => [r.criterion, r.verdict])).toEqual([
-      ['Compte au moins 2 salles', 'no'],
-      ['Situé à Lyon', 'yes'],
-      ['En activité', 'unclear'],
+      ['Has at least 2 rooms', 'no'],
+      ['Located in Lyon', 'yes'],
+      ['In business', 'unclear'],
     ]);
   });
 
-  it('marque « unclear » un critère sans verdict', () => {
+  it('marks a criterion without a verdict as “unclear”', () => {
     const aligned = alignCriteria(['A'], []);
     expect(aligned[0]).toEqual({
       criterion: 'A',
       verdict: 'unclear',
-      evidence: 'Non vérifié',
+      evidence: 'Not verified',
       sources: [],
     });
   });
 });
 
 describe('aggregateFit', () => {
-  it('garde le score de Claude quand tout est conforme', () => {
+  it('keeps Claude’s score when everything matches', () => {
     expect(aggregateFit([{ verdict: 'yes' }, { verdict: 'yes' }], 85)).toEqual({
       score: 85,
       yes: 2,
@@ -189,25 +194,25 @@ describe('aggregateFit', () => {
     });
   });
 
-  it('plafonne à 30 et disqualifie dès qu’un critère est contredit', () => {
+  it('caps at 30 and disqualifies as soon as one criterion is contradicted', () => {
     const fit = aggregateFit([{ verdict: 'yes' }, { verdict: 'no' }], 90);
     expect(fit.score).toBe(30);
     expect(fit.qualifies).toBe(false);
   });
 
-  it('baisse le score selon la part d’incertains (20 % au plus)', () => {
+  it('lowers the score by the share of uncertain criteria (20% at most)', () => {
     expect(aggregateFit([{ verdict: 'unclear' }, { verdict: 'yes' }], 80).score).toBe(72);
     expect(aggregateFit([{ verdict: 'unclear' }], 100).score).toBe(80);
   });
 
-  it('borne un score hors limites ou illisible', () => {
+  it('clamps a score that is out of range or unreadable', () => {
     expect(aggregateFit([{ verdict: 'yes' }], 250).score).toBe(100);
     expect(aggregateFit([{ verdict: 'yes' }], Number.NaN).score).toBe(0);
   });
 });
 
 describe('buildExclusionText', () => {
-  it('liste les domaines puis les noms sans site', () => {
+  it('lists the domains, then the names without a website', () => {
     expect(
       buildExclusionText([
         { name: 'A', domain: 'a.fr', city: 'Lyon' },
@@ -218,40 +223,40 @@ describe('buildExclusionText', () => {
     ).toBe('- a.fr\n- B (Lyon)\n- C');
   });
 
-  it('borne la liste et dit combien restent', () => {
+  it('caps the list and says how many are left', () => {
     const found = Array.from({ length: 5 }, (_, i) => ({
       name: `S${i}`,
       domain: `s${i}.fr`,
       city: null,
     }));
-    expect(buildExclusionText(found, 2)).toBe('- s0.fr\n- s1.fr\n(et 3 autres déjà trouvés)');
+    expect(buildExclusionText(found, 2)).toBe('- s0.fr\n- s1.fr\n(and 3 more already found)');
   });
 
-  it('le dit quand rien n’a été trouvé', () => {
-    expect(buildExclusionText([])).toBe('Aucun établissement trouvé pour l’instant.');
+  it('says so when nothing was found', () => {
+    expect(buildExclusionText([])).toBe('No businesses found yet.');
   });
 });
 
-it('discoveryBatchSize demande entre 5 et 15 candidats', () => {
+it('discoveryBatchSize asks for between 5 and 15 candidates', () => {
   expect(discoveryBatchSize(1)).toBe(5);
   expect(discoveryBatchSize(8)).toBe(12);
   expect(discoveryBatchSize(40)).toBe(15);
 });
 
 describe('budget', () => {
-  it('canAfford garde la réserve d’un appel sous le plafond', () => {
+  it('canAfford keeps the reserve for one call under the cap', () => {
     expect(canAfford(4.5, 5, 0.4)).toBe(true);
     expect(canAfford(4.7, 5, 0.4)).toBe(false);
     expect(canAfford(5, 5, 0)).toBe(true);
   });
 
-  it('effectiveCapUsd prend le plafond de la recherche, sinon le plafond par défaut', () => {
+  it('effectiveCapUsd takes the search’s cap, or else the default cap', () => {
     expect(effectiveCapUsd(null, 5)).toBe(5);
     expect(effectiveCapUsd(12, 5)).toBe(12);
     expect(effectiveCapUsd(0.5, 5)).toBe(0.5);
   });
 
-  it('estimateSearchCost grandit avec l’objectif et compte les recherches web', () => {
+  it('estimateSearchCost grows with the target and counts the web searches', () => {
     const small = estimateSearchCost({
       target: 5,
       discoveryModel: 'claude-opus-5-5',
@@ -279,17 +284,17 @@ describe('budget', () => {
 describe('findOriginQuery', () => {
   const queries = [
     {
-      query: 'studio répétition Lyon',
+      query: 'band practice room Lyon',
       urls: ['https://www.annuaire.fr/lyon', 'https://studio-b.fr/'],
     },
-    { query: 'local de répète Villeurbanne', urls: ['https://c.fr/tarifs'] },
+    { query: 'practice space Villeurbanne', urls: ['https://c.fr/tarifs'] },
   ];
 
-  it('retrouve la requête qui a fait apparaître une source ou le site du candidat', () => {
+  it('finds the query that brought up a source or the candidate’s website', () => {
     expect(findOriginQuery(['https://annuaire.fr/lyon'], null, queries)).toBe(
-      'studio répétition Lyon',
+      'band practice room Lyon',
     );
-    expect(findOriginQuery([], 'https://c.fr', queries)).toBe('local de répète Villeurbanne');
+    expect(findOriginQuery([], 'https://c.fr', queries)).toBe('practice space Villeurbanne');
     expect(findOriginQuery(['https://d.fr/'], 'https://d.fr', queries)).toBeNull();
   });
 });

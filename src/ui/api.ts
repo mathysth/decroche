@@ -1,5 +1,5 @@
 /** Calls to the local server; the X-Decroche header protects the routes that modify (src/server/app.ts) */
-import { tr, trServer } from '../shared/i18n';
+import { currentLocale, tr, trServer } from '../shared/i18n';
 
 export class ApiError extends Error {
   constructor(
@@ -9,6 +9,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** The language: the AI writes for the team in the one it uses */
+const ownHeaders = () => ({ 'x-decroche': '1', 'x-decroche-language': currentLocale() });
 
 /** undefined: not JSON (web server error page during a restart, for example) */
 function parseJson(text: string): unknown {
@@ -29,12 +32,12 @@ async function send(
     const response = await fetch(`/api${path}`, init);
     return { response, text: await response.text() };
   } catch {
-    throw new ApiError(tr('Le serveur ne répond pas. Réessaie dans un instant.'), 0);
+    throw new ApiError(tr('The server isn’t answering. Try again in a moment.'), 0);
   }
 }
 
 async function request<T>(method: string, path: string, body?: unknown, raw?: Blob): Promise<T> {
-  const headers: Record<string, string> = { 'x-decroche': '1' };
+  const headers: Record<string, string> = ownHeaders();
   let payload: BodyInit | undefined;
   if (raw) {
     headers['content-type'] = 'application/octet-stream';
@@ -46,7 +49,7 @@ async function request<T>(method: string, path: string, body?: unknown, raw?: Bl
   const { response, text } = await send(path, { method, headers, body: payload });
   const data = parseJson(text);
   if (response.ok && data === undefined)
-    throw new ApiError(tr('Réponse illisible du serveur.'), 502);
+    throw new ApiError(tr('Unreadable response from the server.'), 502);
   // Session expired or closed: the page reloads and shows the login
   if (response.status === 401 && !path.startsWith('/auth/')) window.location.reload();
   if (!response.ok) throw new ApiError(messageOf(data, response.status), response.status);
@@ -56,7 +59,7 @@ async function request<T>(method: string, path: string, body?: unknown, raw?: Bl
 function messageOf(data: unknown, status: number): string {
   return data && typeof data === 'object' && 'message' in data
     ? trServer(String((data as { message: unknown }).message))
-    : tr('Erreur {status}', { status });
+    : tr('Error {status}', { status });
 }
 
 /** Response sent as it is written (the assistant): `onEvent` receives each chunk as soon as it arrives */
@@ -67,10 +70,10 @@ export async function streamEvents<T>(
   signal: AbortSignal,
 ): Promise<void> {
   const unreachable = () =>
-    new ApiError(tr('Le serveur ne répond pas. Réessaie dans un instant.'), 0);
+    new ApiError(tr('The server isn’t answering. Try again in a moment.'), 0);
   const response = await fetch(`/api${path}`, {
     method: 'POST',
-    headers: { 'x-decroche': '1', 'content-type': 'application/json' },
+    headers: { ...ownHeaders(), 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   }).catch(() => {

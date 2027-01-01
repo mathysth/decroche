@@ -23,7 +23,7 @@ const { shown, more, all } = useFirst(() => props.emails, 5);
       </EmailRow>
     </ul>
     <button v-if="more" type="button" class="btn more" @click="all = true">
-      {{ tr('Tout afficher ({count})', { count: emails.length }) }}
+      {{ tr('Show all ({count})', { count: emails.length }) }}
     </button>
   </section>
 </template>

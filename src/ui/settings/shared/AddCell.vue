@@ -42,7 +42,7 @@ async function submit(): Promise<void> {
         :readonly="saving"
       />
       <button type="submit" class="btn" :disabled="saving || !text.trim()">
-        {{ tr('Ajouter') }}
+        {{ tr('Add') }}
       </button>
     </form>
   </li>

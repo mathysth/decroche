@@ -19,7 +19,7 @@ export default defineUiModule({
       label: tr('Assistant'),
       icon: 'sparkles',
       after: 'agenda',
-      words: tr('ia chat question conversations'),
+      words: tr('ai chat question conversations'),
     },
   ],
   routes: [
@@ -31,7 +31,7 @@ export default defineUiModule({
     },
   ],
   panel: {
-    label: tr('Demander à l’assistant'),
+    label: tr('Ask the assistant'),
     icon: 'sparkles',
     shortcut: 'j',
     component: AssistantBeside,
@@ -42,7 +42,7 @@ export default defineUiModule({
     entries: [
       {
         key: 'ask',
-        label: tr('Demander « {text} »', { text: typed }),
+        label: tr('Ask “{text}”', { text: typed }),
         icon: 'sparkles',
         run: () => ask(typed),
       },

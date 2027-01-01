@@ -16,16 +16,16 @@ const months = computed(() => byMonth(props.usage));
 function detail({ provider, costUsd, calls, webSearches }: ProviderUsageMonth): string {
   const facts = tr('{cost}, {calls}', {
     cost: formatMoney(costUsd),
-    calls: plural(calls, 'appel'),
+    calls: plural(calls, 'call'),
   });
-  const searches = webSearches ? `, ${plural(webSearches, 'recherche web', 'recherches web')}` : '';
+  const searches = webSearches ? `, ${plural(webSearches, 'web search', 'web searches')}` : '';
   return `${withColon(providerName(provider))} ${facts}${searches}`;
 }
 </script>
 
 <template>
-  <Fold :title="tr('Mois par mois')">
-    <p class="muted">{{ tr('Estimé d’après les prix publics des fournisseurs.') }}</p>
+  <Fold :title="tr('Month by month')">
+    <p class="muted">{{ tr('Estimated from the providers’ public prices.') }}</p>
     <ul class="cells">
       <li v-for="month in months" :key="month.month" class="cell">
         <div class="label">
@@ -36,7 +36,7 @@ function detail({ provider, costUsd, calls, webSearches }: ProviderUsageMonth): 
         <LevelMeter
           class="meter"
           :value="month.share"
-          :label="tr('Par rapport au mois le plus cher')"
+          :label="tr('Compared with the most expensive month')"
         />
       </li>
     </ul>

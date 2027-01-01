@@ -5,7 +5,7 @@
  * - the 8 base statuses (`LeadStatus`), which carry the app's logic (stages, call session, stopping
  *   emails) and which the app sets itself (call logged, email sent, account claimed…). They can be renamed and colored,
  *   not deleted;
- * - custom statuses created by the admin: a name and a color, with no effect. Their `role` is `libre`.
+ * - custom statuses created by the admin: a name and a color, with no effect. Their `role` is `custom`.
  */
 import { LEAD_STATUSES, type LeadStatus } from './types.js';
 
@@ -16,7 +16,7 @@ export interface StatusDef {
   color: string;
   /** Pill background */
   background: string;
-  /** The base status itself, or `libre` for a status created by the admin */
+  /** The base status itself, or `custom` for a status created by the admin */
   role: StatusRole;
   automatic: boolean;
   isDefault: boolean;
@@ -24,7 +24,7 @@ export interface StatusDef {
 }
 
 /** Role of a custom status: it triggers nothing */
-export const FREE_ROLE = 'libre';
+export const FREE_ROLE = 'custom';
 export type StatusRole = LeadStatus | typeof FREE_ROLE;
 
 /** One of the 8 base statuses, cannot be deleted */
@@ -34,7 +34,7 @@ export function isBaseStatus(key: string): key is LeadStatus {
 
 /** Prospect moving forward: interested, or contacted by email. The link sent is tracked separately (`linkSentAt`). */
 export function isEngaged(role: StatusRole): boolean {
-  return role === 'interesse' || role === 'lien_envoye';
+  return role === 'interested' || role === 'emailed';
 }
 
 /**
@@ -42,15 +42,15 @@ export function isEngaged(role: StatusRole): boolean {
  * callback date changes.
  */
 export function keepsStatus(current: StatusRole, next: StatusRole): boolean {
-  return isEngaged(current) && (next === 'rappeler' || next === 'pas_de_reponse');
+  return isEngaged(current) && (next === 'call_back' || next === 'no_answer');
 }
 
 /** What they think of the offer: only one opinion at a time */
 const OPINIONS: readonly StatusRole[] = [
-  'converti',
-  'ne_plus_contacter',
-  'pas_interesse',
-  'interesse',
+  'converted',
+  'do_not_contact',
+  'not_interested',
+  'interested',
 ];
 /**
  * A client carries as many statuses as needed: “Not interested” AND “Contacted by email”. The first in this order is
@@ -58,11 +58,11 @@ const OPINIONS: readonly StatusRole[] = [
  */
 const STRENGTH: readonly StatusRole[] = [
   ...OPINIONS,
-  'lien_envoye',
-  'rappeler',
-  'pas_de_reponse',
+  'emailed',
+  'call_back',
+  'no_answer',
   FREE_ROLE,
-  'a_appeler',
+  'to_call',
 ];
 type RoleOf = (key: string) => StatusRole;
 const strengthOf = (key: string, roleOf: RoleOf) => STRENGTH.indexOf(roleOf(key));
@@ -78,11 +78,11 @@ export function statusesOf(lead: { status: string; alsoStatuses: readonly string
  */
 export function addStatus(current: readonly string[], key: string, roleOf: RoleOf): string[] {
   const role = roleOf(key);
-  if (role === 'a_appeler') return [key];
+  if (role === 'to_call') return [key];
   const kept = current.filter(
     (other) =>
       other !== key &&
-      roleOf(other) !== 'a_appeler' &&
+      roleOf(other) !== 'to_call' &&
       !(OPINIONS.includes(role) && OPINIONS.includes(roleOf(other))),
   );
   return [...kept, key].sort((a, b) => strengthOf(a, roleOf) - strengthOf(b, roleOf));
@@ -99,7 +99,7 @@ export function removeStatus(current: readonly string[], key: string, fallback: 
  * away, otherwise “Interested” would come back after a deliberate step back.
  */
 export function keptBeside(current: readonly string[], next: string, roleOf: RoleOf): string[] {
-  if (roleOf(next) === 'a_appeler') return [];
+  if (roleOf(next) === 'to_call') return [];
   return addStatus(current, next, roleOf).filter(
     (key) => key !== next && strengthOf(key, roleOf) >= strengthOf(next, roleOf),
   );
@@ -128,14 +128,14 @@ export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
  * style guide.
  */
 export const ORIGINAL_COLORS: Record<LeadStatus, [string, string]> = {
-  a_appeler: ['#2a628f', '#e4eff9'],
-  pas_de_reponse: ['#56636f', '#eceff2'],
-  rappeler: ['#92590a', '#fbf0dc'],
-  interesse: ['#1f7a4a', '#e2f3e9'],
-  lien_envoye: ['#0d6b74', '#ddf1f2'],
-  converti: ['#ffffff', '#0f5a32'],
-  pas_interesse: ['#6b6f75', '#f0f0f1'],
-  ne_plus_contacter: ['#a12626', '#fbe7e7'],
+  to_call: ['#2a628f', '#e4eff9'],
+  no_answer: ['#56636f', '#eceff2'],
+  call_back: ['#92590a', '#fbf0dc'],
+  interested: ['#1f7a4a', '#e2f3e9'],
+  emailed: ['#0d6b74', '#ddf1f2'],
+  converted: ['#ffffff', '#0f5a32'],
+  not_interested: ['#6b6f75', '#f0f0f1'],
+  do_not_contact: ['#a12626', '#fbe7e7'],
 };
 
 /** Original color of a base status, and the dot the style guide gives it instead */

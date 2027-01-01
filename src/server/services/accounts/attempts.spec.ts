@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AttemptLimiter, Slots } from './attempts.js';
 
 describe('AttemptLimiter', () => {
-  it('compte avant le résultat, bloque au maximum, puis rouvre à la fin de la fenêtre', () => {
+  it('counts before the result, blocks at the maximum, then reopens at the end of the window', () => {
     let now = 0;
     const limiter = new AttemptLimiter({ max: 2, windowMs: 10_000, now: () => now });
     expect(limiter.take('a')).toBe(0);
@@ -15,7 +15,7 @@ describe('AttemptLimiter', () => {
     expect(limiter.take('a')).toBe(0);
   });
 
-  it('rend un essai réussi sans effacer les échecs', () => {
+  it('gives back a successful attempt without erasing the failures', () => {
     const limiter = new AttemptLimiter({ max: 2 });
     limiter.take('a');
     limiter.take('a');
@@ -26,7 +26,7 @@ describe('AttemptLimiter', () => {
 });
 
 describe('Slots', () => {
-  it('borne les tâches simultanées et la file d’attente, même après une erreur', async () => {
+  it('limits concurrent tasks and the queue, even after an error', async () => {
     const slots = new Slots(2, 2);
     let active = 0;
     let most = 0;

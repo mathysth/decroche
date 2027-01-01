@@ -24,16 +24,16 @@ export type CoreAuditAction = (typeof AUDIT_ACTIONS)[number];
 export type AuditAction = CoreAuditAction | (string & {});
 
 export const AUDIT_LABELS: Record<CoreAuditAction, string> = {
-  'client.deleted': tr('Client supprimé'),
-  'client.restored': tr('Client récupéré'),
-  'client.erased': tr('Client effacé pour de bon'),
-  'sale.created': tr('Vente ajoutée'),
-  'sale.updated': tr('Vente modifiée'),
-  'sale.deleted': tr('Vente supprimée'),
-  'payment.added': tr('Paiement noté'),
-  'payment.deleted': tr('Paiement supprimé'),
-  'quote.created': tr('Devis créé'),
-  'quote.signed': tr('Devis signé ajouté'),
+  'client.deleted': tr('Client deleted'),
+  'client.restored': tr('Client restored'),
+  'client.erased': tr('Client erased for good'),
+  'sale.created': tr('Sale added'),
+  'sale.updated': tr('Sale changed'),
+  'sale.deleted': tr('Sale deleted'),
+  'payment.added': tr('Payment recorded'),
+  'payment.deleted': tr('Payment deleted'),
+  'quote.created': tr('Quote created'),
+  'quote.signed': tr('Signed quote added'),
 };
 
 /** A value before and after; null: there was none, or no longer is */

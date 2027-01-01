@@ -66,10 +66,10 @@ const search = () =>
   run('search', async () => {
     const result = await source.value.search();
     candidates.value = result.candidates;
-    if (!result.candidates.length && result.found) done(tr('Entreprise trouvée'));
+    if (!result.candidates.length && result.found) done(tr('Company found'));
   });
 
-const link = (value: string, message = tr('Entreprise reliée')) =>
+const link = (value: string, message = tr('Company linked')) =>
   run('link', async () => {
     await source.value.link(value);
     done(message);
@@ -78,7 +78,7 @@ const link = (value: string, message = tr('Entreprise reliée')) =>
 const unlink = () =>
   run('link', async () => {
     await source.value.unlink();
-    done(tr('Entreprise retirée'));
+    done(tr('Company removed'));
   });
 
 function done(message: string): void {
@@ -95,9 +95,9 @@ const year = (date: string | null) => date?.slice(0, 4) ?? null;
 const candidateLine = (c: CompanyCandidate) =>
   [
     c.city,
-    c.createdOn ? tr('créée en {year}', { year: year(c.createdOn) }) : null,
+    c.createdOn ? tr('founded in {year}', { year: year(c.createdOn) }) : null,
     trServer(c.headcount)?.toLowerCase(),
-    c.closed ? tr('fermée') : null,
+    c.closed ? tr('closed') : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -107,28 +107,28 @@ const registryUrl = (siren: string) =>
 
 <template>
   <section class="company-card">
-    <h2 v-if="!flat" class="section-title">{{ tr('Son entreprise') }}</h2>
+    <h2 v-if="!flat" class="section-title">{{ tr('Their company') }}</h2>
 
     <template v-if="company && !changing">
       <p class="name">
         <a :href="registryUrl(company.siren)" target="_blank" rel="noopener noreferrer"
           ><b>{{ company.name }}</b></a
         >
-        <span v-if="company.closed" class="tag danger">{{ tr('Fermée') }}</span>
+        <span v-if="company.closed" class="tag danger">{{ tr('Closed') }}</span>
       </p>
       <dl>
         <template v-if="company.createdOn">
-          <dt>{{ tr('Créée le') }}</dt>
+          <dt>{{ tr('Founded on') }}</dt>
           <dd>{{ formatDate(company.createdOn) }}</dd>
         </template>
-        <dt>{{ tr('Effectif') }}</dt>
+        <dt>{{ tr('Employees') }}</dt>
         <dd v-if="company.headcount">
           {{ trServer(company.headcount) }}
           <template v-if="company.headcountYear">({{ company.headcountYear }})</template>
         </dd>
-        <dd v-else class="muted">{{ tr('Pas publié') }}</dd>
+        <dd v-else class="muted">{{ tr('Not published') }}</dd>
         <template v-if="company.legalForm">
-          <dt>{{ tr('Forme') }}</dt>
+          <dt>{{ tr('Legal form') }}</dt>
           <dd>{{ trServer(company.legalForm) }}</dd>
         </template>
         <template v-if="siret">
@@ -136,33 +136,33 @@ const registryUrl = (siren: string) =>
           <dd class="num">{{ siret }}</dd>
         </template>
         <template v-if="company.address">
-          <dt>{{ tr('Siège') }}</dt>
+          <dt>{{ tr('Head office') }}</dt>
           <dd>{{ company.address }}</dd>
         </template>
         <template v-if="company.openSites && company.openSites > 1">
-          <dt>{{ tr('Établissements') }}</dt>
-          <dd>{{ tr('{openSites} ouverts', { openSites: company.openSites }) }}</dd>
+          <dt>{{ tr('Locations') }}</dt>
+          <dd>{{ tr('{openSites} open', { openSites: company.openSites }) }}</dd>
         </template>
       </dl>
 
       <table v-if="company.accounts.length">
         <thead>
           <tr>
-            <th scope="col">{{ tr('Exercice') }}</th>
-            <th scope="col">{{ tr('Chiffre d’affaires') }}</th>
-            <th scope="col">{{ tr('Résultat net') }}</th>
+            <th scope="col">{{ tr('Financial year') }}</th>
+            <th scope="col">{{ tr('Revenue') }}</th>
+            <th scope="col">{{ tr('Net profit') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="entry in company.accounts" :key="entry.closedOn">
             <th
               scope="row"
-              :title="tr('Clos le {closedOn}', { closedOn: formatDate(entry.closedOn) })"
+              :title="tr('Closed on {closedOn}', { closedOn: formatDate(entry.closedOn) })"
             >
               {{ year(entry.closedOn) }}
             </th>
             <td v-for="(value, index) in [entry.revenue, entry.netIncome]" :key="index">
-              <span v-if="value === null" class="muted">{{ tr('Confidentiel') }}</span>
+              <span v-if="value === null" class="muted">{{ tr('Confidential') }}</span>
               <span v-else class="num" :class="{ 'danger-text': value < 0 }">{{
                 formatBigEuros(value)
               }}</span>
@@ -171,33 +171,35 @@ const registryUrl = (siren: string) =>
         </tbody>
       </table>
       <p v-else class="muted small">
-        {{ tr('Aucun compte publié : son chiffre d’affaires n’est pas public.') }}
+        {{ tr('No published accounts: their revenue is not public.') }}
       </p>
       <p class="muted small">
-        {{ tr('Lu au registre le {fetchedAt}.', { fetchedAt: formatDate(company.fetchedAt) }) }}
+        {{
+          tr('Read in the register on {fetchedAt}.', { fetchedAt: formatDate(company.fetchedAt) })
+        }}
         <button
           class="link"
           type="button"
           :disabled="busy !== null"
-          @click="link(company.siren, tr('Chiffres à jour'))"
+          @click="link(company.siren, tr('Figures up to date'))"
         >
-          {{ tr('Relire le registre') }}
+          {{ tr('Read the register again') }}
         </button>
       </p>
       <button class="link small" type="button" :disabled="busy !== null" @click="changing = true">
-        {{ tr('Ce n’est pas la bonne entreprise') }}
+        {{ tr('This isn’t the right company') }}
       </button>
     </template>
 
     <template v-else>
       <p v-if="busy === 'search'" class="text-2" role="status">
-        {{ tr('Je lis ses mentions légales et le registre…') }}
+        {{ tr('Reading their legal notice and the register…') }}
       </p>
       <template v-else-if="candidates?.length">
         <p class="text-2">
-          {{ tr('Laquelle est la bonne ?') }}
+          {{ tr('Which one is right?') }}
           <template v-if="candidates.some((c) => c.onSite)">{{
-            tr('Un site cite aussi son hébergeur ou son agence : vérifie le nom.')
+            tr('A website also names its host or agency: check the name.')
           }}</template>
         </p>
         <ul class="list-plain candidates">
@@ -206,7 +208,7 @@ const registryUrl = (siren: string) =>
               <a class="link" :href="registryUrl(c.siren)" target="_blank" rel="noopener noreferrer"
                 ><b>{{ c.name }}</b></a
               >
-              <span v-if="c.onSite" class="tag ok">{{ tr('Citée sur son site') }}</span>
+              <span v-if="c.onSite" class="tag ok">{{ tr('Named on their website') }}</span>
               <p class="muted small">{{ candidateLine(c) }}</p>
             </div>
             <button
@@ -214,14 +216,14 @@ const registryUrl = (siren: string) =>
               type="button"
               :disabled="busy !== null"
               :aria-label="
-                tr('Choisir {name}, {candidateLine}', {
+                tr('Choose {name}, {candidateLine}', {
                   name: c.name,
                   candidateLine: candidateLine(c),
                 })
               "
               @click="link(c.siren)"
             >
-              {{ tr('Choisir') }}
+              {{ tr('Choose') }}
             </button>
           </li>
         </ul>
@@ -229,12 +231,12 @@ const registryUrl = (siren: string) =>
       <p v-else-if="candidates" class="text-2">
         {{
           tr(
-            'Rien trouvé au registre français. Son entreprise porte peut-être un autre nom, ou elle est étrangère.',
+            'Nothing found in the French register. The company may have another name, or be foreign.',
           )
         }}
       </p>
       <p v-else class="text-2">
-        {{ tr('Son effectif, son chiffre d’affaires et son résultat, quand ils sont publics.') }}
+        {{ tr('Their headcount, revenue and profit, when they’re public.') }}
       </p>
 
       <button
@@ -244,26 +246,26 @@ const registryUrl = (siren: string) =>
         :disabled="busy !== null"
         @click="search"
       >
-        <Icon name="search" :size="16" />{{ tr('Chercher son entreprise') }}
+        <Icon name="search" :size="16" />{{ tr('Find their company') }}
       </button>
       <form class="number" @submit.prevent="link(number)">
         <input
           v-model="number"
           inputmode="numeric"
           maxlength="20"
-          :placeholder="tr('Ou son SIRET')"
-          :aria-label="tr('SIRET ou SIREN')"
+          :placeholder="tr('Or their SIRET')"
+          :aria-label="tr('SIRET or SIREN')"
         />
         <button class="btn" type="submit" :disabled="busy !== null || !number.trim()">
-          {{ tr('Relier') }}
+          {{ tr('Link it') }}
         </button>
       </form>
       <div v-if="changing" class="row">
         <button class="btn sm ghost" type="button" @click="changing = false">
-          {{ tr('Annuler') }}
+          {{ tr('Cancel') }}
         </button>
         <button class="btn sm ghost" type="button" :disabled="busy !== null" @click="unlink">
-          {{ tr('Retirer l’entreprise') }}
+          {{ tr('Remove the company') }}
         </button>
       </div>
     </template>

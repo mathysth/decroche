@@ -33,9 +33,9 @@ const props = defineProps<{
 const emit = defineEmits<{ recheck: []; reverify: [] }>();
 
 const views = [
-  { key: 'overview', label: tr('Vue d’ensemble') },
-  { key: 'criteria', label: tr('Critères et détails') },
-  { key: 'contacts', label: tr('Coordonnées') },
+  { key: 'overview', label: tr('Overview') },
+  { key: 'criteria', label: tr('Criteria and details') },
+  { key: 'contacts', label: tr('Contact details') },
   { key: 'sources', label: tr('Sources') },
 ] as const;
 const view = ref<(typeof views)[number]['key']>('overview');
@@ -63,11 +63,11 @@ const facts = computed(() => {
 const known = computed(() => knownAs(props.item, leads.value));
 const unverified = computed(() => {
   if (props.item.qualification || known.value) return '';
-  if (props.item.verifyState === 'error') return tr('Je n’ai pas réussi à le vérifier.');
-  return props.active ? tr('Je le vérifie en ce moment.') : tr('Je ne l’ai pas encore vérifié.');
+  if (props.item.verifyState === 'error') return tr('I couldn’t check them.');
+  return props.active ? tr('I’m checking them right now.') : tr('I haven’t checked them yet.');
 });
 const reverifyLabel = computed(() =>
-  tr('Le vérifier, environ {cost}', {
+  tr('Check them, about {cost}', {
     cost: formatMoney(checkingCost(props.search.estimate, 1)),
   }),
 );
@@ -75,10 +75,10 @@ const reverifyLabel = computed(() =>
 const settled = computed(() => {
   const { status, rejectReason } = props.item;
   if (known.value) return `${known.value.text}.`;
-  if (status === 'accepted') return tr('Tu l’as gardé, il est dans tes clients.');
+  if (status === 'accepted') return tr('You kept them, they’re in your clients.');
   if (status !== 'rejected') return '';
   const why = rejectReason && whyRejected(rejectReason);
-  return why ? tr('Tu l’as écarté : {why}.', { why: inside(why) }) : tr('Tu l’as écarté.');
+  return why ? tr('You rejected them: {why}.', { why: inside(why) }) : tr('You rejected them.');
 });
 </script>
 
@@ -91,11 +91,11 @@ const settled = computed(() => {
         <p class="text-2">{{ placeOf(item) }}</p>
       </div>
       <a v-if="site" class="btn" :href="site" target="_blank" rel="noopener noreferrer"
-        ><Icon name="external" :size="17" />{{ tr('Ouvrir son site') }}</a
+        ><Icon name="external" :size="17" />{{ tr('Open their website') }}</a
       >
     </header>
 
-    <div class="chips" role="group" :aria-label="tr('Affichage')">
+    <div class="chips" role="group" :aria-label="tr('Display')">
       <button
         v-for="{ key, label } in views"
         :key="key"
@@ -108,7 +108,7 @@ const settled = computed(() => {
       </button>
     </div>
 
-    <nav v-if="overview && known?.clientId" class="client-info" :aria-label="tr('Infos')">
+    <nav v-if="overview && known?.clientId" class="client-info" :aria-label="tr('Info')">
       <RouterLink
         v-for="section in infoSections"
         :key="section.key"
@@ -124,7 +124,7 @@ const settled = computed(() => {
         <span>
           {{ settled }}
           <RouterLink v-if="known?.clientId" class="link" :to="`/clients/${known.clientId}`">{{
-            tr('Voir ce client')
+            tr('See this client')
           }}</RouterLink>
         </span>
       </p>

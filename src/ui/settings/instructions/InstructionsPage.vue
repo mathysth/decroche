@@ -38,7 +38,7 @@ async function save(fields: Pick<AiInstruction, 'extra' | 'override'>): Promise<
   );
   if (!next) return;
   data.value = next;
-  toast(tr('C’est noté pour la prochaine fois'));
+  toast(tr('Noted for next time'));
 }
 </script>
 
@@ -65,7 +65,7 @@ async function save(fields: Pick<AiInstruction, 'extra' | 'override'>): Promise<
   <SectionPage
     v-else
     :title="tr('Instructions')"
-    :text="tr('Dis à l’IA comment travailler. Ce que tu changes ici compte dès la prochaine fois.')"
+    :text="tr('Tell the AI how to work. What you change here counts from next time.')"
   >
     <LoadState :ready="!!data" :error="error" @retry="load">
       <section v-for="moment in moments" :key="moment.title">
@@ -81,7 +81,7 @@ async function save(fields: Pick<AiInstruction, 'extra' | 'override'>): Promise<
               {{ label }}
               <small>{{ text }}</small>
             </span>
-            <span v-if="changed.has(id)" class="muted">{{ tr('Personnalisé') }}</span>
+            <span v-if="changed.has(id)" class="muted">{{ tr('Customised') }}</span>
             <Icon name="chevronRight" :size="18" />
           </RouterLink>
         </div>

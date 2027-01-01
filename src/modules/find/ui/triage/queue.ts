@@ -3,7 +3,7 @@ import type { DiscoveryItem } from '../../shared/types';
 
 type Sortable = Pick<DiscoveryItem, 'id' | 'status' | 'verifyState' | 'qualification' | 'fitScore'>;
 
-const RANK = { qualifie: 0, a_verifier: 1, non_qualifie: 2 } as const;
+const RANK = { qualified: 0, to_check: 1, not_qualified: 2 } as const;
 /** Not verified: after everything else */
 const UNKNOWN = 3;
 
@@ -19,7 +19,7 @@ export const isToSort = (
 ): boolean =>
   item.status === 'pending' &&
   (item.verifyState === 'done' || item.verifyState === 'error') &&
-  item.qualification?.status !== 'non_qualifie';
+  item.qualification?.status !== 'not_qualified';
 
 export const queueOf = <T extends Sortable>(items: readonly T[]): T[] =>
   items.filter(isToSort).sort(byPromise);

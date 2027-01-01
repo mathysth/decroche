@@ -1,16 +1,16 @@
 /**
- * Interface translation. The French text is the key: `tr('Ajouter un client')`, with named placeholders:
- * `tr('{count} appels', { count })`. In French, the text is shown as is; in English, it is looked up in src/ui/locales/en.ts (`pnpm
- * i18n:check` lists the missing ones).
+ * Interface translation. The English text is the key: `tr('Add a client')`, with named placeholders:
+ * `tr('Client {id}', { id })`. In English the text is shown as is; in French it is looked up in
+ * src/ui/locales/fr.ts (`pnpm i18n:check` lists the missing ones).
  *
- * Only the interface changes language (src/ui/i18n.ts, before the other modules load). On the server, everything stays
- * in French: these texts also go into the AI's instructions and into the database.
+ * Only the interface changes language (src/ui/i18n.ts, before the other modules load). The server always speaks English:
+ * its texts go into the database as they are, and the screens translate them with `trServer`.
  */
 import type { Locale } from './base/index.js';
 
 type Params = Record<string, unknown>;
 
-let locale: Locale = 'fr';
+let locale: Locale = 'en';
 let messages: Readonly<Record<string, string>> = {};
 
 /**
@@ -22,7 +22,7 @@ const FRENCH_SPACE = /(?<=«) | (?=[»:;!?%€])|(?<=\d) (?=h\b|\d{3}\b)/g;
 const typeset = (text: string): string =>
   unbreakable ? text.replace(FRENCH_SPACE, '\u00a0') : text;
 
-/** Called by the interface only, dictionary empty in French */
+/** Called by the interface only, dictionary empty in English */
 export function setMessages(next: Locale, dictionary: Readonly<Record<string, string>>): void {
   locale = next;
   messages = dictionary;
@@ -60,6 +60,12 @@ function fill(message: string, params: Params): string {
   );
 }
 
+/** One form or the other after a number. In the dictionary both forms share one entry: `'client|clients'`. */
+export function either(count: number, one: string, many: string): string {
+  const [single, several] = messages[`${one}|${many}`]?.split('|') ?? [one, many];
+  return typeset((isSingular(count) ? single : several) ?? many);
+}
+
 export function tr(message: string, params?: Params): string {
   const text = typeset(messages[message] ?? message);
   return params ? fill(text, params) : text;
@@ -69,10 +75,10 @@ export function tr(message: string, params?: Params): string {
 
 let patterns: { regex: RegExp; names: string[]; message: string }[] = [];
 const PLACEHOLDER = /\{(\w+)\}/g;
-/** Always a number: without that, “Tour {round}” would also translate the start of a team note */
+/** Always a number: without that, “Round {round}” would also translate the start of a team note */
 const NUMERIC = new Set(['id', 'leadId', 'search_id', 'round', 'count', 'failed', 'status']);
 
-/** Server messages to recognise despite their values: “Prospect {id} introuvable” (locales/en-server.ts) */
+/** Server messages to recognise despite their values: “Client {id} not found” (locales/fr-server.ts) */
 export function setServerMessages(keys: readonly string[]): void {
   patterns = keys
     .filter((key) => /\{\w+\}/.test(key))
@@ -96,14 +102,13 @@ export function setServerMessages(keys: readonly string[]): void {
     }));
 }
 
-/** French text from the server in the interface language; as is if unknown (note, AI text) */
+/** English text from the server in the interface language; as is if unknown (note, AI text) */
 export function trServer(text: string): string;
 export function trServer(text: string | null | undefined): string | null;
 export function trServer(text: string | null | undefined): string | null {
   if (!text) return text ?? null;
-  // Nothing needs translating into French, except what a module wrote in another language
-  if (locale === 'fr') return messages[text] ?? text;
-  if (messages[text] !== undefined) return messages[text];
+  const known = messages[text];
+  if (known !== undefined) return typeset(known);
   for (const { regex, names, message } of patterns) {
     const match = regex.exec(text);
     if (!match) continue;

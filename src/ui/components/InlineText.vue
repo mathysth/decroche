@@ -18,7 +18,7 @@ const props = withDefaults(
     maxlength?: number;
     inputmode?: 'text' | 'email' | 'tel' | 'numeric' | 'decimal';
   }>(),
-  { placeholder: tr('À compléter'), disabled: false, maxlength: 300, inputmode: 'text' },
+  { placeholder: tr('To fill in'), disabled: false, maxlength: 300, inputmode: 'text' },
 );
 const emit = defineEmits<{ save: [value: string] }>();
 
@@ -70,8 +70,8 @@ async function close(end: () => void): Promise<void> {
       type="button"
       class="change"
       :disabled="disabled"
-      :aria-label="tr('Modifier : {label}', { label })"
-      :title="tr('Modifier')"
+      :aria-label="tr('Edit: {label}', { label })"
+      :title="tr('Edit')"
       @click="start"
     >
       <Icon name="edit" :size="15" />
@@ -84,7 +84,7 @@ async function close(end: () => void): Promise<void> {
     class="inline-value"
     :class="{ empty: !value }"
     :disabled="disabled"
-    :aria-label="tr('Modifier : {label}', { label })"
+    :aria-label="tr('Edit: {label}', { label })"
     @click="start"
   >
     <span class="text">{{ value || placeholder }}</span>

@@ -41,8 +41,8 @@ const days = computed(() =>
 const bars = computed(() =>
   chartDays(days.value).map(({ day, counts }) => ({
     day: date(day, days.value.length <= 7 ? 'weekdayShort' : 'dayMonth'),
-    interested: counts.byOutcome.interesse,
-    others: counts.total - counts.byOutcome.interesse,
+    interested: counts.byOutcome.interested,
+    others: counts.total - counts.byOutcome.interested,
   })),
 );
 

@@ -2,10 +2,10 @@
  * Automatic qualification of a search candidate, on top of the user's criteria: mandatory criteria, checks on the site,
  * the company and the contact details, score. Pure functions, tested in rules.spec.ts.
  *
- * - qualifie: every mandatory criterion is “yes”, no criterion is contradicted, no blocking signal, score ≥ threshold;
- * - non_qualifie: a criterion (mandatory or not) is contradicted, off target, company closed in the register, or site
+ * - qualified: every mandatory criterion is “yes”, no criterion is contradicted, no blocking signal, score ≥ threshold;
+ * - not_qualified: a criterion (mandatory or not) is contradicted, off target, company closed in the register, or site
  *   unreachable with no other proof that it exists;
- * - a_verifier: everything else (uncertainty, invalid contact, score under the threshold…).
+ * - to_check: everything else (uncertainty, invalid contact, score under the threshold…).
  */
 
 import { dropTrunkZero, nanpCountry, searchFit } from '../../../../sdk/server.js';
@@ -63,7 +63,7 @@ export function checkPhoneNumber(
     e164: null,
     detail,
   });
-  if (/[a-z]/i.test(value.replace(/^\+/, ''))) return invalid('Contient des lettres');
+  if (/[a-z]/i.test(value.replace(/^\+/, ''))) return invalid('Contains letters');
   let digits = dropTrunkZero(value).replace(/[\s.()/-]/g, '');
   if (digits.startsWith('00')) digits = `+${digits.slice(2)}`;
   const upper = (country ?? 'FR').toUpperCase();
@@ -81,36 +81,37 @@ export function checkPhoneNumber(
   if (!e164 || !/^\+[1-9]\d{6,14}$/.test(e164)) {
     return invalid(
       NATIONAL_FORMATS[upper] || upper === 'CA' || upper === 'US'
-        ? 'Format de numéro illisible'
-        : `Numéro national d’un pays non pris en charge (${upper}) : à vérifier`,
+        ? 'Number format can’t be read'
+        : `National number from an unsupported country (${upper}): to check`,
     );
   }
 
   const code = callingCode(e164);
   if (code === '1') {
     const nanp = nanpCountry(e164);
-    if (!nanp) return { ...invalid('Indicatif nord-américain inconnu ou non géographique'), e164 };
+    if (!nanp) return { ...invalid('Unknown or non-geographic North American area code'), e164 };
     if ((upper === 'CA' || upper === 'US') && nanp !== upper)
       return {
         status: 'valid',
         raw: value,
         e164,
-        detail: `Numéro ${nanp}, établissement ${upper}`,
+        detail: `${nanp} number, business in ${upper}`,
       };
     return { status: 'valid', raw: value, e164, detail: null };
   }
   if (code) {
     const subscriber = e164.slice(1 + code.length);
     if (!SUBSCRIBER_LENGTH[code]!.test(subscriber))
-      return { ...invalid('Nombre de chiffres incorrect pour ce pays'), e164 };
-    if (code === '33' && /^8(9|36)/.test(subscriber)) return { ...invalid('Numéro surtaxé'), e164 };
+      return { ...invalid('Wrong number of digits for this country'), e164 };
+    if (code === '33' && /^8(9|36)/.test(subscriber))
+      return { ...invalid('Premium-rate number'), e164 };
     const phoneCountry = COUNTRY_OF_CODE[code];
     if (country && phoneCountry && phoneCountry !== upper)
       return {
         status: 'valid',
         raw: value,
         e164,
-        detail: `Indicatif ${phoneCountry}, établissement ${upper}`,
+        detail: `${phoneCountry} dialling code, business in ${upper}`,
       };
   }
   return { status: 'valid', raw: value, e164, detail: null };
@@ -158,28 +159,28 @@ export function isPlaceholderDomain(domain: string): boolean {
 
 /** Labels of the most common NAF codes among studios and venues */
 const NAF_LABELS: Record<string, string> = {
-  '59.20Z': 'Enregistrement sonore et édition musicale',
-  '59.11A': 'Production de films et programmes pour la télévision',
-  '59.11B': 'Production de films institutionnels et publicitaires',
-  '59.12Z': 'Post-production de films et de programmes',
-  '90.01Z': 'Arts du spectacle vivant',
-  '90.02Z': 'Activités de soutien au spectacle vivant',
-  '90.03A': 'Création artistique relevant des arts plastiques',
-  '90.03B': 'Autre création artistique',
-  '90.04Z': 'Gestion de salles de spectacles',
-  '56.30Z': 'Débits de boissons',
+  '59.20Z': 'Sound recording and music publishing',
+  '59.11A': 'Production of films and television programmes',
+  '59.11B': 'Production of corporate and advertising films',
+  '59.12Z': 'Film and programme post-production',
+  '90.01Z': 'Performing arts',
+  '90.02Z': 'Support activities for performing arts',
+  '90.03A': 'Visual arts creation',
+  '90.03B': 'Other artistic creation',
+  '90.04Z': 'Operation of arts venues',
+  '56.30Z': 'Bars and pubs',
   '56.10A': 'Restauration traditionnelle',
-  '93.29Z': 'Autres activités récréatives et de loisirs',
-  '93.12Z': 'Activités de clubs de sports',
-  '68.20A': 'Location de logements',
-  '68.20B': 'Location de terrains et d’autres biens immobiliers',
-  '77.29Z': 'Location et location-bail d’autres biens personnels et domestiques',
-  '77.39Z': 'Location et location-bail d’autres machines et équipements',
-  '82.30Z': 'Organisation de foires, salons et congrès',
+  '93.29Z': 'Other leisure and recreation activities',
+  '93.12Z': 'Sports clubs',
+  '68.20A': 'Letting of housing',
+  '68.20B': 'Letting of land and other property',
+  '77.29Z': 'Rental and leasing of other personal and household goods',
+  '77.39Z': 'Rental and leasing of other machinery and equipment',
+  '82.30Z': 'Organisation of fairs, trade shows and conferences',
   '85.52Z': 'Enseignement culturel',
-  '94.99Z': 'Autres organisations fonctionnant par adhésion volontaire (association)',
-  '47.59B': 'Commerce de détail d’autres équipements du foyer',
-  '47.63Z': 'Commerce de détail d’enregistrements musicaux et vidéo',
+  '94.99Z': 'Other membership organisations (association)',
+  '47.59B': 'Retail sale of other household equipment',
+  '47.63Z': 'Retail sale of music and video recordings',
 };
 
 export function nafLabel(code: string | null | undefined): string | null {
@@ -206,16 +207,16 @@ const short = (text: string, max = 70) => (text.length > max ? `${text.slice(0, 
 function emailReason(email: EmailCheck): QualificationReason | null {
   switch (email.status) {
     case 'valid':
-      return { tone: 'ok', text: `E-mail valide (serveur ${email.mx ?? 'de messagerie'} trouvé)` };
+      return { tone: 'ok', text: `Valid email (server ${email.mx ?? 'for mail'} found)` };
     case 'no_mx':
       return {
         tone: 'warn',
-        text: `E-mail sans serveur de messagerie (${email.domain}) : invalide`,
+        text: `Email with no mail server (${email.domain}): invalid`,
       };
     case 'invalid':
-      return { tone: 'warn', text: `E-mail invalide : ${email.detail ?? email.value}` };
+      return { tone: 'warn', text: `Invalid email: ${email.detail ?? email.value}` };
     case 'unknown':
-      return { tone: 'warn', text: 'E-mail non confirmé (DNS sans réponse à temps)' };
+      return { tone: 'warn', text: 'Email not confirmed (DNS didn’t answer in time)' };
     default:
       return null;
   }
@@ -230,22 +231,21 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
   // Mandatory criteria
   input.mandatoryLabels.forEach((label, index) => {
     const result = input.mandatory[index];
-    if (!result) warn.push(`Non vérifié : ${label}`);
-    else if (result.verdict === 'no') danger.push(`${label} : non (${short(result.evidence)})`);
-    else if (result.verdict === 'unclear') warn.push(`${label} : incertain`);
+    if (!result) warn.push(`Not verified: ${label}`);
+    else if (result.verdict === 'no') danger.push(`${label}: no (${short(result.evidence)})`);
+    else if (result.verdict === 'unclear') warn.push(`${label}: uncertain`);
   });
   const mandatoryOk =
     input.mandatoryLabels.length > 0 &&
     input.mandatoryLabels.every((_, index) => input.mandatory[index]?.verdict === 'yes');
-  if (mandatoryOk) ok.push('Critères obligatoires remplis');
+  if (mandatoryOk) ok.push('Required criteria met');
 
   // User's criteria
   const contradicted = input.criteria.filter((criterion) => criterion.verdict === 'no');
   for (const criterion of contradicted)
-    danger.push(`Critère non rempli : ${short(criterion.criterion)}`);
+    danger.push(`Criterion not met: ${short(criterion.criterion)}`);
   const unclear = input.criteria.filter((criterion) => criterion.verdict === 'unclear').length;
-  if (unclear > 0)
-    warn.push(`${unclear} critère${unclear > 1 ? 's' : ''} incertain${unclear > 1 ? 's' : ''}`);
+  if (unclear > 0) warn.push(`${unclear} uncertain ${unclear > 1 ? 'criteria' : 'criterion'}`);
 
   if (input.entityType === 'other') danger.push(searchFit().outOfScope);
 
@@ -253,42 +253,42 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
   const checks = input.checks;
   let blockingFlag = false;
   if (!checks) {
-    warn.push('Contrôles automatiques pas encore faits');
+    warn.push('Automatic checks not done yet');
     blockingFlag = true;
   } else {
     const { website, company, phone, email } = checks;
     if (company.status === 'closed' && company.method === 'siret') {
       danger.push(
-        `Entreprise fermée au registre${company.officialName ? ` (${company.officialName})` : ''}`,
+        `Company closed in the register${company.officialName ? ` (${company.officialName})` : ''}`,
       );
     } else if (company.status === 'closed') {
       // Found only by name and city: often a namesake, never a reason to discard
       warn.push(
-        `Entreprise homonyme fermée au registre${company.officialName ? ` (${company.officialName})` : ''} : à confirmer`,
+        `Company with the same name closed in the register${company.officialName ? ` (${company.officialName})` : ''}: to confirm`,
       );
     } else if (company.status === 'active') {
-      ok.push(`Entreprise active au registre${company.naf ? ` (NAF ${company.naf})` : ''}`);
+      ok.push(`Company active in the register${company.naf ? ` (NAF ${company.naf})` : ''}`);
     }
 
     const otherProof =
       !!input.googleMapsUrl || phone.status === 'valid' || company.status === 'active';
     if (website.status === 'unreachable') {
       blockingFlag = true;
-      if (otherProof) warn.push(`Site injoignable (${website.detail ?? 'erreur'})`);
+      if (otherProof) warn.push(`Website unreachable (${website.detail ?? 'error'})`);
       else
         danger.push(
-          `Site injoignable (${website.detail ?? 'erreur'}) et aucune autre preuve d’existence`,
+          `Website unreachable (${website.detail ?? 'error'}) and no other evidence that it exists`,
         );
-    } else if (website.status === 'ok') ok.push('Site joignable');
+    } else if (website.status === 'ok') ok.push('Website works');
     else if (website.status === 'none') {
-      warn.push('Pas de site');
+      warn.push('No website');
       if (!otherProof) blockingFlag = true;
     }
 
-    if (phone.status === 'valid') ok.push(`Téléphone valide (${phone.e164})`);
+    if (phone.status === 'valid') ok.push(`Valid phone (${phone.e164})`);
     else if (phone.status === 'invalid') {
       blockingFlag = true;
-      warn.push(`Téléphone invalide : ${phone.detail ?? phone.raw}`);
+      warn.push(`Invalid phone: ${phone.detail ?? phone.raw}`);
     }
     if (phone.status === 'valid' && phone.detail) warn.push(phone.detail);
 
@@ -298,22 +298,22 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
 
     if (phone.status !== 'valid' && email.status !== 'valid') {
       blockingFlag = true;
-      warn.push('Aucun contact valide (ni téléphone ni e-mail)');
+      warn.push('No valid contact (no phone or email)');
     }
   }
 
   // Score
   const score = input.fitScore ?? 0;
-  if (score < input.threshold) warn.push(`Score ${score} sous le seuil (${input.threshold})`);
+  if (score < input.threshold) warn.push(`Score ${score} below the threshold (${input.threshold})`);
   else ok.push(`Score ${score} ≥ ${input.threshold}`);
 
   const hardWarnings = warn.filter((text) => !isSoftWarning(text));
   const status =
     danger.length > 0
-      ? 'non_qualifie'
+      ? 'not_qualified'
       : mandatoryOk && !blockingFlag && score >= input.threshold && hardWarnings.length === 0
-        ? 'qualifie'
-        : 'a_verifier';
+        ? 'qualified'
+        : 'to_check';
   return {
     status,
     reasons: [
@@ -330,9 +330,8 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
  */
 function isSoftWarning(text: string): boolean {
   return (
-    /critères? incertains?$/.test(text) ||
-    text.startsWith('E-mail non confirmé') ||
-    text.startsWith('Indicatif ') ||
-    text.startsWith('Numéro ')
+    /uncertain criteri(?:on|a)$/.test(text) ||
+    text.startsWith('Email not confirmed') ||
+    /^[A-Z]{2} (?:dialling code|number), /.test(text)
   );
 }

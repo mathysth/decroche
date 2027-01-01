@@ -31,10 +31,10 @@ If someone could do without it, it is a module. The core must make sense for any
 
 ## Language
 
-- Code, file names and addresses are in English.
-- In `modules/`, everything is written in English: code, comments, `module.json`, and texts in `t('…')`, with their French in `locales/fr.json`.
-- In `src/`, interface texts are written in French in `tr('…')`, with their English in `locales/en.ts`. `pnpm i18n:check` lists what is missing. If you do not write French, write your text in English in both places and say so in the pull request.
-- Older comments and [the technical reference](./docs/reference.fr.md) are in French. New ones can be in English.
+- Everything is written in English: code, comments, file names, addresses, displayed texts and server messages.
+- French is a translation. In `modules/`, texts go in `t('…')` and their French in `locales/fr.json`. In `src/`, texts go in `tr('…')` and their French in `src/ui/locales/fr/`, or in the `ui/locales/fr.ts` of their module.
+- `pnpm i18n:check` lists what is missing. If you do not write French, put your English text in both places and say so in the pull request.
+- [The technical reference](./docs/reference.md) explains how each feature works.
 
 ## Licence
 

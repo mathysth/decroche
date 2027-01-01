@@ -26,8 +26,8 @@ const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next
         type="button"
         class="btn ghost icon"
         :disabled="first"
-        :aria-label="tr('Lieu précédent')"
-        :title="tr('Lieu précédent (P)')"
+        :aria-label="tr('Previous place')"
+        :title="tr('Previous place (P)')"
         aria-keyshortcuts="P"
         @click="emit('previous')"
       >
@@ -38,8 +38,8 @@ const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next
         type="button"
         class="btn ghost icon"
         :disabled="last"
-        :aria-label="tr('Lieu suivant')"
-        :title="tr('Lieu suivant (N)')"
+        :aria-label="tr('Next place')"
+        :title="tr('Next place (N)')"
         aria-keyshortcuts="N"
         @click="emit('next')"
       >
@@ -49,7 +49,7 @@ const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next
 
     <div class="gestures">
       <RouterLink v-if="item.leadId" class="btn lg" :to="`/clients/${item.leadId}`">{{
-        tr('Voir ce client')
+        tr('See this client')
       }}</RouterLink>
       <button
         v-if="item.status === 'pending'"
@@ -58,7 +58,7 @@ const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next
         :class="{ aimed: aim === 'left' }"
         @click="emit('reject')"
       >
-        {{ tr('Écarter') }}<kbd aria-hidden="true">E</kbd>
+        {{ tr('Reject') }}<kbd aria-hidden="true">E</kbd>
       </button>
       <button
         v-if="item.status === 'rejected'"
@@ -66,7 +66,7 @@ const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next
         class="btn lg"
         @click="emit('restore')"
       >
-        {{ tr('Remettre à trier') }}
+        {{ tr('Put back to sort') }}
       </button>
       <button
         v-if="item.status === 'pending' || item.status === 'rejected'"
@@ -75,7 +75,7 @@ const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next
         :class="{ aimed: aim === 'right' }"
         @click="emit('keep')"
       >
-        {{ tr('Garder') }}<kbd aria-hidden="true">G</kbd>
+        {{ tr('Keep') }}<kbd aria-hidden="true">G</kbd>
       </button>
     </div>
   </div>

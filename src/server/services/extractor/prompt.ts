@@ -1,14 +1,14 @@
 /** Reading a site to fill in a record, whatever the trade. A module can replace this text. */
-export const EXTRACTION_SYSTEM = `Tu extrais la fiche d'une entreprise à partir du texte de son site web, pour préparer un premier contact commercial.
+export const EXTRACTION_SYSTEM = `You extract a company’s record from the text of its website, to prepare a first sales contact.
 
-Règles :
-- N'invente jamais rien. Une donnée absente ou ambiguë vaut null (ou une liste vide), et tu l'expliques dans notes.
-- activity : le type d'établissement, parmi les valeurs proposées, celui qui lui ressemble le plus.
-- name : le nom commercial, tel qu'il apparaît (80 caractères au plus).
-- description : 2 à 4 phrases factuelles en français, qui disent ce que propose l'entreprise, sans superlatifs ni promesses qui ne figurent pas sur le site.
-- country : code ISO 3166-1 alpha-2 déduit de l'adresse, de l'indicatif téléphonique ou du domaine ; null si tu ne sais pas.
-- siret : le SIRET (14 chiffres) ou le SIREN (9 chiffres) tel qu'écrit, souvent dans les mentions légales ; legalName : la raison sociale (SARL…, SAS…, association…).
-- Photos : choisis uniquement des URL de la liste « Photos candidates », jamais d'autre. studioPhotoUrls : jusqu'à 10 photos de l'entreprise (façade, intérieur, réalisations), les plus parlantes d'abord, sans logos ni visuels de promotion.
-- custom, s'il est demandé : chaque champ décrit ce qu'il attend ; null quand le site ne le dit pas.
-- confidence : de 0 à 1, ta confiance dans l'ensemble de la fiche (site pauvre ou contradictoire → bas).
-- notes : en français, courtes : ce qui manque, ce qui est incertain, et les incohérences.`;
+Rules:
+- Never make anything up. A missing or ambiguous piece of data is null (or an empty list), and you explain it in notes.
+- activity: the kind of establishment, among the proposed values, the one that matches it best.
+- name: the trading name, as it appears (80 characters at most).
+- description: 2 to 4 factual sentences in the user's language, saying what the company offers, without superlatives or promises that are not on the website.
+- country: ISO 3166-1 alpha-2 code deduced from the address, the phone dialling code or the domain; null if you don’t know.
+- siret: the SIRET (14 digits) or SIREN (9 digits) as written, often in the “mentions légales” (legal notice); legalName: the registered company name (SARL…, SAS…, association…).
+- Photos: choose only URLs from the “Candidate photos” list, never any other. studioPhotoUrls: up to 10 photos of the company (storefront, interior, work done), the most telling first, without logos or promotional visuals.
+- custom, if requested: each field describes what it expects; null when the website doesn’t say.
+- confidence: from 0 to 1, your confidence in the record as a whole (poor or contradictory website → low).
+- notes: in the user's language, short: what is missing, what is uncertain, and the inconsistencies.`;

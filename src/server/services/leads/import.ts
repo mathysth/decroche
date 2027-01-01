@@ -36,14 +36,13 @@ export function importRows(
     for (const [index, row] of rows.entries()) {
       const website = row.website ? normalizeUrl(row.website) : null;
       const email = row.email ? normalizeEmail(row.email) : null;
-      const label =
-        row.name?.trim() || website || email || row.phone?.trim() || `ligne ${index + 1}`;
+      const label = row.name?.trim() || website || email || row.phone?.trim() || `row ${index + 1}`;
       if (row.website && !website) {
-        report.invalid.push({ label, reason: `adresse de site illisible : ${row.website}` });
+        report.invalid.push({ label, reason: `website address can’t be read: ${row.website}` });
         continue;
       }
       if (!row.name?.trim() && !website && !email && !row.phone?.trim()) {
-        report.invalid.push({ label, reason: 'ni nom, ni site, ni e-mail, ni téléphone' });
+        report.invalid.push({ label, reason: 'no name, website, email or phone' });
         continue;
       }
       const ids = identifiersOf({ websites: [website], emails: [email], phones: [row.phone] });
@@ -58,7 +57,7 @@ export function importRows(
         const mine = scope === null || getLeadRow(duplicate.lead.id).assigned_user_id === scope;
         report.duplicates.push({
           label,
-          reason: mine ? `${duplicate.reason}, prospect n° ${duplicate.lead.id}` : duplicate.reason,
+          reason: mine ? `${duplicate.reason}, client no. ${duplicate.lead.id}` : duplicate.reason,
           ...(mine && { id: duplicate.lead.id }),
         });
         continue;

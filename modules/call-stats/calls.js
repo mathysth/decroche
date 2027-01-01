@@ -65,7 +65,7 @@ export const clientsText = (count) =>
 
 /** Enough calls, and is it working? */
 export function headline(period, { total, byOutcome }) {
-  const count = byOutcome.interesse;
+  const count = byOutcome.interested;
   const facts = { calls: callsText(total), when: WHEN[period], count };
   if (!count) return t('{calls} {when}, and no one interested.', facts);
   if (count === 1) return t('{calls} {when}, and one interested client.', facts);

@@ -23,7 +23,7 @@ const good = computed(() => (props.delta ?? 0) >= 0 !== !!props.downIsGood);
     <p v-if="delta !== null && delta !== undefined && delta !== 0" class="small">
       <span class="delta" :class="{ good }"
         ><Icon :name="delta > 0 ? 'arrowUp' : 'arrowDown'" :size="15" /><span class="sr-only">{{
-          delta > 0 ? tr('En hausse de') : tr('En baisse de')
+          delta > 0 ? tr('Up by') : tr('Down by')
         }}</span
         >{{ percent(Math.abs(delta)) }}</span
       >

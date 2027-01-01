@@ -189,9 +189,7 @@ async function ask(method: string, input: Record<string, unknown>): Promise<unkn
   answered(null);
   const wanted = method === 'ui.addClient' ? 'clients:write' : 'sales:write';
   if (method !== 'ui.pickClient' && !props.code.permissions.includes(wanted))
-    throw new Error(
-      tr('Ajoute « {right} » à permissions pour ouvrir cette fenêtre.', { right: wanted }),
-    );
+    throw new Error(tr('Add “{right}” to permissions to open this window.', { right: wanted }));
   const asked = await askedBy(method, input);
   return new Promise((resolve) => (asking.value = { asked, resolve }));
 }
@@ -210,8 +208,7 @@ function go(asked: string, replace: boolean): void {
   if (!to.startsWith('/')) {
     if (props.preview) emit('go', to);
     else open(pageOf(props.id, to));
-  } else if (props.preview)
-    toast(tr('Une fois en ligne, ça ouvre une autre page de Décroche.'), 'info');
+  } else if (props.preview) toast(tr('Once live, this opens another page of Décroche.'), 'info');
   // Never another site: “//exemple.com” is not a page from here
   else if (!to.startsWith('//')) open(to);
 }
@@ -222,10 +219,10 @@ function download(name: string, content: string, type: string): void {
 }
 async function writeEmail(id: number, subject: string, body: string): Promise<void> {
   if (!props.code.permissions.includes('clients:write'))
-    throw new Error(tr('Ajoute « clients:write » à permissions pour préparer un e-mail.'));
+    throw new Error(tr('Add “clients:write” to permissions to prepare an email.'));
   const { blockedBy, role } = await api.get<LeadDetail>(`/leads/${id}`);
-  if (blockedBy.length || role === 'ne_plus_contacter')
-    throw new Error(tr('Ce client ne veut plus être contacté.'));
+  if (blockedBy.length || role === 'do_not_contact')
+    throw new Error(tr('This client doesn’t want to be contacted any more.'));
   placeDraft(id, { subject, body });
   void router.push({ path: `/clients/${id}`, query: { write: 'mail' } });
 }
@@ -242,9 +239,9 @@ const named = (input: Record<string, unknown>) => ({
   size: Number(input.size) || 0,
 });
 async function upload({ file, name, clientId }: Record<string, unknown>): Promise<ModuleFile> {
-  if (!(file instanceof Blob)) throw new Error(tr('core.files.upload attend un fichier (file).'));
+  if (!(file instanceof Blob)) throw new Error(tr('core.files.upload expects a file (file).'));
   const called = text(name, 1000) || (file instanceof File ? file.name : '');
-  if (file.size > FILE_BYTES) throw new Error(tr('Ce fichier dépasse 25 Mo.'));
+  if (file.size > FILE_BYTES) throw new Error(tr('This file is over 25 MB.'));
   const query = new URLSearchParams({
     name: called,
     ...(clientId ? { clientId: String(clientId) } : {}),
@@ -254,7 +251,7 @@ async function upload({ file, name, clientId }: Record<string, unknown>): Promis
 /** What was started being written to its clients, from their conversations */
 async function mailDrafts() {
   if (!props.code.permissions.includes('mail:read'))
-    throw new Error(tr('Ajoute « mail:read » à permissions pour lire ces brouillons.'));
+    throw new Error(tr('Add “mail:read” to permissions to read these drafts.'));
   if (!leadsLoaded.value) await loadLeads();
   return leads.value.flatMap((lead) => {
     const found = unsentMail(lead.id);
@@ -279,18 +276,18 @@ async function maySend(input: Record<string, unknown>): Promise<boolean> {
     ? ((await callCore('mail.lines', { boxId: replyTo.boxId, uids: [replyTo.uid] })) as MailLine[])
     : [];
   return confirmAction({
-    title: tr('Envoyer cet e-mail de ta part ?'),
+    title: tr('Send this email from you?'),
     message: [
       origin
-        ? tr('En réponse à {name}, « {subject} »', {
+        ? tr('In reply to {name}, “{subject}”', {
             name: origin.from.address,
             subject: origin.subject,
           })
-        : tr('À {name}', { name: text(input.to, 254) }),
-      tr('Objet : {subject}', { subject: text(input.subject, 300) }),
+        : tr('To {name}', { name: text(input.to, 254) }),
+      tr('Subject: {subject}', { subject: text(input.subject, 300) }),
       text(input.body, 600),
     ].join('\n\n'),
-    confirmLabel: tr('Envoyer'),
+    confirmLabel: tr('Send'),
   });
 }
 /** An “Undo” acts in the module's page: it goes away with it */
@@ -326,7 +323,7 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
     case 'ui.open': {
       const url = safeUrl(text(input.url));
       if (!props.code.permissions.includes('web'))
-        throw new Error(tr('Ajoute « web » à permissions pour ouvrir un site.'));
+        throw new Error(tr('Add “web” to permissions to open a website.'));
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return;
     }
@@ -386,9 +383,9 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
     case 'ui.fileThumb':
       return thumbOf(named(input).name, fileUrl(input));
     case 'ui.copy':
-      return void (await copyText(text(input.text, 100_000), tr('Copié')));
+      return void (await copyText(text(input.text, 100_000), tr('Copied')));
     default:
-      throw new Error(tr('« {name} » n’existe pas dans le core.', { name: method }));
+      throw new Error(tr('“{name}” does not exist in the core.', { name: method }));
   }
 }
 const callCore = async (method: string, input: unknown): Promise<unknown> =>
@@ -415,7 +412,7 @@ async function answer(id: number, method: string, input: unknown): Promise<void>
   let message: ToFrame;
   try {
     const given = (input ?? {}) as Record<string, unknown>;
-    if (method === 'mail.send' && !(await maySend(given))) throw new Error(tr('Rien n’est parti.'));
+    if (method === 'mail.send' && !(await maySend(given))) throw new Error(tr('Nothing was sent.'));
     const value =
       method.startsWith('ui.') || method === 'files.upload'
         ? await here(method, given)

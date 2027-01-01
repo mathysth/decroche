@@ -17,24 +17,24 @@ export async function draftDocumentText(input: {
   const { data } = await structuredCall({
     ...modelFor('writing'),
     system: [
-      'Rédige uniquement la section demandée, pour un document commercial, dans la langue des consignes.',
-      'Préserve les faits donnés, en particulier les quantités, délais et engagements.',
-      'N’invente aucune obligation, clause juridique, pénalité, somme, date ou caractéristique.',
-      'Si un détail manque, omets-le ou indique [à préciser] quand il est indispensable.',
-      'Structure le texte avec des paragraphes courts, des titres ##, des listes - ou numérotées.',
-      'Pour mettre en valeur un passage, utilise **gras** ou _italique_. Aucun HTML ni tableau.',
-      `Le texte ne doit pas dépasser ${limit} caractères.`,
+      'Write only the requested section, for a sales document, in the language of the instructions.',
+      'Preserve the facts given, especially quantities, deadlines and commitments.',
+      'Do not invent any obligation, legal clause, penalty, amount, date or feature.',
+      'If a detail is missing, leave it out, or write [to be specified], in the language of the text, when it is essential.',
+      'Structure the text with short paragraphs, ## headings, and - or numbered lists.',
+      'To highlight a passage, use **bold** or _italics_. No HTML and no tables.',
+      `The text must not exceed ${limit} characters.`,
     ].join(' '),
     user: JSON.stringify({ field: section, instructions, current, context }),
     schema: z.object({ text: z.string() }),
     leadId: null,
-    purpose: 'textes',
+    purpose: 'texts',
     maxTokens: 5000,
   });
   const text = data.text.trim();
   if (!text || text.length > limit)
     throw new BadRequestError(
-      'La proposition est vide ou trop longue. Précise ou raccourcis ta demande.',
+      'The suggestion is empty or too long. Make your request clearer or shorter.',
     );
   return { text };
 }

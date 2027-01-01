@@ -62,11 +62,11 @@ export function addMailbox(input: {
 }): number {
   const key = parseEncryptionKey(config.mailboxEncryptionKey);
   const address = normalizeEmail(input.address);
-  if (!address) throw new ConflictError('Adresse de la boîte invalide.');
+  if (!address) throw new ConflictError('Invalid mailbox address.');
   const login = input.login ? normalizeEmail(input.login) : address;
-  if (!login) throw new ConflictError('Adresse de connexion invalide.');
+  if (!login) throw new ConflictError('Invalid sign-in address.');
   if (db().prepare('SELECT 1 FROM mailboxes WHERE address = ?').get(address))
-    throw new ConflictError('Cette boîte est déjà enregistrée.');
+    throw new ConflictError('This mailbox is already saved.');
   return insertMailbox({
     provider: input.provider,
     address,
@@ -81,7 +81,7 @@ export function addMailbox(input: {
 /** Another address of the same mailbox: same password, same signature, its own name */
 export function addAlias(id: number, input: { address: string; displayName: string }): number {
   const row = getMailboxRow(id);
-  if (!row) throw new NotFoundError('Boîte introuvable');
+  if (!row) throw new NotFoundError('Mailbox not found');
   const alias = addMailbox({
     provider: row.provider,
     address: input.address,
@@ -107,7 +107,7 @@ export function editMailbox(
   },
 ): void {
   const row = getMailboxRow(id);
-  if (!row) throw new NotFoundError('Boîte introuvable');
+  if (!row) throw new NotFoundError('Mailbox not found');
   const password =
     input.appPassword !== undefined
       ? encryptSecret(
@@ -135,10 +135,10 @@ export function connectionError(error: unknown, account?: SmtpAccount): string {
   const raw = error instanceof Error ? error.message : String(error);
   const text = account ? raw.split(account.password).join('••••') : raw;
   if (/sender address rejected|not owned by|not allowed to send|send as/i.test(text))
-    return 'Le serveur refuse d’envoyer depuis cette adresse : vérifie que c’est bien un alias de la boîte de connexion.';
+    return 'The server refuses to send from this address: check that it is an alias of the sign-in mailbox.';
   if (/invalid login|authenticationfailed|username and password not accepted|535|auth/i.test(text))
-    return 'Identifiants refusés : vérifie l’adresse et le mot de passe (chez Google, un mot de passe d’application).';
-  if (/timeout|timed out|ETIMEDOUT/i.test(text)) return 'Délai dépassé : serveur injoignable.';
+    return 'Credentials refused: check the address and the password (an app password with Google).';
+  if (/timeout|timed out|ETIMEDOUT/i.test(text)) return 'Timed out: server unreachable.';
   return text.slice(0, 300);
 }
 
@@ -181,7 +181,7 @@ export async function sentFolder(client: ImapFlow): Promise<string | null> {
 /** “Test the mailbox”: SMTP connection (without sending anything) and IMAP connection */
 export async function testMailbox(id: number): Promise<MailboxTestResult> {
   const row = getMailboxRow(id);
-  if (!row) throw new NotFoundError('Boîte introuvable');
+  if (!row) throw new NotFoundError('Mailbox not found');
   const account = mailboxAccount(row);
   const hosts = MAILBOX_PROVIDERS[account.provider];
   const result: MailboxTestResult = {
@@ -191,7 +191,7 @@ export async function testMailbox(id: number): Promise<MailboxTestResult> {
   const transport = smtpTransport(account);
   try {
     await transport.verify();
-    result.smtp = { ok: true, message: `Connexion SMTP réussie (${hosts.smtp}:465).` };
+    result.smtp = { ok: true, message: `SMTP connection successful (${hosts.smtp}:465).` };
   } catch (error) {
     result.smtp = { ok: false, message: connectionError(error, account) };
   } finally {
@@ -204,7 +204,7 @@ export async function testMailbox(id: number): Promise<MailboxTestResult> {
     });
     result.imap = {
       ok: true,
-      message: `Connexion IMAP réussie (${hosts.imap}:993), ${count} message${count > 1 ? 's' : ''} dans la boîte de réception.`,
+      message: `IMAP connection successful (${hosts.imap}:993), ${count} message(s) in the inbox.`,
     };
   } catch (error) {
     result.imap = { ok: false, message: connectionError(error, account) };

@@ -43,12 +43,12 @@ const openaiMissing = computed(() => !!models.value && !models.value.openaiConfi
 const modelOptions = computed<
   { value: SearchModelMode; label: string; hint?: string; disabled?: boolean }[]
 >(() => [
-  { value: 'settings', label: tr('Comme dans les réglages') },
+  { value: 'settings', label: tr('Same as in Settings') },
   { value: 'claude', label: providerName('claude') },
   {
     value: 'openai',
     label: providerName('openai'),
-    hint: openaiMissing.value ? tr('Pas encore branché') : undefined,
+    hint: openaiMissing.value ? tr('Not connected yet') : undefined,
     disabled: openaiMissing.value,
   },
 ]);
@@ -57,20 +57,17 @@ const modelOptions = computed<
 <template>
   <p v-if="error" class="notice danger" role="alert">
     <span class="grow">{{ error }}</span>
-    <button type="button" class="link" @click="load">{{ tr('Réessayer') }}</button>
+    <button type="button" class="link" @click="load">{{ tr('Try again') }}</button>
   </p>
   <div v-else class="stack settings">
     <div class="fields">
-      <JourneyField
-        v-model="request.journey"
-        :label="tr('Pour commencer avec ceux que tu gardes')"
-      />
+      <JourneyField v-model="request.journey" :label="tr('How to start with the ones you keep')" />
       <CapField
         v-model="request.maxUsd"
         :usual-usd="settings?.values.discoveryMaxUsdPerSearch ?? null"
       />
       <UiField
-        :label="tr('Qui cherche')"
+        :label="tr('Who does the searching')"
         :hint="models ? modelsText(request.models, models) : undefined"
         group
       >
@@ -78,15 +75,15 @@ const modelOptions = computed<
           v-model="request.models"
           :options="modelOptions"
           :searchable="false"
-          :aria-label="tr('Qui cherche')"
+          :aria-label="tr('Who does the searching')"
         />
         <RouterLink v-if="openaiMissing && isAdmin" class="link small" to="/settings/models#keys">{{
-          tr('Brancher {name}', { name: providerName('openai') })
+          tr('Connect {name}', { name: providerName('openai') })
         }}</RouterLink>
       </UiField>
     </div>
     <div v-if="sources">
-      <h2>{{ tr('Où je cherche') }}</h2>
+      <h2>{{ tr('Where I look') }}</h2>
       <SourceSwitches
         :model-value="request.sources ?? sources.config.enabled"
         :sources="sources.sources"

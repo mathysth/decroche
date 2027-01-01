@@ -14,7 +14,7 @@ const area = { bbox: [4.7, 45.7, 4.9, 45.8] as [number, number, number, number] 
 describe('Sirene', () => {
   const rule = {
     code: '90.04Z',
-    label: 'Gestion de salles de spectacles',
+    label: 'Operation of arts venues',
     entityType: 'venue' as const,
   };
   const result = (
@@ -32,7 +32,7 @@ describe('Sirene', () => {
       })),
     }) as SireneResult;
 
-  it('paramètres : code NAF, départements, établissements actifs, mot-clé facultatif', () => {
+  it('parameters: NAF code, departments, active establishments, optional keyword', () => {
     const params = sireneParams({
       code: '59.20Z',
       keyword: 'studio',
@@ -53,13 +53,13 @@ describe('Sirene', () => {
     ).toBe(false);
   });
 
-  it('sans code : la recherche porte sur le nom seul', () => {
+  it('no code: the search is on the name only', () => {
     const params = sireneParams({ code: null, keyword: 'garage', departements: ['69'], page: 1 });
     expect(params.has('activite_principale')).toBe(false);
     expect(params.get('q')).toBe('garage');
   });
 
-  it('un établissement actif dans la zone = une fiche, enseigne d’abord', () => {
+  it('one active establishment in the area = one record, trade name first', () => {
     const records = sireneRecords(
       [
         result([
@@ -99,12 +99,10 @@ describe('Sirene', () => {
       longitude: 4.81,
       url: 'https://annuaire-entreprises.data.gouv.fr/etablissement/73282932000074',
     });
-    expect(records[0]!.category).toBe(
-      'NAF 90.04Z Gestion de salles de spectacles (NAF 2025 90.31Y)',
-    );
+    expect(records[0]!.category).toBe('NAF 90.04Z Operation of arts venues (NAF 2025 90.31Y)');
   });
 
-  it('entreprise cessée : aucune fiche', () => {
+  it('company that ceased trading: no record', () => {
     expect(
       sireneRecords(
         [{ ...result([{ latitude: '45.74', longitude: '4.81' }]), etat_administratif: 'C' }],
@@ -116,28 +114,28 @@ describe('Sirene', () => {
 });
 
 describe('OpenStreetMap', () => {
-  it('sélecteurs : studio=* ajoute amenity=studio, rien d’injectable', () => {
+  it('selectors: studio=* adds amenity=studio, nothing injectable', () => {
     expect(selectorFilter('amenity=music_venue')).toBe('["amenity"="music_venue"]');
     expect(selectorFilter('studio~^(audio|music)$')).toBe(
       '["amenity"="studio"]["studio"~"^(audio|music)$"]',
     );
     expect(selectorFilter('amenity="x"];out;')).toBeNull();
-    expect(selectorFilter('pas un tag')).toBeNull();
+    expect(selectorFilter('not a tag')).toBeNull();
   });
 
-  it('requête Overpass sur la boîte (sud, ouest, nord, est)', () => {
+  it('Overpass query on the box (south, west, north, east)', () => {
     expect(overpassQuery([4.7, 45.7, 4.9, 45.8], ['amenity=music_venue'])).toBe(
       '[out:json][timeout:90];(nwr["amenity"="music_venue"](45.7,4.7,45.8,4.9););out center tags;',
     );
   });
 
-  it('sans tag : les mots dans les noms, avec ou sans accent', () => {
+  it('without a tag: the words in names, with or without accents', () => {
     const query = overpassQuery([4.7, 45.7, 4.9, 45.8], [], ['Vétérinaires']);
     expect(query).toContain('nwr["name"~"v[eéèêëÉÈÊË]t[eéèêëÉÈÊË]r');
     expect(query).not.toContain('Vétérinaires');
   });
 
-  it('éléments → fiches : coordonnées, contacts, SIRET, fermé', () => {
+  it('elements → records: location, contacts, SIRET, closed', () => {
     const records = osmRecords(
       [
         {
@@ -191,7 +189,7 @@ describe('OpenStreetMap', () => {
 });
 
 describe('Overture', () => {
-  it('requête DuckDB : fichiers, boîte, catégories sûres, confiance', () => {
+  it('DuckDB query: files, box, safe categories, confidence', () => {
     const sql = overtureSql({
       files: ['https://x/part-0.parquet'],
       bbox: [4.7, 45.7, 4.9, 45.8],
@@ -205,7 +203,7 @@ describe('Overture', () => {
     expect(sql).toContain('>= 0.5');
   });
 
-  it('sans catégorie : les mots dans les noms, sans rien d’injectable', () => {
+  it('without a category: the words in names, with nothing injectable', () => {
     const sql = overtureSql({
       files: ['https://x/part-0.parquet'],
       bbox: [4.7, 45.7, 4.9, 45.8],
@@ -217,7 +215,7 @@ describe('Overture', () => {
     expect(sql).not.toContain('taxonomy.primary IN');
   });
 
-  it('lignes → fiches avec licence et fermeture', () => {
+  it('rows → records with licence and closure', () => {
     const records = overtureRecords(
       [
         {
@@ -238,7 +236,7 @@ describe('Overture', () => {
         },
         {
           id: 'g2',
-          name: 'Fermé',
+          name: 'Closed',
           category: 'music_venue',
           operating_status: 'permanently_closed',
         },
@@ -265,7 +263,7 @@ describe('Overture', () => {
 });
 
 describe('Foursquare', () => {
-  it('requête DuckDB sur la copie Hugging Face, ouverte seulement', () => {
+  it('DuckDB query on the Hugging Face copy, open places only', () => {
     const sql = fsqSql({
       release: '2026-12-17',
       bbox: [4.7, 45.7, 4.9, 45.8],
@@ -278,7 +276,7 @@ describe('Foursquare', () => {
     expect(sql).toContain("'music venue|rock'' x'");
   });
 
-  it('lignes → fiches', () => {
+  it('rows → records', () => {
     const records = fsqRecords(
       [
         {
@@ -322,7 +320,7 @@ describe('Google', () => {
     googleMapsUri: 'https://maps.google.com/?cid=1',
   };
 
-  it('accepte le même lieu tout près, refuse un autre nom ou un lieu loin', () => {
+  it('accepts the same place very close by, refuses another name or a distant place', () => {
     expect(googleMatches(place, { name: 'Sucre', latitude: 45.7406, longitude: 4.8156 })).toBe(
       true,
     );
@@ -332,7 +330,7 @@ describe('Google', () => {
     expect(googleMatches(place, { name: 'Le Sucre', latitude: 45.8, longitude: 4.9 })).toBe(false);
   });
 
-  it('lieu → fiche, téléphone en E.164, fermeture définitive', () => {
+  it('place → record, phone in E.164, permanently closed', () => {
     expect(googleRecord(place, 'FR')).toMatchObject({
       source: 'google',
       externalId: 'ChIJ1',

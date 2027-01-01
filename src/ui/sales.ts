@@ -5,12 +5,12 @@ import { formatShortCents } from './format';
 
 /** The colored dot before the progress */
 export const SALE_STATUS_DOTS: Record<SaleStatus, string> = {
-  proposed: 'var(--st-rappeler)',
-  sold: 'var(--st-interesse)',
-  in_progress: 'var(--st-interesse)',
-  delivered: 'var(--st-lien_envoye)',
-  ended: 'var(--st-pas_interesse)',
-  lost: 'var(--st-pas_interesse)',
+  proposed: 'var(--st-call_back)',
+  sold: 'var(--st-interested)',
+  in_progress: 'var(--st-interested)',
+  delivered: 'var(--st-emailed)',
+  ended: 'var(--st-not_interested)',
+  lost: 'var(--st-not_interested)',
 };
 
 /** Browser's calendar day, YYYY-MM-DD */
@@ -26,8 +26,9 @@ export function totalsText(totals: LineTotals): string {
   const parts = [
     totals.onceCents > 0 && formatShortCents(totals.onceCents),
     totals.monthlyCents > 0 &&
-      tr('{amount} / mois', { amount: formatShortCents(totals.monthlyCents) }),
-    totals.yearlyCents > 0 && tr('{amount} / an', { amount: formatShortCents(totals.yearlyCents) }),
+      tr('{amount} / month', { amount: formatShortCents(totals.monthlyCents) }),
+    totals.yearlyCents > 0 &&
+      tr('{amount} / year', { amount: formatShortCents(totals.yearlyCents) }),
   ].filter(Boolean);
   return parts.join(' + ') || formatShortCents(0);
 }
@@ -38,11 +39,11 @@ export function leftText(totals: SaleTotals): string {
   const left = totals.onceCents - totals.paidOnceCents;
   if (left > 0)
     return totals.paidOnceCents > 0
-      ? tr('Il reste {left} à payer sur {total}.', { left: formatShortCents(left), total })
-      : tr('{total} à payer en tout.', { total });
+      ? tr('{left} left to pay out of {total}.', { left: formatShortCents(left), total })
+      : tr('{total} to pay in total.', { total });
   return totals.monthlyCents + totals.yearlyCents > 0
-    ? tr('Tout est payé, hors abonnement.')
-    : tr('Tout est payé.');
+    ? tr('Everything is paid, excluding the subscription.')
+    : tr('Everything is paid.');
 }
 
 /** Amount in cents → field text: “490”, “490,50” (“490.50” in English) */

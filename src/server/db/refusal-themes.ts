@@ -11,60 +11,61 @@ export interface SeedTheme {
 export const SEED_THEMES: readonly SeedTheme[] = [
   {
     slug: 'already_equipped',
-    label: 'Déjà équipé d’un autre outil',
+    label: 'Already uses another tool',
     description:
-      'Utilise déjà un logiciel de réservation, un agenda partagé ou une plateforme (y compris un outil maison) et ne veut pas changer.',
+      'Already uses booking software, a shared calendar or a platform (including a homemade tool) and doesn’t want to change.',
   },
   {
     slug: 'no_online_booking',
-    label: 'Ne veut pas de réservation en ligne',
+    label: 'Doesn’t want online booking',
     description:
-      'Préfère valider chaque réservation lui-même, veut connaître ses clients avant, ou refuse le principe de la réservation en libre-service.',
+      'Prefers to approve each booking themselves, wants to know their customers first, or rejects the idea of self-service booking.',
   },
   {
     slug: 'online_payment_or_fees',
-    label: 'Paiement en ligne ou commission',
+    label: 'Online payment or commission',
     description:
-      'Refuse le paiement en ligne, Stripe, les frais bancaires ou le principe d’une commission sur les réservations.',
+      'Rejects online payment, Stripe, bank fees or the idea of a commission on bookings.',
   },
   {
     slug: 'price',
-    label: 'Prix, budget',
-    description: 'Trouve l’offre trop chère, n’a pas de budget, ne veut pas d’abonnement.',
+    label: 'Price, budget',
+    description: 'Finds the offer too expensive, has no budget, doesn’t want a subscription.',
   },
   {
     slug: 'too_small',
-    label: 'Trop petit, peu de volume',
+    label: 'Too small, low volume',
     description:
-      'Trop peu de réservations, une seule salle, activité d’appoint : l’outil ne lui semble pas utile.',
+      'Too few bookings, only one room, a side activity: the tool doesn’t seem useful to them.',
   },
   {
     slug: 'phone_habits',
-    label: 'Habitudes : téléphone, bouche-à-oreille',
+    label: 'Habits: phone, word of mouth',
     description:
-      'Ses clients réservent par téléphone, SMS, réseaux sociaux ou en passant ; ce sont des habitués et ça marche comme ça.',
+      'Their customers book by phone, text, social media or by dropping in; they are regulars and it works that way.',
   },
   {
     slug: 'not_decision_maker',
-    label: 'Pas le décideur',
+    label: 'Not the decision-maker',
     description:
-      'La personne jointe ne décide pas (salarié, associé absent, mairie, association, propriétaire).',
+      'The person reached doesn’t decide (employee, absent partner, town hall, association, owner).',
   },
   {
     slug: 'closing_or_changing',
-    label: 'Fermeture ou changement d’activité',
-    description: 'Ferme, vend, déménage, arrête la location des salles ou change d’activité.',
+    label: 'Closing or changing activity',
+    description:
+      'Is closing, selling, moving, no longer renting out the rooms or changing business.',
   },
   {
     slug: 'bad_timing',
-    label: 'Pas le moment',
+    label: 'Not the right time',
     description:
-      'Pas le temps, période chargée, travaux, rappeler plus tard : le refus porte sur le moment, pas sur l’outil.',
+      'No time, busy period, building work, call back later: the refusal is about the timing, not the tool.',
   },
   {
     slug: 'other',
-    label: 'Autre',
-    description: 'Raison qui n’entre dans aucun autre thème, ou note trop vague pour la classer.',
+    label: 'Other',
+    description: 'A reason that fits no other theme, or a note too vague to classify.',
   },
 ];
 

@@ -53,27 +53,25 @@ const add = (text: string) =>
   act(
     'add',
     () => api.post<LearningResponse>('/modules/find/learning/rules', { text }),
-    tr('Ajouté'),
+    tr('Added'),
   );
 const rename = (rule: LearnedRule, text: string) =>
-  act('rename', () => api.patch<LearningResponse>(ruleUrl(rule), { text }), tr('C’est noté'));
+  act('rename', () => api.patch<LearningResponse>(ruleUrl(rule), { text }), tr('Noted'));
 const toggle = (rule: LearnedRule, enabled: boolean) =>
   act(
     'toggle',
     () => api.patch<LearningResponse>(ruleUrl(rule), { enabled }),
-    enabled
-      ? tr('Suivie dès la prochaine recherche')
-      : tr('Mise de côté dès la prochaine recherche'),
+    enabled ? tr('Followed from the next search') : tr('Set aside from the next search'),
   );
 
 async function remove(rule: LearnedRule): Promise<void> {
   const ok = await confirmAction({
-    title: tr('Supprimer la consigne ?'),
-    message: tr('{text} Pour la mettre seulement de côté, éteins-la.', { text: quoted(rule.text) }),
-    confirmLabel: tr('Supprimer'),
+    title: tr('Delete this rule?'),
+    message: tr('{text} To just set it aside, switch it off.', { text: quoted(rule.text) }),
+    confirmLabel: tr('Delete'),
     danger: true,
   });
-  if (ok) await act('remove', () => api.delete<LearningResponse>(ruleUrl(rule)), tr('Supprimé'));
+  if (ok) await act('remove', () => api.delete<LearningResponse>(ruleUrl(rule)), tr('Deleted'));
 }
 
 /* ---- What it proposes ------------------------------------------------------------------------------------------------------- */
@@ -93,16 +91,16 @@ const keep = (changes: RuleChange[]) =>
         })),
         feedbackIds: data.value!.proposal!.feedbackIds,
       }),
-    changes.length ? tr('C’est noté pour la prochaine recherche') : tr('Rien n’a changé'),
+    changes.length ? tr('Noted for the next search') : tr('Nothing has changed'),
   );
 
 async function discard(): Promise<void> {
   const ok = await confirmAction({
-    title: tr('Abandonner ces changements ?'),
+    title: tr('Discard these changes?'),
     message: tr(
-      'Tes consignes restent comme elles sont. Tu pourras lui faire relire tes raisons, mais il faudra payer de nouveau.',
+      'Your rules stay as they are. You can have it read your reasons again, but you’ll pay again.',
     ),
-    confirmLabel: tr('Abandonner'),
+    confirmLabel: tr('Discard'),
     danger: true,
   });
   if (ok)
@@ -112,10 +110,10 @@ async function discard(): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Ce qu’elle a appris')"
+    :title="tr('What it has learnt')"
     :text="
       tr(
-        'Quand tu dis pourquoi tu écartes un lieu, l’IA en tire des consignes. Elle les suit dans les recherches suivantes.',
+        'When you say why you reject a place, the AI draws rules from it. It follows them in the next searches.',
       )
     "
   >
@@ -134,27 +132,23 @@ async function discard(): Promise<void> {
           <div v-if="data.unprocessed" class="cells unread">
             <div class="cell">
               <div class="label">
-                {{ plural(data.unprocessed, 'nouvelle raison à lire', 'nouvelles raisons à lire') }}
+                {{ plural(data.unprocessed, 'new reason to read', 'new reasons to read') }}
                 <small>{{
-                  tr('Tu relis avant de garder. Environ {cost}, avec {model}.', {
+                  tr('You check before keeping anything. About {cost}, with {model}.', {
                     cost: formatMoney(data.estimateUsd),
                     model: data.model.model,
                   })
                 }}</small>
               </div>
               <button type="button" class="btn primary" :disabled="!!busy" @click="propose">
-                {{ busy === 'propose' ? tr('Elle lit…') : tr('En tirer des consignes') }}
+                {{ busy === 'propose' ? tr('It’s reading…') : tr('Draw rules from them') }}
               </button>
             </div>
           </div>
 
-          <h2 class="section-title">{{ tr('Ses consignes') }}</h2>
+          <h2 class="section-title">{{ tr('Its rules') }}</h2>
           <p v-if="!data.rules.length" class="muted before">
-            {{
-              tr(
-                'Aucune pour l’instant. Écarte des lieux en disant pourquoi, ou écris la première toi-même.',
-              )
-            }}
+            {{ tr('None yet. Reject places and say why, or write the first one yourself.') }}
           </p>
           <ul class="cells">
             <RuleRow
@@ -166,14 +160,14 @@ async function discard(): Promise<void> {
               @toggle="toggle(rule, $event)"
               @remove="remove(rule)"
             />
-            <AddCell :label="tr('Écrire une consigne')" :maxlength="300" :add="add" />
+            <AddCell :label="tr('Write a rule')" :maxlength="300" :add="add" />
           </ul>
 
           <div class="cells more">
             <RouterLink class="cell" to="/settings/learnings/rejected">
               <span class="label">
-                {{ tr('Lieux écartés') }}
-                <small>{{ tr('Tes raisons, et celles qu’elle a déjà lues') }}</small>
+                {{ tr('Rejected places') }}
+                <small>{{ tr('Your reasons, and the ones it has already read') }}</small>
               </span>
               <span v-if="data.feedback.length" class="muted num">{{ data.feedback.length }}</span>
               <Icon name="chevronRight" :size="18" />

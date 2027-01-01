@@ -29,7 +29,7 @@ export function startModules(log: (message: string) => void): void {
         Promise.resolve()
           .then(() => listener(event))
           .catch((error: unknown) =>
-            console.error(`[decroche] Module « ${module.manifest.id} », ${event.name}`, error),
+            console.error(`[decroche] Module “${module.manifest.id}”, ${event.name}`, error),
           );
     }
     if (goesOutside(event.name)) void notifyRemotes(withoutNote(event));
@@ -38,7 +38,7 @@ export function startModules(log: (message: string) => void): void {
     try {
       module.start?.(log);
     } catch (error) {
-      console.error(`[decroche] Module « ${module.manifest.id} » n'a pas démarré`, error);
+      console.error(`[decroche] Module “${module.manifest.id}” didn’t start`, error);
     }
   }
 }

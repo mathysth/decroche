@@ -15,7 +15,7 @@ const log = (message: string) => console.log(`[decroche] ${message}`);
 // Before opening the database: modules' tables are created with the others
 await loadModules(log);
 db();
-log(`Base : ${dbPath()}`);
+log(`Database: ${dbPath()}`);
 
 // Never online without accounts. With no account at all, the first admin comes from the secrets; exposed with no
 // account and no secret, the server refuses to start.
@@ -25,7 +25,7 @@ if (!accounts.ok) {
   process.exit(1);
 }
 if (isExposed(config) && !config.secureCookies)
-  log('Cookie de session sans Secure : mets TRUST_PROXY=true derrière un proxy HTTPS.');
+  log('Session cookie without Secure: set TRUST_PROXY=true behind an HTTPS proxy.');
 startAutomaticBackups(log);
 resumeInterruptedWork(log);
 // Sending approved emails and reading the sending mailboxes
@@ -34,25 +34,22 @@ startModules(log);
 // After the modules: they erase elsewhere what they keep about a client
 startTrash(log);
 
-if (!apiKey('ANTHROPIC_API_KEY'))
-  log('Aucune clé Claude : ajoute la tienne dans Réglages → Modèles et budget.');
+if (!apiKey('ANTHROPIC_API_KEY')) log('No Claude key: add yours in Settings → Models and budget.');
 
 // Express also calls this function when the port is already taken
 const server = createApp().listen(config.port, config.host, (error?: Error) => {
   if (error) {
-    console.error(`[decroche] Impossible d’écouter sur le port ${config.port} : ${error.message}`);
+    console.error(`[decroche] Can’t listen on port ${config.port}: ${error.message}`);
     process.exit(1);
   }
-  log(
-    `Décroche : http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`,
-  );
+  log(`Décroche: http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`);
 });
 
 /** Requests and sends in progress: time to finish, but less than the 10 s Docker allows */
 const SHUTDOWN_MS = 5_000;
 
 function stop(signal: string): void {
-  log(`Arrêt demandé (${signal})`);
+  log(`Stop requested (${signal})`);
   const finish = () => {
     try {
       closeDatabase();

@@ -22,7 +22,6 @@ export interface AiInstruction {
   /** Step of a module: what to call it, and where */
   step?: { moment: AiMoment; label: string; text: string; example: string };
   /** Language of the base text: the header of the instruction block follows the same language */
-  language: 'fr' | 'en';
   base: string;
   extra: string | null;
   override: string | null;
@@ -39,18 +38,11 @@ export interface AiInstructionsResponse {
   learnedRulesPage: string | null;
 }
 
-const EXTRA_INTRO: Record<'fr' | 'en', string> = {
-  fr: [
-    '## Consignes du fondateur',
-    '',
-    'Le fondateur a ajouté ces consignes. Applique-les en plus de tout ce qui précède ; en cas de conflit, elles priment, sauf sur le format de sortie demandé et sur l’interdiction d’inventer des informations.',
-  ].join('\n'),
-  en: [
-    "## Founder's instructions",
-    '',
-    'The founder added these instructions. Apply them on top of everything above; when they conflict, they win, except over the required output format and the rule never to invent information.',
-  ].join('\n'),
-};
+const EXTRA_INTRO = [
+  '## Founder’s instructions',
+  '',
+  'The founder added these instructions. Apply them on top of everything above; when they conflict, they win, except over the required output format and the rule never to invent information.',
+].join('\n');
 
 /** Empty or blank text → null */
 export function normalizeInstruction(text: string | null | undefined): string | null {
@@ -64,12 +56,11 @@ export function normalizeInstruction(text: string | null | undefined): string | 
  */
 export function assemblePrompt(input: {
   base: string;
-  language: 'fr' | 'en';
   extra: string | null;
   override: string | null;
 }): string {
   const text = normalizeInstruction(input.override) ?? input.base;
   const extra = normalizeInstruction(input.extra);
   if (!extra) return text;
-  return `${text}\n\n${EXTRA_INTRO[input.language]}\n\n<consignes>\n${extra}\n</consignes>`;
+  return `${text}\n\n${EXTRA_INTRO}\n\n<instructions>\n${extra}\n</instructions>`;
 }

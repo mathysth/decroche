@@ -15,8 +15,8 @@ export class BudgetExceededError extends Error {
   constructor(summary: BudgetSummary) {
     const display = currentSettings();
     super(
-      `Budget IA du mois atteint, Claude et OpenAI compris (${formatMoney(summary.spentUsd, display)} dépensés sur ${formatMoney(summary.budgetUsd, display)}). ` +
-        'Augmente-le dans Réglages, « Modèles et budget », ou attends le mois prochain.',
+      `This month’s AI budget is used up, Claude and OpenAI included (${formatMoney(summary.spentUsd, display)} spent out of ${formatMoney(summary.budgetUsd, display)}). ` +
+        'Raise it in Settings, “Models and budget”, or wait until next month.',
     );
     this.name = 'BudgetExceededError';
   }

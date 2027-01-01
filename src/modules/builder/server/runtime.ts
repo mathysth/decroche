@@ -68,7 +68,7 @@ const PRELUDE = `
   });
   const jobs = { on: {}, action: {}, service: {}, task: {} }, every = {};
   const add = (kind) => (name, run) => {
-    if (typeof name !== 'string' || typeof run !== 'function') throw new Error(kind + '(nom, fonction) : il manque quelque chose.');
+    if (typeof name !== 'string' || typeof run !== 'function') throw new Error(kind + '(name, function): something is missing.');
     (jobs[kind][name] ??= []).push(run);
   };
   globalThis.__decroche = {
@@ -81,7 +81,7 @@ const PRELUDE = `
   });
   globalThis.__run = async (kind, name, input) => {
     const runs = jobs[kind][name];
-    if (!runs) throw new Error('« ' + name + ' » n’existe pas dans server.js.');
+    if (!runs) throw new Error('“' + name + '” does not exist in server.js.');
     let answer;
     for (const run of runs) answer = await run(input === undefined ? undefined : JSON.parse(input));
     return JSON.stringify(answer ?? null);
@@ -187,7 +187,7 @@ async function inSandbox<T>(
       runtime.dispose();
     } catch (error) {
       // Engine memory in a bad state: the next call takes a new one
-      console.error('[builder] bac à sable', error);
+      console.error('[builder] sandbox', error);
       engine = null;
     }
   }
@@ -203,11 +203,11 @@ function explain(context: QuickJSContext, handle: Parameters<QuickJSContext['dum
   handle.dispose();
   if (typeof error === 'string') return new ModuleCodeError(error);
   if (error?.message === 'interrupted')
-    return new ModuleCodeError('server.js calcule trop longtemps : il a été arrêté.', true);
+    return new ModuleCodeError('server.js ran for too long: it was stopped.', true);
   if (/out of memory/i.test(error?.message ?? ''))
-    return new ModuleCodeError('server.js prend trop de mémoire : il a été arrêté.', true);
+    return new ModuleCodeError('server.js used too much memory: it was stopped.', true);
   return new ModuleCodeError(
-    error?.message || 'server.js s’est arrêté sans dire pourquoi.',
+    error?.message || 'server.js stopped without saying why.',
     !error?.message || /^(?:Type|Reference|Syntax|Range|Internal)Error$/.test(error.name ?? ''),
   );
 }
@@ -216,9 +216,7 @@ function explain(context: QuickJSContext, handle: Parameters<QuickJSContext['dum
 export function readWiring(code: string): Promise<Wiring> {
   const idle: Host = {
     call: () =>
-      Promise.reject(
-        new Error('Le core s’appelle dans une fonction, pas au chargement du fichier.'),
-      ),
+      Promise.reject(new Error('Call the core inside a function, not while the file is loading.')),
     log: () => undefined,
   };
   return inSandbox(code, idle, async (context, guard) => {
@@ -248,7 +246,7 @@ export function runJob(
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(
-        () => reject(new ModuleCodeError(`« ${name} » a mis trop longtemps à répondre.`)),
+        () => reject(new ModuleCodeError(`“${name}” took too long to answer.`)),
         long || kind === 'task' ? LIMITS.longMs : LIMITS.totalMs,
       );
     });

@@ -88,7 +88,7 @@ async function run(block: ModuleLeadBlock, action: BlockAction): Promise<void> {
     </section>
     <p v-for="error in answer.errors" :key="error.moduleId" class="muted small">
       {{ trServer(error.message) }}
-      <button type="button" class="link" @click="load(ctx.id.value)">{{ tr('Réessayer') }}</button>
+      <button type="button" class="link" @click="load(ctx.id.value)">{{ tr('Try again') }}</button>
     </p>
   </div>
 </template>

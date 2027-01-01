@@ -58,49 +58,49 @@ async function change(
 }
 
 async function rename(person: AccountView, name: string): Promise<void> {
-  if (!name) return toast(tr('Il faut un nom.'), 'danger');
+  if (!name) return toast(tr('Enter a name.'), 'danger');
   if (!(await change(person, { name }))) return;
   if (isMe(person)) me.value = { ...me.value!, name };
-  toast(tr('C’est noté'));
+  toast(tr('Noted'));
 }
 
 async function setRole(person: AccountView, role: UserRole): Promise<void> {
   if (isMe(person)) {
     const ok = await confirmAction({
-      title: tr('Ne plus être administrateur ?'),
+      title: tr('Stop being an administrator?'),
       message: tr(
-        'Tu perds les réglages tout de suite. Un autre administrateur pourra te les rendre.',
+        'You’ll lose access to the settings straight away. Another administrator can give it back to you.',
       ),
-      confirmLabel: tr('Devenir commercial'),
+      confirmLabel: tr('Become a salesperson'),
       danger: true,
     });
     if (ok && (await change(person, { role }))) window.location.assign('/clients');
-  } else if (await change(person, { role })) toast(tr('C’est noté'));
+  } else if (await change(person, { role })) toast(tr('Noted'));
 }
 
 async function deactivate(person: AccountView): Promise<void> {
   if (isMe(person)) {
     const ok = await confirmAction({
-      title: tr('Désactiver ton propre compte ?'),
+      title: tr('Deactivate your own account?'),
       message: tr(
-        'Ta session se ferme tout de suite. Un autre administrateur pourra le réactiver.',
+        'You’ll be logged out straight away. Another administrator can reactivate your account.',
       ),
-      confirmLabel: tr('Désactiver mon compte'),
+      confirmLabel: tr('Deactivate my account'),
       danger: true,
     });
     if (ok && (await change(person, { active: false }))) window.location.assign('/');
     return;
   }
   if (!(await change(person, { active: false }))) return;
-  toast(tr('Compte de {name} désactivé', { name: person.name }), 'ok', undefined, {
-    label: tr('Annuler'),
+  toast(tr('{name}’s account deactivated', { name: person.name }), 'ok', undefined, {
+    label: tr('Cancel'),
     run: () => void change(person, { active: true }),
   });
 }
 
 async function reactivate(person: AccountView): Promise<void> {
   if (await change(person, { active: true }))
-    toast(tr('Compte de {name} réactivé', { name: person.name }));
+    toast(tr('{name}’s account reactivated', { name: person.name }));
 }
 
 function changePassword(person: AccountView): void {
@@ -112,25 +112,27 @@ function onAdded({ account, generatedPassword }: AccountPasswordResult): void {
   adding.value = false;
   keep(account);
   if (generatedPassword) created.value = { person: account, password: generatedPassword };
-  else toast(tr('{name} peut se connecter', { name: account.name }));
+  else toast(tr('{name} can now log in', { name: account.name }));
 }
 
 function onReset({ account, generatedPassword }: AccountPasswordResult): void {
   resetting.value = null;
   keep(account);
   if (generatedPassword) created.value = { person: account, password: generatedPassword };
-  else toast(tr('Mot de passe changé'));
+  else toast(tr('Password changed'));
 }
 </script>
 
 <template>
   <SectionPage
-    :title="tr('Équipe')"
-    :text="tr('Un administrateur voit tout. Un commercial voit ses clients et ses recherches.')"
+    :title="tr('Team')"
+    :text="
+      tr('An administrator sees everything. A salesperson sees their own clients and searches.')
+    "
   >
     <template #actions>
       <button type="button" class="btn primary" @click="adding = true">
-        <Icon name="plus" :size="18" />{{ tr('Ajouter quelqu’un') }}
+        <Icon name="plus" :size="18" />{{ tr('Add someone') }}
       </button>
     </template>
 
@@ -149,11 +151,11 @@ function onReset({ account, generatedPassword }: AccountPasswordResult): void {
       </ul>
 
       <template v-if="inactive.length">
-        <h2 class="section-title">{{ tr('Comptes désactivés') }}</h2>
+        <h2 class="section-title">{{ tr('Deactivated accounts') }}</h2>
         <p class="muted off">
           {{
             tr(
-              'Ils ne se connectent plus. Leurs clients restent à leur nom et reçoivent encore leurs e-mails automatiques.',
+              'They can’t log in any more. Their clients stay in their name and still get their automatic emails.',
             )
           }}
         </p>
@@ -167,7 +169,7 @@ function onReset({ account, generatedPassword }: AccountPasswordResult): void {
                   class="link clients"
                   :to="clientsWhere({ assignees: [String(person.id)] })"
                   >{{
-                    tr('{clients} encore à son nom', {
+                    tr('{clients} still in their name', {
                       clients: plural(person.leadCount, 'client'),
                     })
                   }}</RouterLink
@@ -175,7 +177,7 @@ function onReset({ account, generatedPassword }: AccountPasswordResult): void {
               </small>
             </div>
             <button type="button" class="btn" @click="reactivate(person)">
-              {{ tr('Réactiver') }}
+              {{ tr('Reactivate') }}
             </button>
           </li>
         </ul>

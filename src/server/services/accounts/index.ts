@@ -121,7 +121,7 @@ export async function login(
     account.password_hash !== row.password_hash ||
     account.active !== 1
   )
-    throw new UnauthorizedError('E-mail ou mot de passe incorrect.');
+    throw new UnauthorizedError('Incorrect email or password.');
   ipAttempts.giveBack(meta.ip);
   emailAttempts.reset(emailKey);
   return { user: toCurrentUser(account), token: openSession(account.id, meta) };
@@ -169,7 +169,7 @@ export async function bootstrapAccounts(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const { email, password, name } = appConfig.bootstrapAdmin;
   if (countUsers() > 0) {
-    if (password) log('Des comptes existent : ADMIN_PASSWORD est ignoré (tu peux le retirer).');
+    if (password) log('Accounts already exist: ADMIN_PASSWORD is ignored (you can remove it).');
     return { ok: true };
   }
   if (!password) {
@@ -177,24 +177,24 @@ export async function bootstrapAccounts(
       return {
         ok: false,
         message:
-          'Aucun compte : renseigne ADMIN_EMAIL et ADMIN_PASSWORD. Démarrage refusé hors de 127.0.0.1.',
+          'No account: set ADMIN_EMAIL and ADMIN_PASSWORD. Startup refused outside 127.0.0.1.',
       };
-    log('Aucun compte : ouvre l’outil pour créer le premier compte administrateur.');
+    log('No account: open the tool to create the first administrator account.');
     return { ok: true };
   }
   const problem = passwordProblem(password);
-  if (problem) return { ok: false, message: `ADMIN_PASSWORD refusé : ${problem}` };
+  if (problem) return { ok: false, message: `ADMIN_PASSWORD refused: ${problem}` };
   const parsedEmail = EmailSchema.safeParse(email);
   if (!parsedEmail.success)
-    return { ok: false, message: 'ADMIN_EMAIL n’est pas une adresse e-mail valable.' };
+    return { ok: false, message: 'ADMIN_EMAIL is not a valid email address.' };
   const id = await createFirstAdmin({
-    name: name?.slice(0, 120) || 'Administrateur',
+    name: name?.slice(0, 120) || 'Administrator',
     email: parsedEmail.data,
     password,
   });
   if (id !== null) {
     log(
-      `Premier compte administrateur créé : ${parsedEmail.data} (mot de passe : ADMIN_PASSWORD). Les prospects et l’historique existants lui sont attribués.`,
+      `First administrator account created: ${parsedEmail.data} (password: ADMIN_PASSWORD). The existing clients and history are assigned to it.`,
     );
   }
   return { ok: true };
@@ -210,10 +210,10 @@ export async function setupFirstAdmin(
   input: { name: string; email: string; password: string },
   meta: { ip: string; userAgent: string | null },
 ): Promise<OpenedSession> {
-  if (!setupAllowed(appConfig)) throw new ConflictError('Le premier compte existe déjà.');
+  if (!setupAllowed(appConfig)) throw new ConflictError('The first account already exists.');
   assertPassword(input.password);
   const id = await createFirstAdmin(input);
-  if (id === null) throw new ConflictError('Le premier compte existe déjà.');
+  if (id === null) throw new ConflictError('The first account already exists.');
   return { user: toCurrentUser(getUserRow(id)), token: openSession(id, meta) };
 }
 
@@ -262,7 +262,7 @@ export function updateAccount(
     row.active === 1 &&
     ((fields.role !== undefined && fields.role !== 'admin') || fields.active === false);
   if (losesAdmin && activeAdminCount() <= 1)
-    throw new ConflictError('Il faut garder au moins un administrateur actif.');
+    throw new ConflictError('At least one active administrator must remain.');
   updateUser(id, {
     name: fields.name?.trim(),
     role: fields.role,
@@ -283,13 +283,13 @@ export async function changeOwnPassword(
   const ok = await checkPassword(ownPasswordAttempts, key, () =>
     verifyPassword(currentPassword, currentHash),
   );
-  if (!ok) throw new BadRequestError('Mot de passe actuel incorrect.');
+  if (!ok) throw new BadRequestError('Current password is incorrect.');
   ownPasswordAttempts.reset(key);
   assertPassword(nextPassword);
   const nextHash = await hashPassword(nextPassword);
   // Reset by an admin during the computation: the admin's choice stands
   if (getUserRow(userId).password_hash !== currentHash)
-    throw new BadRequestError('Mot de passe actuel incorrect.');
+    throw new BadRequestError('Current password is incorrect.');
   updateUser(userId, { password_hash: nextHash });
   deleteUserSessions(userId, keepTokenHash);
 }
@@ -298,6 +298,6 @@ export async function changeOwnPassword(
 export function assertAssignableUser(id: number): void {
   const row = db().prepare('SELECT active FROM users WHERE id = ?').get(id) as
     { active: number } | undefined;
-  if (!row) throw new BadRequestError('Compte inconnu.');
-  if (row.active !== 1) throw new BadRequestError('Ce compte est désactivé.');
+  if (!row) throw new BadRequestError('Unknown account.');
+  if (row.active !== 1) throw new BadRequestError('This account is deactivated.');
 }

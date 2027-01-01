@@ -42,7 +42,7 @@ const props = withDefaults(
     /** Label before the value in a pill: “Sort by: Score” */
     prefix?: string;
   }>(),
-  { searchable: 'auto', size: 'md', variant: 'field', placeholder: tr('Choisir…'), align: 'start' },
+  { searchable: 'auto', size: 'md', variant: 'field', placeholder: tr('Choose…'), align: 'start' },
 );
 const emit = defineEmits<{ 'update:modelValue': [value: T]; change: [value: T] }>();
 defineOptions({ inheritAttrs: false });
@@ -209,8 +209,8 @@ function onListKey(event: KeyboardEvent): void {
           :aria-controls="listId"
           aria-expanded="true"
           :aria-activedescendant="activeId"
-          :placeholder="tr('Filtrer…')"
-          :aria-label="tr('Filtrer : {ariaLabel}', { ariaLabel: ariaLabel ?? placeholder })"
+          :placeholder="tr('Filter…')"
+          :aria-label="tr('Filter: {ariaLabel}', { ariaLabel: ariaLabel ?? placeholder })"
         />
       </label>
       <ul
@@ -245,7 +245,7 @@ function onListKey(event: KeyboardEvent): void {
           <Icon v-if="option.value === modelValue" name="check" :size="14" class="opt-check" />
         </li>
       </ul>
-      <p v-if="!visible.length" class="empty" role="status">{{ tr('Rien de ce nom.') }}</p>
+      <p v-if="!visible.length" class="empty" role="status">{{ tr('Nothing by that name.') }}</p>
     </div>
   </Teleport>
 </template>

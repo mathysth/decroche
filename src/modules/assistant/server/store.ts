@@ -49,11 +49,11 @@ const actionsOf = (json: string): ProposedAction[] =>
         action: 'add',
         input: { name, amountCents, frequency, startsOn, ...(endsOn ? { endsOn } : {}) },
         card: {
-          label: 'Noter une dépense',
+          label: 'Log an expense',
           values: [
-            { label: 'Nom de la dépense', value: name },
-            { label: 'Montant', value: amountCents, format: 'money' },
-            { label: 'Première échéance', value: startsOn, format: 'date' },
+            { label: 'Expense name', value: name },
+            { label: 'Amount', value: amountCents, format: 'money' },
+            { label: 'First payment date', value: startsOn, format: 'date' },
           ],
           to: '/m/expenses',
         },
@@ -88,7 +88,7 @@ export function listConversations(userId: number): AssistantConversation[] {
 function ownConversation(userId: number, id: number): AssistantConversation {
   const row = db().prepare(`${SELECT} WHERE id = ? AND user_id = ?`).get(id, userId) as
     AssistantConversation | undefined;
-  if (!row) throw new NotFoundError('Conversation introuvable');
+  if (!row) throw new NotFoundError('Conversation not found');
   return row;
 }
 
@@ -179,7 +179,7 @@ export function settleAction(
     .get(turnId, userId) as { actions_json: string } | undefined;
   const actions = row ? actionsOf(row.actions_json) : [];
   const current = actions[index];
-  if (!current) throw new NotFoundError('Action introuvable');
+  if (!current) throw new NotFoundError('Action not found');
   actions[index] = { action: current.action, ...result };
   db()
     .prepare('UPDATE assistant_turns SET actions_json = ? WHERE id = ?')

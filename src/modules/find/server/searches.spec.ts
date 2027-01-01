@@ -27,10 +27,10 @@ const addLead = (name: string): number =>
     phone: null,
     city: null,
     notes: null,
-    source: 'manuel',
+    source: 'manual',
   });
 
-it('garde chaque commercial dans ses recherches', async () => {
+it('keeps each salesperson to their own searches', async () => {
   const { user: admin, headers: adminHeaders } = await signIn('admin');
   const { user: sales, headers } = await signIn('sales');
   const [adminSearch, salesSearch] = [addSearch(admin.id), addSearch(sales.id)];
@@ -39,7 +39,7 @@ it('garde chaque commercial dans ses recherches', async () => {
 
   runAsUser(sales, () => {
     expect(() => assertSearchAccess(salesSearch)).not.toThrow();
-    expect(() => assertSearchAccess(adminSearch)).toThrow('Recherche introuvable');
+    expect(() => assertSearchAccess(adminSearch)).toThrow('Search not found');
   });
   const read = async (path: string, as: Record<string, string>) =>
     (await fetch(`${base()}/modules/find${path}`, { headers: as })).status;

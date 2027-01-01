@@ -9,9 +9,9 @@ defineProps<{ label: string }>();
 const model = defineModel<Journey>({ required: true });
 
 const HINTS: Partial<Record<Journey, string>> = {
-  call_first: tr('Tu les appelles, puis tu leur écris.'),
-  email_first: tr('Tu leur écris. Sans réponse, ils passent dans tes appels.'),
-  form_first: tr('Tu leur écris par le formulaire de leur site, puis tu les relances par e-mail.'),
+  call_first: tr('You call them, then write to them.'),
+  email_first: tr('You write to them. No reply, and they move to your calls.'),
+  form_first: tr('You write through the form on their website, then follow up by email.'),
 };
 const OPTIONS = NEW_LEAD_JOURNEYS.map((value) => ({
   value: value as Journey,

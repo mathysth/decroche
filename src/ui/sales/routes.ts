@@ -10,6 +10,6 @@ export const salesRoutes: RouteRecordRaw[] = [
     // Modules add their pages to it (modules/routes.ts)
     name: 'sales',
     redirect: `${SALES_ROOT}/deals`,
-    children: [{ path: 'deals', component: DealsPage, meta: { title: tr('Ventes') } }],
+    children: [{ path: 'deals', component: DealsPage, meta: { title: tr('Sales') } }],
   },
 ];

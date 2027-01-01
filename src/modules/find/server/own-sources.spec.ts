@@ -39,7 +39,7 @@ const TYPE = {
   google: null,
 };
 
-it('réserve tout à un administrateur, garde la clé pour elle et son nom après elle', async () => {
+it('keeps everything for administrators, never gives the key back, and keeps the name of a deleted source', async () => {
   const { headers: admin } = await signIn('admin');
   const { headers: sales } = await signIn('sales');
   const send = async (method: string, path: string, body: unknown, as = admin) => {

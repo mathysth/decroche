@@ -29,18 +29,18 @@ type Wording = Omit<VerdictLine, 'tone'>;
 /** Criteria verified for every search (DISCOVERY_MANDATORY_CRITERIA), recognised by the start of their label */
 const MANDATORY = [
   {
-    prefix: 'Établissement en activité',
-    short: tr('En activité'),
-    no: tr('Semble fermé ou inactif'),
-    unclear: tr('Pas sûr qu’il soit encore ouvert'),
-    check: tr('Vérifie qu’il est toujours ouvert (avis, agenda ou publications récentes).'),
+    prefix: 'Business is operating',
+    short: tr('In business'),
+    no: tr('Seems closed or inactive'),
+    unclear: tr('Not sure they are still open'),
+    check: tr('Check that they are still open (reviews, calendar or recent posts).'),
   },
   {
-    prefix: 'Correspond à la zone',
-    short: tr('Dans la zone demandée'),
-    no: tr('Hors de la zone demandée'),
-    unclear: tr('Pas sûr qu’il soit dans la zone'),
-    check: tr('Vérifie son adresse : elle doit être dans la zone demandée.'),
+    prefix: 'Matches the requested area',
+    short: tr('In the requested area'),
+    no: tr('Outside the requested area'),
+    unclear: tr('Not sure they are in the area'),
+    check: tr('Check their address: it must be in the requested area.'),
   },
 ];
 /** Between the two, the trade criterion, written by a module */
@@ -84,7 +84,7 @@ export function plainText(raw: string | null | undefined): string {
       sentence
         .split(/\s*;\s*/)
         .filter((clause) => clause && !TECHNICAL.test(clause))
-        .join(' ; ')
+        .join('; ')
         .trim(),
     )
     .filter((sentence) => sentence.replace(/[.!?…\s]/g, '').length > 0)
@@ -132,77 +132,77 @@ const serverText = (text: string) => trServer(plainText(text).replace(/\.$/, '')
 function dangerWording(text: string, item: Judged): Wording {
   const mandatory = mandatoryOf(text);
   if (mandatory) return { text: mandatory.no, action: null };
-  if (text.startsWith('Critère non rempli : ')) {
+  if (text.startsWith('Criterion not met: ')) {
     // The server truncates a long criterion: recover the real one
-    const start = text.slice('Critère non rempli : '.length).replace(/…$/, '').trim();
+    const start = text.slice('Criterion not met: '.length).replace(/…$/, '').trim();
     const full = item.criteria.find(({ criterion }) => criterion.startsWith(start))?.criterion;
     return {
-      text: tr('Ne remplit pas ce critère : {criterion}', {
+      text: tr('Doesn’t meet this criterion: {criterion}', {
         criterion: shortCriterion(full ?? start),
       }),
       action: null,
     };
   }
-  if (text.startsWith('Hors cible'))
+  if (text.startsWith('Off target'))
     return { text: trServer(searchFit().outOfScope), action: null };
-  if (text.startsWith('Entreprise fermée au registre'))
-    return { text: tr('Fermé au registre des entreprises'), action: null };
-  if (text.startsWith('Site injoignable'))
-    return { text: tr('Site injoignable et aucune autre preuve qu’il existe'), action: null };
+  if (text.startsWith('Company closed in the register'))
+    return { text: tr('Closed in the company register'), action: null };
+  if (text.startsWith('Website unreachable'))
+    return { text: tr('Website unreachable and no other evidence that it exists'), action: null };
   return { text: serverText(text), action: null };
 }
 
 function warnWording(text: string): Wording {
   const mandatory = mandatoryOf(text);
   if (mandatory) return { text: mandatory.unclear, action: mandatory.check };
-  if (text.startsWith('Non vérifié : '))
+  if (text.startsWith('Not verified:'))
     return {
-      text: tr('Pas encore vérifié : {text}', {
-        text: shortCriterion(text.slice('Non vérifié : '.length)),
+      text: tr('Not checked yet: {text}', {
+        text: shortCriterion(text.slice('Not verified:'.length)),
       }),
-      action: tr('Relis ce que j’ai trouvé et tranche.'),
+      action: tr('Check what I found and decide.'),
     };
-  if (text.startsWith('Entreprise homonyme fermée'))
+  if (text.startsWith('Company with the same name closed'))
     return {
-      text: tr('Une entreprise du même nom est fermée au registre'),
-      action: tr('Vérifie que ce n’est pas la sienne (SIRET dans les mentions légales du site).'),
+      text: tr('A company with the same name is closed in the register'),
+      action: tr('Check that it isn’t theirs (SIRET in the website’s legal notice).'),
     };
-  if (text.startsWith('Site injoignable'))
+  if (text.startsWith('Website unreachable'))
     return {
-      text: tr('Son site ne répond pas'),
-      action: tr('Vérifie qu’il existe encore (fiche Google Maps, réseaux sociaux, téléphone).'),
+      text: tr('Their website doesn’t respond'),
+      action: tr('Check that they still exist (Google Maps listing, social media, phone).'),
     };
-  if (text === 'Pas de site')
+  if (text === 'No website')
     return {
-      text: tr('Pas de site web'),
-      action: tr('Trouve une preuve qu’il existe : fiche Google Maps ou réseaux sociaux.'),
+      text: tr('No website'),
+      action: tr('Find evidence that they exist: Google Maps listing or social media.'),
     };
-  if (text.startsWith('Téléphone invalide'))
+  if (text.startsWith('Invalid phone'))
     return {
-      text: tr('Numéro de téléphone invalide'),
-      action: tr('Trouve un numéro valide avant d’appeler.'),
+      text: tr('Invalid phone number'),
+      action: tr('Find a valid number before calling.'),
     };
-  if (text.startsWith('E-mail'))
-    return {
-      text: serverText(text),
-      action: tr('Trouve une autre adresse e-mail ou appelle.'),
-    };
-  if (text.startsWith('Aucun contact valide'))
-    return {
-      text: tr('Ni téléphone ni e-mail valide'),
-      action: tr('Trouve un moyen de le contacter.'),
-    };
-  if (/^Score \d+ sous le seuil/.test(text))
-    return {
-      text: tr('Correspond moyennement à la recherche'),
-      action: tr('Relis les critères ci-dessous et tranche.'),
-    };
-  if (text.startsWith('Contrôles automatiques'))
+  if (/^(?:invalid )?email/i.test(text))
     return {
       text: serverText(text),
-      action: tr('Recontrôle-le plus bas, c’est gratuit.'),
+      action: tr('Find another email address, or call.'),
     };
-  return { text: serverText(text), action: tr('Relis ce que j’ai trouvé et tranche.') };
+  if (text.startsWith('No valid contact'))
+    return {
+      text: tr('No valid phone or email'),
+      action: tr('Find a way to contact them.'),
+    };
+  if (/^Score \d+ below the threshold/.test(text))
+    return {
+      text: tr('Only a fair match for the search'),
+      action: tr('Read the criteria below and decide.'),
+    };
+  if (text.startsWith('Automatic checks'))
+    return {
+      text: serverText(text),
+      action: tr('Check them again further down, it’s free.'),
+    };
+  return { text: serverText(text), action: tr('Check what I found and decide.') };
 }
 
 const lineOf = ({ tone, text }: QualificationReason, item: Judged): VerdictLine => ({
@@ -212,20 +212,21 @@ const lineOf = ({ tone, text }: QualificationReason, item: Judged): VerdictLine 
 
 /** Doubts that don't prevent suiting (same rule as rules.ts isSoftWarning) */
 const isSoft = ({ text }: QualificationReason) =>
-  /critères? incertains?$/.test(text) || /^(?:E-mail non confirmé|Indicatif |Numéro )/.test(text);
+  /uncertain criteri(?:on|a)$/.test(text) ||
+  /^(?:Email not confirmed|[A-Z]{2} (?:dialling code|number), )/.test(text);
 
 /** Already said lower on the card: each criterion with its evidence, each contact with its validity */
 const isShownBelow = ({ text }: QualificationReason) =>
   !!mandatoryOf(text) ||
-  /critères? incertains?$/.test(text) ||
-  /^(?:Critère non rempli|Non vérifié|Téléphone|Numéro |Indicatif |E-mail|Aucun contact)/.test(
+  /uncertain criteri(?:on|a)$/.test(text) ||
+  /^(?:Criterion not met|Not verified|(?:Invalid|Valid) (?:phone|email)|[A-Z]{2} (?:dialling code|number), |Email|No valid contact)/.test(
     text,
   );
 
 /** Main reason: the first blocking one, otherwise the first real doubt */
 function mainReason({ qualification }: Judged): QualificationReason | undefined {
   const reasons = qualification?.reasons ?? [];
-  if (qualification?.status === 'non_qualifie')
+  if (qualification?.status === 'not_qualified')
     return reasons.find(({ tone }) => tone === 'danger');
   const doubts = reasons.filter(({ tone }) => tone === 'warn');
   return doubts.find((reason) => !isSoft(reason)) ?? doubts[0];
@@ -235,23 +236,23 @@ function mainReason({ qualification }: Judged): QualificationReason | undefined 
 export function verdictOf(item: Judged): VerdictLine | null {
   const status = item.qualification?.status;
   if (!status) return null;
-  if (status === 'qualifie')
-    return { tone: 'ok', text: tr('Il correspond à ta demande'), action: null };
+  if (status === 'qualified')
+    return { tone: 'ok', text: tr('They match your request'), action: null };
   const main = mainReason(item);
   if (main) return lineOf(main, item);
-  return status === 'non_qualifie'
-    ? { tone: 'danger', text: tr('Une raison claire de l’écarter'), action: null }
+  return status === 'not_qualified'
+    ? { tone: 'danger', text: tr('A clear reason to reject them'), action: null }
     : {
         tone: 'warn',
-        text: tr('Un doute à trancher'),
-        action: tr('Relis ce que j’ai trouvé et tranche.'),
+        text: tr('A doubt to settle'),
+        action: tr('Check what I found and decide.'),
       };
 }
 
 /** The other warnings to know before deciding, without repeating the verdict or what the card shows further down */
 export function alertsOf(item: Judged): VerdictLine[] {
   const { qualification } = item;
-  const main = qualification?.status === 'qualifie' ? undefined : mainReason(item);
+  const main = qualification?.status === 'qualified' ? undefined : mainReason(item);
   return (qualification?.reasons ?? [])
     .filter((reason) => reason !== main && reason.tone !== 'ok' && !isShownBelow(reason))
     .map((reason) => lineOf(reason, item));
@@ -266,9 +267,9 @@ export interface Standing {
   why: string | null;
 }
 const FITS = {
-  qualifie: { tone: 'ok', text: tr('Correspond') },
-  a_verifier: { tone: 'warn', text: tr('À vérifier') },
-  non_qualifie: { tone: 'danger', text: tr('Ne convient pas') },
+  qualified: { tone: 'ok', text: tr('Matches') },
+  to_check: { tone: 'warn', text: tr('To check') },
+  not_qualified: { tone: 'danger', text: tr('Doesn’t fit') },
 } as const;
 
 /** Where a candidate stands, in two words */
@@ -276,20 +277,20 @@ export function standingOf(
   item: Judged & Pick<DiscoveryItem, 'status' | 'statusReason' | 'rejectReason' | 'verifyState'>,
   active: boolean,
 ): Standing {
-  if (item.status === 'accepted') return { tone: 'ok', text: tr('Gardé'), why: null };
+  if (item.status === 'accepted') return { tone: 'ok', text: tr('You kept it'), why: null };
   if (item.status === 'rejected')
     return {
       tone: 'none',
-      text: tr('Écarté'),
+      text: tr('You rejected it'),
       why: (item.rejectReason && whyRejected(item.rejectReason)) || null,
     };
   const known = knownAs(item);
-  if (known) return { tone: 'none', text: tr('Déjà connu'), why: known.text };
+  if (known) return { tone: 'none', text: tr('Known already'), why: known.text };
   if (item.qualification) {
     const { status } = item.qualification;
-    return { ...FITS[status], why: status === 'qualifie' ? null : verdictOf(item)!.text };
+    return { ...FITS[status], why: status === 'qualified' ? null : verdictOf(item)!.text };
   }
   return active && item.verifyState !== 'error'
-    ? { tone: 'none', text: tr('Je le vérifie'), why: null }
-    : { tone: 'warn', text: tr('Pas vérifié'), why: null };
+    ? { tone: 'none', text: tr('Checking'), why: null }
+    : { tone: 'warn', text: tr('Not checked yet'), why: null };
 }

@@ -25,9 +25,9 @@ const lead = computed(() => {
   <RouterLink v-if="lead" :to="`/clients/${lead.id}/discussion`" class="call-pill">
     <Handset :size="20" />
     <span class="ellipsis">{{
-      tr('L’appel avec {name} n’est pas noté', { name: leadName(lead) })
+      tr('Your call with {name} isn’t logged', { name: leadName(lead) })
     }}</span>
-    <b>{{ tr('Y revenir') }}</b>
+    <b>{{ tr('Go back to it') }}</b>
   </RouterLink>
 </template>
 

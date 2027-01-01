@@ -6,7 +6,7 @@ import type { ExtractionOutput } from './schema.js';
 const base: ExtractionOutput = {
   activity: 'studio',
   name: '  Studio   Bleu ',
-  description: 'Deux salles de répétition à Lyon.',
+  description: 'Two rehearsal rooms in Lyon.',
   address: null,
   city: 'Lyon',
   country: 'fr',
@@ -19,13 +19,13 @@ const base: ExtractionOutput = {
   website: 'https://bleu.fr',
   studioPhotoUrls: ['https://bleu.fr/a.jpg', 'https://bleu.fr/b.jpg', 'https://invente.fr/c.jpg'],
   confidence: 1.4,
-  notes: ['Aucun horaire le dimanche'],
+  notes: ['No opening hours on Sunday'],
 };
 
 const candidates = ['https://bleu.fr/a.jpg', 'https://bleu.fr/b.jpg'];
 
 describe('postprocessExtraction', () => {
-  it('nettoie la fiche sans rien inventer', () => {
+  it('cleans up the record without making anything up', () => {
     const record = postprocessExtraction(base, candidates);
     expect(record.name).toBe('Studio Bleu');
     expect(record.country).toBe('FR');
@@ -34,16 +34,16 @@ describe('postprocessExtraction', () => {
     expect(record.siret).toBe('55208131766522');
     expect(record.studioPhotoUrls).toEqual(candidates);
     expect(record.confidence).toBe(1);
-    expect(record.notes).toEqual(['Aucun horaire le dimanche']);
+    expect(record.notes).toEqual(['No opening hours on Sunday']);
   });
 
-  it('écarte un SIRET dont la clé est fausse et le signale', () => {
+  it('discards a SIRET with a wrong check digit and reports it', () => {
     const record = postprocessExtraction({ ...base, siret: '12345678901234' }, candidates);
     expect(record.siret).toBeNull();
     expect(record.notes.some((note) => note.includes('invalide'))).toBe(true);
   });
 
-  it('signale un numéro d’entreprise illisible', () => {
+  it('reports an unreadable company number', () => {
     const record = postprocessExtraction({ ...base, siret: 'RCS Lyon B 123' }, candidates);
     expect(record.siret).toBeNull();
     expect(record.notes.some((note) => note.includes('illisible'))).toBe(true);

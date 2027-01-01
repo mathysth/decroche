@@ -33,18 +33,18 @@ function browserLocale(): Locale {
 export async function setupLocale(asked?: Locale): Promise<void> {
   const locale = asked ?? storedLocale() ?? browserLocale();
   document.documentElement.lang = locale;
-  if (locale === 'fr') {
+  if (locale === 'en') {
     setMessages(locale, {});
     return;
   }
-  const [{ en }, { enServer }, { moduleTexts, moduleServerTexts }] = await Promise.all([
-    import('./locales/en'),
-    import('./locales/en-server'),
+  const [{ fr }, { frServer }, { moduleTexts, moduleServerTexts }] = await Promise.all([
+    import('./locales/fr'),
+    import('./locales/fr-server'),
     import('./locales/modules'),
   ]);
-  const server = { ...moduleServerTexts, ...enServer };
+  const server = { ...moduleServerTexts, ...frServer };
   // The core goes after: a module doesn't change its texts
-  setMessages(locale, { ...server, ...moduleTexts, ...en });
+  setMessages(locale, { ...server, ...moduleTexts, ...fr });
   setServerMessages(Object.keys(server));
 }
 

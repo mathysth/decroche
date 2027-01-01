@@ -22,7 +22,7 @@ export class BadRequestError extends Error {
 
 /** No valid session: the interface shows the sign-in page */
 export class UnauthorizedError extends Error {
-  constructor(message = 'Connecte-toi pour continuer.') {
+  constructor(message = 'Log in to continue.') {
     super(message);
     this.name = 'UnauthorizedError';
   }
@@ -30,7 +30,7 @@ export class UnauthorizedError extends Error {
 
 /** Action reserved for administrators */
 export class ForbiddenError extends Error {
-  constructor(message = 'Réservé aux administrateurs.') {
+  constructor(message = 'Administrators only.') {
     super(message);
     this.name = 'ForbiddenError';
   }
@@ -39,7 +39,7 @@ export class ForbiddenError extends Error {
 /** Too many failed attempts (sign-in, current password): retry after `retryAfter` seconds */
 export class TooManyAttemptsError extends Error {
   constructor(readonly retryAfter: number) {
-    super('Trop d’essais. Réessaie dans quelques minutes.');
+    super('Too many attempts. Try again in a few minutes.');
     this.name = 'TooManyAttemptsError';
   }
 }
@@ -48,9 +48,9 @@ export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.infe
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     const details = parsed.error.issues
-      .map((issue) => `${issue.path.join('.') || 'corps'} : ${issue.message}`)
-      .join(' ; ');
-    throw new BadRequestError(`Données invalides — ${details}`);
+      .map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`)
+      .join('; ');
+    throw new BadRequestError(`Invalid data — ${details}`);
   }
   return parsed.data as z.infer<S>;
 }
@@ -62,7 +62,7 @@ export function idParam(req: Request): number {
 /** Identifier in an address: digits only (“1.0”, “0x1” and “+1” are refused) */
 export function parseId(value: unknown): number {
   if (typeof value !== 'string' || !/^[1-9]\d{0,14}$/.test(value))
-    throw new BadRequestError('Identifiant invalide');
+    throw new BadRequestError('Invalid ID');
   return Number(value);
 }
 
@@ -122,9 +122,9 @@ export function errorHandler(
   if (requestStatus !== null) {
     res
       .status(requestStatus)
-      .json({ message: requestStatus === 413 ? 'Fichier trop lourd' : 'Requête illisible' });
+      .json({ message: requestStatus === 413 ? 'File too large' : 'Unreadable request' });
     return;
   }
   console.error(error);
-  res.status(500).json({ message: 'Erreur interne du serveur. Réessaie.' });
+  res.status(500).json({ message: 'Internal server error. Try again.' });
 }

@@ -12,11 +12,11 @@ import {
 const manifest = { id: 'visits', name: 'Visites', description: 'Compte.', version: '1.0.0' };
 
 describe('manifeste distant', () => {
-  it('ne donne aucun droit quand il n’en demande pas', () => {
+  it('grants no permission when it asks for none', () => {
     expect(RemoteManifestSchema.parse(manifest).permissions).toEqual([]);
   });
 
-  it('refuse un identifiant réservé ou un droit inconnu', () => {
+  it('refuses a reserved ID or an unknown permission', () => {
     expect(RemoteManifestSchema.safeParse({ ...manifest, id: 'admin' }).success).toBe(false);
     expect(RemoteManifestSchema.safeParse({ ...manifest, id: '../x' }).success).toBe(false);
     expect(
@@ -24,7 +24,7 @@ describe('manifeste distant', () => {
     ).toBe(false);
   });
 
-  it('signale les droits pas encore acceptés', () => {
+  it('reports the permissions not yet accepted', () => {
     expect(missingPermissions({ permissions: ['lead:read', 'events'] }, ['events'])).toEqual([
       'lead:read',
     ]);
@@ -34,21 +34,21 @@ describe('manifeste distant', () => {
 describe('blocs distants', () => {
   const block = (items: unknown[]) => ({ blocks: [{ id: 'a', title: 'Bloc', items }] });
 
-  it('accepte du texte et un lien http(s)', () => {
+  it('accepts text and an http(s) link', () => {
     expect(
       LeadBlocksSchema.safeParse(
         block([
-          { type: 'text', text: 'Bonjour' },
-          { type: 'link', label: 'Voir', url: 'https://exemple.fr/a' },
+          { type: 'text', text: 'Hello' },
+          { type: 'link', label: 'View', url: 'https://exemple.fr/a' },
         ]),
       ).success,
     ).toBe(true);
   });
 
-  it('refuse un lien javascript:, un type inconnu et trop de blocs', () => {
+  it('refuses a javascript: link, an unknown type and too many blocks', () => {
     expect(
       LeadBlocksSchema.safeParse(
-        block([{ type: 'link', label: 'Voir', url: 'javascript:alert(1)' }]),
+        block([{ type: 'link', label: 'View', url: 'javascript:alert(1)' }]),
       ).success,
     ).toBe(false);
     expect(LeadBlocksSchema.safeParse(block([{ type: 'html', html: '<b>' }])).success).toBe(false);
@@ -57,10 +57,10 @@ describe('blocs distants', () => {
   });
 });
 
-describe('clients apportés', () => {
+describe('supplied clients', () => {
   const answers = (record: object) => SuppliedLeadsSchema.safeParse({ records: [record] }).success;
 
-  it('accepte un nom seul, ou une fiche complète avec des vides', () => {
+  it('accepts a name alone, or a full record with gaps', () => {
     expect(answers({ name: 'Garage Martin' })).toBe(true);
     expect(
       answers({
@@ -75,12 +75,12 @@ describe('clients apportés', () => {
     ).toBe(true);
   });
 
-  it('refuse ce qui n’est pas prévu', () => {
+  it('refuses what isn’t expected', () => {
     expect(answers({})).toBe(false);
     expect(answers({ name: 'A', evil: 1 })).toBe(false);
     expect(answers({ name: 'A', website: 'javascript:alert(1)' })).toBe(false);
     expect(answers({ name: 'A', latitude: 200 })).toBe(false);
-    expect(answers({ name: 'A', email: 'pas un e-mail' })).toBe(false);
+    expect(answers({ name: 'A', email: 'not an email' })).toBe(false);
     expect(answers({ name: 'x'.repeat(201) })).toBe(false);
     const many = Array(501).fill({ name: 'A' });
     expect(SuppliedLeadsSchema.safeParse({ records: many }).success).toBe(false);
@@ -92,12 +92,12 @@ describe('signature', () => {
   const request = { timestamp: String(now / 1000), path: '/events', body: '{"a":1}' };
   const signature = signRequest('secret', request);
 
-  it('accepte la requête telle qu’elle est partie', () => {
+  it('accepts the request exactly as it was sent', () => {
     expect(verifySignature('secret', request, signature, now)).toBe(true);
   });
 
-  it('refuse un autre secret, une autre adresse, un autre corps ou une requête trop vieille', () => {
-    expect(verifySignature('autre', request, signature, now)).toBe(false);
+  it('refuses another secret, another address, another body or a request that is too old', () => {
+    expect(verifySignature('other', request, signature, now)).toBe(false);
     expect(verifySignature('secret', { ...request, path: '/lead/action' }, signature, now)).toBe(
       false,
     );

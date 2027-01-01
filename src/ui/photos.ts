@@ -37,10 +37,10 @@ export interface ViewerPhoto {
 }
 
 export const ORIGIN_LABELS: Record<PhotoOriginKind, string> = {
-  site: tr('Leur site'),
+  site: tr('Their website'),
   maps: tr('Google Maps'),
-  manual: tr('Ajoutée à la main'),
-  unknown: tr('Origine inconnue'),
+  manual: tr('Uploaded by hand'),
+  unknown: tr('Unknown source'),
 };
 
 type Pages = CollectionSummary['pages'];
@@ -57,7 +57,7 @@ function samePage(a: string, b: string): boolean {
  */
 export function pageName(pageUrl: string, pages: Pages = []): string {
   const home = pages[0]?.url;
-  if (home && samePage(home, pageUrl)) return tr('Accueil');
+  if (home && samePage(home, pageUrl)) return tr('Home');
   const title = pages.find((page) => samePage(page.url, pageUrl))?.title ?? null;
   let url: URL;
   try {
@@ -67,7 +67,7 @@ export function pageName(pageUrl: string, pages: Pages = []): string {
   }
   const segment = url.pathname.split('/').filter(Boolean).pop() ?? '';
   // “/?p=12” (WordPress): the path says nothing, use the title if we have it
-  if (!segment) return url.search && title ? title : tr('Accueil');
+  if (!segment) return url.search && title ? title : tr('Home');
   let decoded = segment;
   try {
     decoded = decodeURIComponent(segment);
@@ -79,7 +79,7 @@ export function pageName(pageUrl: string, pages: Pages = []): string {
     .replace(/[-_+]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!words) return title ?? tr('Accueil');
+  if (!words) return title ?? tr('Home');
   return capitalize(words);
 }
 
@@ -102,7 +102,7 @@ export function photoOrigin(
   return {
     kind: 'site',
     label: pageUrl
-      ? tr('{site}, page {pageName}', {
+      ? tr('{site}, {pageName} page', {
           site: ORIGIN_LABELS.site,
           pageName: pageName(pageUrl, collection?.pages),
         })
@@ -124,10 +124,10 @@ export function recordPhotos(record: LeadRecord | null | undefined): ViewerPhoto
     seen.add(url);
     out.push({ url, caption });
   };
-  record.studioPhotoUrls.forEach((url) => add(url, tr('Établissement')));
+  record.studioPhotoUrls.forEach((url) => add(url, tr('Business')));
   record.rooms.forEach((room, index) =>
     room.photoUrls.forEach((url) =>
-      add(url, room.name.trim() || tr('Salle {index}', { index: index + 1 })),
+      add(url, room.name.trim() || tr('Room {index}', { index: index + 1 })),
     ),
   );
   return out;

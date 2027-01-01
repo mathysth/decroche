@@ -1,15 +1,15 @@
-# Le guide des modules, en site
+# The module guide, as a website
 
 ```bash
 pnpm install
 pnpm dev      # http://localhost:4391
-pnpm build    # dans build/, refuse un lien cassé
+pnpm build    # into build/, refuses a broken link
 ```
 
-- Les pages sont dans `../docs/modules`. On les modifie là : le site et les assistants de code lisent les mêmes.
-- Les couleurs et la police viennent de `../src/ui/styles/tokens.css`. Changer la charte de l'application change le site.
-- `src/pages/index.jsx` : l'accueil. `src/components/Switchboard.jsx` : la petite application où l'on branche des modules.
-- `static/word.svg` : le logo, tiré de `../src/ui/brand/word.ts`.
+- The pages are in `../docs/modules`. Edit them there: the site and coding assistants read the same ones.
+- Colours and fonts come from `../src/ui/styles/tokens.css`. Change the look of the app and the site follows.
+- `src/pages/index.jsx`: the home page. `src/components/Switchboard.jsx`: the small app where you plug in modules.
+- `static/word.svg`: the logo, drawn from `../src/ui/brand/word.ts`.
 
-Le projet est à part : ses paquets ne sont pas ceux du monorepo. Il n'est en ligne nulle part. Avant de l'y mettre, change
-`url` dans `docusaurus.config.mjs`.
+This project stands apart: it has its own packages, and the app runs without it. It is not online yet. Before putting it online,
+change `url` in `docusaurus.config.mjs`.

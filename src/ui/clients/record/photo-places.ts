@@ -28,7 +28,7 @@ export interface PhotoGroup {
 export const groupsOf = ({ studioPhotoUrls, rooms }: Photos): PhotoGroup[] => [
   {
     place: 'studio',
-    title: tr('Établissement'),
+    title: tr('Business'),
     max: MAX_STUDIO_PHOTOS,
     urls: studioPhotoUrls,
   },
@@ -69,7 +69,7 @@ export function placedPhotos(
     .filter(({ url }) => !kept.some((photo) => photo.url === url))
     .map(({ url }) => ({
       url,
-      caption: tr('Pas gardée'),
+      caption: tr('Not kept'),
       group: '' as const,
       place: '' as const,
     }));
@@ -89,14 +89,14 @@ export function placesFor(groups: readonly PhotoGroup[], url: string): SelectOpt
   const options = groups.flatMap(({ place, title, max, urls }): SelectOption<Place>[] => {
     const full =
       urls.length >= max && !urls.includes(url)
-        ? { disabled: true, hint: tr('Déjà {max} photos', { max }) }
+        ? { disabled: true, hint: tr('Already {max} photos', { max }) }
         : {};
     const here = { value: place, label: title, ...full };
     return place === 'studio'
-      ? [{ value: 'main', label: tr('Photo principale'), ...full }, here]
+      ? [{ value: 'main', label: tr('Main photo'), ...full }, here]
       : [here];
   });
-  return [...options, { value: '', label: tr('Pas gardée') }];
+  return [...options, { value: '', label: tr('Not kept') }];
 }
 
 export function movePhoto(photos: Photos, url: string, from: Place, to: Place): void {

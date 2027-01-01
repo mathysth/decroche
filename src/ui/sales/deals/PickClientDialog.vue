@@ -37,10 +37,10 @@ const shown = computed(() => (typed.value ? clients.value : recent.value).slice(
 const caption = computed(() => {
   if (!typed.value)
     return shown.value.length
-      ? tr('Derniers ouverts')
-      : tr('Tape son nom. S’il n’est pas encore dans ta liste, tu l’ajoutes d’ici.');
+      ? tr('Recently opened')
+      : tr('Type their name. If they aren’t in your list yet, you can add them from here.');
   if (shown.value.length) return '';
-  return looking.value ? tr('Je cherche…') : tr('Personne avec ces mots.');
+  return looking.value ? tr('Looking…') : tr('No one matches these words.');
 });
 
 /* ---- Choose a row -------------------------------------------------------------------------------------------------------- */
@@ -107,9 +107,10 @@ async function add(): Promise<void> {
   }
 }
 function refusedBecause(report: ImportReport): string {
-  if (report.blocked.length) return tr('Il est dans « Ne plus contacter » : on ne l’appelle plus.');
-  if (report.duplicates.length) return tr('Quelqu’un d’autre le suit déjà.');
-  return tr('Il me faut au moins un nom, un site, un e-mail ou un numéro valable.');
+  if (report.blocked.length)
+    return tr('They are on “Do not contact”: we don’t call them any more.');
+  if (report.duplicates.length) return tr('Someone else is already on it.');
+  return tr('I need at least a name, a website, an email or a valid phone number.');
 }
 
 /* ---- The dialog ---------------------------------------------------------------------------------------------------------- */
@@ -131,7 +132,7 @@ useModal(root, { close, first: () => field.value });
         :aria-labelledby="`${listId}-title`"
         tabindex="-1"
       >
-        <h2 :id="`${listId}-title`">{{ title ?? tr('C’est pour qui ?') }}</h2>
+        <h2 :id="`${listId}-title`">{{ title ?? tr('Who is it for?') }}</h2>
         <input
           ref="field"
           v-model="query"
@@ -142,7 +143,7 @@ useModal(root, { close, first: () => field.value });
           :aria-controls="listId"
           :aria-activedescendant="current ? idOf(current) : undefined"
           :aria-labelledby="`${listId}-title`"
-          :placeholder="tr('Son nom, sa ville ou son site')"
+          :placeholder="tr('Their name, city or website')"
           maxlength="200"
           autocomplete="off"
           spellcheck="false"
@@ -185,16 +186,14 @@ useModal(root, { close, first: () => field.value });
             >
               <span class="plus"><Icon name="plus" :size="18" /></span>
               <span class="ellipsis name">{{
-                adding
-                  ? tr('Enregistrement…')
-                  : tr('Ajouter {name} à tes clients', { name: quoted(typed) })
+                adding ? tr('Saving…') : tr('Add {name} to your clients', { name: quoted(typed) })
               }}</span>
             </div>
           </div>
         </div>
         <div class="actions">
           <button type="button" class="btn" :disabled="adding" @click="close">
-            {{ tr('Annuler') }}
+            {{ tr('Cancel') }}
           </button>
         </div>
       </div>

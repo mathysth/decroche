@@ -13,7 +13,7 @@ function whatIn(sales: readonly Sale[]): string {
   const labels = [...new Set(sales.flatMap(({ lines }) => lines.map(({ label }) => label)))];
   const more = labels.length - NAMED;
   return formatter(currentLocale()).list(
-    more > 1 ? [...labels.slice(0, NAMED), tr('{more} autres choses', { more })] : labels,
+    more > 1 ? [...labels.slice(0, NAMED), tr('{more} other things', { more })] : labels,
   );
 }
 
@@ -26,9 +26,9 @@ export function soldText(sales: readonly Sale[]): string {
   const proposed = sales.filter(({ status }) => status === 'proposed');
   const sentences: string[] = [];
 
-  if (running.length) sentences.push(tr('Il a acheté : {what}.', { what: whatIn(running) }));
+  if (running.length) sentences.push(tr('They bought: {what}.', { what: whatIn(running) }));
   else if (bought.length)
-    sentences.push(tr('Il avait acheté : {what}. Il a arrêté depuis.', { what: whatIn(bought) }));
+    sentences.push(tr('They had bought: {what}. They’ve stopped since.', { what: whatIn(bought) }));
 
   const onceCents = sum(bought, 'onceCents');
   if (onceCents) {
@@ -46,10 +46,10 @@ export function soldText(sales: readonly Sale[]): string {
     yearlyCents: sum(running, 'yearlyCents'),
   };
   if (subscription.monthlyCents + subscription.yearlyCents)
-    sentences.push(tr('Son abonnement : {amount}.', { amount: totalsText(subscription) }));
+    sentences.push(tr('Their subscription: {amount}.', { amount: totalsText(subscription) }));
 
   if (proposed.length)
-    sentences.push(tr('Il n’a pas encore dit oui pour : {what}.', { what: whatIn(proposed) }));
-  if (!sentences.length) sentences.push(tr('Il n’a pas voulu : {what}.', { what: whatIn(sales) }));
+    sentences.push(tr('They haven’t said yes yet to: {what}.', { what: whatIn(proposed) }));
+  if (!sentences.length) sentences.push(tr('They said no to: {what}.', { what: whatIn(sales) }));
   return sentences.join(' ');
 }

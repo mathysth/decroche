@@ -27,7 +27,7 @@ const countries = computed(() => {
     .map((value) => ({ value, label: fmt.regionName(value) }))
     .sort((a, b) => a.label.localeCompare(b.label));
   return [
-    { value: '', label: tr('Je ne sais pas') },
+    { value: '', label: tr('I don’t know') },
     ...COUNTRY_CODES.map((value) => ({ value: value as string, label: fmt.regionName(value) })),
     ...others,
   ];
@@ -35,26 +35,30 @@ const countries = computed(() => {
 </script>
 
 <template>
-  <Fold :title="tr('Son entreprise et ses liens')">
+  <Fold :title="tr('Their business and links')">
     <div class="fields">
-      <UiField :label="tr('SIRET ou SIREN')" data-field="siret">
+      <UiField :label="tr('SIRET or SIREN')" data-field="siret">
         <input v-model="draft.siret" maxlength="20" autocomplete="off" />
       </UiField>
-      <UiField :label="tr('Raison sociale')" data-field="legalName">
+      <UiField :label="tr('Legal name')" data-field="legalName">
         <input v-model="draft.legalName" maxlength="120" autocomplete="off" />
       </UiField>
       <UiField
-        :label="tr('Son pays')"
-        :hint="tr('Pour lire ses numéros, choisir sa monnaie et lui écrire dans sa langue.')"
+        :label="tr('Their country')"
+        :hint="
+          tr(
+            'Used to read their phone numbers, pick their currency and write to them in their language.',
+          )
+        "
         data-field="country"
         group
       >
-        <UiSelect v-model="draft.country" :options="countries" :aria-label="tr('Son pays')" />
+        <UiSelect v-model="draft.country" :options="countries" :aria-label="tr('Their country')" />
       </UiField>
-      <UiField :label="tr('Son site')" data-field="website">
+      <UiField :label="tr('Their website')" data-field="website">
         <input v-model="draft.website" maxlength="290" inputmode="url" autocomplete="off" />
       </UiField>
-      <UiField :label="tr('Son Instagram')" data-field="instagram">
+      <UiField :label="tr('Their Instagram')" data-field="instagram">
         <input v-model="draft.instagram" maxlength="300" autocomplete="off" />
       </UiField>
     </div>

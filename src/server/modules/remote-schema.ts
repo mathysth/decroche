@@ -20,7 +20,7 @@ import { safeUrl } from '../../shared/safe-url.js';
 const Text = (max: number) => z.string().trim().min(1).max(max);
 
 export const RemoteManifestSchema = z.object({
-  id: z.string().refine(isModuleId, 'minuscules, chiffres et tirets'),
+  id: z.string().refine(isModuleId, 'lowercase letters, digits and hyphens'),
   name: Text(60),
   description: Text(300),
   version: Text(30),
@@ -39,7 +39,7 @@ const Item = z.discriminatedUnion('type', [
     url: z
       .string()
       .max(2000)
-      .refine((url) => safeUrl(url) !== null, 'adresse http(s) attendue'),
+      .refine((url) => safeUrl(url) !== null, 'expected an http(s) address'),
   }),
 ]);
 const ACTION_ID = /^[\w-]{1,60}$/;
@@ -71,7 +71,7 @@ const Optional = (max: number) => z.string().trim().max(max).nullish();
 const Link = z
   .string()
   .max(2000)
-  .refine((url) => safeUrl(url) !== null, 'adresse http(s) attendue')
+  .refine((url) => safeUrl(url) !== null, 'expected an http(s) address')
   .nullish();
 
 /** An unknown or badly written field gets the whole response refused: better to say so than to store just anything */
@@ -83,19 +83,19 @@ export const SuppliedLeadsSchema = z.strictObject({
         externalId: Optional(200),
         website: Link,
         phone: Optional(40),
-        email: z.email('e-mail attendu').max(254).nullish(),
+        email: z.email('expected an email').max(254).nullish(),
         address: Optional(300),
         postcode: Optional(20),
         city: Optional(120),
         country: z
           .string()
-          .regex(/^[A-Z]{2}$/, 'code pays à deux lettres attendu')
+          .regex(/^[A-Z]{2}$/, 'two-letter country code expected')
           .nullish(),
         latitude: z.number().min(-90).max(90).nullish(),
         longitude: z.number().min(-180).max(180).nullish(),
         siret: z
           .string()
-          .regex(/^\d{14}$/, '14 chiffres attendus')
+          .regex(/^\d{14}$/, 'expected 14 digits')
           .nullish(),
         category: Optional(200),
         closed: z.boolean().optional(),

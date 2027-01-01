@@ -31,12 +31,12 @@ const MAX_ROWS = 5000;
 const MAX_BYTES = 10_000_000;
 
 const FIELDS = {
-  name: tr('le nom'),
-  website: tr('le site'),
-  email: tr('l’e-mail'),
-  phone: tr('le téléphone'),
-  city: tr('la ville'),
-  notes: tr('les notes'),
+  name: tr('the name'),
+  website: tr('the website'),
+  email: tr('the email'),
+  phone: tr('the phone number'),
+  city: tr('the city'),
+  notes: tr('the notes'),
 };
 
 const text = ref('');
@@ -63,7 +63,7 @@ async function take(file: File | undefined): Promise<void> {
   const mine = turn;
   const name = quoted(file.name);
   if (file.size > MAX_BYTES) {
-    error.value = tr('{name} est trop lourd pour moi. Coupe-le en deux.', { name });
+    error.value = tr('{name} is too big for me. Split it in two.', { name });
     return;
   }
   // A folder dropped here isn't read
@@ -72,7 +72,7 @@ async function take(file: File | undefined): Promise<void> {
   const content = bytes && decodeFile(bytes);
   if (content === null)
     error.value = tr(
-      'Je ne sais pas lire {name}. Enregistre-le en CSV, ou copie ses cases et colle-les ici.',
+      'I can’t read {name}. Save it as CSV, or copy its cells and paste them here.',
       { name },
     );
   else [text.value, fileName.value] = [content, file.name];
@@ -91,13 +91,13 @@ const rows = computed(() => reading.value?.rows.length ?? 0);
 const usable = computed(() => !!reading.value && rows.value > 0 && isUsable(reading.value));
 const what = computed(() =>
   reading.value?.kind === 'addresses'
-    ? grouped(plural(rows.value, 'adresse de site', 'adresses de sites'))
-    : grouped(plural(rows.value, 'ligne')),
+    ? grouped(plural(rows.value, 'website address', 'website addresses'))
+    : grouped(plural(rows.value, 'row')),
 );
 const seen = computed(() => {
   if (!reading.value) return '';
-  if (reading.value.kind === 'addresses') return tr('Je vois {what}.', { what: what.value });
-  return tr('Je vois {what}, avec {fields}.', {
+  if (reading.value.kind === 'addresses') return tr('I can see {what}.', { what: what.value });
+  return tr('I can see {what}, with {fields}.', {
     what: what.value,
     fields: inWords(reading.value.fields.map((name) => FIELDS[name])),
   });
@@ -137,12 +137,12 @@ async function submit(): Promise<void> {
 }
 const added = computed(() => report.value?.created.length ?? 0);
 const outcome = computed(() => {
-  if (!added.value) return tr('Personne de nouveau dans cette liste.');
-  const done = tr('C’est fait, {clients}.', {
-    clients: grouped(plural(added.value, 'client ajouté', 'clients ajoutés')),
+  if (!added.value) return tr('No one new in this list.');
+  const done = tr('Done, {clients}.', {
+    clients: grouped(plural(added.value, 'client added', 'clients added')),
   });
   return autoCollect.value && reading.value?.fields.includes('website')
-    ? `${done} ${tr('Je lis leurs sites, leurs fiches se remplissent toutes seules.')}`
+    ? `${done} ${tr('I’m reading their websites, their profiles will fill in on their own.')}`
     : done;
 });
 
@@ -157,7 +157,7 @@ async function restart(): Promise<void> {
 </script>
 
 <template>
-  <PaneHead :back="back" :back-label="backLabel" :title="tr('Importer un fichier')" />
+  <PaneHead :back="back" :back-label="backLabel" :title="tr('Import a file')" />
   <div class="scroll">
     <div v-if="report" class="flow thread">
       <p class="me">{{ fileName || what }}</p>
@@ -166,7 +166,7 @@ async function restart(): Promise<void> {
       <div class="row">
         <RouterLink v-if="added" class="btn primary" :to="next.to">{{ next.label }}</RouterLink>
         <button type="button" class="btn" @click="restart">
-          {{ tr('Importer autre chose') }}
+          {{ tr('Import something else') }}
         </button>
       </div>
     </div>
@@ -175,7 +175,7 @@ async function restart(): Promise<void> {
       <p class="them">
         {{
           tr(
-            'Donne-moi ta liste : un fichier CSV, des adresses de sites ou un tableau copié. Je laisse de côté ceux que tu as déjà et ceux qu’on ne contacte plus.',
+            'Give me your list: a CSV file, website addresses or a copied table. I’ll skip the ones you already have and the ones we no longer contact.',
           )
         }}
       </p>
@@ -184,21 +184,19 @@ async function restart(): Promise<void> {
         <p v-if="fileName" class="file">
           <Icon name="file" :size="20" />
           <span class="grow">{{ fileName }}</span>
-          <button type="button" class="link small" @click="clear">{{ tr('Retirer') }}</button>
+          <button type="button" class="link small" @click="clear">{{ tr('Remove') }}</button>
         </p>
         <textarea
           v-else
           ref="field"
           v-model="text"
           rows="6"
-          :aria-label="tr('Ta liste')"
-          :placeholder="tr('Colle ta liste ici, un client par ligne')"
+          :aria-label="tr('Your list')"
+          :placeholder="tr('Paste your list here, one client per line')"
         ></textarea>
         <label class="choose">
-          <span class="btn">{{
-            fileName ? tr('Choisir un autre fichier') : tr('Choisir un fichier')
-          }}</span>
-          <span class="muted small on-desk">{{ tr('ou dépose-le ici') }}</span>
+          <span class="btn">{{ fileName ? tr('Choose another file') : tr('Choose a file') }}</span>
+          <span class="muted small on-desk">{{ tr('or drop it here') }}</span>
           <input
             type="file"
             class="sr-only"
@@ -212,11 +210,11 @@ async function restart(): Promise<void> {
       <div v-if="reading" class="them" role="status">
         <template v-if="usable">
           <p>{{ seen }}</p>
-          <p v-if="first">{{ tr('La première ligne : {first}.', { first }) }}</p>
+          <p v-if="first">{{ tr('The first line: {first}.', { first }) }}</p>
           <p v-if="rows > MAX_ROWS">
             {{
               grouped(
-                tr('Je prends les {max} premières, redonne-moi les autres ensuite.', {
+                tr('I’ll take the first {max}, give me the rest afterwards.', {
                   max: MAX_ROWS,
                 }),
               )
@@ -226,37 +224,37 @@ async function restart(): Promise<void> {
         <p v-else-if="rows">
           {{
             tr(
-              'Je ne vois ni nom, ni site, ni e-mail, ni téléphone. Écris-le en haut de chaque colonne et redonne-moi la liste.',
+              'I can’t see a name, website, email or phone number. Write it at the top of each column and give me the list again.',
             )
           }}
         </p>
-        <p v-else>{{ tr('Je ne vois que les titres des colonnes, il manque les lignes.') }}</p>
+        <p v-else>{{ tr('I can only see the column headings, the lines are missing.') }}</p>
       </div>
 
       <template v-if="usable">
         <div class="cells">
           <div class="cell">
             <span class="label"
-              >{{ tr('Lire leurs sites tout de suite')
+              >{{ tr('Read their websites straight away')
               }}<small>{{
-                tr('Je remplis leurs fiches. Ça compte dans le budget IA du mois.')
+                tr('I fill in their profiles. It counts towards this month’s AI budget.')
               }}</small></span
             >
-            <UiSwitch v-model="autoCollect" :aria-label="tr('Lire leurs sites tout de suite')" />
+            <UiSwitch v-model="autoCollect" :aria-label="tr('Read their websites straight away')" />
           </div>
           <div class="cell column">
-            <JourneyField v-model="journey" :label="tr('Pour commencer')" />
+            <JourneyField v-model="journey" :label="tr('To start with')" />
           </div>
         </div>
         <button type="submit" class="btn primary" :disabled="busy">
-          {{ busy ? tr('J’importe…') : tr('Importer {what}', { what }) }}
+          {{ busy ? tr('Importing…') : tr('Import {what}', { what }) }}
         </button>
       </template>
 
       <p v-if="!reading" class="muted small">
-        {{ tr('Un seul client ?') }}
+        {{ tr('Just one client?') }}
         <button type="button" class="link" @click="adding = true">
-          {{ tr('Ajoute-le à la main') }}
+          {{ tr('Add them by hand') }}
         </button>
       </p>
     </form>

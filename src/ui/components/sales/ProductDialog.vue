@@ -26,9 +26,9 @@ const emit = defineEmits<{ saved: [id: number]; close: [] }>();
 
 type PriceMode = 'fixed' | 'range' | 'open';
 const PRICE_MODES: { value: PriceMode; label: string }[] = [
-  { value: 'fixed', label: tr('Prix fixe') },
-  { value: 'range', label: tr('Entre deux prix') },
-  { value: 'open', label: tr('À définir') },
+  { value: 'fixed', label: tr('Fixed price') },
+  { value: 'range', label: tr('Between two prices') },
+  { value: 'open', label: tr('To be set') },
 ];
 const BILLING_OPTIONS = BILLINGS.map((value) => ({ value, label: BILLING_LABELS[value] }));
 
@@ -50,7 +50,7 @@ const form = reactive({
 
 function readPrice(text: string): number {
   const cents = parseEuros(text);
-  if (cents === null) throw new Error(tr('Écris le prix en euros, par exemple 490.'));
+  if (cents === null) throw new Error(tr('Enter the price in euros, for example 490.'));
   return cents;
 }
 
@@ -58,7 +58,7 @@ async function submit(): Promise<void> {
   const min = form.mode === 'open' ? null : readPrice(form.min);
   const max = form.mode === 'range' ? readPrice(form.max) : null;
   if (min !== null && max !== null && max <= min)
-    throw new Error(tr('Le deuxième prix doit être plus grand que le premier.'));
+    throw new Error(tr('The second price must be higher than the first.'));
   const body = {
     name: form.name.trim(),
     description: form.description.trim() || null,
@@ -78,39 +78,39 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="product ? tr('Modifier le produit') : tr('Ajouter un produit')"
-    :hint="product ? tr('Les ventes et les devis déjà faits ne changent pas.') : undefined"
-    :submit-label="product ? tr('Enregistrer') : tr('Ajouter')"
+    :title="product ? tr('Edit the product') : tr('Add a product')"
+    :hint="product ? tr('Sales and quotes you’ve already made don’t change.') : undefined"
+    :submit-label="product ? tr('Save') : tr('Add')"
     :disabled="!form.name.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <UiField :label="tr('Nom')">
+    <UiField :label="tr('Name')">
       <input
         v-model="form.name"
         maxlength="200"
         autocomplete="off"
-        :placeholder="tr('Par exemple : refonte du site')"
+        :placeholder="tr('For example: website redesign')"
       />
     </UiField>
-    <UiField :label="tr('Ce qui est compris')" :hint="tr('Repris sur la vente et le devis')">
+    <UiField :label="tr('What’s included')" :hint="tr('Copied onto the sale and the quote')">
       <textarea v-model="form.description" rows="3" maxlength="2000"></textarea>
     </UiField>
-    <UiField :label="tr('Son prix')" group>
-      <UiSegmented v-model="form.mode" :options="PRICE_MODES" :label="tr('Son prix')" />
+    <UiField :label="tr('Its price')" group>
+      <UiSegmented v-model="form.mode" :options="PRICE_MODES" :label="tr('Its price')" />
     </UiField>
     <div class="fields">
       <UiField
         v-if="form.mode !== 'open'"
-        :label="form.mode === 'range' ? tr('De (€)') : tr('Montant (€)')"
+        :label="form.mode === 'range' ? tr('From (€)') : tr('Amount (€)')"
       >
         <input v-model="form.min" inputmode="decimal" autocomplete="off" placeholder="490" />
       </UiField>
-      <UiField v-if="form.mode === 'range'" :label="tr('À (€)')">
+      <UiField v-if="form.mode === 'range'" :label="tr('To (€)')">
         <input v-model="form.max" inputmode="decimal" autocomplete="off" placeholder="900" />
       </UiField>
-      <UiField :label="tr('Paiement')" group>
-        <UiSelect v-model="form.billing" :options="BILLING_OPTIONS" :aria-label="tr('Paiement')" />
+      <UiField :label="tr('Payment')" group>
+        <UiSelect v-model="form.billing" :options="BILLING_OPTIONS" :aria-label="tr('Payment')" />
       </UiField>
     </div>
   </FormDialog>

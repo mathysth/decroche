@@ -4,35 +4,35 @@ import { addStatus, keptBeside, removeStatus, type StatusRole } from './statuses
 
 const roleOf = (key: string) => key as StatusRole;
 
-describe('plusieurs statuts sur un client', () => {
-  it('garde « Pas intéressé » quand on ajoute « Contacté par e-mail », dans les deux sens', () => {
-    const both = ['pas_interesse', 'lien_envoye'];
-    expect(addStatus(['pas_interesse'], 'lien_envoye', roleOf)).toEqual(both);
-    expect(addStatus(['lien_envoye'], 'pas_interesse', roleOf)).toEqual(both);
+describe('several statuses on a client', () => {
+  it('keeps “Not interested” when “Contacted by email” is added, both ways', () => {
+    const both = ['not_interested', 'emailed'];
+    expect(addStatus(['not_interested'], 'emailed', roleOf)).toEqual(both);
+    expect(addStatus(['emailed'], 'not_interested', roleOf)).toEqual(both);
   });
 
-  it('ne garde qu’un avis à la fois', () => {
-    expect(addStatus(['interesse', 'lien_envoye'], 'pas_interesse', roleOf)).toEqual([
-      'pas_interesse',
-      'lien_envoye',
+  it('keeps only one opinion at a time', () => {
+    expect(addStatus(['interested', 'emailed'], 'not_interested', roleOf)).toEqual([
+      'not_interested',
+      'emailed',
     ]);
   });
 
-  it('efface « À appeler » dès qu’il s’est passé quelque chose, et repart de zéro quand on le recoche', () => {
-    expect(addStatus(['a_appeler'], 'rappeler', roleOf)).toEqual(['rappeler']);
-    expect(addStatus(['interesse', 'lien_envoye'], 'a_appeler', roleOf)).toEqual(['a_appeler']);
+  it('clears “To call” as soon as something has happened, and starts over when it is checked again', () => {
+    expect(addStatus(['to_call'], 'call_back', roleOf)).toEqual(['call_back']);
+    expect(addStatus(['interested', 'emailed'], 'to_call', roleOf)).toEqual(['to_call']);
   });
 
-  it('laisse toujours un statut quand on en décoche un', () => {
-    expect(removeStatus(['pas_interesse', 'lien_envoye'], 'pas_interesse', 'a_appeler')).toEqual([
-      'lien_envoye',
+  it('always leaves a status when one is unchecked', () => {
+    expect(removeStatus(['not_interested', 'emailed'], 'not_interested', 'to_call')).toEqual([
+      'emailed',
     ]);
-    expect(removeStatus(['rappeler'], 'rappeler', 'a_appeler')).toEqual(['a_appeler']);
+    expect(removeStatus(['call_back'], 'call_back', 'to_call')).toEqual(['to_call']);
   });
 
-  it('garde l’e-mail après un appel, mais pas l’avis sur lequel on revient', () => {
-    expect(keptBeside(['lien_envoye'], 'pas_interesse', roleOf)).toEqual(['lien_envoye']);
-    expect(keptBeside(['interesse', 'rappeler'], 'lien_envoye', roleOf)).toEqual(['rappeler']);
-    expect(keptBeside(['interesse', 'lien_envoye'], 'a_appeler', roleOf)).toEqual([]);
+  it('keeps the email after a call, but not the opinion being reversed', () => {
+    expect(keptBeside(['emailed'], 'not_interested', roleOf)).toEqual(['emailed']);
+    expect(keptBeside(['interested', 'call_back'], 'emailed', roleOf)).toEqual(['call_back']);
+    expect(keptBeside(['interested', 'emailed'], 'to_call', roleOf)).toEqual([]);
   });
 });

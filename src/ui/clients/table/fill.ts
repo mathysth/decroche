@@ -34,8 +34,8 @@ async function save(id: number, plan: SalesPlan): Promise<void> {
  */
 function refuse(lead: LeadSummary, error: unknown): string {
   const reason =
-    error instanceof ApiError ? error.message : tr('Le serveur ne répond pas. Réessaie.');
-  toast(tr('Pas enregistré pour {name}. {reason}', { name: leadName(lead), reason }), 'danger');
+    error instanceof ApiError ? error.message : tr('The server isn’t answering. Try again.');
+  toast(tr('Not saved for {name}. {reason}', { name: leadName(lead), reason }), 'danger');
   return reason;
 }
 
@@ -61,14 +61,14 @@ export function setProduct(
       product.fields.some((field) => field.id === id),
     );
     toast(
-      tr('Tu ne proposes plus « {product} » à {name}', {
+      tr('You’re no longer selling “{product}” to {name}', {
         product: product.name,
         name: leadName(lead),
       }),
       'ok',
       undefined,
       {
-        label: tr('Annuler'),
+        label: tr('Cancel'),
         run: () => setProduct(lead, product, true, Object.fromEntries(filled)),
       },
     );

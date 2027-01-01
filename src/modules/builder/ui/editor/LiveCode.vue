@@ -22,7 +22,7 @@ const lines = computed(() => text.value.split('\n').length);
     <figcaption class="small">
       <Spinner :size="14" />
       <span class="ellipsis">{{ file.path }}</span>
-      <span class="muted num">{{ tr('{count} lignes', { count: lines }) }}</span>
+      <span class="muted num">{{ tr('{count} lines', { count: lines }) }}</span>
     </figcaption>
     <!-- Read out letter by letter, it would drown everything else -->
     <CodeEditor

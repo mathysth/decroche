@@ -61,7 +61,7 @@ export function isAutomatic(lead: Pick<LeadDetail, 'autoSequenceDetail'>): boole
 export function nextMessage(lead: LeadDetail): Written {
   if (lead.replyAt) return 'free';
   if (lead.sequence.next) return lead.sequence.next.kind;
-  const over = lead.role === 'converti' || lead.role === 'pas_interesse';
+  const over = lead.role === 'converted' || lead.role === 'not_interested';
   return lead.sequence.stage === 'not_started' && !over ? 'email_after_call' : 'free';
 }
 
@@ -332,7 +332,7 @@ export function useMail() {
     !!current.body.trim() &&
     (versionOf(current) !== current.saved || !!textOf(current.kind)?.edited);
 
-  /** `again` : trois nouvelles versions ; `as` : un autre ton parmi celles qu'on a */
+  /** `again`: three new versions; `as`: another tone among those we have */
   async function suggest({ again = false, as = tone.value } = {}): Promise<boolean> {
     const wanted = draft.value?.kind ?? target.value;
     if (wanted === 'free') return false;
@@ -340,9 +340,9 @@ export function useMail() {
     if (
       isEdited(current) &&
       !(await confirmAction({
-        title: tr('Remplacer ton texte ?'),
-        message: tr('Ce que tu as écrit laisse la place à la nouvelle version.'),
-        confirmLabel: tr('Remplacer'),
+        title: tr('Replace your text?'),
+        message: tr('The new version takes the place of what you wrote.'),
+        confirmLabel: tr('Replace'),
       }))
     )
       return false;
@@ -364,7 +364,7 @@ export function useMail() {
     // Typed in the meantime, on returning to this client: that text takes precedence over the suggestion
     const latest = draftFor(wanted);
     if (latest && versionOf(latest) !== before)
-      toast(tr('Ton texte est gardé. La proposition t’attend dans « Autre version ».'), 'info');
+      toast(tr('Your text is kept. The suggestion is waiting in “Other version”.'), 'info');
     else load(wanted);
     return true;
   }
@@ -407,12 +407,10 @@ export function useMail() {
     const text = draft.value && textOf(draft.value.kind);
     if (!text || text.sentAt || !isWrittenForOtherContext(text.context, context.value)) return '';
     if (spokeByPhone(context.value))
-      return tr('Ce texte ne dit pas que vous vous êtes parlé. Relis-le ou prends-en un autre.');
+      return tr('This text doesn’t say that you’ve spoken. Check it or pick another one.');
     if (text.context === null || spokeByPhone(text.context))
-      return tr(
-        'Ce texte peut parler d’un appel qui n’a pas eu lieu. Relis-le ou prends-en un autre.',
-      );
-    return tr('Ce texte a été écrit pour une autre situation. Relis-le ou prends-en un autre.');
+      return tr('This text may mention a call that never happened. Check it or pick another one.');
+    return tr('This text was written for another situation. Check it or pick another one.');
   });
   /** An expected link has disappeared from the text: what we say about it, and the words to put back */
   const lostLink = computed(() => {
@@ -486,7 +484,7 @@ export function useMail() {
               track,
             });
       },
-      tr('Envoyé à {address}', { address: to.join(', ') }),
+      tr('Sent to {address}', { address: to.join(', ') }),
     );
     if (!done) return false;
     forgetDraft();
@@ -545,7 +543,7 @@ export function useMail() {
               to: viaForm.value ? [] : recipients.value,
             });
       },
-      callBack ? undefined : tr('E-mail noté dans la conversation'),
+      callBack ? undefined : tr('Email logged in the conversation'),
     );
     if (!done) return false;
     forgetDraft();
@@ -559,13 +557,13 @@ export function useMail() {
     await ctx.act('send', async () => {
       await freshLinks(current.body);
       await navigator.clipboard.writeText(
-        tr('À : {to}\nObjet : {subject}\n\n{body}', {
+        tr('To: {to}\nSubject: {subject}\n\n{body}', {
           to: recipients.value.join(', '),
           subject: current.subject,
           body: withLinks(current.body),
         }),
       );
-      toast(tr('E-mail copié, avec l’adresse et l’objet'));
+      toast(tr('Email copied, with the address and the subject'));
     });
   }
 
@@ -588,7 +586,7 @@ export function useMail() {
     const done = await ctx.act(
       'follow-ups',
       () => api.post<LeadDetail>(`/outbox/leads/${ctx.id.value}/follow-ups`),
-      tr('Relances allumées'),
+      tr('Follow-ups on'),
     );
     if (done && draft.value?.kind !== 'free') forgetDraft();
   }

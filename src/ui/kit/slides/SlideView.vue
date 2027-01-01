@@ -31,14 +31,14 @@ const zoom = computed(() => width.value / 960);
         class="huge"
         :model-value="slide.title"
         :editable="!!editable"
-        :placeholder="tr('Titre')"
+        :placeholder="tr('Heading')"
         @update:model-value="set('title')($event)"
       />
       <SlideText
         class="lead"
         :model-value="slide.text"
         :editable="!!editable"
-        :placeholder="tr('Sous-titre')"
+        :placeholder="tr('Subtitle')"
         @update:model-value="set('text')($event)"
       />
     </template>
@@ -47,14 +47,14 @@ const zoom = computed(() => width.value / 960);
         class="quote"
         :model-value="slide.text"
         :editable="!!editable"
-        :placeholder="tr('Ce qui a été dit')"
+        :placeholder="tr('What was said')"
         @update:model-value="set('text')($event)"
       />
       <SlideText
         class="lead"
         :model-value="slide.title"
         :editable="!!editable"
-        :placeholder="tr('Par qui')"
+        :placeholder="tr('By whom')"
         @update:model-value="set('title')($event)"
       />
     </template>
@@ -63,7 +63,7 @@ const zoom = computed(() => width.value / 960);
         class="heading"
         :model-value="slide.title"
         :editable="!!editable"
-        :placeholder="tr('Titre')"
+        :placeholder="tr('Heading')"
         @update:model-value="set('title')($event)"
       />
       <SlideText
@@ -72,7 +72,7 @@ const zoom = computed(() => width.value / 960);
         lines
         :model-value="slide.bullets"
         :editable="!!editable"
-        :placeholder="tr('Un point par ligne')"
+        :placeholder="tr('One point per line')"
         @update:model-value="set('bullets')($event)"
       />
       <div v-else-if="slide.layout === 'columns'" class="pair body">
@@ -82,7 +82,7 @@ const zoom = computed(() => width.value / 960);
           lines
           :model-value="slide[side]"
           :editable="!!editable"
-          :placeholder="tr('Un point par ligne')"
+          :placeholder="tr('One point per line')"
           @update:model-value="set(side)($event)"
         />
       </div>
@@ -98,7 +98,7 @@ const zoom = computed(() => width.value / 960);
           class="lead"
           :model-value="slide.text"
           :editable="!!editable"
-          :placeholder="tr('Ce que dit ce chiffre')"
+          :placeholder="tr('What this number says')"
           @update:model-value="set('text')($event)"
         />
       </template>
@@ -115,7 +115,7 @@ const zoom = computed(() => width.value / 960);
             :format="slide.chart.format"
           />
           <button v-else-if="editable" type="button" class="btn" @click="emit('chart')">
-            {{ tr('Donner les valeurs') }}
+            {{ tr('Enter the values') }}
           </button>
         </div>
       </div>

@@ -8,13 +8,13 @@ const base = {
   smoking: 'unknown',
   rooms: [
     {
-      name: 'Salle A',
+      name: 'Room A',
       capacity: 0,
       surfaceM2: 20,
       equipment: ['Batterie', 'Batterie', ''],
       prices: [
-        { label: 'Heure', durationMin: 60, priceCents: 2500 },
-        { label: 'Erreur', durationMin: 2, priceCents: -5 },
+        { label: 'Hour', durationMin: 60, priceCents: 2500 },
+        { label: 'Error', durationMin: 2, priceCents: -5 },
       ],
       photoUrls: ['https://bleu.fr/a.jpg', 'https://evil.fr/x.jpg'],
     },
@@ -32,18 +32,18 @@ const clean = (activity: string, output: unknown = base) =>
       urls.filter((url) => url.startsWith('https://bleu.fr/')).slice(0, max),
   });
 
-describe('les parties de la fiche qu’un type demande', () => {
-  it('nettoie les salles, les tarifs et les horaires sans rien inventer', () => {
+describe('the parts of the record that a type asks for', () => {
+  it('cleans up rooms, prices and opening hours without making anything up', () => {
     expect(clean('venue')).toEqual({
       amenities: [],
       smoking: null,
       rooms: [
         {
-          name: 'Salle A',
+          name: 'Room A',
           capacity: null,
           surfaceM2: 20,
           equipment: ['Batterie'],
-          prices: [{ label: 'Heure', durationMin: 60, priceCents: 2500 }],
+          prices: [{ label: 'Hour', durationMin: 60, priceCents: 2500 }],
           photoUrls: ['https://bleu.fr/a.jpg'],
         },
       ],
@@ -51,7 +51,7 @@ describe('les parties de la fiche qu’un type demande', () => {
     });
   });
 
-  it('garde les équipements connus, sans doublon, et le tabac seulement s’il est écrit', () => {
+  it('keeps known amenities, without duplicates, and smoking only if it is written', () => {
     const { amenities, smoking } = clean('venue', {
       ...base,
       amenities: ['outside-catering-allowed', 'wifi', 'bar', 'wifi'],
@@ -61,22 +61,22 @@ describe('les parties de la fiche qu’un type demande', () => {
     expect(smoking).toBe('outdoor_area');
   });
 
-  it('laisse de côté ce que le type ne demande pas', () => {
+  it('leaves out what the type doesn’t ask for', () => {
     expect(clean('studio')).not.toHaveProperty('amenities');
     expect(clean('my-garage')).toEqual({});
   });
 
-  it('demande à l’IA l’ensemble des parties, et dit à qui elles vont', () => {
+  it('asks the AI for all the parts, and says which types they apply to', () => {
     expect(Object.keys(sectionShapes()).sort()).toEqual([
       'amenities',
       'openingHours',
       'rooms',
       'smoking',
     ]);
-    expect(sectionRules()).toContain('ne valent que pour : venue.');
+    expect(sectionRules()).toContain('only apply to: venue.');
   });
 
-  it('ne dit rien d’un client dont le type ne demande rien', () => {
+  it('says nothing about a client whose type asks for nothing', () => {
     expect(sectionFacts({ activity: 'my-garage' } as never)).toEqual({});
   });
 });

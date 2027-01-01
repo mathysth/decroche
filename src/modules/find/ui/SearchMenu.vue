@@ -34,26 +34,26 @@ onMounted(async () => {
 
 const items = computed<MenuItem[]>(() => {
   const { status, provider, costUsd, estimate } = props.search;
-  const rename: MenuItem = { key: 'rename', label: tr('Renommer la recherche'), icon: 'edit' };
+  const rename: MenuItem = { key: 'rename', label: tr('Rename search'), icon: 'edit' };
   if (isActive(status))
-    return [rename, { key: 'stop', label: tr('Arrêter la recherche'), icon: 'stop' }];
+    return [rename, { key: 'stop', label: tr('Stop the search'), icon: 'stop' }];
   const remove: MenuItem = {
     key: 'remove',
-    label: tr('Supprimer la recherche'),
+    label: tr('Delete the search'),
     icon: 'trash',
     danger: true,
     separated: status !== 'draft',
   };
   if (status === 'draft') return [rename, remove];
 
-  const list: MenuItem[] = [{ key: 'more', label: tr('En trouver d’autres'), icon: 'plus' }];
+  const list: MenuItem[] = [{ key: 'more', label: tr('Find more'), icon: 'plus' }];
   if (isHalted(status)) {
     const spent = isSpent(props.search);
     list.unshift({
       key: 'run',
-      label: tr('Reprendre la recherche'),
+      label: tr('Resume the search'),
       icon: 'play',
-      hint: spent ? tr('Elle a déjà atteint sa dépense maximum') : undefined,
+      hint: spent ? tr('It has already hit its spending limit') : undefined,
       disabled: spent,
     });
   }
@@ -63,9 +63,9 @@ const items = computed<MenuItem[]>(() => {
   if (unverified)
     list.push({
       key: 'reverify',
-      label: tr('Vérifier ceux qui restent'),
+      label: tr('Check the ones left'),
       icon: 'refresh',
-      hint: tr('{count} {count:lieu|lieux}, environ {cost}', {
+      hint: tr('{count} {count:place|places}, about {cost}', {
         count: unverified,
         cost: formatMoney(checkingCost(estimate, unverified)),
       }),
@@ -73,19 +73,19 @@ const items = computed<MenuItem[]>(() => {
   const other = otherProvider(provider);
   const replay: MenuItem = {
     key: 'replay',
-    label: tr('Refaire la même avec {name}', { name: providerName(other) }),
+    label: tr('Run the same one with {name}', { name: providerName(other) }),
     icon: 'copy',
     // Stopped before spending anything, it doesn't say what the other one would cost
     hint: costUsd
-      ? tr('Environ {cost}, et rien ne part avant que tu lances', { cost: formatMoney(costUsd) })
-      : tr('Rien ne part avant que tu lances'),
+      ? tr('About {cost}, and nothing starts until you say so', { cost: formatMoney(costUsd) })
+      : tr('Nothing starts until you say so'),
   };
   if (other === 'openai' && !openai.value)
     Object.assign(
       replay,
       isAdmin.value
-        ? { key: 'connect', hint: tr('Il manque sa clé, voir comment l’ajouter') }
-        : { disabled: true, hint: tr('Pas encore branché') },
+        ? { key: 'connect', hint: tr('Its key is missing, see how to add it') }
+        : { disabled: true, hint: tr('Not connected yet') },
     );
   return [rename, ...list, replay, remove];
 });
@@ -104,7 +104,7 @@ function select(key: string): void {
     icon="more"
     align="end"
     button-class="btn ghost icon"
-    :aria-label="tr('Autres actions')"
+    :aria-label="tr('More actions')"
     :disabled="busy"
     @select="select"
   />

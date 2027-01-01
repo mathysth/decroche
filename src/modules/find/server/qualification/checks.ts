@@ -36,7 +36,7 @@ export const MX_TIMEOUT_MS = 3_000;
 export function websiteStatusFromHttp(status: number): { ok: boolean; detail: string | null } {
   if (status >= 200 && status < 400) return { ok: true, detail: null };
   if (status === 401 || status === 403 || status === 429)
-    return { ok: true, detail: `répond avec HTTP ${status} (protection anti-robots probable)` };
+    return { ok: true, detail: `responds with HTTP ${status} (probably anti-bot protection)` };
   return { ok: false, detail: `HTTP ${status}` };
 }
 
@@ -51,7 +51,7 @@ export async function checkWebsite(url: string | null): Promise<WebsiteCheck> {
   if (!url) return base;
   // Facebook, Instagram, Linktree page…: these platforms always answer, so the test would prove nothing
   const key = siteKey(url);
-  if (key?.includes('/')) return { ...base, status: 'skipped', detail: 'Page de réseau social' };
+  if (key?.includes('/')) return { ...base, status: 'skipped', detail: 'Social media page' };
   try {
     const probe = await probeUrl(url);
     const verdict = websiteStatusFromHttp(probe.status);
@@ -66,7 +66,7 @@ export async function checkWebsite(url: string | null): Promise<WebsiteCheck> {
     return {
       ...base,
       status: 'unreachable',
-      detail: error instanceof Error ? error.message : 'erreur inconnue',
+      detail: error instanceof Error ? error.message : 'unknown error',
     };
   }
 }
@@ -103,14 +103,14 @@ export async function checkEmail(
   if (!value) return { status: 'none', value: null, domain: null, mx: null, detail: null };
   const parsed = emailSyntax(value);
   if (!parsed)
-    return { status: 'invalid', value, domain: null, mx: null, detail: 'adresse mal formée' };
+    return { status: 'invalid', value, domain: null, mx: null, detail: 'malformed address' };
   if (isPlaceholderDomain(parsed.domain))
     return {
       status: 'invalid',
       value: parsed.email,
       domain: parsed.domain,
       mx: null,
-      detail: 'domaine d’exemple',
+      detail: 'example domain',
     };
   try {
     const records = await withTimeout(resolveMx(parsed.domain), timeoutMs);
@@ -123,7 +123,7 @@ export async function checkEmail(
         value: parsed.email,
         domain: parsed.domain,
         mx: null,
-        detail: 'aucun serveur de messagerie',
+        detail: 'no mail server',
       };
     return {
       status: 'valid',
@@ -140,7 +140,7 @@ export async function checkEmail(
         value: parsed.email,
         domain: parsed.domain,
         mx: null,
-        detail: code === 'ENOTFOUND' ? 'domaine inexistant' : 'aucun serveur de messagerie',
+        detail: code === 'ENOTFOUND' ? 'domain doesn’t exist' : 'no mail server',
       };
     }
     return {
@@ -148,7 +148,7 @@ export async function checkEmail(
       value: parsed.email,
       domain: parsed.domain,
       mx: null,
-      detail: 'DNS sans réponse à temps',
+      detail: 'DNS didn’t answer in time',
     };
   }
 }
@@ -175,14 +175,14 @@ export async function checkCompany(input: {
   siret: string | null;
 }): Promise<CompanyCheck> {
   if (input.country && input.country !== 'FR')
-    return emptyCompany('skipped', 'Hors France : pas de registre consulté');
+    return emptyCompany('skipped', 'Outside France: no register consulted');
   const siret = normalizeSiret(input.siret);
   if (siret && isLuhnValid(siret)) {
     const check = await checkSiret(siret, { name: input.name, legalName: null, city: input.city });
     if (check.error) return { ...emptyCompany('error', check.error), method: 'siret', siret };
     if (!check.found)
       return {
-        ...emptyCompany('not_found', 'SIRET introuvable au registre'),
+        ...emptyCompany('not_found', 'SIRET not found in the register'),
         method: 'siret',
         siret,
       };
@@ -195,15 +195,15 @@ export async function checkCompany(input: {
       naf: check.naf,
       nafLabel: nafLabel(check.naf),
       address: check.address,
-      detail: check.mismatches.length ? check.mismatches.join(' ; ') : null,
+      detail: check.mismatches.length ? check.mismatches.join('; ') : null,
     };
   }
-  if (!input.city) return emptyCompany('not_found', 'Ni SIRET ni ville : recherche impossible');
+  if (!input.city) return emptyCompany('not_found', 'No SIRET or city: can’t search');
   try {
     const match = await searchCompanyByName(input.name, input.city);
     if (!match)
       return {
-        ...emptyCompany('not_found', 'Aucune entreprise au même nom dans cette ville'),
+        ...emptyCompany('not_found', 'No company with the same name in this city'),
         method: 'name_city',
       };
     const naf =
@@ -217,11 +217,11 @@ export async function checkCompany(input: {
       naf,
       nafLabel: nafLabel(naf),
       address: match.etablissement?.adresse ?? null,
-      detail: 'Correspondance par nom et ville : à confirmer',
+      detail: 'Matched by name and city: to confirm',
     };
   } catch (error) {
     return {
-      ...emptyCompany('error', error instanceof Error ? error.message : 'API injoignable'),
+      ...emptyCompany('error', error instanceof Error ? error.message : 'API unreachable'),
       method: 'name_city',
     };
   }

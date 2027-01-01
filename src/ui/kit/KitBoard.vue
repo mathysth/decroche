@@ -68,11 +68,11 @@ const elsewhere = (item: Row) =>
         <div class="content"><slot :item="item" /></div>
         <UiMenu
           :items="elsewhere(item)"
-          :heading="tr('Déplacer vers')"
+          :heading="tr('Move to')"
           icon="more"
           align="end"
           button-class="btn ghost icon sm"
-          :aria-label="tr('Déplacer')"
+          :aria-label="tr('Reschedule')"
           @select="emit('move', item, $event)"
         />
       </article>

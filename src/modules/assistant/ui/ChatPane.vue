@@ -51,15 +51,15 @@ const here = computed(() => answering.value !== null && answering.value === prop
 const EXAMPLES = computed(() =>
   props.client
     ? [
-        tr('Où en est-on avec ce client ?'),
-        tr('Prépare mon prochain appel'),
-        tr('Écris une relance courte'),
+        tr('Where do we stand with this client?'),
+        tr('Prepare my next call'),
+        tr('Write a short follow-up'),
       ]
     : [
-        tr('Qui dois-je appeler en premier aujourd’hui, et pourquoi ?'),
-        tr('Où en sont mes ventes ce mois-ci ?'),
-        tr('Fais-moi la liste des clients intéressés sans nouvelles depuis deux semaines'),
-        tr('Crée une fiche avec ce que je te colle'),
+        tr('Who should I call first today, and why?'),
+        tr('How are my sales going this month?'),
+        tr('List the interested clients we haven’t heard from in two weeks'),
+        tr('Create a client from what I paste'),
       ],
 );
 
@@ -124,8 +124,8 @@ function onEnter(event: KeyboardEvent): void {
 }
 function start(example: string): void {
   // This one waits for the rest: what is about to be pasted
-  if (example === tr('Crée une fiche avec ce que je te colle')) {
-    question.value = `${tr('Crée une fiche avec ça :')}\n`;
+  if (example === tr('Create a client from what I paste')) {
+    question.value = `${tr('Create a client from this:')}\n`;
     field.value?.focus();
   } else void send(example);
 }
@@ -155,11 +155,11 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
             {{
               client
                 ? tr(
-                    'Demande-moi ce que tu veux sur {name}, ou sur tout le reste. Je peux aussi préparer un e-mail, une note, un rappel.',
+                    'Ask me anything about {name}, or about everything else. I can also prepare an email, a note or a callback.',
                     { name: client.name },
                   )
                 : tr(
-                    'Je lis tout ce qu’il y a dans Décroche : clients, appels, e-mails, ventes. Pose ta question, ou dis-moi quoi faire : je prépare, tu cliques.',
+                    'I can read everything in Décroche: clients, calls, emails, sales. Ask a question, or tell me what to do: I prepare it, you click.',
                   )
             }}
           </p>
@@ -181,12 +181,12 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
         <section v-for="(turn, position) in turns" :key="position" class="turn">
           <p class="me asked">{{ turn.question }}</p>
           <p v-if="turn.state === 'running' && !turn.answer" class="step muted" role="status">
-            <Spinner :size="15" />{{ turn.steps.at(-1) ?? tr('Je regarde…') }}
+            <Spinner :size="15" />{{ turn.steps.at(-1) ?? tr('Checking…') }}
           </p>
           <details v-else-if="turn.steps.length" class="looked small">
             <summary>
               {{
-                tr('{count} {count:lecture|lectures} dans tes données', {
+                tr('{count} {count:lookup|lookups} in your data', {
                   count: turn.steps.length,
                 })
               }}
@@ -218,24 +218,24 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
               :disabled="isWorking(turn)"
               @click="runAll(turn)"
             >
-              {{ tr('Faire les {count} actions', { count: together(turn).length }) }}
+              {{ tr('Do all {count} actions', { count: together(turn).length }) }}
             </button>
           </div>
           <p v-if="turn.error" class="notice danger" role="alert">{{ trServer(turn.error) }}</p>
           <p v-else-if="turn.state === 'stopped'" class="muted small">
-            {{ tr('Réponse arrêtée') }}
+            {{ tr('Answer stopped') }}
           </p>
           <footer v-if="turn.state !== 'running' && turn.answer" class="muted xsmall">
             <button
               type="button"
               class="btn ghost icon sm"
-              :aria-label="tr('Copier la réponse')"
-              :title="tr('Copier la réponse')"
-              @click="copyText(plainAnswer(turn.answer), tr('Réponse copiée'))"
+              :aria-label="tr('Copy the answer')"
+              :title="tr('Copy the answer')"
+              @click="copyText(plainAnswer(turn.answer), tr('Answer copied'))"
             >
               <Icon name="copy" :size="16" />
             </button>
-            <span v-if="isAdmin && turn.costUsd" :title="tr('Pris sur le budget IA du mois')">{{
+            <span v-if="isAdmin && turn.costUsd" :title="tr('Taken from this month’s AI budget')">{{
               formatMoney(turn.costUsd)
             }}</span>
           </footer>
@@ -250,16 +250,16 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
         v-model="question"
         rows="1"
         :maxlength="QUESTION_MAX"
-        :aria-label="tr('Ta question à l’assistant')"
-        :placeholder="client ? tr('Demande, ou dis quoi faire…') : tr('Demande-moi quelque chose…')"
+        :aria-label="tr('Your question for the assistant')"
+        :placeholder="client ? tr('Ask, or say what to do…') : tr('Ask me something…')"
         @keydown.enter="onEnter"
       ></textarea>
       <button
         v-if="here"
         type="button"
         class="send"
-        :aria-label="tr('Arrêter la réponse')"
-        :title="tr('Arrêter la réponse')"
+        :aria-label="tr('Stop the answer')"
+        :title="tr('Stop the answer')"
         @click="stopAnswer"
       >
         <Icon name="stop" :size="18" />
@@ -269,8 +269,8 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
         type="submit"
         class="send"
         :disabled="!question.trim() || busy"
-        :aria-label="tr('Envoyer ma question')"
-        :title="tr('Envoyer ma question')"
+        :aria-label="tr('Send my question')"
+        :title="tr('Send my question')"
       >
         <Icon name="arrowUp" :size="20" />
       </button>

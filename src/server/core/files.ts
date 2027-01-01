@@ -7,13 +7,13 @@ import { defineMethod, type CoreMethod } from './method.js';
 
 const Id = z.number().int().positive();
 const FILE =
-  '{ id: number; name: string; size: number /* octets */; clientId: number | null; addedBy: { id: number; name: string } | null; addedAt: string }';
+  '{ id: number; name: string; size: number /* bytes */; clientId: number | null; addedBy: { id: number; name: string } | null; addedAt: string }';
 
 export const files: CoreMethod[] = [
   defineMethod({
     name: 'files.list',
     about:
-      'Les fichiers gardés par ce module, les plus récents d’abord. Un commercial ne voit que ceux de ses clients, et ceux rangés chez aucun client.',
+      'The files this module keeps, most recent first. A salesperson only sees those of their clients, and those not filed under any client.',
     permission: null,
     input: z.object({ clientId: Id.optional() }),
     returns: `(${FILE})[]`,
@@ -21,19 +21,19 @@ export const files: CoreMethod[] = [
   }),
   defineMethod({
     name: 'files.update',
-    about: 'Renomme un fichier, qui garde son extension, ou le range chez un autre client.',
+    about: 'Rename a file, which keeps its extension, or file it under another client.',
     permission: null,
     input: z.object({
       id: Id,
       name: z.string().trim().min(1).max(FILE_NAME_MAX).optional(),
-      clientId: Id.nullable().optional().describe('null : chez aucun client'),
+      clientId: Id.nullable().optional().describe('null: under no client'),
     }),
     returns: FILE,
     run: (change, caller) => updateFile(caller, change),
   }),
   defineMethod({
     name: 'files.remove',
-    about: 'Supprime un fichier pour de bon.',
+    about: 'Delete a file for good.',
     permission: null,
     input: z.object({ id: Id }),
     returns: 'void',

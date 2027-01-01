@@ -3,20 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { extractSirens, sameName, toAccounts } from './index.js';
 
 describe('extractSirens', () => {
-  it('lit un SIREN, un SIRET, un RCS ou un numéro de TVA, une seule fois', () => {
+  it('reads a SIREN, a SIRET, an RCS or a VAT number, only once', () => {
     expect(extractSirens('RCS Paris 807 462 692, SIRET 80746269200052')).toEqual(['807462692']);
     expect(extractSirens('TVA : FR 59 807462692')).toEqual(['807462692']);
     expect(extractSirens('SIREN\u00a0: 799\u202f306\u202f253.')).toEqual(['799306253']);
   });
 
-  it('ignore les téléphones et les numéros à la clé fausse', () => {
+  it('ignores phone numbers and numbers with a wrong check digit', () => {
     expect(extractSirens('Tél. 0123456789, +33 1 23 45 67 89, réf. 123 456 789')).toEqual([]);
   });
 });
 
 describe('sameName', () => {
   const names = ['Privateaser'];
-  it('reconnaît l’entreprise, pas son hébergeur', () => {
+  it('recognises the company, not its host', () => {
     expect(sameName('JOY PRIVATEASER', names)).toBe(true);
     expect(sameName('OVH', names)).toBe(false);
   });
@@ -31,7 +31,7 @@ describe('toAccounts', () => {
     confidentiality,
   });
 
-  it('ne prend pas un chiffre confidentiel pour zéro', () => {
+  it('doesn’t take a confidential figure for zero', () => {
     expect(
       toAccounts([
         row('2021-12-31', 0, 'Partiellement confidentiel'),
@@ -43,7 +43,7 @@ describe('toAccounts', () => {
     ]);
   });
 
-  it('préfère les comptes de la société à ceux du groupe', () => {
+  it('prefers the company’s accounts to the group’s', () => {
     const accounts = toAccounts([
       row('2022-12-31', 90, 'Public', 'K'),
       row('2022-12-31', 40, 'Public'),

@@ -3,7 +3,7 @@ import type { DiscountRule } from './base/index.js';
  * Sales tracked by hand: what was sold to a client (catalog products or free lines), what they paid, and the quotes. A
  * simple ledger: nothing is read or written elsewhere, and this is not invoicing.
  */
-import { tr } from './i18n.js';
+import { tr, withColon } from './i18n.js';
 
 /** What we plan to sell to a prospect, noted before the call */
 export interface SalesPlan {
@@ -15,8 +15,8 @@ export interface SalesPlan {
 export const PRODUCT_FIELD_TYPES = ['link', 'text'] as const;
 export type ProductFieldType = (typeof PRODUCT_FIELD_TYPES)[number];
 export const PRODUCT_FIELD_TYPE_LABELS: Record<ProductFieldType, string> = {
-  link: tr('Lien'),
-  text: tr('Texte'),
+  link: tr('Link'),
+  text: tr('Text'),
 };
 
 /** Field that a product adds to the record of prospects we plan to sell it to */
@@ -30,9 +30,9 @@ export interface ProductField {
 export const BILLINGS = ['once', 'monthly', 'yearly'] as const;
 export type Billing = (typeof BILLINGS)[number];
 export const BILLING_LABELS: Record<Billing, string> = {
-  once: tr('Une fois'),
-  monthly: tr('Par mois'),
-  yearly: tr('Par an'),
+  once: tr('Once'),
+  monthly: tr('Per month'),
+  yearly: tr('Per year'),
 };
 
 /** Catalog product. Fixed price: `priceMinCents` alone; range: both; both null: to be defined with the client. */
@@ -60,7 +60,7 @@ export function salesPlanValuesText(plan: SalesPlan, products: readonly Product[
   return products
     .filter((product) => plan.productIds.includes(product.id))
     .flatMap((product) => product.fields)
-    .flatMap(({ id, label }) => (plan.values?.[id] ? `${label} : ${plan.values[id]}` : []))
+    .flatMap(({ id, label }) => (plan.values?.[id] ? `${withColon(label)} ${plan.values[id]}` : []))
     .join(', ');
 }
 
@@ -88,12 +88,12 @@ export const SALE_STATUSES = [
 ] as const;
 export type SaleStatus = (typeof SALE_STATUSES)[number];
 export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
-  proposed: tr('Proposé'),
-  sold: tr('Vendu'),
-  in_progress: tr('En cours'),
-  delivered: tr('Livré'),
-  ended: tr('Arrêté'),
-  lost: tr('Perdu'),
+  proposed: tr('Proposed'),
+  sold: tr('Sold'),
+  in_progress: tr('In progress'),
+  delivered: tr('Delivered'),
+  ended: tr('Stopped'),
+  lost: tr('Lost'),
 };
 
 export type SaleDiscount = DiscountRule & { label: string | null; description?: string | null };

@@ -13,9 +13,9 @@ const props = defineProps<{ values: FollowUpDelays; defaults: FollowUpDelays }>(
 const emit = defineEmits<{ saved: [response: SettingsResponse]; close: [] }>();
 
 const FIELDS: { key: keyof FollowUpDelays; label: string }[] = [
-  { key: 'followUpDays1', label: tr('Première relance') },
-  { key: 'followUpDays2', label: tr('Deuxième relance') },
-  { key: 'lastMessageDays', label: tr('Dernier message') },
+  { key: 'followUpDays1', label: tr('First follow-up') },
+  { key: 'followUpDays2', label: tr('Second follow-up') },
+  { key: 'lastMessageDays', label: tr('Last message') },
 ];
 const asText = (delays: FollowUpDelays) => ({
   followUpDays1: String(delays.followUpDays1),
@@ -35,7 +35,7 @@ async function submit(): Promise<void> {
   };
   if (delaysProblem(delays))
     throw new Error(
-      tr('Écris des jours entre 1 et 90, chacun plus grand que celui d’avant : 3, 7 puis 14.'),
+      tr('Enter days between 1 and 90, each one higher than the one before: 3, 7 then 14.'),
     );
   emit('saved', await api.put<SettingsResponse>('/settings', delays));
 }
@@ -43,9 +43,9 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Quand relancer')"
-    :hint="tr('En jours, comptés depuis le premier e-mail. Une réponse arrête tout.')"
-    :submit-label="tr('Enregistrer')"
+    :title="tr('When to follow up')"
+    :hint="tr('In days, counted from the first email. A reply stops everything.')"
+    :submit-label="tr('Save')"
     :submit="submit"
     @close="emit('close')"
   >
@@ -61,7 +61,7 @@ async function submit(): Promise<void> {
       @click="Object.assign(form, asText(defaults))"
     >
       {{
-        tr('Remettre {first}, {second} et {last}', {
+        tr('Go back to {first}, {second} and {last}', {
           first: defaults.followUpDays1,
           second: defaults.followUpDays2,
           last: defaults.lastMessageDays,

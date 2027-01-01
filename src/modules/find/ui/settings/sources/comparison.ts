@@ -4,13 +4,13 @@ import type { DiscoveryBenchmarkGroup, DiscoveryBenchmarkResponse } from '../../
 
 /** The answer in one sentence */
 export function answer({ groups }: DiscoveryBenchmarkResponse): string {
-  if (!groups.length) return tr('Rien à comparer : aucune recherche n’est terminée.');
-  if (groups.length === 1) return tr('Un seul modèle a cherché pour l’instant.');
+  if (!groups.length) return tr('Nothing to compare: no searches are finished.');
+  if (groups.length === 1) return tr('Only one model has searched so far.');
   const [best] = groups
     .filter((group) => group.costPerQualifiedUsd !== null)
     .sort((a, b) => a.costPerQualifiedUsd! - b.costPerQualifiedUsd!);
-  if (!best) return tr('Aucun lieu ne convient pour l’instant.');
-  return tr('Le moins cher : {model}, {cost} par lieu qui convient.', {
+  if (!best) return tr('No places fit so far.');
+  return tr('The cheapest: {model}, {cost} per place that fits.', {
     model: modelText(best),
     cost: formatMoney(best.costPerQualifiedUsd!),
   });

@@ -228,7 +228,7 @@ function onFormKey(event: KeyboardEvent): void {
 <template>
   <form
     class="call-panel"
-    :aria-label="tr('Appel avec {who}', { who })"
+    :aria-label="tr('Call with {who}', { who })"
     @submit.prevent="save"
     @keydown.capture="onFormKey"
   >
@@ -240,7 +240,7 @@ function onFormKey(event: KeyboardEvent): void {
           <button
             type="button"
             class="number num"
-            :title="tr('Copier le numéro')"
+            :title="tr('Copy the number')"
             @click="copyContact('phone', form.phone)"
           >
             {{ form.phone }}
@@ -249,8 +249,8 @@ function onFormKey(event: KeyboardEvent): void {
         <UiMenu
           v-if="phones.length > 1"
           :items="numbers"
-          :aria-label="tr('Essayer un autre numéro')"
-          :heading="tr('Essayer un autre numéro')"
+          :aria-label="tr('Try another number')"
+          :heading="tr('Try another number')"
           align="end"
           @select="dialNumber"
         >
@@ -260,8 +260,8 @@ function onFormKey(event: KeyboardEvent): void {
               class="round"
               aria-haspopup="menu"
               :aria-expanded="open"
-              :aria-label="tr('Essayer un autre numéro')"
-              :title="tr('Essayer un autre numéro')"
+              :aria-label="tr('Try another number')"
+              :title="tr('Try another number')"
               @click="toggle"
             >
               <Icon name="chevronDown" :size="18" />
@@ -277,25 +277,25 @@ function onFormKey(event: KeyboardEvent): void {
         v-else-if="phones[0]"
         type="button"
         class="dial"
-        :aria-label="`${tr('Appeler {who}', { who })} ${phones[0].label}`"
+        :aria-label="`${tr('Call {who}', { who })} ${phones[0].label}`"
         @click="dialPhone(phones[0])"
       >
         <Handset :size="22" />
-        <b v-if="!narrow" class="ellipsis">{{ tr('Appeler {who}', { who }) }}</b>
+        <b v-if="!narrow" class="ellipsis">{{ tr('Call {who}', { who }) }}</b>
         <span class="num">{{ phones[0].label }}</span>
       </button>
       <p v-else class="line">
         <b class="ellipsis">{{ who }}</b>
-        <span>{{ tr('Aucun numéro') }}</span>
+        <span>{{ tr('No number') }}</span>
       </p>
       <span v-if="inRun && run" class="place num">{{
-        tr('{at} sur {total}', { at: run.at + 1, total: run.steps.length })
+        tr('{at} of {total}', { at: run.at + 1, total: run.steps.length })
       }}</span>
       <button
         type="button"
         class="round"
-        :aria-label="inRun ? tr('Arrêter les appels') : tr('Fermer sans noter')"
-        :title="inRun ? tr('Arrêter les appels') : tr('Fermer sans noter')"
+        :aria-label="inRun ? tr('Stop calling') : tr('Close without logging')"
+        :title="inRun ? tr('Stop calling') : tr('Close without logging')"
         @click="close"
       >
         <Icon name="x" :size="19" />
@@ -306,7 +306,7 @@ function onFormKey(event: KeyboardEvent): void {
       <p class="say">
         {{ quoted(opening({ ...lead, contactName: person || null })) }}
         <button type="button" class="link" :aria-expanded="script" @click="script = !script">
-          {{ script ? tr('Fermer le script') : tr('Voir le script') }}
+          {{ script ? tr('Close the script') : tr('See the script') }}
         </button>
       </p>
       <RichTextEditor
@@ -314,11 +314,11 @@ function onFormKey(event: KeyboardEvent): void {
         v-model="form.note"
         :rows="2"
         :maxlength="2000"
-        :label="tr('Ce qu’il faut retenir')"
-        :placeholder="tr('Ce qu’il faut retenir')"
+        :label="tr('What to remember')"
+        :placeholder="tr('What to remember')"
       />
       <UiCheckbox v-model="form.includeInAi" class="small" :label="AI_MAY_READ" />
-      <div class="chips" role="group" :aria-label="tr('Comment ça s’est passé')">
+      <div class="chips" role="group" :aria-label="tr('How it went')">
         <button
           v-for="(item, index) in OUTCOMES"
           :key="item.key"
@@ -326,7 +326,7 @@ function onFormKey(event: KeyboardEvent): void {
           class="chip"
           :class="{ rare: item.rare }"
           :aria-pressed="form.outcome === item.key"
-          :title="tr('Touche {number}', { number: index + 1 })"
+          :title="tr('Key {number}', { number: index + 1 })"
           @click="choose(form, item.key)"
         >
           {{ item.label }}
@@ -339,20 +339,20 @@ function onFormKey(event: KeyboardEvent): void {
               <UiSwitch
                 :model-value="form.again"
                 :disabled="isAgainForced(form.outcome)"
-                :label="tr('Le rappeler')"
+                :label="tr('Call them back')"
                 @update:model-value="setPlan(form, 'again', $event)"
               />
               <WhenChips
                 v-if="form.again"
                 :model-value="form.at"
-                :label="tr('Quand le rappeler')"
+                :label="tr('When to call them back')"
                 @update:model-value="setPlan(form, 'at', $event)"
               />
             </div>
             <div class="then">
               <UiSwitch
                 :model-value="form.email"
-                :label="tr('Lui écrire aussi')"
+                :label="tr('Write to them too')"
                 @update:model-value="setPlan(form, 'email', $event)"
               />
               <template v-if="form.email">
@@ -360,7 +360,7 @@ function onFormKey(event: KeyboardEvent): void {
                   v-if="datesEmail || !form.emailAt"
                   :model-value="form.emailAt"
                   today
-                  :label="tr('Quand lui écrire')"
+                  :label="tr('When to write to them')"
                   @update:model-value="setPlan(form, 'emailAt', $event)"
                 />
                 <button v-else type="button" class="link" @click="datesEmail = true">
@@ -374,42 +374,38 @@ function onFormKey(event: KeyboardEvent): void {
       <div class="foot">
         <template v-if="inRun">
           <button v-if="run?.at" type="button" class="btn ghost" @click="previous">
-            {{ tr('Revenir') }}
+            {{ tr('Go back') }}
           </button>
-          <button type="button" class="btn ghost" @click="next">{{ tr('Passer') }}</button>
+          <button type="button" class="btn ghost" @click="next">{{ tr('Skip') }}</button>
         </template>
         <button
           class="btn"
-          :class="form.outcome === 'ne_plus_contacter' ? 'danger-solid' : 'primary'"
+          :class="form.outcome === 'do_not_contact' ? 'danger-solid' : 'primary'"
           :disabled="!canSave(form) || saving"
         >
-          <template v-if="form.outcome === 'ne_plus_contacter'">{{
-            tr('Ne plus contacter')
-          }}</template>
-          <template v-else>{{
-            inRun ? tr('Enregistrer, au suivant') : tr('Enregistrer l’appel')
-          }}</template>
+          <template v-if="form.outcome === 'do_not_contact'">{{ tr('Do not contact') }}</template>
+          <template v-else>{{ inRun ? tr('Save, next one') : tr('Save the call') }}</template>
         </button>
       </div>
     </div>
 
     <div v-else-if="blocked && inRun" class="in done">
       <p class="grow">
-        <b>{{ tr('Il ne veut plus être contacté.') }}</b>
+        <b>{{ tr('They don’t want to be contacted any more.') }}</b>
       </p>
-      <button type="button" class="btn" @click="next">{{ tr('Passer') }}</button>
+      <button type="button" class="btn" @click="next">{{ tr('Skip') }}</button>
     </div>
 
     <div v-else-if="noted" class="in done">
       <p class="grow">
-        {{ tr('Noté') }} <b>{{ noted }}</b>
+        {{ tr('Logged:') }} <b>{{ noted }}</b>
       </p>
       <template v-if="inRun">
         <button type="button" class="btn ghost" :disabled="saving" @click="redo">
-          {{ tr('Refaire') }}
+          {{ tr('Redo') }}
         </button>
         <button type="button" class="btn primary" :disabled="saving" @click="next">
-          {{ tr('Au suivant') }}
+          {{ tr('Next one') }}
         </button>
       </template>
     </div>

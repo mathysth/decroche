@@ -11,18 +11,18 @@ import { FIELD_TYPES, simpleList, type FieldType, type ListField } from '../shar
 import { API, editPageOf, NEW_PAGE } from './apps';
 
 const LABELS: Record<FieldType, string> = {
-  text: tr('Texte court'),
-  long_text: tr('Texte long'),
-  number: tr('Nombre'),
-  amount: tr('Montant'),
+  text: tr('Short text'),
+  long_text: tr('Long text'),
+  number: tr('Number'),
+  amount: tr('Amount'),
   date: tr('Date'),
-  boolean: tr('Oui ou non'),
-  choice: tr('Choix dans une liste'),
-  link: tr('Lien'),
-  email: tr('E-mail'),
-  phone: tr('Téléphone'),
-  client: tr('Un de tes clients'),
-  person: tr('Quelqu’un de l’équipe'),
+  boolean: tr('Yes or no'),
+  choice: tr('Choice from a list'),
+  link: tr('Link'),
+  email: tr('Email'),
+  phone: tr('Phone'),
+  client: tr('One of your clients'),
+  person: tr('Someone on the team'),
 };
 const MAX = 40;
 
@@ -41,8 +41,8 @@ const line = (label = '', type: FieldType = 'text', options = ''): Line => ({
 });
 const name = ref('');
 const lines = ref<Line[]>([
-  line(tr('Nom')),
-  line(tr('Étape'), 'choice', tr('À faire, En cours, Terminé')),
+  line(tr('Name')),
+  line(tr('Step'), 'choice', tr('To do, In progress, Done')),
   line(tr('Client'), 'client'),
 ]);
 /** Each line follows at most one client */
@@ -97,31 +97,31 @@ async function create(): Promise<void> {
 
 <template>
   <SectionPage
-    :title="tr('Une liste à remplir')"
-    :text="tr('Dis ce que tu veux noter. Tu la vois avant de la mettre en ligne.')"
-    :back="{ to: NEW_PAGE, label: tr('Créer un module') }"
+    :title="tr('A list to fill in')"
+    :text="tr('Say what you want to keep track of. You see it before you put it online.')"
+    :back="{ to: NEW_PAGE, label: tr('Create a module') }"
   >
     <form @submit.prevent="create">
       <label class="field name">
-        <span class="label">{{ tr('Son nom') }}</span>
-        <input v-model="name" maxlength="60" :placeholder="tr('Matériel prêté')" />
+        <span class="label">{{ tr('Name') }}</span>
+        <input v-model="name" maxlength="60" :placeholder="tr('Equipment on loan')" />
       </label>
 
-      <h2 class="section-title">{{ tr('Ce que tu notes') }}</h2>
+      <h2 class="section-title">{{ tr('What you keep track of') }}</h2>
       <ul ref="list" class="list-plain">
         <li v-for="(own, at) in lines" :key="own.key">
           <input
             v-model="own.label"
             maxlength="60"
-            :aria-label="tr('Nom du champ')"
-            :placeholder="tr('Nom du champ')"
+            :aria-label="tr('Field name')"
+            :placeholder="tr('Field name')"
           />
-          <UiSelect v-model="own.type" :options="typesOf(own)" :aria-label="tr('Sorte de champ')" />
+          <UiSelect v-model="own.type" :options="typesOf(own)" :aria-label="tr('Field type')" />
           <button
             type="button"
             class="btn ghost icon"
             :disabled="lines.length === 1"
-            :aria-label="tr('Retirer {name}', { name: own.label || tr('ce champ') })"
+            :aria-label="tr('Remove {name}', { name: own.label || tr('this field') })"
             @click="lines.splice(at, 1)"
           >
             <Icon name="trash" :size="17" />
@@ -131,18 +131,18 @@ async function create(): Promise<void> {
             v-model="own.options"
             class="options"
             maxlength="600"
-            :aria-label="tr('Les choix, séparés par des virgules')"
-            :placeholder="tr('Les choix, séparés par des virgules')"
+            :aria-label="tr('The choices, separated by commas')"
+            :placeholder="tr('The choices, separated by commas')"
           />
         </li>
       </ul>
       <button v-if="lines.length < MAX" type="button" class="btn" @click="add">
-        <Icon name="plus" :size="17" />{{ tr('Ajouter un champ') }}
+        <Icon name="plus" :size="17" />{{ tr('Add a field') }}
       </button>
 
       <div class="end">
         <button type="submit" class="btn primary" :disabled="!ready || !!busy">
-          <Spinner v-if="busy" :size="16" />{{ tr('Créer') }}
+          <Spinner v-if="busy" :size="16" />{{ tr('Create') }}
         </button>
       </div>
     </form>

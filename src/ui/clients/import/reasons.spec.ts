@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { blockedBy, recognisedBy } from './reasons';
 
 describe('recognisedBy', () => {
-  it('dit à quoi une ligne importée a été reconnue, sans le numéro du client', () => {
-    expect(recognisedBy('même site (alma.fr), prospect n° 12')).toBe('site alma.fr');
-    expect(recognisedBy('même e-mail (a@alma.fr)')).toBe('e-mail a@alma.fr');
+  it('says what an imported row was recognized as, without the client’s number', () => {
+    expect(recognisedBy('same website (alma.fr), client no. 12')).toBe('site alma.fr');
+    expect(recognisedBy('same email (a@alma.fr)')).toBe('e-mail a@alma.fr');
   });
 });
 
 describe('blockedBy', () => {
-  it('dit ce que chaque règle bloque, et pourquoi', () => {
+  it('says what each rule blocks, and why', () => {
     expect(blockedBy('e-mail a@alma.fr, domaine alma.fr (a dit non)')).toBe(
       'e-mail a@alma.fr, site alma.fr (a dit non)',
     );

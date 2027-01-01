@@ -26,7 +26,7 @@ watch(
 </script>
 
 <template>
-  <div ref="row" class="names" role="group" :aria-label="tr('Étapes')">
+  <div ref="row" class="names" role="group" :aria-label="tr('Steps')">
     <button
       v-for="(lane, index) in lanes"
       :key="lane.step.key"

@@ -76,6 +76,6 @@ export const forgotten = (leads: LeadSummary[], now = new Date()): LeadSummary[]
   leads
     .filter(
       (lead) =>
-        lead.role === 'interesse' && lead.autoSequence !== 'active' && !todosOf(lead, now).length,
+        lead.role === 'interested' && lead.autoSequence !== 'active' && !todosOf(lead, now).length,
     )
     .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));

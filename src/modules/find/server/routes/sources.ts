@@ -79,10 +79,10 @@ sourcesRouter.put('/searches/:id', async (req, res) => {
   const id = idParam(req);
   const row = getSearchRow(id);
   if (row.status === 'queued' || row.status === 'running')
-    throw new StateError('Recherche en cours : arrête-la avant de changer ses sources.');
+    throw new StateError('Search in progress: stop it before changing its sources.');
   const selection = parseBody(SelectionSchema, req.body);
   if (!Object.entries(selection.sources).some(([id, on]) => on && findSource(id)))
-    throw new StateError('Garde au moins une source.');
+    throw new StateError('Keep at least one source.');
   setSearchSelection(id, selection);
   res.json(await searchSourcesResponse(id));
 });
@@ -96,9 +96,7 @@ sourcesRouter.post('/searches/:id/open-data', async (req, res) => {
   const id = idParam(req);
   const row = getSearchRow(id);
   if (row.status === 'queued' || row.status === 'running')
-    throw new StateError(
-      'Recherche en cours : les sources ouvertes sont déjà interrogées par la recherche.',
-    );
+    throw new StateError('Search in progress: it is already querying the open sources.');
   try {
     const summary = await fillPoolNow(id, searchPlan(row));
     res.json({ summary, sources: await searchSourcesResponse(id) });

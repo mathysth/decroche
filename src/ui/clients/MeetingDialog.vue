@@ -21,7 +21,7 @@ const lead = computed(
 );
 const clients = computed(() =>
   leads.value
-    .filter(({ role }) => role !== 'ne_plus_contacter')
+    .filter(({ role }) => role !== 'do_not_contact')
     .map((item) => ({ value: item.id, label: leadName(item), hint: item.city ?? undefined }))
     .sort((a, b) => a.label.localeCompare(b.label)),
 );
@@ -57,12 +57,12 @@ async function submit(): Promise<void> {
   <FormDialog
     :title="
       meeting
-        ? tr('Modifier le rendez-vous')
+        ? tr('Edit the meeting')
         : props.lead
-          ? tr('Rendez-vous avec {name}', { name: leadName(props.lead) })
-          : tr('Ajouter un rendez-vous')
+          ? tr('Meeting with {name}', { name: leadName(props.lead) })
+          : tr('Add a meeting')
     "
-    :submit-label="meeting ? tr('Enregistrer') : tr('Ajouter le rendez-vous')"
+    :submit-label="meeting ? tr('Save') : tr('Add the meeting')"
     :disabled="!lead || !form.at"
     :submit="submit"
     @close="emit('close')"
@@ -72,20 +72,20 @@ async function submit(): Promise<void> {
         v-model="leadId"
         :options="clients"
         searchable
-        :placeholder="tr('Choisir un client')"
+        :placeholder="tr('Choose a client')"
         :aria-label="tr('Client')"
       />
     </UiField>
-    <UiField :label="tr('Quand')" group>
-      <WhenChips v-model="form.at" today :label="tr('Quand')" />
+    <UiField :label="tr('When')" group>
+      <WhenChips v-model="form.at" today :label="tr('When')" />
     </UiField>
-    <UiField :label="tr('Avec qui')" group>
+    <UiField :label="tr('Who with')" group>
       <input
         v-model="form.contactName"
         type="text"
         maxlength="120"
-        :aria-label="tr('Avec qui')"
-        :placeholder="tr('Son prénom et son nom')"
+        :aria-label="tr('Who with')"
+        :placeholder="tr('Their first and last name')"
       />
       <div v-if="people.length" class="chips people">
         <button
@@ -100,15 +100,15 @@ async function submit(): Promise<void> {
         </button>
       </div>
     </UiField>
-    <UiField :label="tr('Lien de la visio, ou adresse')">
+    <UiField :label="tr('Video call link, or address')">
       <input
         v-model="form.place"
         type="text"
         maxlength="2000"
-        :placeholder="tr('Colle le lien Google Meet')"
+        :placeholder="tr('Paste the Google Meet link')"
       />
     </UiField>
-    <UiField :label="tr('À préparer (facultatif)')">
+    <UiField :label="tr('To prepare (optional)')">
       <textarea v-model="form.note" rows="2" maxlength="2000"></textarea>
     </UiField>
   </FormDialog>

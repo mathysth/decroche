@@ -40,7 +40,7 @@ const adminUnlessMine: RequestHandler = (req, res, next) =>
 function ownerId(owner: LayoutOwner): number | null {
   if (owner === 'team') return null;
   const id = currentUserId();
-  if (id === null) throw new BadRequestError('Connecte-toi avec un compte.');
+  if (id === null) throw new BadRequestError('Sign in with an account.');
   return id;
 }
 

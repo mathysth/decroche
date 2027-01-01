@@ -13,7 +13,7 @@ const host = (calls: unknown[] = []) => ({
   log: () => undefined,
 });
 
-it('ne donne que le core', async () => {
+it('gives nothing but the core', async () => {
   const calls: unknown[] = [];
   const code = await serverOf(`import { action, core } from 'decroche';
 action('look', async (input) => ({
@@ -28,7 +28,7 @@ action('look', async (input) => ({
   expect(calls).toEqual([['clients.get', { id: 1 }]]);
 });
 
-it('arrête une boucle sans fin', async () => {
+it('stops an endless loop', async () => {
   const code = await serverOf(
     `import { action } from 'decroche'; action('spin', () => { for (;;); });`,
   );

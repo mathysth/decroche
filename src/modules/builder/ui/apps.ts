@@ -146,25 +146,21 @@ export const draftSettings = (id: string, manifest: AppManifest | null): ModuleS
 export const liveUrl = (id: string): string => `${API}/live/${id}`;
 
 const PERMISSIONS: Record<CorePermission, string> = {
-  'clients:read': tr('Lire tes clients'),
-  'clients:write': tr('Ajouter et modifier tes clients'),
-  'sales:read': tr('Lire tes ventes et tes paiements'),
-  'sales:write': tr('Ajouter et modifier tes ventes'),
-  'calls:read': tr('Lire tes appels'),
-  'calls:write': tr('Noter des appels'),
-  'team:read': tr('Voir qui est dans l’équipe'),
-  'mail:read': tr(
-    'Lire la boîte e-mail de chaque personne qui l’ouvre : ses messages et leurs pièces jointes',
-  ),
+  'clients:read': tr('Read your clients'),
+  'clients:write': tr('Add and edit your clients'),
+  'sales:read': tr('Read your sales and payments'),
+  'sales:write': tr('Add and edit your sales'),
+  'calls:read': tr('Read your calls'),
+  'calls:write': tr('Log calls'),
+  'team:read': tr('See who is on the team'),
+  'mail:read': tr('Read the mailbox of everyone who opens it: their messages and attachments'),
   'mail:write': tr(
-    'Écrire des e-mails au nom de la personne qui l’ouvre, en lui demandant avant chaque envoi, et ranger ses messages',
+    'Write emails on behalf of the person who opens it, asking them before each one is sent, and sort their messages',
   ),
-  'search:read': tr('Lire tes recherches de clients'),
-  'search:run': tr(
-    'Lancer des recherches de clients, dans ton budget du mois, et garder ce qu’elles trouvent',
-  ),
-  web: tr('Lire des pages publiques sur le web, et en ouvrir'),
-  ai: tr('Se servir de l’IA, dans ton budget du mois'),
+  'search:read': tr('Read your client searches'),
+  'search:run': tr('Run client searches, within your monthly budget, and keep what they find'),
+  web: tr('Read public web pages, and open them'),
+  ai: tr('Use the AI, within your monthly budget'),
 };
 export const permissionText = (permission: CorePermission): string => PERMISSIONS[permission];
 
@@ -182,5 +178,5 @@ export function nameFrom(request: string): string {
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 3 && !EMPTY_WORDS.has(word.toLowerCase()));
   const name = words.slice(0, 3).join(' ').slice(0, 40);
-  return name ? name[0]!.toUpperCase() + name.slice(1) : tr('Nouveau module');
+  return name ? name[0]!.toUpperCase() + name.slice(1) : tr('New module');
 }

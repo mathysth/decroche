@@ -44,26 +44,26 @@ beforeEach(() => {
   setNote('avant');
 });
 
-it('remplace la base, ferme les sessions, et garde de quoi revenir', () => {
+it('replaces the database, closes the sessions, and keeps a way back', () => {
   const old = join(backupsDir(), createBackup('manuelle'));
-  setNote('après');
+  setNote('after');
   const safety = restoreFrom(old);
   expect(note()).toBe('avant');
   expect(sessions()).toBe(0);
   putBack(safety);
-  expect(note()).toBe('après');
+  expect(note()).toBe('after');
   expect(sessions()).toBe(1);
   expect(readdirSync(config.dataDir).filter((name) => name.includes('incoming'))).toEqual([]);
 });
 
-it('refuse un fichier abîmé sans toucher à la base', () => {
+it('refuses a damaged file without touching the database', () => {
   const file = join(config.dataDir, 'faux.sqlite');
-  writeFileSync(file, 'pas une base');
+  writeFileSync(file, 'not a database');
   expect(() => restoreFrom(file)).toThrow(InvalidBackupError);
   expect(note()).toBe('avant');
 });
 
-it('refuse une base qui ne se migre pas : l’outil reste utilisable', () => {
+it('refuses a database that can’t be migrated: the tool stays usable', () => {
   const file = join(backupsDir(), createBackup('manuelle'));
   const broken = new DatabaseSync(file);
   // A replayed migration fails: its index already exists
@@ -77,7 +77,7 @@ it('refuse une base qui ne se migre pas : l’outil reste utilisable', () => {
   expect(dbPath()).toContain(config.dataDir);
 });
 
-it('fait au plus une sauvegarde automatique par jour', () => {
+it('makes at most one automatic backup a day', () => {
   const now = new Date();
   expect(backUpOncePerDay(now)).not.toBeNull();
   expect(backUpOncePerDay(now)).toBeNull();

@@ -33,8 +33,8 @@ async function saveNumber(setting: ModuleSetting & { type: 'number' }, typed: st
   if (!Number.isFinite(value) || value < min || value > max)
     throw new Error(
       Number.isFinite(min) && Number.isFinite(max)
-        ? tr('Écris un nombre entre {min} et {max}.', { min: decimal(min), max: decimal(max) })
-        : tr('Écris un nombre.'),
+        ? tr('Enter a number between {min} and {max}.', { min: decimal(min), max: decimal(max) })
+        : tr('Enter a number.'),
     );
   await props.save({ [setting.key]: value });
 }

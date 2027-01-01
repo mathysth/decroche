@@ -12,9 +12,7 @@ export function pixel(req: Request, res: Response): void {
     if (req.method === 'GET') recordOpen(String(req.params.token), req.get('user-agent'));
   } catch (error) {
     // Database busy…: one open fewer, never a broken image on the client's side
-    console.log(
-      `[decroche] ouverture non notée : ${error instanceof Error ? error.message : error}`,
-    );
+    console.log(`[decroche] open not recorded: ${error instanceof Error ? error.message : error}`);
   }
   res
     .set({

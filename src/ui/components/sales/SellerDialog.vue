@@ -19,38 +19,36 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="tr('Mes coordonnées')"
-    :hint="tr('Imprimées sur tes prochains devis. Ceux déjà créés ne changent pas.')"
-    :submit-label="tr('Enregistrer')"
+    :title="tr('My details')"
+    :hint="tr('Printed on your next quotes. Those already created don’t change.')"
+    :submit-label="tr('Save')"
     :disabled="!form.name.trim() || !form.address.trim() || !form.siret.trim()"
     :submit="submit"
     wide
     @close="emit('close')"
   >
     <div class="fields">
-      <UiField :label="tr('Nom')"><input v-model="form.name" maxlength="200" required /></UiField>
-      <UiField :label="tr('Forme juridique')">
+      <UiField :label="tr('Name')"><input v-model="form.name" maxlength="200" required /></UiField>
+      <UiField :label="tr('Legal form')">
         <input v-model="form.legalForm" maxlength="200" />
       </UiField>
-      <UiField :label="tr('Adresse')" wide>
+      <UiField :label="tr('Address')" wide>
         <textarea
           v-model="form.address"
           rows="2"
           maxlength="500"
-          :placeholder="tr('Rue, code postal et ville')"
+          :placeholder="tr('Street, postcode and city')"
           required
         ></textarea>
       </UiField>
       <UiField :label="tr('SIRET')"><input v-model="form.siret" maxlength="40" required /></UiField>
-      <UiField :label="tr('Téléphone (facultatif)')">
+      <UiField :label="tr('Phone (optional)')">
         <input v-model="form.phone" type="tel" maxlength="60" />
       </UiField>
-      <UiField :label="tr('E-mail')"
+      <UiField :label="tr('Email')"
         ><input v-model="form.email" type="email" maxlength="200"
       /></UiField>
-      <UiField :label="tr('Mention de TVA')"
-        ><input v-model="form.vatNote" maxlength="300"
-      /></UiField>
+      <UiField :label="tr('VAT notice')"><input v-model="form.vatNote" maxlength="300" /></UiField>
     </div>
   </FormDialog>
 </template>

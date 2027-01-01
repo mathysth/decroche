@@ -21,7 +21,7 @@ const list: FoundList = {
   mapping: { name: ['name'], externalId: ['id'] },
 };
 
-it('garde les choix d’avant tant que la réponse les contient', () => {
+it('keeps the earlier choices as long as the response contains them', () => {
   const before = { listPath: ['results'], mapping: { name: ['link'] } };
   expect(readAnswer([list], before)).toEqual(before);
   expect(readAnswer([list], { listPath: ['results'], mapping: { name: ['title'] } })).toEqual({
@@ -31,7 +31,7 @@ it('garde les choix d’avant tant que la réponse les contient', () => {
   expect(readAnswer([], before)).toBeNull();
 });
 
-it('choisit d’un clic, enlève d’un deuxième', () => {
+it('picks with one click, removes with a second', () => {
   const chosen = toggled(list.mapping, 'website', ['link']);
   expect(meaningsOf(chosen, ['link'])).toEqual(['website']);
   const both = toggled(chosen, 'url', ['link']);
@@ -39,7 +39,7 @@ it('choisit d’un clic, enlève d’un deuxième', () => {
   expect(toggled(chosen, 'website', ['link'])).toEqual(list.mapping);
 });
 
-it('montre les fiches comme elles seront gardées', () => {
+it('shows the records as they will be kept', () => {
   expect(previewOf(list, { ...list.mapping, website: ['link'] }, 3)).toEqual({
     columns: ['name', 'website'],
     rows: [
@@ -49,7 +49,7 @@ it('montre les fiches comme elles seront gardées', () => {
   });
 });
 
-it('ne lit le contenu envoyé que pour POST', () => {
+it('only reads the content sent for POST', () => {
   const config = { ...blankConfig(), url: 'https://a.fr/{city}', body: '{"q":"{query}"}' };
   expect([...usedVariables(config)]).toEqual(['city']);
   expect([...usedVariables({ ...config, method: 'POST' })]).toEqual(['query', 'city']);

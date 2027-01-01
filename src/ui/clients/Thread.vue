@@ -74,8 +74,8 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
   const { eventId, text, at, includeInAi = true } = entry;
   const notes = `/leads/${ctx.id.value}/notes`;
   if (!(await ctx.act('note', () => api.delete<LeadDetail>(`${notes}/${eventId}`)))) return;
-  toast(tr('Note supprimée'), 'ok', undefined, {
-    label: tr('Annuler'),
+  toast(tr('Note deleted'), 'ok', undefined, {
+    label: tr('Cancel'),
     run: () => void ctx.act('note', () => api.post<LeadDetail>(notes, { text, at, includeInAi })),
   });
 }
@@ -83,23 +83,23 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
 
 <template>
   <p v-if="view === 'notes' && !days.length" class="muted">
-    {{ tr('Aucune note pour ce client.') }}
+    {{ tr('No notes for this client.') }}
   </p>
   <p v-else-if="view === 'mail' && !days.length" class="muted">
-    {{ tr('Aucun e-mail avec ce client.') }}
+    {{ tr('No emails with this client.') }}
   </p>
   <div v-else-if="view === 'history' && !met" class="intro">
     <Face :src="lead.photo" :name="leadName(lead)" :size="112" />
-    <h2>{{ tr('Vous ne vous êtes jamais parlé.') }}</h2>
+    <h2>{{ tr('You two have never spoken.') }}</h2>
     <p v-if="!lead.blockedBy.length" class="muted">
-      {{ tr('Pour commencer : « {words} »', { words: opening(lead) }) }}
+      {{ tr('To start with: “{words}”', { words: opening(lead) }) }}
     </p>
     <div v-if="photos.length > 1" class="photos">
       <button
         v-for="(photo, index) in photos.slice(0, 4)"
         :key="photo.url"
         type="button"
-        :aria-label="tr('Voir la photo {number}', { number: index + 1 })"
+        :aria-label="tr('See photo {number}', { number: index + 1 })"
         @click="viewed = index"
       >
         <img
@@ -113,7 +113,7 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
       </button>
     </div>
     <a v-if="site" :href="site" target="_blank" rel="noopener noreferrer" class="link">{{
-      tr('Voir {site}', { site: hostOf(lead.website) })
+      tr('See {site}', { site: hostOf(lead.website) })
     }}</a>
   </div>
 
@@ -129,13 +129,13 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
         :class="{ in: entry.kind === 'received', fresh: isNew(entry) }"
       >
         <div :class="entry.kind === 'received' ? 'them' : 'me'">
-          <p v-if="entry.to" class="whom">{{ tr('À {address}', { address: entry.to }) }}</p>
+          <p v-if="entry.to" class="whom">{{ tr('To {address}', { address: entry.to }) }}</p>
           <p v-if="entry.title" class="subject">{{ entry.title }}</p>
           <p v-if="entry.text" class="said" :class="{ folded: isFolded(entry) }">
             {{ entry.text }}
           </p>
           <button v-if="isLong(entry)" type="button" class="link" @click="toggle(entry.key)">
-            {{ isFolded(entry) ? tr('Lire la suite') : tr('Replier') }}
+            {{ isFolded(entry) ? tr('Read more') : tr('Collapse') }}
           </button>
         </div>
         <p class="when">
@@ -172,8 +172,8 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
             v-if="entry.kind === 'note'"
             type="button"
             class="drop tap"
-            :aria-label="tr('Supprimer cette note')"
-            :title="tr('Supprimer cette note')"
+            :aria-label="tr('Delete this note')"
+            :title="tr('Delete this note')"
             @click="removeNote(entry)"
           >
             <Icon name="x" :size="14" />

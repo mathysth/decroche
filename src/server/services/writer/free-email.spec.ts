@@ -6,15 +6,15 @@ import { finalizeFreeEmail, freeEmailUserMessage, type FreeEmailRequest } from '
 const website: Product = {
   id: 2,
   name: 'Site web',
-  description: 'Un site à son nom',
+  description: 'A website of their own',
   priceMinCents: 50_000,
   priceMaxCents: 150_000,
   billing: 'once',
   archived: false,
-  fields: [{ id: 'website-link', label: 'Lien du site', type: 'link' }],
+  fields: [{ id: 'website-link', label: 'Website link', type: 'link' }],
 };
 const request: FreeEmailRequest = {
-  instruction: 'Vends-lui un site internet',
+  instruction: 'Sell them a website',
   draft: null,
   language: null,
   usualLanguage: 'fr',
@@ -30,42 +30,42 @@ const request: FreeEmailRequest = {
 };
 
 describe('e-mail libre', () => {
-  it('fonctionne sans fiche et transmet la consigne, le catalogue et la signature', () => {
+  it('works without a record and passes on the instruction, the catalogue and the signature', () => {
     const message = freeEmailUserMessage(request);
-    expect(message).toContain('<consigne>\nVends-lui un site internet\n</consigne>');
-    expect(message).toContain('Pas de fiche');
+    expect(message).toContain('<instruction>\nSell them a website\n</instruction>');
+    expect(message).toContain('No record');
     expect(message).toContain('Site web');
-    expect(message).toContain('Signature : Camille, Atelier Bleu');
-    expect(message).toContain('Repères de liens utilisables : aucun');
+    expect(message).toContain('Signature: Camille, Atelier Bleu');
+    expect(message).toContain('Link placeholders you can use: none');
     expect(message).not.toContain('<brouillon>');
   });
 
-  it('donne le site déjà préparé pour lui et le brouillon à reprendre', () => {
+  it('gives the website already prepared for them and the draft to rework', () => {
     const message = freeEmailUserMessage({
       ...request,
       salesPlan: { productIds: [2], values: { 'website-link': 'https://exemple.fr' } },
-      draft: { subject: 'Votre site', body: 'Bonjour' },
+      draft: { subject: 'Your website', body: 'Hello' },
     });
-    expect(message).toContain('Lien du site : https://exemple.fr');
-    expect(message).toContain('on compte le lui vendre');
-    expect(message).toContain('Objet : Votre site\n\nBonjour');
+    expect(message).toContain('Website link: https://exemple.fr');
+    expect(message).toContain('we plan to sell it to them');
+    expect(message).toContain('Subject: Your website\n\nHello');
   });
 
-  it('dit à quoi sert chaque lien utilisable', () => {
+  it('says what each usable link is for', () => {
     const message = freeEmailUserMessage({
       ...request,
-      links: [{ token: '{{lien_du_plan}}', about: 'le plan déjà dessiné pour lui' }],
+      links: [{ token: '{{plan_link}}', about: 'the plan already drawn for them' }],
     });
-    expect(message).toContain('- {{lien_du_plan}} : le plan déjà dessiné pour lui');
+    expect(message).toContain('- {{plan_link}}: the plan already drawn for them');
   });
 
-  it('retire les repères sans lien derrière et n’en ajoute aucun', () => {
-    const links = [{ token: '{{lien_du_plan}}', about: 'le plan' }];
-    const body = 'Bonjour,\n\n{{lien_inconnu}}\n\n{{lien_du_plan}}\n\nCamille';
-    expect(finalizeFreeEmail({ subject: ' Votre\nsite ', body }, links)).toEqual({
-      subject: 'Votre site',
-      body: 'Bonjour,\n\n{{lien_du_plan}}\n\nCamille',
+  it('removes placeholders with no link behind them and adds none', () => {
+    const links = [{ token: '{{plan_link}}', about: 'the plan' }];
+    const body = 'Hello,\n\n{{unknown_link}}\n\n{{plan_link}}\n\nCamille';
+    expect(finalizeFreeEmail({ subject: ' Your\nwebsite ', body }, links)).toEqual({
+      subject: 'Your website',
+      body: 'Hello,\n\n{{plan_link}}\n\nCamille',
     });
-    expect(finalizeFreeEmail({ subject: 'S', body: 'Bonjour' }, links).body).toBe('Bonjour');
+    expect(finalizeFreeEmail({ subject: 'S', body: 'Hello' }, links).body).toBe('Hello');
   });
 });

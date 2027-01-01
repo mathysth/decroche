@@ -49,7 +49,7 @@ const stringList = { type: 'array', items: { type: 'string' } } as const;
 export const SUBMIT_CANDIDATES_TOOL = {
   name: 'submit_candidates',
   description:
-    'Rend la liste des établissements trouvés. À appeler une seule fois, quand la recherche est terminée.',
+    'Returns the list of businesses found. Call it only once, when the search is finished.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -62,16 +62,16 @@ export const SUBMIT_CANDIDATES_TOOL = {
           additionalProperties: false,
           required: ['name', 'website', 'city', 'country', 'sourceUrls', 'whyRelevant'],
           properties: {
-            name: { type: 'string', description: 'Nom commercial' },
+            name: { type: 'string', description: 'Trading name' },
             website: {
               ...nullableString,
               description:
-                'Site officiel (ou page Facebook / Instagram si c’est la seule présence)',
+                'Official website (or Facebook / Instagram page if it is their only presence)',
             },
             city: nullableString,
             country: { ...nullableString, description: 'Code ISO 3166-1 alpha-2' },
-            sourceUrls: { ...stringList, description: 'Pages où l’établissement a été vu' },
-            whyRelevant: { type: 'string', description: 'Une phrase en français' },
+            sourceUrls: { ...stringList, description: 'Pages where the business was seen' },
+            whyRelevant: { type: 'string', description: "One sentence in the user's language" },
           },
         },
       },
@@ -112,7 +112,7 @@ export type ContactField = (typeof CONTACT_FIELDS)[number];
 export const submitVerificationTool = () => ({
   name: 'submit_verification',
   description:
-    'Rend la vérification du prospect : verdict par critère, coordonnées sourcées, colonnes, score. À appeler une seule fois.',
+    'Returns the verification of the client: verdict per criterion, sourced contact details, columns, score. Call it only once.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -132,7 +132,7 @@ export const submitVerificationTool = () => ({
           properties: {
             criterion: { type: 'string' },
             verdict: { type: 'string', enum: ['yes', 'no', 'unclear'] },
-            evidence: { type: 'string', description: 'Preuve courte, en français' },
+            evidence: { type: 'string', description: "Short evidence, in the user's language" },
             sources: stringList,
           },
         },
@@ -142,7 +142,7 @@ export const submitVerificationTool = () => ({
       contact: {
         type: 'array',
         description:
-          'Uniquement les coordonnées trouvées sur une page lue ; ne liste pas celles qui manquent',
+          'Only the contact details found on a page you read; don’t list the missing ones',
         items: {
           type: 'object',
           additionalProperties: false,
@@ -150,7 +150,10 @@ export const submitVerificationTool = () => ({
           properties: {
             field: { type: 'string', enum: [...CONTACT_FIELDS] },
             value: { type: 'string' },
-            source: { type: 'string', description: 'URL de la page lue qui montre cette valeur' },
+            source: {
+              type: 'string',
+              description: 'URL of the page you read that shows this value',
+            },
           },
         },
       },
@@ -162,13 +165,16 @@ export const submitVerificationTool = () => ({
           required: ['key', 'value', 'sources'],
           properties: {
             key: { type: 'string' },
-            value: { type: 'string', description: 'Chaîne vide si l’information est introuvable' },
+            value: {
+              type: 'string',
+              description: 'Empty string if the information can’t be found',
+            },
             sources: stringList,
           },
         },
       },
-      fitScore: { type: 'integer', description: 'De 0 à 100' },
-      fitReason: { type: 'string', description: 'Une ou deux phrases en français' },
+      fitScore: { type: 'integer', description: 'From 0 to 100' },
+      fitReason: { type: 'string', description: "One or two sentences in the user's language" },
     },
   } satisfies Anthropic.Tool.InputSchema,
 });

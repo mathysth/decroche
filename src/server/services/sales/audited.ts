@@ -56,6 +56,6 @@ export function auditedSale<T>(action: AuditAction, saleId: number | null, run: 
 export function saleOfQuote(quoteId: number): number | null {
   const row = db().prepare('SELECT sale_id FROM sale_quotes WHERE id = ?').get(quoteId) as
     { sale_id: number | null } | undefined;
-  if (!row) throw new NotFoundError('Devis introuvable');
+  if (!row) throw new NotFoundError('Quote not found');
   return row.sale_id;
 }

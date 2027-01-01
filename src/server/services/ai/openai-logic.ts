@@ -43,16 +43,15 @@ const isObject = (value: unknown): value is Json =>
 
 /** JSON schema (zod → JSON Schema, or handwritten) → schema accepted by OpenAI's strict mode */
 export function toStrictJsonSchema(schema: unknown): Json {
-  if (!isObject(schema)) throw new StrictSchemaError('Schéma : objet attendu');
-  if ('anyOf' in schema) throw new StrictSchemaError('Schéma : anyOf refusé à la racine');
-  if (schema.type !== 'object')
-    throw new StrictSchemaError('Schéma : la racine doit être un objet');
+  if (!isObject(schema)) throw new StrictSchemaError('Schema: object expected');
+  if ('anyOf' in schema) throw new StrictSchemaError('Schema: anyOf not allowed at the root');
+  if (schema.type !== 'object') throw new StrictSchemaError('Schema: the root must be an object');
   let enumValues = 0;
 
   const visit = (node: unknown, depth: number): unknown => {
     if (!isObject(node)) return node;
     if (depth > STRICT_MAX_DEPTH)
-      throw new StrictSchemaError(`Schéma : plus de ${STRICT_MAX_DEPTH} niveaux d'imbrication`);
+      throw new StrictSchemaError(`Schema: more than ${STRICT_MAX_DEPTH} levels of nesting`);
     const out: Json = {};
     for (const [key, value] of Object.entries(node)) {
       if (!KEPT_KEYWORDS.has(key)) continue;
@@ -90,7 +89,7 @@ export function toStrictJsonSchema(schema: unknown): Json {
 
   const result = visit(schema, 1) as Json;
   if (enumValues > STRICT_MAX_ENUM_VALUES)
-    throw new StrictSchemaError(`Schéma : plus de ${STRICT_MAX_ENUM_VALUES} valeurs d'enum`);
+    throw new StrictSchemaError(`Schema: more than ${STRICT_MAX_ENUM_VALUES} enum values`);
   return result;
 }
 

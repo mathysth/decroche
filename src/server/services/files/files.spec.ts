@@ -55,8 +55,8 @@ async function salesRep(): Promise<CurrentUser> {
 }
 setRegisteredModules([]);
 
-describe('fichiers des modules', () => {
-  it('se gardent, se relisent et s’effacent, chacun chez son module', async () => {
+describe('module files', () => {
+  it('are saved, read back and deleted, each within its own module', async () => {
     const mine = { moduleId: 'visits' };
     const before = stored();
     const file = await addFile(mine, pdf());
@@ -70,13 +70,13 @@ describe('fichiers des modules', () => {
     expect(stored()).toBe(before);
   });
 
-  it('refuse un fichier vide', async () => {
+  it('refuses an empty file', async () => {
     await expect(
       addFile({ moduleId: 'visits' }, { ...pdf(), content: Buffer.alloc(0) }),
     ).rejects.toThrow('vide');
   });
 
-  it('cachent à un commercial ceux des clients qu’il ne suit pas', async () => {
+  it('hides from a salesperson the files of clients they don’t follow', async () => {
     const mine = { moduleId: 'scope' };
     const rep = await salesRep();
     const own = await addFile(mine, pdf(lead(rep.id)));
@@ -90,7 +90,7 @@ describe('fichiers des modules', () => {
     });
   });
 
-  it('suivent ce que module.json réserve', async () => {
+  it('follow what module.json reserves', async () => {
     const rep = await salesRep();
     const rules = { moduleId: 'rules', fileRules: { team: 'admin', remove: 'author' } as const };
     const team = await addFile(rules, pdf());
@@ -100,13 +100,13 @@ describe('fichiers des modules', () => {
       expect(() => updateFile(rules, { id: team.id, name: 'x' })).toThrow('administrateur');
       expect(() => updateFile(rules, { id: given.id, clientId: null })).toThrow('administrateur');
       expect(updateFile(rules, { id: given.id, name: 'x' }).name).toBe('x.pdf');
-      await expect(removeFile(rules, given.id)).rejects.toThrow('ajouté');
+      await expect(removeFile(rules, given.id)).rejects.toThrow('added');
       const own = await addFile(rules, pdf(given.clientId));
       await removeFile(rules, own.id);
     });
   });
 
-  it('partent avec leur client effacé, et avec leur module', async () => {
+  it('go away with their erased client, and with their module', async () => {
     const before = stored();
     const client = lead();
     await addFile({ moduleId: 'one' }, pdf(client));
@@ -120,7 +120,7 @@ describe('fichiers des modules', () => {
     expect(stored()).toBe(before);
   });
 
-  it('ne suivent jamais une clé qui mène ailleurs', async () => {
+  it('never follow a key that leads elsewhere', async () => {
     const { id } = await addFile({ moduleId: 'keys' }, pdf());
     db()
       .prepare('UPDATE module_files SET storage_key = ? WHERE id = ?')

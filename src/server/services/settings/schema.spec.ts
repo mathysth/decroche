@@ -15,18 +15,18 @@ const defaults: AppSettings = {
 };
 
 describe('resolveSettings', () => {
-  it('prend les valeurs initiales quand rien n’est enregistré', () => {
+  it('takes the initial values when nothing is saved', () => {
     expect(resolveSettings({}, defaults)).toEqual({ values: defaults, stored: [] });
   });
 
-  it('une valeur enregistrée l’emporte sur la valeur initiale', () => {
+  it('a saved value takes precedence over the initial value', () => {
     expect(resolveSettings({ monthlyBudgetUsd: '120', usdToEur: '0.95' }, defaults)).toEqual({
       values: { ...defaults, monthlyBudgetUsd: 120, usdToEur: 0.95 },
       stored: ['monthlyBudgetUsd', 'usdToEur'],
     });
   });
 
-  it('ignore une valeur abîmée ou hors bornes', () => {
+  it('ignores a damaged or out-of-range value', () => {
     const result = resolveSettings(
       {
         monthlyBudgetUsd: 'abc',
@@ -40,7 +40,7 @@ describe('resolveSettings', () => {
     expect(result).toEqual({ values: defaults, stored: [] });
   });
 
-  it('lit le seuil de qualification enregistré (entier de 0 à 100)', () => {
+  it('reads the saved qualification threshold (integer from 0 to 100)', () => {
     expect(
       resolveSettings({ qualificationThreshold: '75' }, defaults).values.qualificationThreshold,
     ).toBe(75);
@@ -52,18 +52,18 @@ describe('resolveSettings', () => {
     ).toBe(60);
   });
 
-  it('accepte un budget à 0 $ (tout appel refusé)', () => {
+  it('accepts a budget of $0 (every call refused)', () => {
     expect(resolveSettings({ monthlyBudgetUsd: '0' }, defaults).values.monthlyBudgetUsd).toBe(0);
   });
 
-  it('lit la monnaie d’affichage (dollars par défaut)', () => {
+  it('reads the display currency (dollars by default)', () => {
     expect(resolveSettings({}, defaults).values.displayCurrency).toBe('USD');
     expect(resolveSettings({ displayCurrency: 'EUR' }, defaults).values.displayCurrency).toBe(
       'EUR',
     );
   });
 
-  it('convertit les anciennes clés en euros avec le taux, si la clé en dollars manque', () => {
+  it('converts the old keys in euros with the rate when the key in dollars is missing', () => {
     const result = resolveSettings(
       { monthlyBudgetEur: '46', discoveryMaxEurPerSearch: '4.6', usdToEur: '0.92' },
       defaults,
@@ -73,7 +73,7 @@ describe('resolveSettings', () => {
     expect(result.stored).toEqual(['usdToEur', 'monthlyBudgetUsd', 'discoveryMaxUsdPerSearch']);
   });
 
-  it('la clé en dollars l’emporte sur l’ancienne clé en euros', () => {
+  it('the key in dollars takes precedence over the old key in euros', () => {
     expect(
       resolveSettings({ monthlyBudgetUsd: '70', monthlyBudgetEur: '10' }, defaults).values
         .monthlyBudgetUsd,
@@ -84,7 +84,7 @@ describe('resolveSettings', () => {
 describe('SettingsSchema', () => {
   const delays = { followUpDays1: 3, followUpDays2: 7, lastMessageDays: 14 };
 
-  it('refuse les valeurs hors bornes avec un message en français', () => {
+  it('refuses out-of-range values with a readable message', () => {
     const result = SettingsSchema.safeParse({
       ...delays,
       monthlyBudgetUsd: -1,
@@ -95,15 +95,15 @@ describe('SettingsSchema', () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.message)).toEqual([
-      'Budget du mois : 0 $ au moins',
-      'Plafond par recherche : 0,10 $ au moins',
-      'Taux dollar → euro : 10 au plus',
-      'Seuil de qualification : 100 au plus',
+      'Monthly budget: at least $0',
+      'Cap per search: at least $0.10',
+      'Dollar → euro rate: at most 10',
+      'Qualification threshold: at most 100',
       'Monnaie : USD ou EUR attendu',
     ]);
   });
 
-  it('accepte des valeurs dans les bornes', () => {
+  it('accepts values within range', () => {
     expect(
       SettingsSchema.safeParse({
         ...delays,
@@ -117,8 +117,8 @@ describe('SettingsSchema', () => {
   });
 });
 
-describe('délais des relances', () => {
-  it('lit un délai enregistré et ignore un délai hors bornes', () => {
+describe('follow-up delays', () => {
+  it('reads a saved delay and ignores an out-of-range one', () => {
     expect(resolveSettings({ followUpDays1: '4', lastMessageDays: '400' }, defaults)).toEqual({
       values: { ...defaults, followUpDays1: 4 },
       stored: ['followUpDays1'],

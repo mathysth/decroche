@@ -1,0 +1,53 @@
+/** Navigation, ⌘K palette, sign-in */
+export const shell: Record<string, string> = {
+  'The Décroche brand guide': 'La charte de Décroche',
+  'Décroche, to do': 'Décroche, à faire',
+  'Search everything': 'Chercher partout',
+  'Search everything ({keys})': 'Chercher partout ({keys})',
+  '{name}, {role}': '{name}, {role}',
+  'This month’s AI budget is used up: no more searches or suggested texts.':
+    'Le budget IA du mois est atteint : plus de recherche ni de texte proposé.',
+  'Change the budget': 'Changer le budget',
+  '{title} | Décroche': '{title} | Décroche',
+  'Call one after another': 'Enchaîner les appels',
+  Pages: 'Pages',
+  'Recently opened': 'Derniers ouverts',
+  'A client, a page, an action': 'Un client, une page, une action',
+  Results: 'Résultats',
+  'Looking…': 'Je cherche…',
+  'Import a file': 'Importer un fichier',
+  'Who’s calling?': 'Qui est à l’appareil ?',
+  'Log in to get back to your clients.': 'Connecte-toi pour retrouver tes clients.',
+  'Reading {count} {count:website|websites}': '{count} {count:site|sites} en cours de lecture',
+  'The Claude key is missing: no searches or suggested texts.':
+    'Il manque la clé de Claude : pas de recherche ni de texte proposé.',
+  'Add the key': 'Ajouter la clé',
+  'An admin can sort this out.': 'Un administrateur peut régler ça.',
+  '{count} to do': '{count} à faire',
+  Search: 'Chercher',
+  'This page won’t open: you’re offline, or Décroche has just been updated.':
+    'Cette page ne s’ouvre pas : tu es hors ligne, ou Décroche vient d’être mis à jour.',
+  Reload: 'Recharger',
+  'I can’t find anything with those words.': 'Je ne trouve rien avec ces mots.',
+  'session phone ring dial call back': 'session téléphone appeler rappeler',
+  'create new prospect lead': 'créer nouveau prospect',
+  'csv excel spreadsheet list addresses upload': 'csv excel liste adresses',
+  'today to do inbox conversations leads prospects': 'aujourd’hui à faire conversations',
+  'logo brand guidelines colours colors': 'logo marque couleurs',
+  'The server isn’t answering. Try again in a moment.':
+    'Le serveur ne répond pas. Réessaie dans un instant.',
+  'It’ll be an admin account: it can create everyone else’s. The clients already here will be assigned to it.':
+    'Il sera administrateur : il pourra créer ceux des autres. Les clients déjà là lui seront attribués.',
+  'View password': 'Voir le mot de passe',
+  'Hide password': 'Cacher le mot de passe',
+  'The line’s busy': 'Ça sonne occupé',
+  'The server isn’t answering. I’m trying again every five seconds.':
+    'Le serveur ne répond pas. Je réessaie toutes les cinq secondes.',
+  'Main navigation': 'Navigation principale',
+  'Create the account': 'Créer le compte',
+  'The two passwords don’t match.': 'Les deux mots de passe ne correspondent pas.',
+  'Create the first account': 'Créer le premier compte',
+  'Confirm the password': 'Confirmer le mot de passe',
+  'Log in': 'Se connecter',
+  Actions: 'Actions',
+};

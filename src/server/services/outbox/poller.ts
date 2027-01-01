@@ -41,7 +41,7 @@ import {
 const MAX_MESSAGES_PER_POLL = 200;
 const RAW_LIMIT = 300_000;
 
-const log = (message: string) => console.log(`[decroche] lecture des boîtes : ${message}`);
+const log = (message: string) => console.log(`[decroche] reading mailboxes: ${message}`);
 
 interface Handled {
   kind: InboundKind | 'ignored';
@@ -92,7 +92,7 @@ async function readMessage(source: Buffer): Promise<ReadMessage> {
       receivedAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
     };
   } catch (error) {
-    log(`message mal formé, lu tel quel : ${error instanceof Error ? error.message : error}`);
+    log(`malformed message, read as is: ${error instanceof Error ? error.message : error}`);
     return readRoughly(raw);
   }
 }
@@ -180,7 +180,7 @@ export async function handleMessage(
     if (isDatabaseOutage(error)) throw error;
     const from = read.message.from;
     log(
-      `${mailbox.address} : message ${uid} illisible, passé · ${error instanceof Error ? error.message : error}`,
+      `${mailbox.address}: message ${uid} unreadable, skipped · ${error instanceof Error ? error.message : error}`,
     );
     insertInbound({
       mailboxId: mailbox.id,
@@ -197,7 +197,7 @@ export async function handleMessage(
     });
     return {
       kind: 'ignored',
-      problem: `Un message de ${from ?? 'expéditeur inconnu'} n’a pas pu être lu : ouvre-le dans la boîte.`,
+      problem: `A message from ${from ?? 'unknown sender'} couldn’t be read: open it in the mailbox.`,
     };
   }
 }
@@ -211,7 +211,7 @@ async function pollMailbox(mailbox: MailboxRow, report: PollReport): Promise<voi
       const lock = await client.getMailboxLock('INBOX');
       try {
         const box = client.mailbox;
-        if (!box) throw new Error('Boîte de réception introuvable');
+        if (!box) throw new Error('Inbox not found');
         const uidValidity = String(box.uidValidity);
         // UIDVALIDITY changed (mailbox recreated): we read again from when the mailbox was added, duplicates are
         // ignored
@@ -235,7 +235,7 @@ async function pollMailbox(mailbox: MailboxRow, report: PollReport): Promise<voi
                 uid,
                 message.source,
               );
-              if (problem) report.errors.push(`${mailbox.address} : ${problem}`);
+              if (problem) report.errors.push(`${mailbox.address}: ${problem}`);
               if (kind === 'reply') report.replies += 1;
               if (kind === 'unsubscribe') report.unsubscribes += 1;
               if (kind === 'bounce') report.bounces += 1;
@@ -257,8 +257,8 @@ async function pollMailbox(mailbox: MailboxRow, report: PollReport): Promise<voi
       last_poll_ok: 0,
       last_poll_message: message,
     });
-    report.errors.push(`${mailbox.address} : ${message}`);
-    log(`${mailbox.address} : ${message}`);
+    report.errors.push(`${mailbox.address}: ${message}`);
+    log(`${mailbox.address}: ${message}`);
   }
 }
 
@@ -283,13 +283,13 @@ export function pollMailboxes(): Promise<PollReport> {
         await pollMailbox(mailbox, report);
       } catch (error) {
         report.errors.push(
-          `${mailbox.address} : ${error instanceof Error ? error.message : String(error)}`,
+          `${mailbox.address}: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }
     return report;
   };
-  running = trackActivity('lecture des boîtes', poll()).finally(() => {
+  running = trackActivity('reading mailboxes', poll()).finally(() => {
     running = null;
   });
   return running;

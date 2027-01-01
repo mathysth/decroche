@@ -14,4 +14,4 @@ export const dollars = (value: number): string =>
   });
 
 export const priceHint = ({ inputUsd, outputUsd }: ModelCatalogEntry): string =>
-  tr('{input} lu, {output} écrit', { input: dollars(inputUsd), output: dollars(outputUsd) });
+  tr('{input} read, {output} written', { input: dollars(inputUsd), output: dollars(outputUsd) });

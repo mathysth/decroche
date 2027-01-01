@@ -15,7 +15,7 @@ export function anthropic(): Anthropic {
   const key = apiKey('ANTHROPIC_API_KEY');
   // Never any other credentials found on the server: everyone pays with their own key
   if (!key)
-    throw new ClaudeError('Il manque ta clé Claude : ajoute-la dans Réglages, Modèles et budget.');
+    throw new ClaudeError('Your Claude key is missing: add it in Settings, Models and budget.');
   if (client?.key !== key) client = { key, anthropic: new Anthropic({ apiKey: key }) };
   return client.anthropic;
 }
@@ -42,21 +42,21 @@ export interface StructuredCall<S extends z.ZodType> {
 /** SDK error → French message (other errors pass through as is) */
 export function toClaudeError(error: unknown): unknown {
   if (error instanceof Anthropic.AuthenticationError)
-    return new ClaudeError('Clé Claude refusée : change-la dans Réglages, Modèles et budget.');
+    return new ClaudeError('Claude key refused: change it in Settings, Models and budget.');
   if (error instanceof Anthropic.RateLimitError)
-    return new ClaudeError('Limite de débit Claude atteinte : réessaie dans une minute.');
+    return new ClaudeError('Claude rate limit reached: try again in a minute.');
   if (error instanceof Anthropic.APIError)
-    return new ClaudeError(`Erreur de l'API Claude (${error.status ?? '?'}) : ${error.message}`);
+    return new ClaudeError(`Claude API error (${error.status ?? '?'}): ${error.message}`);
   // Response cut off in the middle of the JSON (often max_tokens too low for the model's reasoning)
   if (
     error instanceof Anthropic.AnthropicError &&
     error.message.includes('Failed to parse structured output')
   )
     return new ClaudeError(
-      'Réponse de Claude coupée avant la fin : réessaie, ou signale-le si ça se répète.',
+      'Claude’s response was cut off before the end: try again, or report it if it keeps happening.',
     );
   if (error instanceof Anthropic.AnthropicError) {
-    return new ClaudeError(`Appel à Claude impossible : ${error.message}`);
+    return new ClaudeError(`Couldn’t call Claude: ${error.message}`);
   }
   return error;
 }
@@ -93,11 +93,11 @@ export async function structuredCall<S extends z.ZodType>(
   });
 
   if (response.stop_reason === 'refusal')
-    throw new ClaudeError('Claude a refusé de traiter ce contenu.');
+    throw new ClaudeError('Claude refused to process this content.');
   if (response.stop_reason === 'max_tokens')
-    throw new ClaudeError('Réponse de Claude tronquée (max_tokens atteint).');
+    throw new ClaudeError('Claude’s response was cut off (max_tokens reached).');
   const parsed = call.schema.safeParse(response.parsed_output);
   if (!parsed.success)
-    throw new ClaudeError('Réponse de Claude illisible (ne respecte pas le schéma attendu).');
+    throw new ClaudeError('Unreadable response from Claude (doesn’t match the expected format).');
   return { data: parsed.data as z.infer<S>, costUsd };
 }

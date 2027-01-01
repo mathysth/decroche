@@ -70,17 +70,17 @@ export function opening(lead: LeadDetail): string {
   if (opener?.lines[0]) return opener.lines[0];
   const [name, first] = [leadName(lead), firstName(lead)];
   const who = first && ` ${first}`;
-  if (lead.role === 'a_appeler')
+  if (lead.role === 'to_call')
     return tr(
       (leadKind(lead.activity) ?? usualKind()).opening ??
-        'Bonjour, je suis bien chez {name} ? Vous avez deux minutes ?',
+        'Hi, is this {name}? Do you have two minutes?',
       { name },
     );
   const own = moduleOpening(lead, who);
   if (own) return own;
-  if (lead.role === 'interesse')
-    return tr('Bonjour{who}, on s’est parlé il y a peu. Je vous montre en dix minutes ?', { who });
-  return tr('Bonjour{who}, je vous rappelle au sujet de {name}. C’est un bon moment ?', {
+  if (lead.role === 'interested')
+    return tr('Hi{who}, we spoke recently. Can I show you in ten minutes?', { who });
+  return tr('Hi{who}, I’m calling back about {name}. Is this a good time?', {
     who,
     name,
   });
@@ -108,9 +108,9 @@ export function hourOf(iso: string): string {
 }
 
 const NEAR: Record<number, string> = {
-  [-1]: tr('hier'),
-  0: tr('aujourd’hui'),
-  1: tr('demain'),
+  [-1]: tr('yesterday'),
+  0: tr('today'),
+  1: tr('tomorrow'),
 };
 
 /** Inside a sentence: “tomorrow”, “Monday 28 December” */
@@ -132,17 +132,17 @@ export const dayTitle = (iso: string): string => capitalize(dayInText(iso));
 /** “tomorrow at 10 h” */
 export function momentInText(iso: string): string {
   const hour = hourOf(iso);
-  return hour ? tr('{day} à {hour}', { day: dayInText(iso), hour }) : dayInText(iso);
+  return hour ? tr('{day} at {hour}', { day: dayInText(iso), hour }) : dayInText(iso);
 }
 
 /** “3 days ago”, “yesterday”, “this morning” */
 export function ago(iso: string): string {
   const days = -dayDiff(iso);
-  if (days <= 0) return new Date(iso).getHours() < 12 ? tr('ce matin') : tr('aujourd’hui');
-  if (days === 1) return tr('hier');
-  if (days < 14) return tr('il y a {days} jours', { days });
-  if (days < 60) return tr('il y a {weeks} semaines', { weeks: Math.round(days / 7) });
-  return tr('il y a {months} mois', { months: Math.round(days / 30) });
+  if (days <= 0) return new Date(iso).getHours() < 12 ? tr('this morning') : tr('today');
+  if (days === 1) return tr('yesterday');
+  if (days < 14) return tr('{days} days ago', { days });
+  if (days < 60) return tr('{weeks} weeks ago', { weeks: Math.round(days / 7) });
+  return tr('{months} months ago', { months: Math.round(days / 30) });
 }
 
 /* ---- What's waiting ------------------------------------------------------------------------------------------------ */
@@ -181,9 +181,9 @@ export const shortDay = (iso: string): string =>
 export function shortWhen({ at }: Todo): string {
   if (!at) return '';
   const diff = dayDiff(at);
-  if (diff < 0) return diff === -1 ? tr('Hier') : tr('{days} j de retard', { days: -diff });
-  if (diff === 0) return hourOf(at) || tr('Aujourd’hui');
-  if (diff === 1) return tr('Demain');
+  if (diff < 0) return diff === -1 ? tr('Yesterday') : tr('{days} days late', { days: -diff });
+  if (diff === 0) return hourOf(at) || tr('Today');
+  if (diff === 1) return tr('Tomorrow');
   return capitalize(
     dateText(at, diff < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }),
   );
@@ -191,9 +191,9 @@ export function shortWhen({ at }: Todo): string {
 
 /** “Tomorrow, 10 h”, “Wednesday, 10 h”, “2 days late” */
 export function dayAndHour(todo: Todo): string {
-  if (!todo.at) return capitalize(tr('dès que possible'));
+  if (!todo.at) return capitalize(tr('as soon as possible'));
   const diff = dayDiff(todo.at);
-  const day = diff === 0 ? tr('Aujourd’hui') : shortWhen(todo);
+  const day = diff === 0 ? tr('Today') : shortWhen(todo);
   return [day, diff >= 0 && diff < 7 ? hourOf(todo.at) : ''].filter(Boolean).join(', ');
 }
 
@@ -213,12 +213,12 @@ export function datesOf(lead: LeadSummary, group?: RowGroup): Todo[] {
 /** “Call back”, “Write to them”, “Reply to them” */
 export function verbOf(todo: Todo, lead: Pick<LeadSummary, 'role' | 'phone'>): string {
   if (todo.kind === 'meeting')
-    return isPast(todo.at) ? tr('Dire comment s’est passé le rendez-vous') : tr('Rendez-vous');
-  if (todo.kind === 'reply') return tr('Lui répondre');
-  if (todo.kind === 'silent') return tr('Sans nouvelles depuis {days} jours', { days: todo.days });
-  if (todo.kind === 'email') return tr('Lui écrire');
-  if (!lead.phone) return tr('Trouver son numéro');
-  return lead.role === 'a_appeler' ? tr('Appeler') : tr('Rappeler');
+    return isPast(todo.at) ? tr('Say how the meeting went') : tr('Meeting');
+  if (todo.kind === 'reply') return tr('Reply to them');
+  if (todo.kind === 'silent') return tr('No news for {days} days', { days: todo.days });
+  if (todo.kind === 'email') return tr('Write to this client');
+  if (!lead.phone) return tr('Find their number');
+  return lead.role === 'to_call' ? tr('Call') : tr('Call back');
 }
 
 /**
@@ -231,12 +231,12 @@ export function lineOf(
   dated = false,
 ): { text: string; said: boolean } {
   if (lead.jobState === 'queued' || lead.jobState === 'running')
-    return { text: tr('Lecture de son site…'), said: false };
+    return { text: tr('Reading their website…'), said: false };
   // “Call back” can already be read in the “To call” title
   const withVerb = !group;
   const next = nextUp(lead, group);
   if (next?.todo.kind === 'reply')
-    return { text: lead.replyExcerpt || tr('A répondu à ton e-mail'), said: true };
+    return { text: lead.replyExcerpt || tr('Replied to your email'), said: true };
   const about = richTextExcerpt(lead.lastNote ?? '') || factsOf(lead);
   if (!next || dated || (!withVerb && !next.also && next.todo.kind !== 'silent'))
     return { text: about, said: false };
@@ -245,7 +245,7 @@ export function lineOf(
   if (!next.also && about.toLowerCase().startsWith(verb.toLowerCase()))
     return { text: about, said: false };
   const what = next.also
-    ? tr('{first}, puis {then}', { first: verb, then: verbOf(next.also, lead).toLowerCase() })
+    ? tr('{first}, then {then}', { first: verb, then: verbOf(next.also, lead).toLowerCase() })
     : verb;
   return { text: about ? `${what}. ${about}` : what, said: false };
 }
@@ -259,15 +259,15 @@ export interface Slot {
 /** Four dates said as on the phone, never a weekend: “Tomorrow”, “Wednesday”, “In a week” */
 export function slots(from = new Date()): Slot[] {
   const name = (at: string) =>
-    dayDiff(at, from) === 1 ? tr('Demain') : capitalize(dateText(at, { weekday: 'long' }));
+    dayDiff(at, from) === 1 ? tr('Tomorrow') : capitalize(dateText(at, { weekday: 'long' }));
   const [soon, next] = [workday(1, undefined, from), workday(3, undefined, from)];
   return [
     { label: name(soon), at: soon },
     { label: name(next), at: next },
-    { label: tr('Dans une semaine'), at: workday(5, undefined, from) },
-    { label: tr('Dans un mois'), at: workday(21, undefined, from) },
+    { label: tr('In a week'), at: workday(5, undefined, from) },
+    { label: tr('In a month'), at: workday(21, undefined, from) },
   ];
 }
 
 /** Checkbox under a note, when no module says what the AI does with it */
-export const AI_MAY_READ = tr('L’IA peut lire cette note');
+export const AI_MAY_READ = tr('AI can read this note');

@@ -14,10 +14,10 @@ export interface LeadTab extends Placed {
 }
 
 const CORE: LeadTab[] = [
-  { key: 'info', path: '', page: 'info', label: tr('Établissement') },
-  { key: 'record', path: '/record', page: 'record', label: tr('Fiche') },
-  { key: 'sales', path: '/sales', page: 'sales', label: tr('Ventes') },
-  { key: 'discussion', path: '/discussion', page: null, label: tr('Discussion') },
+  { key: 'info', path: '', page: 'info', label: tr('Business') },
+  { key: 'record', path: '/record', page: 'record', label: tr('Record') },
+  { key: 'sales', path: '/sales', page: 'sales', label: tr('Sales') },
+  { key: 'discussion', path: '/discussion', page: null, label: tr('Conversation') },
   { key: 'notes', path: '/notes', page: 'notes', label: tr('Notes') },
 ];
 

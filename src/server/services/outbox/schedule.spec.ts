@@ -17,22 +17,22 @@ import {
 const TZ = 'Europe/Paris';
 const RAMP = [5, 8, 11, 14, 17, 20];
 
-describe('heures et jours', () => {
-  it('lit « HH:MM »', () => {
+describe('times and days', () => {
+  it('reads “HH:MM”', () => {
     expect(parseTime('09:00')).toBe(540);
     expect(parseTime('17:30')).toBe(1050);
     expect(parseTime('24:00')).toBeNull();
     expect(parseTime('9h')).toBeNull();
   });
 
-  it('donne l’heure de Paris en hiver et en été', () => {
+  it('gives Paris time in winter and in summer', () => {
     // 21/12/2026: UTC+1; 15/06/2026: UTC+2
     expect(zonedTime('2026-12-21', 9 * 60, TZ).toISOString()).toBe('2026-12-21T08:00:00.000Z');
     expect(zonedTime('2026-06-15', 9 * 60, TZ).toISOString()).toBe('2026-06-15T07:00:00.000Z');
     expect(dayKey(new Date('2026-12-21T23:30:00Z'), TZ)).toBe('2026-12-22');
   });
 
-  it('ne compte que les jours ouvrés', () => {
+  it('only counts business days', () => {
     expect(isBusinessDay('2026-12-21')).toBe(true); // Monday
     expect(isBusinessDay('2026-12-26')).toBe(false); // Saturday
     expect(isBusinessDay('2026-12-27')).toBe(false); // Sunday
@@ -42,7 +42,7 @@ describe('heures et jours', () => {
     expect(businessDayIndex('2026-12-21', '2026-12-21')).toBe(0);
   });
 
-  it('dit si un instant est dans la fenêtre d’un jour ouvré', () => {
+  it('says whether a moment is within a business day’s window', () => {
     const start = 9 * 60;
     const end = 17 * 60 + 30;
     expect(insideWindow(new Date('2026-12-21T09:00:00Z'), TZ, start, end)).toBe(true); // 10:00 in Paris
@@ -52,8 +52,8 @@ describe('heures et jours', () => {
   });
 });
 
-describe('montée en charge', () => {
-  it('suit la rampe les premiers jours ouvrés, puis le plafond de la boîte', () => {
+describe('ramp-up', () => {
+  it('follows the ramp on the first business days, then the mailbox cap', () => {
     const cap = (day: string) =>
       capForDay({ dailyCap: 20, rampUp: RAMP, startDay: '2026-12-21', day });
     expect(cap('2026-12-21')).toBe(5);
@@ -62,7 +62,7 @@ describe('montée en charge', () => {
     expect(cap('2027-02-01')).toBe(20);
   });
 
-  it('ne dépasse jamais le plafond de la boîte', () => {
+  it('never exceeds the mailbox cap', () => {
     expect(
       capForDay({ dailyCap: 6, rampUp: RAMP, startDay: '2026-12-21', day: '2026-12-23' }),
     ).toBe(6);
@@ -75,7 +75,7 @@ describe('montée en charge', () => {
   });
 });
 
-describe('créneaux', () => {
+describe('time slots', () => {
   const base = {
     timeZone: TZ,
     windowStart: 9 * 60,
@@ -83,7 +83,7 @@ describe('créneaux', () => {
     minGapMs: 4 * 60_000,
   };
 
-  it('tire une heure dans la fenêtre du jour ouvré', () => {
+  it('picks a time within the business day’s window', () => {
     const at = planSendTime({
       ...base,
       earliest: new Date('2026-12-21T06:00:00Z'), // Monday 7:00 in Paris
@@ -95,7 +95,7 @@ describe('créneaux', () => {
     expect(dayKey(at, TZ)).toBe('2026-12-21');
   });
 
-  it('passe au lundi après la fenêtre du vendredi, et saute le week-end', () => {
+  it('moves to Monday after Friday’s window, and skips the weekend', () => {
     const at = planSendTime({
       ...base,
       earliest: new Date('2026-12-25T17:00:00Z'), // Friday 18:00
@@ -107,7 +107,7 @@ describe('créneaux', () => {
     expect(at.toISOString()).toBe('2026-12-28T08:00:00.000Z');
   });
 
-  it('passe au jour suivant quand le plafond du jour est atteint', () => {
+  it('moves to the next day when the daily cap is reached', () => {
     const at = planSendTime({
       ...base,
       earliest: new Date('2026-12-21T08:00:00Z'),
@@ -121,7 +121,7 @@ describe('créneaux', () => {
     expect(dayKey(at, TZ)).toBe('2026-12-22');
   });
 
-  it('garde l’écart minimal avec les autres envois de la boîte', () => {
+  it('keeps the minimum gap with the mailbox’s other sends', () => {
     const taken = [new Date('2026-12-21T12:00:00Z')];
     const values = [0.5, 0.9];
     let index = 0;
@@ -136,7 +136,7 @@ describe('créneaux', () => {
     expect(Math.abs(at.getTime() - taken[0]!.getTime())).toBeGreaterThanOrEqual(base.minGapMs);
   });
 
-  it('renvoie null si aucun créneau (plafond à 0)', () => {
+  it('returns null if there is no slot (cap at 0)', () => {
     expect(
       planSendTime({
         ...base,
@@ -150,8 +150,8 @@ describe('créneaux', () => {
   });
 });
 
-describe('rotation des boîtes', () => {
-  it('prend la boîte la moins chargée, la plus ancienne à égalité', () => {
+describe('mailbox rotation', () => {
+  it('takes the least loaded mailbox, the oldest on a tie', () => {
     expect(
       pickMailbox([
         { id: 1, load: 3 },

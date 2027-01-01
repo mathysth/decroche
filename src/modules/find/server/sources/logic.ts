@@ -84,17 +84,17 @@ export function openDataPrompt(
   if (item.origins.length === 0) return '';
   const lines = item.origins.map(
     (origin) =>
-      `- ${origin.source}${origin.category ? ` (${origin.category})` : ''}${origin.url ? ` : ${origin.url}` : ''}`,
+      `- ${origin.source}${origin.category ? ` (${origin.category})` : ''}${origin.url ? `: ${origin.url}` : ''}`,
   );
   const facts = [
-    item.address ? `adresse ${item.address}` : null,
-    item.phone ? `téléphone ${item.phone}` : null,
-    item.email ? `e-mail ${item.email}` : null,
+    item.address ? `address ${item.address}` : null,
+    item.phone ? `phone ${item.phone}` : null,
+    item.email ? `email ${item.email}` : null,
     item.siret ? `SIRET ${item.siret}` : null,
   ].filter(Boolean);
   return [
-    `Trouvé dans des données ouvertes (à confirmer, elles peuvent être anciennes) :\n${lines.join('\n')}`,
-    facts.length ? `Données ouvertes : ${facts.join(' ; ')}` : '',
+    `Found in open data (to be confirmed, it may be out of date):\n${lines.join('\n')}`,
+    facts.length ? `Open data: ${facts.join('; ')}` : '',
   ]
     .filter(Boolean)
     .join('\n');

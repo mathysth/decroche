@@ -20,9 +20,9 @@ const isOn = (filled: boolean) => {
   return filters.value.productFields.includes(key);
 };
 const items = computed<MenuItem[]>(() => [
-  { key: 'filled', label: tr('Rempli'), on: isOn(true) },
-  { key: 'empty', label: tr('À remplir'), on: isOn(false) },
-  { key: 'hide', label: tr('Masquer la colonne'), separated: true },
+  { key: 'filled', label: tr('Filled in'), on: isOn(true) },
+  { key: 'empty', label: tr('To fill in'), on: isOn(false) },
+  { key: 'hide', label: tr('Hide this column'), separated: true },
 ]);
 const filtered = computed(() => items.value.some((item) => item.on));
 

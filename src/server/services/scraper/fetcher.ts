@@ -39,7 +39,7 @@ export async function readLimited(
   maxBytes: number,
 ): Promise<Buffer> {
   const declared = Number(response.headers.get('content-length') ?? '0');
-  if (declared > maxBytes) throw new FetchError(`Fichier trop lourd (${declared} octets)`);
+  if (declared > maxBytes) throw new FetchError(`File too large (${declared} bytes)`);
   if (!response.body) return Buffer.alloc(0);
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -50,7 +50,7 @@ export async function readLimited(
     total += value.byteLength;
     if (total > maxBytes) {
       await reader.cancel();
-      throw new FetchError(`Fichier trop lourd (plus de ${maxBytes} octets)`);
+      throw new FetchError(`File too large (over ${maxBytes} bytes)`);
     }
     chunks.push(value);
   }
@@ -82,30 +82,30 @@ export async function safeFetch(
         error instanceof Error &&
         (error.name === 'TimeoutError' || error.name === 'AbortError')
       ) {
-        throw new FetchError(`Délai dépassé (${FETCH_TIMEOUT_MS / 1000} s) : ${url.href}`);
+        throw new FetchError(`Timed out (${FETCH_TIMEOUT_MS / 1000} s): ${url.href}`);
       }
-      throw new FetchError(`Connexion impossible : ${url.href}`);
+      throw new FetchError(`Couldn’t connect: ${url.href}`);
     }
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
       await response.body?.cancel();
-      if (!location) throw new FetchError(`Redirection sans destination : ${url.href}`);
+      if (!location) throw new FetchError(`Redirect with no destination: ${url.href}`);
       current = new URL(location, url).href;
       continue;
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new FetchError(`HTTP ${response.status} : ${url.href}`);
+      throw new FetchError(`HTTP ${response.status}: ${url.href}`);
     }
     const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
     if (!options.contentTypes.some((prefix) => contentType.startsWith(prefix))) {
       await response.body?.cancel();
-      throw new FetchError(`Type de contenu refusé (${contentType || 'inconnu'}) : ${url.href}`);
+      throw new FetchError(`Content type refused (${contentType || 'unknown'}): ${url.href}`);
     }
     const body = await readLimited(response, options.maxBytes);
     return { url: url.href, contentType, body };
   }
-  throw new FetchError(`Trop de redirections : ${rawUrl}`);
+  throw new FetchError(`Too many redirects: ${rawUrl}`);
 }
 
 export function fetchHtml(url: string): Promise<FetchedResource> {
@@ -157,7 +157,7 @@ export async function probeUrl(rawUrl: string, timeoutMs = 10_000): Promise<Prob
         error instanceof Error &&
         (error.name === 'TimeoutError' || error.name === 'AbortError')
       ) {
-        throw new FetchError(`délai dépassé (${timeoutMs / 1000} s)`);
+        throw new FetchError(`timed out (${timeoutMs / 1000} s)`);
       }
       throw new FetchError('connexion impossible');
     }
@@ -170,7 +170,7 @@ export async function probeUrl(rawUrl: string, timeoutMs = 10_000): Promise<Prob
     }
     return { status: response.status, finalUrl: url.href };
   }
-  throw new FetchError('trop de redirections');
+  throw new FetchError('too many redirects');
 }
 
 export { UnsafeUrlError };

@@ -19,6 +19,6 @@ export function modelsText(
   const chosen = searchModelChoices(mode, values, suggested);
   const [plan, search, check] = SEARCH_TASKS.map((task) => modelName(chosen[task], catalog));
   return plan === search && search === check
-    ? tr('{name} fait tout.', { name: plan })
-    : tr('{plan} fait le plan, {search} cherche, {check} vérifie.', { plan, search, check });
+    ? tr('{name} does it all.', { name: plan })
+    : tr('{plan} drafts the plan, {search} searches, {check} checks.', { plan, search, check });
 }

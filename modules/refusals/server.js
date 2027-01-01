@@ -102,7 +102,7 @@ action('read', async ({ id }) => {
 /** The ones waiting, and the ones from calls made while this module was off */
 action('catchUp', async () => {
   await onlyAdmin();
-  const calls = await core.calls.list({ outcome: 'pas_interesse', limit: 5000 });
+  const calls = await core.calls.list({ outcome: 'not_interested', limit: 5000 });
   for (const { id: callId, clientId, note, at } of callsToRead(calls, await list('refusals')))
     await addRefusal({ clientId, source: 'call', callId, note, refusedAt: at });
   for (const { id } of counted(await loadRefusals())) {

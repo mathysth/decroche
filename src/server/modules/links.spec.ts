@@ -40,7 +40,7 @@ const broken: ServerModule = {
 const taker: ServerModule = {
   manifest: { ...manifest('taker'), uses: ['giver'] },
   on: { 'giver.done': ({ data }) => heard(data.count) },
-  hooks: { 'giver.lines': (lines, { name }) => [...lines, `vu par ${name}`] },
+  hooks: { 'giver.lines': (lines, { name }) => [...lines, `seen by ${name}`] },
 };
 const silent = () => undefined;
 const delivered = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -54,41 +54,41 @@ beforeEach(() => {
   for (const id of ['giver', 'broken', 'taker']) setModuleEnabled(id, true, silent);
 });
 
-it('prévient les autres modules une fois l’action finie', async () => {
+it('tells the other modules once the action is done', async () => {
   emit('giver.done', { data: { count: 3 } });
   expect(heard).not.toHaveBeenCalled();
   await delivered();
   expect(heard).toHaveBeenCalledWith(3);
 });
 
-it('n’annonce rien si l’action est annulée, ni si le module est éteint', async () => {
+it('announces nothing if the action is cancelled, or if the module is off', async () => {
   expect(() =>
     transaction(() => {
       emit('giver.done', { data: { count: 1 } });
-      throw new Error('annulé');
+      throw new Error('cancelled');
     }),
-  ).toThrow('annulé');
+  ).toThrow('cancelled');
   setModuleEnabled('giver', false, silent);
   emit('giver.done', { data: { count: 2 } });
   await delivered();
   expect(heard).not.toHaveBeenCalled();
 });
 
-it('refuse un événement que le manifeste ne déclare pas', () => {
+it('refuses an event the manifest doesn’t declare', () => {
   expect(() => emit('giver.forgotten', { data: {} })).toThrow(/manifeste/);
 });
 
-it('prête une fonction tant que son module est allumé', () => {
+it('lends a function as long as its module is on', () => {
   expect(service('giver.double')?.(4)).toBe(8);
   setModuleEnabled('giver', false, silent);
   expect(service('giver.double')).toBeNull();
 });
 
-it('complète une valeur, sans s’arrêter au module en panne', () => {
-  expect(runHook('giver.lines', ['début'], { name: 'taker' })).toEqual(['début', 'vu par taker']);
+it('completes a value, without stopping at the failing module', () => {
+  expect(runHook('giver.lines', ['start'], { name: 'taker' })).toEqual(['start', 'seen by taker']);
 });
 
-it('exige le nom du module devant ce qu’il donne', () => {
+it('requires the module name in front of what it provides', () => {
   expect(linkProblem('giver', ['giver.done', 'giver.two_words'])).toBeNull();
   expect(linkProblem('giver', ['other.done'])).toMatch(/giver\./);
   expect(linkProblem('giver', ['done'])).toMatch(/giver\./);

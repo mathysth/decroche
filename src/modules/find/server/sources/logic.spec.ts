@@ -28,12 +28,12 @@ const osmOrigin: DiscoveryOrigin = {
 };
 
 describe('resolveSelection', () => {
-  it('sans choix enregistré : les sources cochées par défaut, zone du plan', () => {
+  it('with no saved choice: the sources ticked by default, the plan’s area', () => {
     const config = defaultSourcesConfig();
     expect(resolveSelection(null, config)).toEqual({ sources: config.enabled, areaQuery: null });
   });
 
-  it('un choix enregistré l’emporte, source par source', () => {
+  it('a saved choice wins, source by source', () => {
     const selection = resolveSelection(
       { sources: { claude: false, google: true } as never, areaQuery: '  Villeurbanne ' },
       defaultSourcesConfig(),
@@ -45,8 +45,8 @@ describe('resolveSelection', () => {
   });
 });
 
-describe('clés d’identité', () => {
-  it('candidat : clés de la recherche + SIRET', () => {
+describe('identity keys', () => {
+  it('candidate: search keys + SIRET', () => {
     expect(
       identityKeys({
         name: 'Le Sucre',
@@ -64,7 +64,7 @@ describe('clés d’identité', () => {
     ]);
   });
 
-  it('prospect : colonnes normalisées, nom + ville seulement si la ville est connue', () => {
+  it('client: normalised columns, name + city only if the city is known', () => {
     expect(
       leadKeys({
         name: 'Le Sucre',
@@ -78,7 +78,7 @@ describe('clés d’identité', () => {
 });
 
 describe('unionOrigins', () => {
-  it('ajoute sans doublon', () => {
+  it('adds without duplicates', () => {
     expect(
       unionOrigins([osmOrigin], [osmOrigin, { ...osmOrigin, source: 'sirene', externalId: '1' }]),
     ).toHaveLength(2);
@@ -86,7 +86,7 @@ describe('unionOrigins', () => {
 });
 
 describe('openDataPrompt', () => {
-  it('rien pour un candidat de la recherche web', () => {
+  it('nothing for a candidate from the web search', () => {
     expect(
       openDataPrompt({
         origins: [],
@@ -99,7 +99,7 @@ describe('openDataPrompt', () => {
     ).toBe('');
   });
 
-  it('liste les fiches et les données ouvertes', () => {
+  it('lists the records and the open data', () => {
     const text = openDataPrompt({
       origins: [osmOrigin],
       phone: '+33427781200',
@@ -108,10 +108,8 @@ describe('openDataPrompt', () => {
       siret: null,
       fieldSources: { phone: 'osm' },
     });
-    expect(text).toContain('- osm (amenity=music_venue) : https://www.openstreetmap.org/node/1');
-    expect(text).toContain(
-      'Données ouvertes : adresse 50 Quai Rambaud, 69002 Lyon ; téléphone +33427781200',
-    );
+    expect(text).toContain('- osm (amenity=music_venue): https://www.openstreetmap.org/node/1');
+    expect(text).toContain('Open data: address 50 Quai Rambaud, 69002 Lyon; phone +33427781200');
   });
 });
 
@@ -125,7 +123,7 @@ describe('keepOpenData', () => {
     siret: null,
   };
 
-  it('garde le téléphone ouvert que Claude n’a pas sourcé, avec la fiche comme source', () => {
+  it('keeps the open phone number Claude didn’t source, with the record as its source', () => {
     const kept = keepOpenData(item, {
       website: 'https://le-sucre.eu/',
       phone: null,
@@ -141,31 +139,31 @@ describe('keepOpenData', () => {
     expect(kept.fieldSources).toEqual({ phone: 'osm', website: 'osm', email: 'claude' });
   });
 
-  it('une donnée différente trouvée par Claude passe en « claude »', () => {
+  it('a different value found by Claude becomes “claude”', () => {
     const kept = keepOpenData(item, { phone: '+33400000000', website: null });
     expect(kept.fieldSources.phone).toBe('claude');
     expect(kept.values).toEqual({ website: 'https://le-sucre.eu/' });
   });
 });
 
-describe('réglages des sources', () => {
-  it('valeurs par défaut valides', () => {
+describe('source settings', () => {
+  it('valid default values', () => {
     expect(SourcesConfigSchema.safeParse(defaultSourcesConfig()).success).toBe(true);
   });
 
-  it('refuse un plafond Google au-delà de la marge sous le quota gratuit', () => {
+  it('refuses a Google cap beyond the margin under the free quota', () => {
     const config = { ...defaultSourcesConfig(), google: { monthlyCap: GOOGLE_MAX_CAP + 1 } };
     expect(SourcesConfigSchema.safeParse(config).success).toBe(false);
   });
 
-  it('refuse un tag OSM qui pourrait casser la requête Overpass', () => {
+  it('refuses an OSM tag that could break the Overpass query', () => {
     const config = defaultSourcesConfig();
     config.osm.tags.venue = ['amenity="x"];out;'];
     expect(SourcesConfigSchema.safeParse(config).success).toBe(false);
   });
 
-  it('configuration abîmée : valeurs par défaut', () => {
-    expect(resolveSourcesConfig('{pas du json')).toEqual({
+  it('damaged configuration: default values', () => {
+    expect(resolveSourcesConfig('{not json')).toEqual({
       config: defaultSourcesConfig(),
       stored: false,
     });

@@ -12,33 +12,33 @@ const meeting = (place: string | null): Meeting => ({
 });
 
 describe('readPlace', () => {
-  it('garde le lien d’une invitation collée en entier', () => {
-    expect(
-      readPlace('Participer avec Google Meet\nhttps://meet.google.com/abc-defg-hij\nOu composez…'),
-    ).toBe('https://meet.google.com/abc-defg-hij');
+  it('keeps the link from an invitation pasted whole', () => {
+    expect(readPlace('Join with Google Meet\nhttps://meet.google.com/abc-defg-hij\nOr dial…')).toBe(
+      'https://meet.google.com/abc-defg-hij',
+    );
   });
 
-  it('complète un lien copié sans son début', () => {
+  it('completes a link copied without its beginning', () => {
     expect(readPlace(' meet.google.com/abc-defg-hij ')).toBe(
       'https://meet.google.com/abc-defg-hij',
     );
   });
 
-  it('laisse une adresse comme elle est', () => {
+  it('leaves an address as it is', () => {
     expect(readPlace('12 rue des Lilas, Lyon')).toBe('12 rue des Lilas, Lyon');
     expect(readPlace('  ')).toBeNull();
   });
 });
 
-describe('placeText et linkOf', () => {
-  it('dit où ça se passe', () => {
+describe('placeText and linkOf', () => {
+  it('says where it happens', () => {
     expect(placeText(meeting('https://meet.google.com/abc'))).toBe('Google Meet');
     expect(placeText(meeting('https://us02web.zoom.us/j/1'))).toBe('Zoom');
-    expect(placeText(meeting('Chez lui'))).toBe('Chez lui');
+    expect(placeText(meeting('At their place'))).toBe('At their place');
   });
 
-  it('n’ouvre que des liens web', () => {
+  it('only opens web links', () => {
     expect(linkOf(meeting('javascript:alert(1)'))).toBeNull();
-    expect(linkOf(meeting('Chez lui'))).toBeNull();
+    expect(linkOf(meeting('At their place'))).toBeNull();
   });
 });

@@ -15,7 +15,7 @@ const fmt = formatter(currentLocale());
 /** Those just added don't count while they're empty */
 const known = computed(() => hours.value.filter(({ start, end }) => start && end));
 const closed = computed(() =>
-  fmt.list(closedDays(known.value).map((day) => tr('le {day}', { day: fmt.weekday(day) }))),
+  fmt.list(closedDays(known.value).map((day) => tr('on {day}', { day: fmt.weekday(day) }))),
 );
 /** A time is missing, and you moved on: no red on the line being filled */
 const current = ref<number | null>(null);
@@ -35,14 +35,14 @@ async function add(): Promise<void> {
   root.value?.querySelector<HTMLElement>('li:last-child input')?.focus();
 }
 function remove(index: number): void {
-  removeWithUndo(() => hours.value, index, tr('Horaires retirés'));
+  removeWithUndo(() => hours.value, index, tr('Hours removed'));
   void focusAt(root.value, '.remove, .add', index);
 }
 </script>
 
 <template>
   <section ref="root" data-field="openingHours">
-    <h2 class="section-title">{{ tr('Ses horaires') }}</h2>
+    <h2 class="section-title">{{ tr('Their opening hours') }}</h2>
     <ul v-if="hours.length" class="list-plain">
       <li
         v-for="(line, index) in hours"
@@ -55,24 +55,24 @@ function remove(index: number): void {
             v-model="line.start"
             type="time"
             :data-field="`openingHours.${index}.start`"
-            :aria-label="tr('Ouvre à')"
+            :aria-label="tr('Opens at')"
             :aria-invalid="isMissing(line, line.start)"
           />
-          {{ tr('à') }}
+          {{ tr('to') }}
           <input
             v-model="line.end"
             type="time"
             :data-field="`openingHours.${index}.end`"
-            :aria-label="tr('Ferme à')"
+            :aria-label="tr('Closes at')"
             :aria-invalid="isMissing(line, line.end)"
           />
-          <span v-if="isNextDay(line)" class="muted small">{{ tr('le lendemain') }}</span>
+          <span v-if="isNextDay(line)" class="muted small">{{ tr('the next day') }}</span>
         </span>
         <span
           class="days"
           role="group"
           :data-field="`openingHours.${index}.days`"
-          :aria-label="tr('Jours')"
+          :aria-label="tr('Days')"
         >
           <button
             v-for="day in WEEK"
@@ -89,8 +89,8 @@ function remove(index: number): void {
         <button
           type="button"
           class="btn ghost icon remove"
-          :aria-label="tr('Retirer ces horaires')"
-          :title="tr('Retirer')"
+          :aria-label="tr('Remove these hours')"
+          :title="tr('Remove')"
           @click="remove(index)"
         >
           <Icon name="x" :size="17" />
@@ -99,14 +99,14 @@ function remove(index: number): void {
     </ul>
     <p class="muted">
       <template v-if="!known.length"
-        >{{ tr('Pas d’horaires pour l’instant.') }} {{ moduleHint('hours') }}</template
+        >{{ tr('No opening hours yet.') }} {{ moduleHint('hours') }}</template
       >
-      <template v-else-if="closed">{{ tr('Fermé {days}.', { days: closed }) }}</template>
-      <template v-else>{{ tr('Ouvert tous les jours.') }}</template>
+      <template v-else-if="closed">{{ tr('Closed {days}.', { days: closed }) }}</template>
+      <template v-else>{{ tr('Open every day.') }}</template>
     </p>
     <button type="button" class="btn sm add" @click="add">
       <Icon name="plus" :size="16" />{{
-        hours.length ? tr('Ajouter d’autres heures') : tr('Ajouter ses horaires')
+        hours.length ? tr('Add other hours') : tr('Add their opening hours')
       }}
     </button>
   </section>

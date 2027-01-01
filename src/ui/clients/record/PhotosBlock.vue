@@ -25,13 +25,13 @@ const shelves = computed(() => groups.value.filter(({ urls }) => urls.length));
 const text = computed(() => {
   if (shelves.value.length)
     return tr(
-      'La photo principale s’affiche en haut de sa page. Sous chaque photo, choisis où elle va.',
+      'The main photo shows at the top of their page. Under each photo, choose where it goes.',
     );
   if (photos.value.length)
-    return tr('Aucune n’est choisie pour sa page. Sous chaque photo, choisis où elle va.');
+    return tr('None chosen for their page yet. Under each photo, choose where it goes.');
   return lead.value.collection
-    ? tr('Je n’en ai pas trouvé sur son site. Il pourra mettre les siennes sur sa page.')
-    : tr('Aucune pour l’instant : je les prends sur son site quand je le lis.');
+    ? tr('I didn’t find any on their website. They can add their own to their page.')
+    : tr('None yet: I take them from their website when I read it.');
 });
 
 /** Nothing chosen: they are already in sight */
@@ -42,13 +42,13 @@ const opened = ref<number | null>(null);
 
 <template>
   <section data-field="photos">
-    <h2 class="section-title">{{ tr('Ses photos') }}</h2>
+    <h2 class="section-title">{{ tr('Their photos') }}</h2>
     <p class="muted">{{ text }}</p>
     <div v-for="group in shelves" :key="group.place" class="shelf">
       <h3>
         {{ group.title }}
         <span class="muted small num">{{
-          tr('{count} sur {max}', { count: group.urls.length, max: group.max })
+          tr('{count} of {max}', { count: group.urls.length, max: group.max })
         }}</span>
       </h3>
       <PhotoGrid
@@ -63,7 +63,7 @@ const opened = ref<number | null>(null);
       v-model:open="othersOpen"
       small
       class="others"
-      :title="tr('Les autres photos')"
+      :title="tr('The other photos')"
       :count="photosIn('').length"
     >
       <PhotoGrid :photos="photosIn('')" :groups="groups" @open="opened = $event" @move="move" />

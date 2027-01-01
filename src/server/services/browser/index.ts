@@ -18,7 +18,7 @@ export const BROWSER_INSTALL_COMMAND = 'pnpm exec playwright-core install --only
 export class BrowserMissingError extends Error {
   constructor() {
     super(
-      `Chromium n'est pas installé. Lance une fois « ${BROWSER_INSTALL_COMMAND} » à la racine du dépôt (environ 100 Mo), ou indique un Chrome existant dans CHROMIUM_PATH (.env), puis redémarre le serveur.`,
+      `Chromium isn’t installed. Run “${BROWSER_INSTALL_COMMAND}” once at the root of the repository (about 100 MB), or point CHROMIUM_PATH (.env) to an existing Chrome, then restart the server.`,
     );
     this.name = 'BrowserMissingError';
   }
@@ -111,6 +111,6 @@ export async function launchBrowser(): Promise<Browser> {
       if (!isMissingExecutable(error)) throw error;
     }
   }
-  console.warn('[decroche] aucun Chromium utilisable :', lastError);
+  console.warn('[decroche] no usable Chromium:', lastError);
   throw new BrowserMissingError();
 }

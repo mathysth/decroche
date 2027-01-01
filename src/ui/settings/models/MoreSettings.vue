@@ -19,17 +19,17 @@ const extras = computed(() => slotComponents('budget-more'));
 async function saveRate(text: string): Promise<void> {
   const usdToEur = parseAmount(text);
   if (usdToEur === null || usdToEur < 0.1 || usdToEur > 10)
-    throw new Error(tr('Écris un taux, par exemple 0,92.'));
+    throw new Error(tr('Enter a rate, for example 0.92.'));
   await props.save({ usdToEur });
 }
 </script>
 
 <template>
-  <Fold v-if="extras.length || values.displayCurrency === 'EUR'" :title="tr('Plus de réglages')">
+  <Fold v-if="extras.length || values.displayCurrency === 'EUR'" :title="tr('More settings')">
     <div class="cells">
       <InputCell
         v-if="values.displayCurrency === 'EUR'"
-        :label="tr('Un dollar vaut')"
+        :label="tr('One dollar is worth')"
         unit="€"
         inputmode="decimal"
         :value="String(values.usdToEur).replace('.', ',')"

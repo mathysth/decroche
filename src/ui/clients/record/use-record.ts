@@ -109,13 +109,13 @@ export function useRecord(root: Ref<HTMLElement | null>) {
     if (!dirty.value) return true;
     // A reading that finishes replaces the whole record: what would be saved now would be lost
     if (reading.value)
-      toast(tr('Tu pourras enregistrer dès que j’aurai fini de lire son site.'), 'info');
+      toast(tr('You can save as soon as I’ve finished reading their website.'), 'info');
     if (reading.value || busy.value) return false;
     const path = `/leads/${lead.value!.id}/record`;
     const saved = await act(
       'record',
       () => api.put<LeadDetail>(path, typed.value.record),
-      tr('Fiche enregistrée'),
+      tr('Profile saved'),
     );
     // While the returned record replaces the previous one: you can then leave without a prompt
     await nextTick();
@@ -126,8 +126,8 @@ export function useRecord(root: Ref<HTMLElement | null>) {
     const kept = draft.value;
     draft.value = draftOf(known.value);
     refused.value = false;
-    toast(tr('C’est annulé'), 'ok', undefined, {
-      label: tr('Remettre'),
+    toast(tr('Undone'), 'ok', undefined, {
+      label: tr('Put back'),
       run: () => (draft.value = kept),
     });
   }

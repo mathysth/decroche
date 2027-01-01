@@ -50,12 +50,12 @@ function add(layout: Layout = 'bullets'): void {
 const labels = layoutLabels();
 const layouts = LAYOUTS.map((value) => ({ value, label: labels[value] }));
 const actions = computed<MenuItem[]>(() => [
-  ...(index.value > 0 ? [{ key: 'up', label: tr('Monter'), icon: 'arrowUp' as const }] : []),
+  ...(index.value > 0 ? [{ key: 'up', label: tr('Move up'), icon: 'arrowUp' as const }] : []),
   ...(index.value < slides.value.length - 1
-    ? [{ key: 'down', label: tr('Descendre'), icon: 'arrowDown' as const }]
+    ? [{ key: 'down', label: tr('Move down'), icon: 'arrowDown' as const }]
     : []),
-  { key: 'copy', label: tr('Dupliquer'), icon: 'copy' },
-  { key: 'remove', label: tr('Supprimer'), icon: 'trash', danger: true, separated: true },
+  { key: 'copy', label: tr('Duplicate'), icon: 'copy' },
+  { key: 'remove', label: tr('Delete'), icon: 'trash', danger: true, separated: true },
 ]);
 function act(key: string): void {
   const next = [...slides.value];
@@ -72,10 +72,10 @@ function act(key: string): void {
 /* ---- The chart of a slide -------------------------------------------------------------------------------------------- */
 const values = ref<{ text: string; type: ChartType } | null>(null);
 const TYPES = [
-  { value: 'bar' as const, label: tr('Barres') },
-  { value: 'line' as const, label: tr('Lignes') },
-  { value: 'area' as const, label: tr('Aires') },
-  { value: 'donut' as const, label: tr('Anneau') },
+  { value: 'bar' as const, label: tr('Bars') },
+  { value: 'line' as const, label: tr('Lines') },
+  { value: 'area' as const, label: tr('Areas') },
+  { value: 'donut' as const, label: tr('Donut') },
 ];
 function openValues(): void {
   const chart = slide.value?.chart ?? startingChart();
@@ -84,7 +84,7 @@ function openValues(): void {
 async function saveValues(): Promise<void> {
   const chart = chartFromText(values.value!.text, values.value!.type);
   if (!chart.series.length || !chart.rows.length)
-    throw new Error(tr('Il faut une ligne de titres, puis au moins une ligne de valeurs.'));
+    throw new Error(tr('It needs a header row, then at least one row of values.'));
   change({ chart: { ...chart, format: slide.value?.chart?.format } });
   values.value = null;
 }
@@ -135,7 +135,7 @@ async function print(): Promise<void> {
           :model-value="slide.layout"
           :options="layouts"
           size="sm"
-          :aria-label="tr('Mise en page')"
+          :aria-label="tr('Layout')"
           @update:model-value="
             change({
               layout: $event,
@@ -144,13 +144,13 @@ async function print(): Promise<void> {
           "
         />
         <button v-if="slide.layout === 'chart'" type="button" class="btn sm" @click="openValues">
-          <Icon name="edit" :size="16" />{{ tr('Valeurs') }}
+          <Icon name="edit" :size="16" />{{ tr('Values') }}
         </button>
         <UiMenu
           :items="actions"
           icon="more"
           button-class="btn ghost icon sm"
-          :aria-label="tr('Autres actions')"
+          :aria-label="tr('More actions')"
           @select="act"
         />
       </template>
@@ -159,7 +159,7 @@ async function print(): Promise<void> {
         <Icon name="download" :size="16" />PDF
       </button>
       <button type="button" class="btn sm" :disabled="!slides.length" @click="present">
-        <Icon name="play" :size="16" />{{ tr('Présenter') }}
+        <Icon name="play" :size="16" />{{ tr('Present') }}
       </button>
     </div>
     <div class="desk">
@@ -168,7 +168,7 @@ async function print(): Promise<void> {
           <button
             type="button"
             :aria-current="i === index"
-            :aria-label="tr('Diapo {number}', { number: i + 1 })"
+            :aria-label="tr('Slide {number}', { number: i + 1 })"
             @click="at = i"
           >
             <span class="muted num">{{ i + 1 }}</span>
@@ -177,7 +177,7 @@ async function print(): Promise<void> {
         </li>
         <li v-if="!readonly">
           <button type="button" class="btn sm" @click="add()">
-            <Icon name="plus" :size="16" />{{ tr('Diapo') }}
+            <Icon name="plus" :size="16" />{{ tr('Slide') }}
           </button>
         </li>
       </ol>
@@ -190,7 +190,7 @@ async function print(): Promise<void> {
           @change="change"
           @chart="openValues"
         />
-        <UiField v-if="!readonly || slide.notes" :label="tr('Notes, pour toi seul')">
+        <UiField v-if="!readonly || slide.notes" :label="tr('Notes, for you only')">
           <textarea
             :value="slide.notes"
             rows="3"
@@ -203,21 +203,21 @@ async function print(): Promise<void> {
 
     <FormDialog
       v-if="values"
-      :title="tr('Valeurs du graphique')"
-      :hint="tr('Colle un tableau depuis Excel. La première ligne nomme les colonnes.')"
-      :submit-label="tr('Enregistrer')"
+      :title="tr('Chart values')"
+      :hint="tr('Paste a table from Excel. The first row names the columns.')"
+      :submit-label="tr('Save')"
       :submit="saveValues"
       @close="values = null"
     >
-      <UiField :label="tr('Forme')">
+      <UiField :label="tr('Shape')">
         <UiSelect v-model="values.type" :options="TYPES" />
       </UiField>
-      <UiField :label="tr('Tableau')">
+      <UiField :label="tr('Table')">
         <textarea
           v-model="values.text"
           rows="8"
           wrap="off"
-          :placeholder="tr('Mois;Ventes\nJanvier;12\nFévrier;18')"
+          :placeholder="tr('Month;Sales\nJanuary;12\nFebruary;18')"
         ></textarea>
       </UiField>
     </FormDialog>
@@ -229,12 +229,12 @@ async function print(): Promise<void> {
         class="kit-stage"
         tabindex="-1"
         role="dialog"
-        :aria-label="tr('Diapo {number}', { number: index + 1 })"
+        :aria-label="tr('Slide {number}', { number: index + 1 })"
         @keydown.prevent="onKey"
         @click="step(1)"
       >
         <div class="fit"><SlideView :slide="slide" /></div>
-        <button type="button" class="btn icon close" :aria-label="tr('Quitter')" @click.stop="stop">
+        <button type="button" class="btn icon close" :aria-label="tr('Leave')" @click.stop="stop">
           <Icon name="x" :size="18" />
         </button>
       </div>

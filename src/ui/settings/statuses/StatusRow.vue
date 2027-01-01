@@ -43,19 +43,19 @@ const step = computed(() => {
     <ColorPicker
       :value="status"
       :original="originalColor(status.key)"
-      :label="tr('Couleur de {name}', { name })"
+      :label="tr('Colour of {name}', { name })"
       @pick="emit('recolor', $event)"
     />
     <div class="label">
       <InlineText
         :value="name"
-        :label="tr('Nom de {name}', { name })"
+        :label="tr('{name}’s name', { name })"
         :maxlength="40"
         @save="emit('rename', $event)"
       />
       <small>
         {{ BEHAVIOUR[status.role] }}
-        <template v-if="step">{{ tr('Étape {step}.', { step }) }}</template>
+        <template v-if="step">{{ tr('Step {step}.', { step }) }}</template>
       </small>
     </div>
     <RouterLink v-if="count" class="link count" :to="clientsWhere({ statuses: [status.key] })">{{
@@ -65,7 +65,7 @@ const step = computed(() => {
       v-if="status.role === FREE_ROLE"
       type="button"
       class="btn ghost icon"
-      :aria-label="tr('Supprimer {name}', { name })"
+      :aria-label="tr('Delete {name}', { name })"
       @click="emit('remove')"
     >
       <Icon name="trash" :size="18" />

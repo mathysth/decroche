@@ -14,9 +14,9 @@ import { downloadSvg } from './download';
 import { ring } from './sound';
 
 const POSES = [
-  { key: 'down', text: tr('Posé, c’est un téléphone.') },
-  { key: 'ring', text: tr('Il sonne, quelqu’un appelle.') },
-  { key: 'up', text: tr('Décroché, c’est un accent.') },
+  { key: 'down', text: tr('Resting, it’s a telephone.') },
+  { key: 'ring', text: tr('It rings, someone is calling.') },
+  { key: 'up', text: tr('Off the hook, it’s an accent.') },
 ] as const;
 const pose = ref<(typeof POSES)[number]['key']>('up');
 let rest = 0;
@@ -30,9 +30,9 @@ function take(key: typeof pose.value): void {
 onUnmounted(() => window.clearTimeout(rest));
 
 const GROUNDS = [
-  { name: tr('Vert'), bg: 'var(--call)', ink: 'var(--text)' },
-  { name: tr('Blanc'), bg: 'var(--surface)', ink: 'var(--text)' },
-  { name: tr('Encre'), bg: 'var(--primary)', ink: 'var(--on-primary)' },
+  { name: tr('Green'), bg: 'var(--call)', ink: 'var(--text)' },
+  { name: tr('White'), bg: 'var(--surface)', ink: 'var(--text)' },
+  { name: tr('Ink'), bg: 'var(--primary)', ink: 'var(--on-primary)' },
 ];
 const ground = ref(GROUNDS[0]!);
 
@@ -60,7 +60,7 @@ const save = (selector: string, name: string) =>
         type="button"
         class="stage"
         :style="{ background: ground.bg, color: ground.ink }"
-        :aria-label="tr('Lever ou poser le combiné')"
+        :aria-label="tr('Lift or rest the handset')"
         @click="take(pose === 'up' ? 'down' : 'ring')"
       >
         <BrandMark :size="300" :up="pose === 'up'" :ringing="pose === 'ring'" />
@@ -71,7 +71,7 @@ const save = (selector: string, name: string) =>
     </div>
 
     <div class="tools">
-      <div class="grounds" role="group" :aria-label="tr('Fond')">
+      <div class="grounds" role="group" :aria-label="tr('Background')">
         <button
           v-for="item in GROUNDS"
           :key="item.name"
@@ -83,10 +83,10 @@ const save = (selector: string, name: string) =>
         </button>
       </div>
       <button type="button" class="btn" @click="save('.brand-mark', 'decroche-signe')">
-        {{ tr('Signe en SVG') }}
+        {{ tr('Mark as SVG') }}
       </button>
       <button type="button" class="btn" @click="save('.brand-word', 'decroche-mot')">
-        {{ tr('Mot en SVG') }}
+        {{ tr('Word as SVG') }}
       </button>
       <div ref="files" class="sr-only" aria-hidden="true">
         <BrandMark still /><BrandWord still />
@@ -124,7 +124,7 @@ const save = (selector: string, name: string) =>
         <figcaption>
           {{
             tr(
-              'Le combiné et la lettre tournent autour du même centre. C’est pour ça qu’il se pose si bien.',
+              'The handset and the letter turn around the same centre. That’s why it rests so well.',
             )
           }}
         </figcaption>
@@ -159,7 +159,7 @@ const save = (selector: string, name: string) =>
           </g>
         </svg>
         <figcaption>
-          {{ tr('Autour, on laisse la longueur d’un écouteur. Rien n’entre dans cet espace.') }}
+          {{ tr('Around it, leave the length of an earpiece. Nothing enters that space.') }}
         </figcaption>
       </figure>
       <figure>
@@ -169,7 +169,7 @@ const save = (selector: string, name: string) =>
           /><Handset :size="16" />
         </div>
         <figcaption>
-          {{ tr('Sous 24 pixels, la lettre disparaît. Il reste le combiné, dessiné plus épais.') }}
+          {{ tr('Under 24 pixels the letter goes. The handset stays, drawn thicker.') }}
         </figcaption>
       </figure>
     </div>

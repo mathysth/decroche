@@ -6,10 +6,10 @@ import { me } from '../../session';
 
 export async function askTestEmail(): Promise<string | null> {
   const address = await ask({
-    title: tr('T’envoyer un e-mail'),
-    message: tr('Il part vraiment, même en mode essai.'),
-    input: { label: tr('Ton adresse'), value: me.value?.email ?? '' },
-    confirmLabel: tr('Envoyer'),
+    title: tr('Send yourself an email'),
+    message: tr('It really goes out, even in test mode.'),
+    input: { label: tr('Your address'), value: me.value?.email ?? '' },
+    confirmLabel: tr('Send'),
   });
   return address?.trim() || null;
 }
@@ -26,6 +26,6 @@ export async function sendTestEmail(boxId: number, to: string): Promise<TestEmai
     `/outbox/mailboxes/${boxId}/test-email`,
     { to },
   );
-  toast(tr('Envoyé à {address}. Regarde aussi dans les spams.', { address: to }));
+  toast(tr('Sent to {address}. Check your spam folder too.', { address: to }));
   return { boxId, to, messageId };
 }

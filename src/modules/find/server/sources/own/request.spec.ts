@@ -20,7 +20,7 @@ const values = (page = 0) => valuesFor({ firstPage: 1, pageSize: 50 }, area, 'ga
 const KEY = 'sk-une-cle-secrete';
 
 describe('checkRequest', () => {
-  it('accepte une adresse publique avec ses variables', () => {
+  it('accepts a public address with its variables', () => {
     expect(() => checkRequest(config())).not.toThrow();
   });
 
@@ -40,14 +40,14 @@ describe('checkRequest', () => {
     expect(() => checkRequest(config({ url }))).toThrow();
   });
 
-  it('refuse un contenu mal écrit, ou une clé écrite dedans', () => {
+  it('refuses badly written content, or a key written into it', () => {
     const post = (body: string) => () => checkRequest(config({ method: 'POST', body }));
     expect(post('{"q":"{query}","lat":"{lat}"}')).not.toThrow();
     expect(post('{"q": {query}}')).toThrow(/JSON/);
-    expect(post('{"auth":{"token":"abcdef"}}')).toThrow(/clé/);
+    expect(post('{"auth":{"token":"abcdef"}}')).toThrow(/key/);
   });
 
-  it('n’envoie une clé qu’en https, et jamais dans un en-tête qui change l’envoi', () => {
+  it('only sends a key over https, and never in a header that changes how the request is sent', () => {
     const auth = { place: 'header', name: 'X-Api-Key' } as const;
     expect(() => checkRequest(config({ auth }))).not.toThrow();
     expect(() => checkRequest(config({ url: 'http://api.exemple.fr/', auth }))).toThrow(/https/);
@@ -57,13 +57,13 @@ describe('checkRequest', () => {
 });
 
 describe('buildRequest', () => {
-  it('écrit les variables sans casser l’adresse', () => {
+  it('writes the variables without breaking the address', () => {
     const { url, request } = buildRequest(config(), values(), null);
     expect(url).toBe('https://api.exemple.fr/search?q=garage%20%26%20co&near=Lyon');
     expect(request).toMatchObject({ method: 'GET', secret: false });
   });
 
-  it('met la clé à sa place, et là seulement', () => {
+  it('puts the key in its place, and only there', () => {
     const at = (auth: Config['auth']) => buildRequest(config({ auth }), values(), KEY);
     expect(at({ place: 'bearer', name: '' }).request.headers).toEqual({
       authorization: `Bearer ${KEY}`,
@@ -76,40 +76,40 @@ describe('buildRequest', () => {
     expect(at({ place: 'bearer', name: '' }).request.secret).toBe(true);
   });
 
-  it('remplit le JSON : un nombre seul reste un nombre, un mot ne sort pas de ses guillemets', () => {
-    const body = '{"text":"{query} à {city}","limit":"{limit}","page":["{page}"]}';
+  it('fills the JSON: a lone number stays a number, a word doesn’t escape its quotes', () => {
+    const body = '{"text":"{query} in {city}","limit":"{limit}","page":["{page}"]}';
     const { request } = buildRequest(
       config({ method: 'POST', body }),
       { ...values(2), query: '","admin":"1' },
       null,
     );
     expect(JSON.parse(request.body!)).toEqual({
-      text: '","admin":"1 à Lyon',
+      text: '","admin":"1 in Lyon',
       limit: 50,
       page: [3],
     });
   });
 
-  it('avance page après page', () => {
+  it('moves on page after page', () => {
     expect(values(0)).toMatchObject({ page: '1', offset: '0', limit: '50', country: 'FR' });
     expect(values(2)).toMatchObject({ page: '3', offset: '100' });
   });
 });
 
-describe('clé', () => {
-  it('refuse ce qui ajouterait un en-tête', () => {
+describe('key', () => {
+  it('refuses what would add a header', () => {
     expect(checkKey(`  ${KEY} `)).toBe(KEY);
     for (const key of ['abc', 'a\r\nHost: b.fr', 'clé-accentuée'])
       expect(() => checkKey(key)).toThrow();
   });
 
-  it('disparaît de la réponse d’un service qui la répète', () => {
+  it('disappears from the response of a service that repeats it', () => {
     const answer = { args: { key: KEY }, list: [`Bearer ${KEY}`], [KEY]: 1, n: 2 };
     expect(JSON.stringify(withoutKey(answer, KEY))).not.toContain(KEY);
     expect(withoutKey(answer, KEY)).toMatchObject({ n: 2 });
   });
 
-  it('reconnaît un changement de site', () => {
+  it('recognises a change of site', () => {
     expect(requestOrigin('https://a.fr/x?q={query}')).toBe('https://a.fr');
     expect(requestOrigin('https://a.fr')).not.toBe(requestOrigin('https://a.fr.evil.com'));
     expect(requestOrigin('https://{city}.fr')).toBeNull();

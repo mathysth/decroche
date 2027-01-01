@@ -8,7 +8,7 @@ import { sireneSource } from './sirene.js';
 
 registerSource({
   id: 'claude',
-  name: 'Recherche web IA',
+  name: 'AI web search',
   type: 'web',
   enabledByDefault: true,
   availability: () => OK,

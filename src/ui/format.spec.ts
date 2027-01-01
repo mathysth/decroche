@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { grouped, inWords } from './format';
 
 describe('inWords', () => {
-  it('énumère comme on parle', () => {
+  it('lists items the way you’d say them', () => {
     expect(inWords([])).toBe('');
-    expect(inWords(['le nom'])).toBe('le nom');
-    expect(inWords(['le nom', 'le site', 'la ville'])).toBe('le nom, le site et la ville');
+    expect(inWords(['the name'])).toBe('the name');
+    expect(inWords(['the name', 'the website', 'la ville'])).toBe(
+      'the name, the website and the city',
+    );
   });
 });
 
 describe('grouped', () => {
-  it('sépare les milliers, et seulement eux', () => {
-    expect(grouped('4812 lignes')).toMatch(/^4\s812 lignes$/);
-    expect(grouped('128 lignes')).toBe('128 lignes');
+  it('separates thousands, and only them', () => {
+    expect(grouped('4812 rows')).toMatch(/^4\s812 rows$/);
+    expect(grouped('128 rows')).toBe('128 rows');
   });
 });

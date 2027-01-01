@@ -28,6 +28,6 @@ export async function askedBy(method: string, input: Record<string, unknown>): P
     case 'ui.editSeller':
       return { kind: 'seller', seller: await api.get<QuoteSeller>('/sales/seller') };
     default:
-      return { kind: 'client', title: title ?? tr('Quel client ?') };
+      return { kind: 'client', title: title ?? tr('Which client?') };
   }
 }

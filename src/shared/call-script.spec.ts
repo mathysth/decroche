@@ -19,8 +19,8 @@ const output = {
   close: ['Je vous envoie le lien par e-mail.'],
 };
 
-describe('script d’appel structuré', () => {
-  it('coupe une phrase par ligne sans couper M. ni les questions françaises', () => {
+describe('structured call script', () => {
+  it('splits one sentence per line without cutting M. or French questions', () => {
     expect(splitSentences('Bonjour M. Dupont. Ça va ? Oui.')).toEqual([
       'Bonjour M. Dupont.',
       'Ça va ?',
@@ -28,7 +28,7 @@ describe('script d’appel structuré', () => {
     ]);
   });
 
-  it('écrit les parties avec un titre, une phrase par ligne, l’ouverture en variantes', () => {
+  it('writes the sections with a title, one sentence per line, the opener as variants', () => {
     const text = formatCallScript(output, 'fr');
     expect(text).toContain(
       '## Ouverture\nBonjour, c’est Jeanne d’Atelier Nord. Je vous appelle pour vos réservations.\nVariante B.',
@@ -42,7 +42,7 @@ describe('script d’appel structuré', () => {
     expect(formatCallScript(output, 'en')).toContain('## Close\nJe vous envoie');
   });
 
-  it('relit ce qu’il a écrit', () => {
+  it('reads back what it wrote', () => {
     const sections = parseCallScript(formatCallScript(output, 'fr'));
     expect(sections?.map((section) => section.id)).toEqual([
       'opener',
@@ -59,13 +59,13 @@ describe('script d’appel structuré', () => {
     ]);
   });
 
-  it('laisse un ancien script sans titres tel quel', () => {
+  it('leaves an old script without titles as is', () => {
     expect(
       parseCallScript('Bonjour.\n\nObjections probables\n- « Trop cher »\n  → Sans abonnement.'),
     ).toBeNull();
   });
 
-  it('garde une partie ajoutée à la main et le texte avant le premier titre', () => {
+  it('keeps a section added by hand and the text before the first title', () => {
     const sections = parseCallScript(
       'Note perso.\n## Ouverture\nBonjour.\n## À retenir\n- Le gérant s’appelle Paul',
     );

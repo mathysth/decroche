@@ -27,11 +27,11 @@ onMounted(async () => {
 
 <template>
   <p v-if="failed" role="alert">
-    {{ tr('Ce fichier ne s’affiche pas ici : enregistre-le pour l’ouvrir.') }}
+    {{ tr('This file can’t be shown here: save it to open it.') }}
   </p>
   <LoadState v-else-if="!sheets" :ready="false" :error="null" />
   <div v-else class="book">
-    <div v-if="sheets.length > 1" class="chips" role="group" :aria-label="tr('Feuilles')">
+    <div v-if="sheets.length > 1" class="chips" role="group" :aria-label="tr('Sheets')">
       <button
         v-for="({ name }, index) in sheets"
         :key="index"
@@ -43,7 +43,7 @@ onMounted(async () => {
         {{ name }}
       </button>
     </div>
-    <p v-if="!sheet?.rows.length" class="muted">{{ tr('Cette feuille est vide.') }}</p>
+    <p v-if="!sheet?.rows.length" class="muted">{{ tr('This sheet is empty.') }}</p>
     <div v-else class="paper" tabindex="0" role="region" :aria-label="sheet.name">
       <table>
         <tbody>
@@ -68,7 +68,7 @@ onMounted(async () => {
       </table>
     </div>
     <p v-if="sheet?.cut" class="muted small">
-      {{ tr('Seul le début est montré : enregistre le fichier pour tout voir.') }}
+      {{ tr('Only the beginning is shown: save the file to see it all.') }}
     </p>
   </div>
 </template>

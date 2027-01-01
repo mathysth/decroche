@@ -63,13 +63,13 @@ async function submit(): Promise<void> {
 
 <template>
   <FormDialog
-    :title="original ? tr('Modifier le devis') : tr('Nouveau devis')"
+    :title="original ? tr('Edit quote') : tr('New quote')"
     :hint="
       original
-        ? tr('La version modifiée reçoit un nouveau numéro. Le PDF précédent reste disponible.')
+        ? tr('The revised quote gets a new number. The previous PDF remains available.')
         : undefined
     "
-    :submit-label="original ? tr('Créer la nouvelle version') : tr('Créer le devis')"
+    :submit-label="original ? tr('Create revised quote') : tr('Create the quote')"
     :disabled="!preview"
     :submit="submit"
     wide
@@ -84,8 +84,8 @@ async function submit(): Promise<void> {
     />
     <template #aside>
       <section class="card quote-settings">
-        <h2>{{ tr('Réglages du devis') }}</h2>
-        <UiField :label="tr('Valable (jours)')">
+        <h2>{{ tr('Quote settings') }}</h2>
+        <UiField :label="tr('Valid for (days)')">
           <input
             v-model="form.validDays"
             inputmode="numeric"
@@ -93,7 +93,7 @@ async function submit(): Promise<void> {
             :aria-invalid="quoteDays(form.validDays) === null"
           />
         </UiField>
-        <UiField v-if="hasDeposit" :label="tr('Acompte à la commande (%)')">
+        <UiField v-if="hasDeposit" :label="tr('Deposit on order (%)')">
           <input
             v-model="deposit"
             inputmode="numeric"

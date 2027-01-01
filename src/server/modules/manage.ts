@@ -19,7 +19,7 @@ import { moduleRows, saveEnabled } from './state.js';
 function absentOf({ requires = [] }: ModuleManifest): string | null {
   const known = new Set(registeredModules().map(({ manifest }) => manifest.id));
   const absent = requires.find((id) => !known.has(id));
-  return absent ? `Il a besoin du module « ${absent} », qui n’est pas installé.` : null;
+  return absent ? `It needs the “${absent}” module, which isn’t installed.` : null;
 }
 
 export function listModules(): ModuleInfo[] {
@@ -97,14 +97,14 @@ export function setModuleEnabled(id: string, enabled: boolean, log: (text: strin
   }
   const modules = registeredModules();
   if (!modules.some(({ manifest }) => manifest.id === id))
-    throw new NotFoundError('Module introuvable');
+    throw new NotFoundError('Module not found');
   if (!enabled) {
     if (modules.find(({ manifest }) => manifest.id === id)!.manifest.always)
-      throw new ConflictError('Ce module fait partie de l’application : il ne s’éteint pas.');
+      throw new ConflictError('This module is part of the application: it can’t be turned off.');
     const [dependent] = dependentsOf(id, modules).filter(isModuleActive);
     if (dependent) {
       const { name } = modules.find(({ manifest }) => manifest.id === dependent)!.manifest;
-      throw new ConflictError(`« ${name} » a besoin de ce module : éteins-le d’abord.`);
+      throw new ConflictError(`“${name}” needs this module: turn it off first.`);
     }
     saveEnabled(id, false);
     return;
@@ -155,6 +155,6 @@ export async function leadBlocks(leadId: number): Promise<LeadBlocksResponse> {
 export async function runBlockAction(id: string, leadId: number, action: string): Promise<void> {
   const module = activeModules().find(({ manifest }) => manifest.id === id);
   if (!module) return runRemoteAction(id, leadId, action);
-  if (!module.lead?.runAction) throw new NotFoundError('Action introuvable');
+  if (!module.lead?.runAction) throw new NotFoundError('Action not found');
   await module.lead.runAction(leadId, action);
 }

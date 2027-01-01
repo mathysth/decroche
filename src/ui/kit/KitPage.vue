@@ -20,7 +20,7 @@ const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
   <div class="scroll" data-scroll>
     <div class="page">
       <button v-if="back !== undefined" type="button" class="back" @click="go(back)">
-        <Icon name="chevronLeft" :size="20" />{{ tr('Retour') }}
+        <Icon name="chevronLeft" :size="20" />{{ tr('Back') }}
       </button>
       <header class="page-head">
         <div class="grow">
@@ -29,7 +29,7 @@ const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
             v-else
             class="rename"
             :value="title"
-            :aria-label="tr('Titre')"
+            :aria-label="tr('Heading')"
             @input="emit('update:title', ($event.target as HTMLInputElement).value)"
           />
           <p v-if="text || $slots.text">
@@ -42,8 +42,8 @@ const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
             v-if="context.editable"
             type="button"
             class="btn ghost icon"
-            :aria-label="tr('Modifier ce module')"
-            :title="tr('Modifier ce module')"
+            :aria-label="tr('Edit this module')"
+            :title="tr('Edit this module')"
             @click="editModule"
           >
             <Icon name="edit" :size="18" />

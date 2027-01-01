@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { analyze } from './analyze.js';
 
-it('trouve la liste et reconnaît les champs par leur nom et leur contenu', () => {
+it('finds the list and recognises the fields by their name and content', () => {
   const [list] = analyze({
     meta: { total: 2 },
     results: [
@@ -36,7 +36,7 @@ it('trouve la liste et reconnaît les champs par leur nom et leur contenu', () =
   ]);
 });
 
-it('lit une réponse qui est la liste, et une position en GeoJSON', () => {
+it('reads a response that is the list, and a GeoJSON location', () => {
   const [list] = analyze([{ nom: 'Garage', geometry: { coordinates: [4.8, 45.7] } }]);
   expect(list).toMatchObject({
     path: [],
@@ -48,14 +48,14 @@ it('lit une réponse qui est la liste, et une position en GeoJSON', () => {
   });
 });
 
-it('ne prend pas un champ qui n’en a que le nom', () => {
-  const [list] = analyze([{ name: 'Garage', phone: 'non renseigné', lat: 45.7 }]);
+it('doesn’t take a field that only has the right name', () => {
+  const [list] = analyze([{ name: 'Garage', phone: 'not provided', lat: 45.7 }]);
   expect(list!.mapping.phone).toBeUndefined();
   // A half-read position is useless
   expect(list!.mapping.latitude).toBeUndefined();
 });
 
-it('met d’abord la liste qui ressemble à des clients', () => {
+it('puts first the list that looks like clients', () => {
   const lists = analyze({
     filters: [{ key: 'a' }, { key: 'b' }, { key: 'c' }],
     data: { items: [{ name: 'Garage', city: 'Lyon' }] },
@@ -63,7 +63,7 @@ it('met d’abord la liste qui ressemble à des clients', () => {
   expect(lists.map(({ path }) => path)).toEqual([['data', 'items'], ['filters']]);
 });
 
-it('ne trouve rien dans une réponse vide, et ne se perd pas dans une réponse énorme', () => {
+it('finds nothing in an empty response, and doesn’t get lost in a huge one', () => {
   expect(analyze({ results: [] })).toEqual([]);
   expect(analyze(null)).toEqual([]);
   const wide = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`f${i}`, 'x']));

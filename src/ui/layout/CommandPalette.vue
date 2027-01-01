@@ -69,7 +69,7 @@ const found = computed<Entry[]>(() => {
   if (clients.value.length > MAX)
     list.push({
       key: 'all',
-      label: tr('Voir les {count} clients', { count: clients.value.length }),
+      label: tr('See all {count} clients', { count: clients.value.length }),
       icon: 'list',
       to: { path: '/clients', query: { q: typed.value } },
     });
@@ -83,10 +83,10 @@ const recent = computed(() =>
 const ACTIONS = computed<Entry[]>(() => [
   {
     key: 'run',
-    label: tr('Enchaîner les appels'),
+    label: tr('Call one after another'),
     icon: 'phone',
     to: { path: '/clients', query: { run: '1' } },
-    words: tr('session téléphone appeler rappeler'),
+    words: tr('session phone ring dial call back'),
   },
   ...(moreClients.value
     ? [
@@ -101,24 +101,24 @@ const ACTIONS = computed<Entry[]>(() => [
     : []),
   {
     key: 'add',
-    label: tr('Ajouter un client'),
+    label: tr('Add a client'),
     icon: 'plus',
     run: () => (addingClient.value = true),
-    words: tr('créer nouveau prospect'),
+    words: tr('create new prospect lead'),
   },
   {
     key: 'import',
-    label: tr('Importer un fichier'),
+    label: tr('Import a file'),
     icon: 'upload',
     to: '/clients/import',
-    words: tr('csv excel liste adresses'),
+    words: tr('csv excel spreadsheet list addresses upload'),
   },
   {
     key: 'arrange',
-    label: tr('Ranger le menu'),
+    label: tr('Arrange the menu'),
     icon: 'edit',
     to: ARRANGE_ROOT,
-    words: tr('espaces ordre renommer icône personnaliser'),
+    words: tr('spaces order rename icon customise'),
   },
 ]);
 const PAGES = computed<Entry[]>(() => [
@@ -141,29 +141,29 @@ const PAGES = computed<Entry[]>(() => [
       hint: settingsLabel.value,
       icon: 'sliders' as const,
       to: page.to,
-      words: `${tr('Réglages')} ${page.hint ?? ''} ${page.words ?? ''}`,
+      words: `${tr('Settings')} ${page.hint ?? ''} ${page.words ?? ''}`,
     })),
   ...spaces.value.map((space) => ({
     key: `space-${space.id}`,
-    label: tr('Aller dans {space}', { space: space.name }),
+    label: tr('Go to {space}', { space: space.name }),
     icon: space.glyph,
     to: doorOf(space),
-    words: tr('espace'),
+    words: tr('space'),
     run: () => chooseSpace(space.id),
   })),
   {
     key: ALL_ROOT,
-    label: tr('Tous les modules'),
+    label: tr('All modules'),
     icon: 'grid',
     to: ALL_ROOT,
-    words: tr('tout'),
+    words: tr('all everything'),
   },
   {
     key: '/brand',
-    label: tr('La charte de Décroche'),
+    label: tr('The Décroche brand guide'),
     icon: 'bookmark',
     to: '/brand',
-    words: tr('logo marque couleurs'),
+    words: tr('logo brand guidelines colours colors'),
   },
 ]);
 
@@ -177,7 +177,7 @@ const withWords = (list: Entry[]) =>
 const groups = computed<Group[]>(() => {
   const actions = { title: tr('Actions'), entries: withWords(ACTIONS.value) };
   if (!typed.value)
-    return [{ title: tr('Derniers ouverts'), entries: recent.value.map(leadEntry) }, actions];
+    return [{ title: tr('Recently opened'), entries: recent.value.map(leadEntry) }, actions];
   // Always last: Enter opens a client or a page first
   const more = moduleCommands(typed.value);
   const people = { title: tr('Clients'), entries: found.value };
@@ -237,7 +237,7 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
         class="box"
         role="dialog"
         aria-modal="true"
-        :aria-label="tr('Chercher partout')"
+        :aria-label="tr('Search everything')"
         tabindex="-1"
       >
         <div class="bar">
@@ -252,8 +252,8 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
               aria-autocomplete="list"
               aria-controls="palette-list"
               :aria-activedescendant="current && idOf(current)"
-              :aria-label="tr('Chercher partout')"
-              :placeholder="tr('Un client, une page, une action')"
+              :aria-label="tr('Search everything')"
+              :placeholder="tr('A client, a page, an action')"
               enterkeyhint="go"
               autocapitalize="off"
               autocomplete="off"
@@ -262,7 +262,7 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
             />
           </label>
           <button type="button" class="btn ghost close" @click="emit('close')">
-            {{ tr('Fermer') }}
+            {{ tr('Close') }}
           </button>
         </div>
         <!-- With touch, scrolling puts the keyboard away: it hides half the list -->
@@ -271,7 +271,7 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
           id="palette-list"
           class="results"
           role="listbox"
-          :aria-label="tr('Résultats')"
+          :aria-label="tr('Results')"
           @mousedown.prevent
           @touchmove.passive="field?.blur()"
         >
@@ -307,7 +307,7 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
           </div>
         </div>
         <p v-if="!flat.length" class="muted nothing" role="status">
-          {{ looking ? tr('Je cherche…') : tr('Je ne trouve rien avec ces mots.') }}
+          {{ looking ? tr('Looking…') : tr('I can’t find anything with those words.') }}
         </p>
       </div>
     </div>

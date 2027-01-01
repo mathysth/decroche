@@ -59,47 +59,47 @@ const without = (key: string, id: string) => (spaces: Space[]) =>
 const LINA = { id: 2, role: 'sales' as const };
 
 describe('defaultSpaces', () => {
-  it('range par sujet, dans l’ordre du menu', () => {
+  it('sorts by subject, in menu order', () => {
     expect(shape(defaultSpaces(PAGES))).toEqual({
       prospect: ['clients', 'find', 'inbox', 'agenda'],
       sell: ['sales.deals', 'sales.contracts', 'sales.expenses', 'sales.calls'],
     });
   });
-  it('ne fait qu’un espace quand il y a peu de modules', () => {
+  it('makes only one space when there are few modules', () => {
     expect(shape(defaultSpaces(CORE))).toEqual({ prospect: ['clients', 'agenda', 'sales.deals'] });
   });
-  it('ouvre un espace dès qu’il a de quoi le remplir, sans le vider ailleurs', () => {
+  it('opens a space as soon as there is enough to fill it, without emptying it elsewhere', () => {
     const spaces = shape(defaultSpaces([...PAGES, ...FOLLOW]));
     expect(spaces.follow).toEqual(['clients', 'inbox', 'agenda', 'support', 'reviews']);
     expect(spaces.prospect).toEqual(['clients', 'find', 'agenda']);
   });
-  it('laisse de côté une page sans sujet', () => {
+  it('leaves out a page with no subject', () => {
     expect(Object.values(shape(defaultSpaces([...CORE, page('map')]))).flat()).not.toContain('map');
   });
-  it('garde les espaces d’un menu déjà rangé', () => {
+  it('keeps the spaces of an already arranged menu', () => {
     const spaces = shape(defaultSpaces([...PAGES, ...FOLLOW], ['prospect', 'sell']));
     expect(Object.keys(spaces)).toEqual(['prospect', 'sell']);
     expect(spaces.prospect).toContain('support');
   });
 });
 
-describe('applyChoices et choicesOf', () => {
+describe('applyChoices and choicesOf', () => {
   const base: Space[] = [
     { id: 'prospect', keys: ['clients', 'find', 'agenda'] },
     { id: 'sell', keys: ['sales.deals', 'sales.contracts'] },
   ];
-  it('ne retient rien tant que rien n’a changé', () => {
+  it('remembers nothing as long as nothing has changed', () => {
     expect(choicesOf(base, base)).toEqual([]);
     expect(applyChoices(base)).toEqual(base);
   });
-  it('retrouve ce qui a été rangé : ordre, noms, ajouts, retraits, espaces créés et supprimés', () => {
+  it('finds what was arranged: order, names, additions, removals, spaces created and deleted', () => {
     const next: Space[] = [
       { id: 'own-abcdef', label: 'Terrain', icon: 'route', home: 'agenda', keys: ['agenda'] },
       { id: 'prospect', label: 'Dehors', keys: ['agenda', 'clients', 'sales.deals'] },
     ];
     expect(applyChoices(base, choicesOf(base, next))).toEqual(next);
   });
-  it('laisse une page qui arrive prendre sa place, après le même voisin', () => {
+  it('lets an arriving page take its place, after the same neighbor', () => {
     const choices = choicesOf(base, [
       { id: 'prospect', keys: ['agenda', 'clients', 'find'] },
       base[1]!,
@@ -113,7 +113,7 @@ describe('applyChoices et choicesOf', () => {
 });
 
 describe('menuOf', () => {
-  it('pose les choix de chacun sur ceux de l’équipe', () => {
+  it('applies each person’s choices on top of the team’s', () => {
     const team = arranged(PAGES, (spaces) =>
       spaces.map((space) => (space.id === 'sell' ? { ...space, label: 'Argent' } : space)),
     );
@@ -128,7 +128,7 @@ describe('menuOf', () => {
     // Going back to the team's: their own choices go away, nothing else
     expect(shape(menuOf(PAGES, { team: later }, LINA).spaces).prospect).toContain('find');
   });
-  it('ne montre un espace réservé qu’à ceux qu’il nomme', () => {
+  it('shows a restricted space only to those it names', () => {
     const team = arranged(PAGES, (spaces) => [
       ...spaces,
       { id: 'own-abcdef', audience: { roles: ['admin'], users: [3] }, keys: ['sales.calls'] },
@@ -144,7 +144,7 @@ describe('menuOf', () => {
     expect(seenBy()).toBe(true);
     expect(isFor({}, LINA)).toBe(true);
   });
-  it('rend sa place, ou son retrait, à un module rallumé', () => {
+  it('gives its place, or its removal, back to a module turned on again', () => {
     const last = (spaces: Space[]) =>
       spaces.map((space) =>
         space.id === 'sell'
@@ -159,7 +159,7 @@ describe('menuOf', () => {
     expect(shape(spaces).sell?.at(-1)).toBe('sales.contracts');
     expect(shape(spaces).prospect).toEqual(['clients', 'inbox']);
   });
-  it('garde un espace où l’on a mis quelque chose, même quand ses modules sont éteints', () => {
+  it('keeps a space where something was put, even when its modules are off', () => {
     const team = arranged(PAGES, (spaces) =>
       spaces.map((space) =>
         space.id === 'sell' ? { ...space, keys: [...space.keys, 'find'] } : space,
@@ -170,18 +170,18 @@ describe('menuOf', () => {
   });
 });
 
-describe('où on est', () => {
+describe('where you are', () => {
   const spaces = [
     { id: 'prospect', keys: ['clients', 'agenda'] },
     { id: 'own-abcdef', keys: ['agenda', 'sales.contracts'] },
   ];
-  it('reste dans l’espace ouvert s’il a la page, sinon va au premier qui l’a', () => {
+  it('stays in the open space if it has the page, otherwise goes to the first that has it', () => {
     expect(spaceWith(spaces, 'agenda', 'own-abcdef')?.id).toBe('own-abcdef');
     expect(spaceWith(spaces, 'clients', 'own-abcdef')?.id).toBe('prospect');
     expect(spaceWith(spaces, 'agenda')?.id).toBe('prospect');
     expect(spaceWith(spaces, 'find', 'prospect')).toBeNull();
   });
-  it('lit la page dans l’adresse', () => {
+  it('reads the page from the address', () => {
     const pages = [{ to: '/sales' }, { to: '/sales/contracts' }, { to: '/clients' }];
     expect(pageAt(pages, '/sales/contracts/12')?.to).toBe('/sales/contracts');
     expect(pageAt(pages, '/sales/pricing')?.to).toBe('/sales');
@@ -195,10 +195,10 @@ describe('fromOldMenu', () => {
   const read = (old: Parameters<typeof fromOldMenu>[0]) =>
     menuOf(PAGES, { team: fromOldMenu(old, PAGES, start) });
 
-  it('ne fait rien sans menu d’avant', () => {
+  it('does nothing without a previous menu', () => {
     expect(fromOldMenu({}, PAGES, start)).toBeNull();
   });
-  it('garde l’ordre, les noms et ce qui était caché', () => {
+  it('keeps the order, the names and what was hidden', () => {
     const old = {
       nav: [
         { key: 'sales', label: 'Argent' },
@@ -210,7 +210,7 @@ describe('fromOldMenu', () => {
       ],
       sales: [
         { key: 'contracts' },
-        { key: 'deals', label: 'Devis' },
+        { key: 'deals', label: 'Quotes' },
         { key: 'calls', hidden: true },
       ],
     };
@@ -222,11 +222,11 @@ describe('fromOldMenu', () => {
       prospect: ['clients', 'inbox', 'find'],
     });
     expect(fromOldMenu(old, PAGES, start)?.pages).toEqual([
-      { key: 'sales.deals', label: 'Devis' },
+      { key: 'sales.deals', label: 'Quotes' },
       { key: 'inbox', label: 'Courrier' },
     ]);
   });
-  it('enlève toutes les pages d’une section Ventes cachée', () => {
+  it('removes all the pages of a hidden Sales section', () => {
     expect(
       shape(read({ nav: [{ key: 'clients' }, { key: 'sales', hidden: true }] }).spaces),
     ).toEqual({
@@ -234,12 +234,12 @@ describe('fromOldMenu', () => {
       sell: [],
     });
   });
-  it('n’enlève jamais Clients', () => {
+  it('never removes Clients', () => {
     expect(shape(read({ nav: [{ key: 'clients', hidden: true }] }).spaces).prospect).toContain(
       'clients',
     );
   });
-  it('rend à la personne ce qu’elle avait remis chez elle', () => {
+  it('gives the person back what they had put back for themselves', () => {
     const team = fromOldMenu({ nav: [{ key: 'find', hidden: true }] }, PAGES, start)!;
     const shown = menuOf(PAGES, { team }).spaces;
     const mine = fromOldMenu({ nav: [{ key: 'clients' }, { key: 'find' }] }, PAGES, start, shown)!;

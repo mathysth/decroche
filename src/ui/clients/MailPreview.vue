@@ -5,7 +5,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 
-import { tr } from '../../shared/i18n';
+import { currentLocale, tr } from '../../shared/i18n';
 import { languageOf, needsStopLine, STOP_FOOTER } from '../../shared/email-tracking';
 import { safeUrl } from '../../shared/safe-url';
 import type { LeadDetail } from '../../shared/types';
@@ -42,7 +42,9 @@ const sender = computed(() =>
 );
 /** The last line, added as long as they haven't replied */
 const stopLine = computed(() =>
-  props.from && needsStopLine(props.lead.events) ? STOP_FOOTER[languageOf(props.body)] : '',
+  props.from && needsStopLine(props.lead.events)
+    ? STOP_FOOTER[languageOf(props.body, currentLocale())]
+    : '',
 );
 
 const signature = ref('');
@@ -75,12 +77,12 @@ onMounted(async () => {
         tabindex="-1"
       >
         <header class="row spread">
-          <h2 id="preview-title">{{ tr('Ce qu’il recevra') }}</h2>
+          <h2 id="preview-title">{{ tr('What they’ll get') }}</h2>
           <button
             type="button"
             class="btn ghost icon sm"
-            :aria-label="tr('Fermer')"
-            :title="tr('Fermer')"
+            :aria-label="tr('Close')"
+            :title="tr('Close')"
             @click="emit('close')"
           >
             <Icon name="x" :size="18" />
@@ -89,10 +91,12 @@ onMounted(async () => {
         <div class="mail">
           <p class="muted small">
             {{
-              to ? tr('De {from} à {to}', { from: sender, to }) : tr('De {from}', { from: sender })
+              to
+                ? tr('From {from} to {to}', { from: sender, to })
+                : tr('From {from}', { from: sender })
             }}
           </p>
-          <h3>{{ subject.trim() || tr('Sans objet') }}</h3>
+          <h3>{{ subject.trim() || tr('No subject') }}</h3>
           <p class="text">
             <template v-for="(part, index) in parts" :key="index"
               ><a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{
@@ -104,7 +108,7 @@ onMounted(async () => {
           <figure v-if="image">
             <img :src="image.url" :alt="image.alt" />
             <figcaption class="muted small">
-              {{ tr('Ajouté quand Décroche envoie le message.') }}
+              {{ tr('Added when Décroche sends the message.') }}
             </figcaption>
           </figure>
           <div v-if="signature" class="signature">
