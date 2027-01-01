@@ -145,7 +145,7 @@ export async function write({
       send({ type: 'draft', draft });
       return { broken: true, text: `Erreurs à corriger :\n${errorsText(draft.errors)}` };
     }
-    const { check: number, seen } = waitForPage(signal);
+    const { check: number, seen } = waitForPage(id, signal);
     send({ type: 'draft', draft, check: number });
     const page = await seen;
     signal.throwIfAborted();

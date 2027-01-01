@@ -294,13 +294,13 @@ drafts.post('/:id/turns/:turn/undo', async (req, res) => {
 drafts.post('/:id/seen', (req, res) => {
   const { check, problem, page } = parseBody(
     z.object({
-      check: z.number().int().positive(),
+      check: z.uuid(),
       problem: z.string().max(3000).nullable(),
       page: z.string().max(200).nullable(),
     }),
     req.body,
   );
-  pageSeen(check, { problem, page });
+  pageSeen(req.params.id, check, { problem, page });
   res.json({});
 });
 drafts.post('/:id/ask', async (req, res) => {

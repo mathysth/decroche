@@ -340,7 +340,7 @@ export type BuildEvent =
   | { type: 'file'; path: string; from: number; to: number | null }
   | { type: 'code'; text: string }
   /** With `check`, the AI waits to know what the page looks like (POST seen) */
-  | { type: 'draft'; draft: AppDraft; check?: number }
+  | { type: 'draft'; draft: AppDraft; check?: string }
   | { type: 'end'; turn: AppTurn; draft: AppDraft };
 
 /** Le fichier qu'on s'envoie */

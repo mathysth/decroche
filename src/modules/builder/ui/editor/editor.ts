@@ -103,7 +103,7 @@ export function useEditor(id: string) {
     file: { path: string; at: number } | null;
   } | null>(null);
   /** The AI waits to know what the page looks like: PreviewSide answers */
-  const checking = ref<number | null>(null);
+  const checking = ref<string | null>(null);
   const pageSeen = ref(false);
   /** Until the AI has made a first page there is nothing worth watching: its code takes the place of the preview */
   const codeFirst = computed(
