@@ -146,7 +146,7 @@ let turn = 0;
 watch(
   () => asked.value.words.join(' '),
   (text) => {
-    window.clearTimeout(timer);
+    clearTimeout(timer);
     const mine = ++turn;
     if (text.length < 2) {
       found.value = new Set();
