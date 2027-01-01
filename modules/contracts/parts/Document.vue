@@ -26,7 +26,7 @@ const day = (value) =>
 
 const parties = computed(() => {
   const { seller, client } = props.contract;
-  const siret = (value) => value && `SIRET ${value}`;
+  const siret = (value) => value && `${words.value.siret} ${value}`;
   return [
     {
       title: words.value.provider,

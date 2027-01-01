@@ -7,6 +7,7 @@ const en = {
   draft: 'Service agreement, draft',
   provider: 'Provider',
   client: 'Client',
+  siret: 'Company number',
   term: 'Term',
   starts: (day) => `Starts on ${day}.`,
   commitment: (months, day) =>
@@ -31,6 +32,7 @@ const fr = {
   draft: 'Contrat de prestation, brouillon',
   provider: 'Prestataire',
   client: 'Client',
+  siret: 'SIRET',
   term: 'Durée',
   starts: (day) => `Début le ${day}.`,
   commitment: (months, day) => `Engagement de ${months} mois, jusqu’au ${day} exclu.`,
