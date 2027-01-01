@@ -57,17 +57,18 @@ Lead databases and CRMs are usually two subscriptions, billed per person, and th
 
 The core keeps clients, calls, emails, sales, accounts and settings. Everything else is a module you switch on in Settings:
 
-| Module      | What it adds                                                        |
-| ----------- | ------------------------------------------------------------------- |
-| Find        | Lead searches, on the web and in open databases                     |
-| Assistant   | A chat with your own data, which prepares actions for you to accept |
-| Inbox       | Your received and sent email                                        |
-| Documents   | A shared drive, with a folder for each client                       |
-| Contracts   | A contract for each sale, and its payment schedule                  |
-| Expenses    | What the business spends, month by month                            |
-| Competitors | Who your clients already work with, and what they pay               |
-| Refusals    | Why people say no, and when to try again                            |
-| Past calls  | Calls per day and per person                                        |
+| Module      | What it adds                                                            |
+| ----------- | ----------------------------------------------------------------------- |
+| Find        | Lead searches, on the web and in open databases                         |
+| Assistant   | A chat with your own data, which prepares actions for you to accept     |
+| Inbox       | Your received and sent email                                            |
+| Documents   | A shared drive, with a folder for each client                           |
+| Contracts   | A contract for each sale, and its payment schedule                      |
+| Expenses    | What the business spends, month by month                                |
+| Competitors | Who your clients already work with, and what they pay                   |
+| Refusals    | Why people say no, and when to try again                                |
+| Past calls  | Calls per day and per person                                            |
+| Trades      | What to look for and note in one line of business: venues, restaurants… |
 
 Need something else? [Describe it in the app](./docs/modules/builder.md). AI writes the module while you watch: a dashboard with charts, a spreadsheet, slides, a planning board, a block on each client. It’s real Vue code you can edit and publish. Each module runs in a closed frame and only reaches your data through [the core](./docs/modules/core.md), with the rights you accept.
 
