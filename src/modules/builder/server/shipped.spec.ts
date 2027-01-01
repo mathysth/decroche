@@ -82,7 +82,7 @@ describe('reading another module', () => {
       saveFiles(id, files({ reads: ['expenses'] }), getApp(id).revision);
       const { revision } = getApp(id);
       await expect(publishApp(id, { revision, note: '', accept: false })).rejects.toThrow(
-        'Accepte',
+        'First accept',
       );
       await publishApp(id, { revision, note: '', accept: true });
       expect(await call(id, 'data.list', list)).toEqual([]);

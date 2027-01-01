@@ -75,7 +75,7 @@ it('announces nothing if the action is cancelled, or if the module is off', asyn
 });
 
 it('refuses an event the manifest doesn’t declare', () => {
-  expect(() => emit('giver.forgotten', { data: {} })).toThrow(/manifeste/);
+  expect(() => emit('giver.forgotten', { data: {} })).toThrow(/manifest/);
 });
 
 it('lends a function as long as its module is on', () => {

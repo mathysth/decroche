@@ -171,9 +171,9 @@ describe('alertsOf', () => {
 
 describe('whyRejected', () => {
   it('gives the chosen reason, your own words, or both', () => {
-    expect(whyRejected({ code: 'out_of_area', note: null })).toBe('Hors zone');
+    expect(whyRejected({ code: 'out_of_area', note: null })).toBe('Outside the area');
     expect(whyRejected({ code: 'out_of_area', note: 'too far' })).toBe(
-      `Hors zone, ${quoted('too far')}`,
+      `Outside the area, ${quoted('too far')}`,
     );
     expect(whyRejected({ code: 'other', note: 'too far' })).toBe(quoted('too far'));
     expect(whyRejected({ code: 'other', note: null })).toBe('Other');
@@ -201,7 +201,7 @@ describe('standingOf', () => {
         },
         false,
       ),
-    ).toEqual({ tone: 'none', text: 'You rejected it', why: 'Hors zone' });
+    ).toEqual({ tone: 'none', text: 'You rejected it', why: 'Outside the area' });
     expect(
       standingOf(
         {

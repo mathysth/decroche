@@ -96,21 +96,21 @@ describe('email suggestions', () => {
     expect(message('email_requested')).toContain(emailBrief('email_after_call', 'email_requested'));
     expect(message('first_contact')).toContain('We have never spoken');
     expect(message('contact_form')).toContain('contact form on their website');
-    expect(message('first_contact')).toContain('Notes internes');
+    expect(message('first_contact')).toContain('Internal notes');
     expect(message('email_requested')).toContain('Call notes');
   });
 
   it('asks for the three tones in the prompt', () => {
-    expect(EMAIL_VARIANTS_PROMPT).toContain('short :');
-    expect(EMAIL_VARIANTS_PROMPT).toContain('warm :');
-    expect(EMAIL_VARIANTS_PROMPT).toContain('benefit :');
+    expect(EMAIL_VARIANTS_PROMPT).toContain('short: ');
+    expect(EMAIL_VARIANTS_PROMPT).toContain('warm: ');
+    expect(EMAIL_VARIANTS_PROMPT).toContain('benefit: ');
   });
 });
 
 describe('call script', () => {
   it('forbids openings that make people hang up', () => {
     expect(CALL_SCRIPT_PROMPT).toContain('How are you');
-    expect(CALL_SCRIPT_PROMPT).toContain('exactement 2 variantes');
+    expect(CALL_SCRIPT_PROMPT).toContain('exactly 2 variants');
     expect(CALL_SCRIPT_PROMPT).toContain('How much is it?');
   });
 
@@ -141,7 +141,7 @@ describe('call script', () => {
       callNotes: ['Call back on Monday'],
     });
     expect(message).toContain('Language: fr');
-    expect(message).toContain('"nom": "Studio Bleu"');
+    expect(message).toContain('"name": "Studio Bleu"');
     expect(message).toContain('- Call back on Monday');
     expect(callScriptUserMessage({ record, language: 'en', callNotes: [] })).not.toContain(
       'Call notes',

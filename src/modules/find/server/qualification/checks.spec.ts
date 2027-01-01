@@ -25,7 +25,7 @@ describe('checkEmail', () => {
     ).toBe('no_mx');
     expect(
       (await checkEmail('a@a.fr', async () => Promise.reject(dnsError('ENOTFOUND')))).detail,
-    ).toBe('domaine inexistant');
+    ).toBe('domain doesn’t exist');
     expect((await checkEmail('a@a.fr', async () => [{ exchange: '', priority: 0 }])).status).toBe(
       'no_mx',
     );

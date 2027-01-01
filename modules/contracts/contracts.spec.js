@@ -61,7 +61,7 @@ describe('payments of a contract', () => {
       ['Deposit', false],
       [null, true],
       [null, true],
-      ['Solde', false],
+      ['Balance', false],
     ]);
   });
 });

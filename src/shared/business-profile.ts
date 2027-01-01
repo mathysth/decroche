@@ -41,5 +41,5 @@ export function businessBlock(profile: BusinessProfile): string {
   const lines = BUSINESS_FIELDS.filter((field) => profile[field].trim()).map(
     (field) => `- ${TITLES[field]}: ${profile[field].trim()}`,
   );
-  return lines.length ? `## User’s business\n\n${lines.join('\n')}` : '';
+  return lines.length ? `## User's business\n\n${lines.join('\n')}` : '';
 }

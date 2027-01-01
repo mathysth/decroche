@@ -41,8 +41,8 @@ describe('knownAs', () => {
     );
     expect(duplicate(null)?.text).toBe('We already know them');
     expect(
-      knownAs({ status: 'blocked', statusReason: 'Do not contact: domaine alma.fr (stop)' }),
-    ).toEqual({ text: 'We no longer contact them: site alma.fr (stop)', clientId: null });
+      knownAs({ status: 'blocked', statusReason: 'Do not contact: domain alma.fr (stop)' }),
+    ).toEqual({ text: 'We no longer contact them: website alma.fr (stop)', clientId: null });
   });
 
   it('stays silent for a place still to sort', () => {

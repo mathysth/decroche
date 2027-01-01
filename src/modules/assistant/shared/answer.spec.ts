@@ -6,15 +6,15 @@ import { withoutHalfRef } from './assistant.js';
 describe('assistant answer', () => {
   it('separates the clients mentioned from the text', () => {
     expect(piecesOf('Call [[12|Péniche Amarante]] tomorrow')).toEqual([
-      { text: 'Rappelle ' },
+      { text: 'Call ' },
       { text: 'Péniche Amarante', clientId: 12 },
-      { text: ' demain' },
+      { text: ' tomorrow' },
     ]);
     expect(plainAnswer('Call [[12|Péniche Amarante]].')).toBe('Call Péniche Amarante.');
   });
 
   it('hides a half-written client', () => {
-    expect(withoutHalfRef('Call [[12|Pén')).toBe('Rappelle ');
+    expect(withoutHalfRef('Call [[12|Pén')).toBe('Call ');
     expect(withoutHalfRef('Call [[12|Péniche]]')).toBe('Call [[12|Péniche]]');
   });
 

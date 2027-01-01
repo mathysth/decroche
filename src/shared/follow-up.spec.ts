@@ -64,7 +64,7 @@ describe('delays', () => {
   it('refuses delays that are out of order', () => {
     expect(delaysProblem(delays)).toBeNull();
     expect(delaysProblem({ followUpDays1: 7, followUpDays2: 7, lastMessageDays: 14 })).toMatch(
-      /doit suivre/,
+      /must come after/,
     );
     expect(delaysProblem({ followUpDays1: 0, followUpDays2: 7, lastMessageDays: 14 })).toMatch(
       /1 to 90/,

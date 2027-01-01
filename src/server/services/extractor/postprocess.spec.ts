@@ -40,12 +40,12 @@ describe('postprocessExtraction', () => {
   it('discards a SIRET with a wrong check digit and reports it', () => {
     const record = postprocessExtraction({ ...base, siret: '12345678901234' }, candidates);
     expect(record.siret).toBeNull();
-    expect(record.notes.some((note) => note.includes('invalide'))).toBe(true);
+    expect(record.notes.some((note) => note.includes('invalid'))).toBe(true);
   });
 
   it('reports an unreadable company number', () => {
     const record = postprocessExtraction({ ...base, siret: 'RCS Lyon B 123' }, candidates);
     expect(record.siret).toBeNull();
-    expect(record.notes.some((note) => note.includes('illisible'))).toBe(true);
+    expect(record.notes.some((note) => note.includes('unreadable'))).toBe(true);
   });
 });

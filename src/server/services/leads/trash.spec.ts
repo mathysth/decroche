@@ -157,7 +157,7 @@ describe('sales journal', () => {
   });
 
   it('can’t be erased or changed', () => {
-    expect(() => db().exec('DELETE FROM audit_log')).toThrow(/can’t be erased/);
-    expect(() => db().exec("UPDATE audit_log SET user_name = 'x'")).toThrow(/can’t be changed/);
+    expect(() => db().exec('DELETE FROM audit_log')).toThrow(/cannot be erased/);
+    expect(() => db().exec("UPDATE audit_log SET user_name = 'x'")).toThrow(/cannot be changed/);
   });
 });

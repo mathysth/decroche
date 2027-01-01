@@ -13,10 +13,10 @@ describe('AI instructions', () => {
       extra: ' Be brief. ',
       override: null,
     });
-    expect(prompt.startsWith("Base\n\n## Founder's instructions")).toBe(true);
+    expect(prompt.startsWith('Base\n\n## Founder’s instructions')).toBe(true);
     expect(prompt.endsWith('<instructions>\nBe brief.\n</instructions>')).toBe(true);
     expect(assemblePrompt({ base: 'Base', extra: 'x', override: null })).toContain(
-      "## Founder's instructions",
+      '## Founder’s instructions',
     );
   });
 

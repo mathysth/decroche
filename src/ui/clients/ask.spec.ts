@@ -188,7 +188,7 @@ describe('ask', () => {
 });
 
 describe('produits', () => {
-  const site = { id: 2, name: 'Site web', fields: [{ id: 'website-link', label: 'Website link' }] };
+  const site = { id: 2, name: 'Site web', fields: [{ id: 'website-link', label: 'Lien du site' }] };
   const video = {
     id: 3,
     name: 'Vidéo de présentation',

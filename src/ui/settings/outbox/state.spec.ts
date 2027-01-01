@@ -41,7 +41,7 @@ it('lets you approve during a pause or a test', () => {
   const paused = state(outbox({ settings: { paused: true, dryRun: true } }));
   expect(paused).toMatchObject({ title: 'Paused', ready: true });
   const trial = state(outbox({ settings: { dryRun: true } }));
-  expect(trial).toMatchObject({ title: 'Mode essai', ready: true });
+  expect(trial).toMatchObject({ title: 'Test mode', ready: true });
 });
 
 it('warns that an email approved before test mode will go out', () => {

@@ -52,13 +52,13 @@ describe('originOf', () => {
       ),
     );
     expect(rows['Found by']).toEqual(['AI web search']);
-    expect(rows['En cherchant']?.[0]).toContain('château Lyon');
+    expect(rows['Searching for']?.[0]).toContain('château Lyon');
     expect(rows['First seen on']).toEqual(['mariages.net']);
     expect(rows['Their number']).toEqual(['seen on alma.fr/contact']);
-    expect(rows['Son e-mail']).toEqual(['added by hand']);
+    expect(rows['Their email']).toEqual(['added by hand']);
     expect(rows['Capacity']).toEqual(['alma.fr/salles']);
     expect(rows['Hire price']).toBeUndefined();
-    expect(rows['Pages lues']).toEqual(['alma.fr']);
+    expect(rows['Pages read']).toEqual(['alma.fr']);
   });
 
   it('names the open database and what it gave', () => {
@@ -82,7 +82,7 @@ describe('originOf', () => {
     );
     expect(rows['Found by']).toEqual(['OpenStreetMap']);
     expect(rows['OpenStreetMap']).toEqual(['node/12']);
-    expect(rows['Son adresse']).toEqual(['OpenStreetMap record']);
+    expect(rows['Their address']).toEqual(['OpenStreetMap record']);
     expect(rows['Their number']).toBeUndefined();
   });
 });

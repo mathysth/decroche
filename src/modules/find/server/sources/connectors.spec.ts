@@ -256,7 +256,7 @@ describe('Overture', () => {
       country: 'FR',
       confidence: 0.99,
       closed: false,
-      license: 'Overture Maps 2026-12-16.0 : CDLA-Permissive-2.0 (meta)',
+      license: 'Overture Maps 2026-12-16.0: CDLA-Permissive-2.0 (meta)',
     });
     expect(records[1]!.closed).toBe(true);
   });

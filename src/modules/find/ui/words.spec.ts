@@ -160,7 +160,7 @@ describe('foundText', () => {
         item('pending', null, 'queued'),
         item('duplicate', null),
       ]),
-    ).toBe('I looked at 3 lieux, 2 correspondent.');
+    ).toBe('I looked at 3 places, 2 match.');
   });
 
   it('doesn’t say “none of them match” when it doesn’t know', () => {

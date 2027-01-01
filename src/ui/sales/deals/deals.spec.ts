@@ -82,9 +82,9 @@ describe('nextAction', () => {
 describe('headline', () => {
   it('says what there is to collect and how many quotes are waiting', () => {
     expect(headline(124_000, 3)).toMatch(
-      /^1\s240\s€ to collect, and 3 quotes are waiting for an answer\.$/u,
+      /^€1,240 to collect, and 3 quotes are waiting for an answer\.$/u,
     );
-    expect(headline(124_000, 0)).toMatch(/^1\s240\s€ to collect\.$/u);
+    expect(headline(124_000, 0)).toMatch(/^€1,240 to collect\.$/u);
     expect(headline(0, 1)).toBe('Nothing to collect, and one quote is waiting for an answer.');
     expect(headline(0, 0)).toBe('Nothing to collect, and no quotes waiting for an answer.');
   });

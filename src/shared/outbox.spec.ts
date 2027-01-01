@@ -28,7 +28,7 @@ describe('the prospect’s situation', () => {
       emailStepLabel('email_after_call', { journey, calls: [spoken] });
     expect(label('call_first')).toBe('Email after the call');
     expect(label('email_requested')).toBe('Email after the call');
-    expect(label('email_first')).toBe('Premier e-mail');
+    expect(label('email_first')).toBe('First email');
     expect(label('form_first')).toBe('Contact form message');
   });
 

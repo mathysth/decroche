@@ -16,7 +16,7 @@ it('says whether they opened it, maybe, or not', () => {
   expect(opensText(last)).toBe('Not opened yet');
   expect(opensText({ ...last, maybeOpenedAt: at })).toBe('Maybe opened');
   expect(opensText({ ...last, openedAt: at, lastOpenedAt: at, opens: 3 })).toMatch(
-    /^Ouvert 3 fois, /,
+    /^Opened 3 times, /,
   );
 });
 

@@ -26,7 +26,7 @@ const product = (id: number, name: string, fields: Product['fields']): Product =
   billing: 'once',
   archived: false,
 });
-const site = product(2, 'Site web', [
+const site = product(2, 'Website', [
   { id: 'site-link', label: 'Link', type: 'link' },
   { id: 'site-access', label: 'Access', type: 'text' },
 ]);

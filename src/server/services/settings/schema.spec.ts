@@ -99,7 +99,7 @@ describe('SettingsSchema', () => {
       'Cap per search: at least $0.10',
       'Dollar → euro rate: at most 10',
       'Qualification threshold: at most 100',
-      'Monnaie : USD ou EUR attendu',
+      'Currency: expected USD or EUR',
     ]);
   });
 

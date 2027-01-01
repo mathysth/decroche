@@ -16,7 +16,7 @@ describe('valueText', () => {
           billing: 'once',
         },
       ]),
-    ).toMatch(/^Website : 500.€, once$/);
+    ).toMatch(/^Website: €500, once$/);
   });
 
   it('is empty when there was nothing', () => {

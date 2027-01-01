@@ -5,7 +5,7 @@ import { soldText } from './sold';
 
 const line = (
   amountCents: number,
-  label = 'Site web',
+  label = 'Website',
   billing: SaleLine['billing'] = 'once',
 ): SaleLine => ({ productId: null, label, description: null, amountCents, billing });
 const paid = (amountCents: number) => [
@@ -27,11 +27,10 @@ const sale = (status: SaleStatus, extra: Partial<Sale> = {}): Sale => ({
 });
 const SUBSCRIPTION = [line(4_900, 'Subscription', 'monthly')];
 
-// \s: amounts contain non-breaking spaces
 describe('soldText', () => {
   it('says what they bought and what they still owe', () => {
     expect(soldText([sale('sold', { payments: paid(44_500) })])).toMatch(
-      /^They bought: Website\. 445\s€ left to pay out of 890\s€\.$/u,
+      /^They bought: Website\. €445 left to pay out of €890\.$/u,
     );
   });
 
@@ -41,20 +40,20 @@ describe('soldText', () => {
       sale('sold', { id: 2, lines: [line(50_000, 'Photo shoot')] }),
     ];
     expect(soldText(sales)).toMatch(
-      /^They bought: Website and Photo shoot\. 500\s€ left to pay out of 1\s390\s€\.$/u,
+      /^They bought: Website and Photo shoot\. €500 left to pay out of €1,390\.$/u,
     );
   });
 
   it('also counts the balance that isn’t due yet in the payment schedule', () => {
     const schedule = { dueCents: 0 } as Sale['schedule'];
     expect(soldText([sale('sold', { payments: paid(44_500), schedule })])).toMatch(
-      /445\s€ left to pay out of 890\s€\.$/u,
+      /€445 left to pay out of €890\.$/u,
     );
   });
 
   it('separates the subscription from what is paid once', () => {
     expect(soldText([sale('sold', { lines: SUBSCRIPTION })])).toMatch(
-      /^They bought: Subscription\. Their subscription: 49\s€ \/ month\.$/u,
+      /^They bought: Subscription\. Their subscription: €49 \/ month\.$/u,
     );
     expect(soldText([sale('ended', { lines: SUBSCRIPTION })])).toBe(
       'They had bought: Subscription. They’ve stopped since.',
@@ -62,15 +61,15 @@ describe('soldText', () => {
   });
 
   it('says what is waiting for their answer, and what they turned down if that’s all there is', () => {
-    expect(soldText([sale('proposed')])).toBe('They haven’t said yes yet to: Site web.');
-    expect(soldText([sale('lost')])).toBe('They said no to: Site web.');
+    expect(soldText([sale('proposed')])).toBe('They haven’t said yes yet to: Website.');
+    expect(soldText([sale('lost')])).toBe('They said no to: Website.');
     expect(soldText([sale('lost'), sale('proposed')])).toBe(
-      'They haven’t said yes yet to: Site web.',
+      'They haven’t said yes yet to: Website.',
     );
   });
 
   it('names each thing once, and three at most when the list is long', () => {
-    const lines = ['Site web', 'Logo', 'Photo shoot', 'Video', 'Affiches', 'Logo'];
+    const lines = ['Website', 'Logo', 'Photo shoot', 'Video', 'Affiches', 'Logo'];
     const many = sale('proposed', { lines: lines.map((label) => line(1_000, label)) });
     expect(soldText([many])).toBe(
       'They haven’t said yes yet to: Website, Logo, Photo shoot and 2 other things.',

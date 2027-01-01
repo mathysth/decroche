@@ -63,7 +63,7 @@ describe('module files', () => {
     expect(file).toMatchObject({ name: 'Offre.pdf', size: 4, clientId: null, addedBy: null });
     expect((await readFile(mine, file.id)).content.toString()).toBe('%PDF');
     expect(listFiles('other')).toEqual([]);
-    await expect(readFile({ moduleId: 'other' }, file.id)).rejects.toThrow('introuvable');
+    await expect(readFile({ moduleId: 'other' }, file.id)).rejects.toThrow('not found');
     expect(updateFile(mine, { id: file.id, name: 'Devis' }).name).toBe('Devis.pdf');
     await removeFile(mine, file.id);
     expect(listFiles('visits')).toEqual([]);
@@ -73,7 +73,7 @@ describe('module files', () => {
   it('refuses an empty file', async () => {
     await expect(
       addFile({ moduleId: 'visits' }, { ...pdf(), content: Buffer.alloc(0) }),
-    ).rejects.toThrow('vide');
+    ).rejects.toThrow('empty');
   });
 
   it('hides from a salesperson the files of clients they don’t follow', async () => {
@@ -96,9 +96,9 @@ describe('module files', () => {
     const team = await addFile(rules, pdf());
     const given = await addFile(rules, pdf(lead(rep.id)));
     await runAsUser(rep, async () => {
-      await expect(addFile(rules, pdf())).rejects.toThrow('administrateur');
-      expect(() => updateFile(rules, { id: team.id, name: 'x' })).toThrow('administrateur');
-      expect(() => updateFile(rules, { id: given.id, clientId: null })).toThrow('administrateur');
+      await expect(addFile(rules, pdf())).rejects.toThrow('administrator');
+      expect(() => updateFile(rules, { id: team.id, name: 'x' })).toThrow('administrator');
+      expect(() => updateFile(rules, { id: given.id, clientId: null })).toThrow('administrator');
       expect(updateFile(rules, { id: given.id, name: 'x' }).name).toBe('x.pdf');
       await expect(removeFile(rules, given.id)).rejects.toThrow('added');
       const own = await addFile(rules, pdf(given.clientId));
@@ -125,6 +125,6 @@ describe('module files', () => {
     db()
       .prepare('UPDATE module_files SET storage_key = ? WHERE id = ?')
       .run('files/../decroche.db', id);
-    await expect(readFile({ moduleId: 'keys' }, id)).rejects.toThrow('stockage');
+    await expect(readFile({ moduleId: 'keys' }, id)).rejects.toThrow('storage');
   });
 });

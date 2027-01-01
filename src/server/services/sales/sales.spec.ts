@@ -109,7 +109,7 @@ describe('buildQuoteHtml', () => {
   it('separates the deposit, the balance and the subscription', () => {
     const text = html.replace(/[\u00a0\u202f]/g, ' ');
     expect(text).toContain('Acompte de 50 % à la commande, soit 245,00 €');
-    expect(text).toContain('49,00 € / month');
+    expect(text).toContain('49,00 € / mois');
   });
 });
 

@@ -122,6 +122,6 @@ describe('your own mailbox', () => {
   it('paused: can still be read, no longer writes', async () => {
     editMailbox(alias, { active: false });
     expect(runAsUser(owner, ownMailboxes)[0]!.addresses.map(({ id }) => id)).toEqual([box]);
-    await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('plus en service');
+    await expect(runAsUser(owner, () => reply(alias))).rejects.toThrow('no longer active');
   });
 });

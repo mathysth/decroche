@@ -42,12 +42,12 @@ describe('compile', () => {
       'dateDeVisite',
       'dateDeVisite2',
       'n2eTour',
-      'champ',
+      'field',
       'id2',
     ]);
   });
 
-  it('speaks French to the server when the module is written in English', async () => {
+  it('keeps the texts as written, with their French beside them', async () => {
     const { manifest: card, code } = await compile({
       'module.json': manifest({
         name: 'Visits',
@@ -69,21 +69,11 @@ describe('compile', () => {
       'locales/fr.json': JSON.stringify({ Visits: 'Visites', Pace: 'Rythme', Slow: 'Lent' }),
     });
     expect(card).toMatchObject({
-      name: 'Visites',
-      pages: [{ path: 'visits', label: 'Visites' }],
-      settings: [
-        {
-          label: 'Rythme',
-          default: 'Slow',
-          choices: [
-            { value: 'Slow', label: 'Lent' },
-            { value: 'fast', label: 'Fast' },
-          ],
-        },
-      ],
+      name: 'Visits',
+      pages: [{ path: 'visits', label: 'Visits' }],
+      settings: [{ label: 'Pace', default: 'Slow' }],
     });
-    expect(code?.texts?.fr).toMatchObject({ Visits: 'Visites' });
-    expect(code?.texts?.en).toMatchObject({ Visites: 'Visits', Lent: 'Slow' });
+    expect(code?.texts?.fr).toMatchObject({ Visits: 'Visites', Slow: 'Lent' });
   });
 
   it('refuses what does not belong to it', async () => {

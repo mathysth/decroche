@@ -8,13 +8,13 @@ const plain = (text: string) => text.replace(/\s/g, ' ');
 
 describe('money', () => {
   it('shows dollars by default, euros with the rate', () => {
-    expect(plain(formatMoney(4.2, usd))).toBe('4,20 $');
-    expect(plain(formatMoney(10, eur))).toBe('9,00 €');
+    expect(plain(formatMoney(4.2, usd))).toBe('$4.20');
+    expect(plain(formatMoney(10, eur))).toBe('€9.00');
   });
 
   it('keeps three decimals below one cent', () => {
-    expect(plain(formatMoney(0.004, usd))).toBe('0,004 $');
-    expect(plain(formatMoney(0, usd))).toBe('0,00 $');
+    expect(plain(formatMoney(0.004, usd))).toBe('$0.004');
+    expect(plain(formatMoney(0, usd))).toBe('$0.00');
   });
 
   it('converts both ways', () => {

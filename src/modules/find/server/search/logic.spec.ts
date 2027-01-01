@@ -67,7 +67,7 @@ describe('normalizePlan', () => {
 
 it('enrichmentKey produces a snake_case key', () => {
   expect(enrichmentKey('Capacité (places)')).toBe('capacite_places');
-  expect(enrichmentKey('!!!')).toBe('colonne');
+  expect(enrichmentKey('!!!')).toBe('column');
 });
 
 it('clampTarget keeps the target between 1 and 100', () => {

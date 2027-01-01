@@ -39,7 +39,7 @@ export function fieldKeys(labels: readonly string[]): string[] {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
-      .match(/[a-z0-9]+/g) ?? ['champ'];
+      .match(/[a-z0-9]+/g) ?? ['field'];
     const base = words
       .map((word, at) => (at ? word[0]!.toUpperCase() + word.slice(1) : word))
       .join('')
