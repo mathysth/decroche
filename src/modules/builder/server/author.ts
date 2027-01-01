@@ -16,11 +16,19 @@ import {
   z,
 } from '../../../sdk/server.js';
 
-import { isFilePath, type AppFiles, type BuildEvent, type TurnState } from '../shared/app.js';
+import {
+  isFilePath,
+  type AppFiles,
+  type AppQuestion,
+  type BuildEvent,
+  type TurnState,
+} from '../shared/app.js';
 import { draftCode, readDraft, writeDraft } from './apps.js';
 import { callerOf } from './engine.js';
 import { callApp } from './methods.js';
+import { jsonStrings } from './json-strings.js';
 import { errorsText, pastMessages, requestText, sameFiles, systemPrompt } from './prompt.js';
+import { waitForPage } from './seen.js';
 import { finishTurn, listTurns, startTurn } from './turns.js';
 
 const MAX_REQUESTS = 40;
@@ -35,6 +43,17 @@ const INPUTS = {
   delete_file: z.object({ path: Path }),
   read_core: z.object({ method: z.string(), input: z.record(z.string(), z.unknown()).default({}) }),
   check: z.object({}),
+  ask_person: z.object({
+    questions: z
+      .array(
+        z.object({
+          question: z.string().trim().min(1).max(300),
+          choices: z.array(z.string().trim().min(1).max(80)).max(5).default([]),
+        }),
+      )
+      .min(1)
+      .max(3),
+  }),
 };
 type ToolName = keyof typeof INPUTS;
 const DESCRIPTIONS: Record<ToolName, string> = {
@@ -47,7 +66,9 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   read_core:
     'Appelle une méthode de lecture du core (clients.list, sales.list, data.list…) pour voir la forme des vraies données. Demande peu de lignes. Le droit doit déjà être dans module.json.',
   check:
-    'Compile le module et montre l’aperçu à la personne. Rend les erreurs avec leur fichier et leur ligne. À faire à la fin, et après chaque correction.',
+    'Compile le module, l’affiche chez la personne avec ses vraies données, et attend de voir ce que donne la page. Rend les erreurs du code et celles de la page. À faire à la fin, et après chaque correction.',
+  ask_person:
+    'Pose une à trois questions à la personne, puis s’arrête : sa réponse arrive dans le message suivant. Chaque question est courte, sans mot technique, avec deux à cinq réponses toutes prêtes quand c’est possible. Ne propose pas « Autre » : elle peut toujours écrire la sienne.',
 };
 const TOOLS: Anthropic.Tool[] = (Object.keys(INPUTS) as ToolName[]).map((name) => ({
   name,
@@ -90,6 +111,9 @@ export async function write({
   /** Écrit depuis le dernier check */
   let unchecked = false;
   const steps: string[] = [];
+  let questions: AppQuestion[] = [];
+  /** The files as the person sees them being written, a little ahead of `files` */
+  let shown = files;
   let text = '';
   let costUsd = 0;
   let state: Exclude<TurnState, 'running'> = 'done';
@@ -112,13 +136,35 @@ export async function write({
     return content;
   };
 
-  async function check(): Promise<string> {
+  /** `broken` : something is left to fix */
+  async function check(): Promise<{ broken: boolean; text: string }> {
     unchecked = false;
+    shown = files;
     const draft = await readDraft(id);
-    send({ type: 'draft', draft });
-    return draft.errors.length
-      ? `Erreurs à corriger :\n${errorsText(draft.errors)}`
-      : 'Aucune erreur. L’aperçu est à jour.';
+    if (draft.errors.length) {
+      send({ type: 'draft', draft });
+      return { broken: true, text: `Erreurs à corriger :\n${errorsText(draft.errors)}` };
+    }
+    const { check: number, seen } = waitForPage(signal);
+    send({ type: 'draft', draft, check: number });
+    const page = await seen;
+    signal.throwIfAborted();
+    if (!page)
+      return {
+        broken: false,
+        text: 'Le code se compile, mais l’aperçu n’a pas répondu : la page n’a pas été vue. Ne dis pas qu’elle marche.',
+      };
+    if (page.problem)
+      return {
+        broken: true,
+        text: `Le code se compile, mais la page casse une fois ouverte${page.page ? ` (« ${page.page} »)` : ''} :\n${page.problem}`,
+      };
+    return {
+      broken: false,
+      text: page.page
+        ? `Aucune erreur. La page « ${page.page} » s’affiche avec les vraies données.`
+        : 'Aucune erreur de code. Ce module n’a pas de page à regarder.',
+    };
   }
 
   async function run(name: string, input: unknown): Promise<string> {
@@ -164,7 +210,10 @@ export async function write({
       }
       case 'check':
         step('check');
-        return check();
+        return (await check()).text;
+      case 'ask_person':
+        questions = INPUTS.ask_person.parse(input).questions;
+        return 'Posé.';
       default:
         throw new AppError(`Outil inconnu : ${name}`);
     }
@@ -175,10 +224,54 @@ export async function write({
     { role: 'user', content: requestText(request, first, { language, repair }) },
   ];
 
+  /** Shows a file while it is being written: its name as soon as it is known, then its code as it comes */
+  function typist(tool: string) {
+    const field = { write_file: 'content', edit_file: 'new_text' }[tool];
+    if (!field) return null;
+    const input = jsonStrings();
+    /** What the new text replaces; null until it is known, or when an edit does not find its place */
+    let place: { path: string; from: number; to: number | null } | null = null;
+    let sent = 0;
+    const findPlace = (path: string) => {
+      if (tool === 'write_file') return { path, from: 0, to: null };
+      const old = input.values.get('old_text') ?? '';
+      const [before, ...others] = (shown[path] ?? '').split(old);
+      return old && others.length === 1
+        ? { path, from: before!.length, to: before!.length + old.length }
+        : null;
+    };
+    return {
+      push(chunk: string): void {
+        input.push(chunk);
+        const path = input.complete.has('path') ? input.values.get('path')! : null;
+        if (path === null) return;
+        step(`write:${path}`);
+        const text = input.values.get(field);
+        if (text === undefined) return;
+        if (!place) {
+          place = findPlace(path);
+          if (!place) return;
+          send({ type: 'file', ...place });
+        }
+        if (text.length > sent) send({ type: 'code', text: text.slice(sent) });
+        sent = text.length;
+      },
+      end(): void {
+        if (!place) return;
+        const before = shown[place.path] ?? '';
+        const text = input.values.get(field) ?? '';
+        shown = {
+          ...shown,
+          [place.path]:
+            before.slice(0, place.from) + text + (place.to === null ? '' : before.slice(place.to)),
+        };
+      },
+    };
+  }
+
   async function ask(last: boolean): Promise<Anthropic.Message> {
     assertBudgetAvailable();
     let written = 0;
-    let started = '';
     const model = claudeWritingModel();
     const stream = anthropic().messages.stream(
       {
@@ -199,18 +292,15 @@ export async function write({
       text += piece;
       send({ type: 'text', text: piece });
     });
-    // Le nom du fichier est connu dès ses premières lettres : dire tout de suite ce qui s'écrit
+    shown = files;
+    let typing: ReturnType<typeof typist> | null = null;
     stream.on('streamEvent', (event) => {
-      if (event.type === 'content_block_start') started = '';
+      if (event.type === 'content_block_start')
+        typing = event.content_block.type === 'tool_use' ? typist(event.content_block.name) : null;
+      if (event.type === 'content_block_stop') typing?.end();
       if (event.type !== 'content_block_delta' || event.delta.type !== 'input_json_delta') return;
       written += event.delta.partial_json.length;
-      if (started.length > 300) return;
-      started += event.delta.partial_json;
-      const path = /"path"\s*:\s*"([^"]+)"/.exec(started)?.[1];
-      if (path && /"(?:content|old_text)"/.test(started)) {
-        step(`write:${path}`);
-        started = ' '.repeat(301);
-      }
+      typing?.push(event.delta.partial_json);
     });
     const record = (usage: Anthropic.Usage, outputTokens: number) => {
       costUsd += recordUsage({
@@ -282,8 +372,13 @@ export async function write({
         // Elle croit avoir fini sans avoir vérifié
         if (!unchecked) break;
         const report = await check();
-        if (!report.startsWith('Erreurs')) break;
-        results = report;
+        if (!report.broken) break;
+        results = report.text;
+      }
+      // The answer comes with the next request
+      if (questions.length) {
+        if (unchecked) await check();
+        break;
       }
       // Sa réponse revient telle quelle, réflexion comprise : l'API l'exige pour continuer
       messages.push(
@@ -291,7 +386,7 @@ export async function write({
         { role: 'user', content: results },
       );
     }
-    if (!text.trim() && sameFiles(files, before))
+    if (!text.trim() && !questions.length && sameFiles(files, before))
       throw new ClaudeError('Claude n’a rien répondu. Repose ta demande.');
   } catch (failure) {
     if (signal.aborted) state = 'stopped';
@@ -302,7 +397,7 @@ export async function write({
       if (!(known instanceof ClaudeError)) console.error('[builder]', failure);
     }
   }
-  const turn = finishTurn(turnId, { answer: text, steps, state, error, costUsd });
+  const turn = finishTurn(turnId, { answer: text, steps, questions, state, error, costUsd });
   if (turn) send({ type: 'end', turn, draft: await readDraft(id) });
 }
 

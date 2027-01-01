@@ -17,6 +17,8 @@ const props = defineProps<{
   readonly: boolean;
   /** Où aller quand on clique une erreur ; un objet neuf à chaque clic */
   jump: { line: number } | null;
+  /** While the AI writes: the place to keep in sight */
+  follow?: number | null;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [text: string] }>();
 
@@ -74,10 +76,32 @@ const fresh = (): EditorState =>
 let receiving = false;
 /** Ce que l'IA ou une autre personne vient d'écrire */
 function receive(text: string): void {
-  if (!view || view.state.doc.toString() === text) return;
-  receiving = true;
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
-  receiving = false;
+  if (!view) return;
+  const old = view.state.doc.toString();
+  if (old !== text) {
+    // Only what differs: the rest keeps its colours, its folds and the cursor
+    const most = Math.min(old.length, text.length);
+    let same = 0;
+    while (same < most && old[same] === text[same]) same += 1;
+    let tail = 0;
+    while (tail < most - same && old.at(-1 - tail) === text.at(-1 - tail)) tail += 1;
+    receiving = true;
+    view.dispatch({
+      changes: {
+        from: same,
+        to: old.length - tail,
+        insert: text.slice(same, text.length - tail),
+      },
+    });
+    receiving = false;
+  }
+  if (typeof props.follow === 'number')
+    view.dispatch({
+      effects: EditorView.scrollIntoView(Math.min(props.follow, view.state.doc.length), {
+        y: 'end',
+        yMargin: 28,
+      }),
+    });
 }
 function goTo(line: number): void {
   if (!view) return;

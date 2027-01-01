@@ -310,6 +310,13 @@ export interface LogLine {
 
 /* ---- Demander à l'IA -------------------------------------------------------------------------------------------------- */
 
+/** What the AI needs to know before going on */
+export interface AppQuestion {
+  question: string;
+  /** Ready-made answers, one click each; another one can always be typed */
+  choices: string[];
+}
+
 export type TurnState = 'running' | 'done' | 'stopped' | 'failed';
 export interface AppTurn {
   id: number;
@@ -318,6 +325,8 @@ export interface AppTurn {
   repair: boolean;
   answer: string;
   steps: string[];
+  /** The AI stopped there to ask; the next request answers */
+  questions: AppQuestion[];
   state: TurnState;
   error: string | null;
   costUsd: number;
@@ -327,7 +336,11 @@ export type BuildEvent =
   | { type: 'start'; turnId: number }
   | { type: 'text'; text: string }
   | { type: 'step'; label: string }
-  | { type: 'draft'; draft: AppDraft }
+  /** A file starts being written: what follows replaces it from `from` to `to`, to its end when null */
+  | { type: 'file'; path: string; from: number; to: number | null }
+  | { type: 'code'; text: string }
+  /** With `check`, the AI waits to know what the page looks like (POST seen) */
+  | { type: 'draft'; draft: AppDraft; check?: number }
   | { type: 'end'; turn: AppTurn; draft: AppDraft };
 
 /** Le fichier qu'on s'envoie */

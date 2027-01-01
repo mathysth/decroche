@@ -94,14 +94,69 @@ export function useEditor(id: string) {
 
   /* ---- L'IA ---- */
   /** La demande en cours : ce qu'elle a déjà dit et fait */
-  const live = ref<{ request: string; repair: boolean; text: string; steps: string[] } | null>(
-    null,
+  const live = ref<{
+    request: string;
+    repair: boolean;
+    text: string;
+    steps: string[];
+    /** The file being written, and how far its new text goes */
+    file: { path: string; at: number } | null;
+  } | null>(null);
+  /** The AI waits to know what the page looks like: PreviewSide answers */
+  const checking = ref<number | null>(null);
+  const pageSeen = ref(false);
+  /** Until the AI has made a first page there is nothing worth watching: its code takes the place of the preview */
+  const codeFirst = computed(
+    () =>
+      !draft.value?.code ||
+      (!pageSeen.value &&
+        !turns.value.some(({ steps }) => steps.some((step) => step.startsWith('write')))),
   );
+  function seen(problem: string | null, page: string | null): void {
+    const check = checking.value;
+    checking.value = null;
+    pageSeen.value ||= page !== null;
+    // Without an answer the AI goes on by itself after a while
+    if (check !== null) void api.post(`${path}/seen`, { check, problem, page }).catch(() => {});
+  }
+
+  /* The code comes in much faster than a screen needs: it is drawn once per frame */
+  let typing: { path: string; before: string; text: string; after: string } | null = null;
+  let frame = 0;
+  function drawCode(): void {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!typing || !live.value) return;
+    const { path: name, before, text, after } = typing;
+    files.value = { ...files.value, [name]: before + text + after };
+    live.value.file = { path: name, at: before.length + text.length };
+  }
+  function startFile({ path: name, from, to }: Extract<BuildEvent, { type: 'file' }>): void {
+    drawCode();
+    const whole = files.value[name] ?? '';
+    typing = {
+      path: name,
+      before: whole.slice(0, from),
+      text: '',
+      after: to === null ? '' : whole.slice(to),
+    };
+  }
+  function addCode(text: string): void {
+    if (!typing) return;
+    typing.text += text;
+    frame ||= requestAnimationFrame(drawCode);
+  }
+  function stopFile(): void {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    typing = null;
+    if (live.value) live.value.file = null;
+  }
   let stopper: AbortController | null = null;
   async function ask(request: string, repair = false): Promise<void> {
     if (live.value) return;
     await flush();
-    live.value = { request, repair, text: '', steps: [] };
+    live.value = { request, repair, text: '', steps: [], file: null };
     stopper = new AbortController();
     let ended = false;
     try {
@@ -111,9 +166,15 @@ export function useEditor(id: string) {
         (event) => {
           if (event.type === 'text') live.value!.text += event.text;
           else if (event.type === 'step') live.value!.steps.push(event.label);
-          else if (event.type === 'draft') take(event.draft);
-          else if (event.type === 'end') {
+          else if (event.type === 'file') startFile(event);
+          else if (event.type === 'code') addCode(event.text);
+          else if (event.type === 'draft') {
+            stopFile();
+            take(event.draft);
+            checking.value = event.check ?? null;
+          } else if (event.type === 'end') {
             ended = true;
+            stopFile();
             take(event.draft);
             turns.value = [...turns.value, event.turn];
           }
@@ -123,6 +184,8 @@ export function useEditor(id: string) {
     } catch (failure) {
       if (!stopper.signal.aborted) toast(errorMessage(failure), 'danger');
     }
+    stopFile();
+    checking.value = null;
     // Arrêtée ou coupée : ce qui est écrit est déjà sur le serveur, le temps qu'elle finisse
     if (!ended) {
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -164,6 +227,9 @@ export function useEditor(id: string) {
     /** « Enregistré », ou pas encore */
     dirty: computed(() => pending.value || saving.value),
     live,
+    codeFirst,
+    checking,
+    seen,
     ask,
     stop,
     undoTurn,

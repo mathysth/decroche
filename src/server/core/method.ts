@@ -16,6 +16,9 @@ export interface CoreCaller {
   fileRules?: FileRules;
 }
 
+/** The same for every list: beyond it, `offset` gives the rest */
+export const MAX_LIST = 10_000;
+
 export interface CoreMethod<C extends CoreCaller = CoreCaller> {
   name: string;
   about: string;
@@ -44,14 +47,14 @@ export async function callMethod<C extends CoreCaller>(
   caller: C,
 ): Promise<unknown> {
   const method = methods.get(name);
-  if (!method) throw new AppError(`Le core n’a pas de méthode « ${name} ».`, 404);
+  if (!method) throw new AppError(`Le core n’a pas de méthode « ${name} ».`, 422);
   if (method.permission && !caller.can(method.permission))
     throw new AppError(
       `Ce module n’a pas le droit « ${method.permission} ». Ajoute-le à permissions dans module.json, puis accepte-le.`,
       403,
     );
   if (method.pageOnly && caller.fromServer)
-    throw new AppError(`core.${name} s’appelle depuis une page, pas depuis server.js.`, 403);
+    throw new AppError(`core.${name} s’appelle depuis une page, pas depuis server.js.`, 422);
   const parsed = method.input.safeParse(input ?? {});
   if (!parsed.success)
     throw new AppError(
@@ -59,6 +62,7 @@ export async function callMethod<C extends CoreCaller>(
         .slice(0, 3)
         .map((issue) => `${issue.path.join('.') || 'entrée'}, ${issue.message}`)
         .join(' ; ')}`,
+      422,
     );
   return method.run(parsed.data as never, caller);
 }
@@ -76,6 +80,14 @@ interface JsonSchema {
   additionalProperties?: JsonSchema | boolean;
   description?: string;
   default?: unknown;
+  maximum?: number;
+  maxItems?: number;
+}
+
+/** What the core refuses is readable before the call, not in an error afterwards */
+function boundsText({ maximum, maxItems }: JsonSchema): string | false {
+  if (maxItems !== undefined) return `${maxItems} au plus`;
+  return maximum !== undefined && maximum < Number.MAX_SAFE_INTEGER && `${maximum} au plus`;
 }
 
 function typeText(schema: JsonSchema): string {
@@ -95,6 +107,7 @@ function typeText(schema: JsonSchema): string {
           const optional = !schema.required?.includes(key) || field.default !== undefined;
           const about = [
             field.description,
+            boundsText(field),
             field.default !== undefined && `${JSON.stringify(field.default)} par défaut`,
           ]
             .filter(Boolean)

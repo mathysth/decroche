@@ -69,15 +69,29 @@ function place({ left, top, width }: Extract<ToFrame, { type: 'place' }>): void 
 }
 
 /* ---- Ce qui ne va pas ------------------------------------------------------------------------------------------------- */
-/** Les erreurs du core sont déjà des phrases ; celles du code disent où chercher */
-function report(error: unknown, where: string | null): void {
+const EXTENSION = /\b(?:chrome|moz|safari|safari-web)-extension:\/\//;
+/**
+ * Browser extensions (wallets, translators…) run in this frame too. What breaks in one of them is no business of the module,
+ * nor of the AI that repairs it: the place where the error was born tells them apart.
+ */
+function isForeign(error: unknown, file = ''): boolean {
+  const stack = (error as { stack?: unknown } | null)?.stack;
+  const born = String(stack ?? '')
+    .split('\n')
+    .find((line) => /^\s*at |@/.test(line));
+  return EXTENSION.test(born ?? file);
+}
+/** Core errors are sentences already; those of the code say where to look */
+function report(error: unknown, where: string | null, file?: string): void {
   const message = error instanceof Error ? error.message : String(error);
-  // Bruit du navigateur, pas une erreur du module
-  if (message.startsWith('ResizeObserver loop')) return;
+  // Browser noise, not an error of the module
+  if (message.startsWith('ResizeObserver loop') || isForeign(error, file)) return;
   console.error(error);
   send({ type: 'error', message, where });
 }
-window.addEventListener('error', (event) => report(event.error ?? event.message, null));
+window.addEventListener('error', (event) =>
+  report(event.error ?? event.message, null, event.filename),
+);
 window.addEventListener('unhandledrejection', (event) => report(event.reason, null));
 
 /* ---- La vue ------------------------------------------------------------------------------------------------------------- */

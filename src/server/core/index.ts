@@ -6,7 +6,7 @@ import type { CoreMethodInfo } from '../../shared/core.js';
 import { callMethod, methodInfo, type CoreCaller, type CoreMethod } from './method.js';
 import { CORE_METHODS } from './methods.js';
 
-export { callMethod, defineMethod, methodInfo } from './method.js';
+export { callMethod, defineMethod, MAX_LIST, methodInfo } from './method.js';
 export type { CoreCaller, CoreMethod } from './method.js';
 export { CORE_METHODS } from './methods.js';
 

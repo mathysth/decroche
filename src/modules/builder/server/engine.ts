@@ -30,7 +30,7 @@ import {
   type LiveApp,
 } from '../shared/app.js';
 import { builtServices, callApp, type AppCaller, type BuiltService } from './methods.js';
-import { runJob, type Host, type Job } from './runtime.js';
+import { ModuleCodeError, runJob, type Host, type Job } from './runtime.js';
 import { isOriginal, shippedIds } from './shipped.js';
 import { clientValues, fieldValues, saleData } from './records.js';
 import { builtVersion, listApps, writeLog, type Built } from './store.js';
@@ -101,8 +101,17 @@ export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> 
   if (!app.server) throw new AppError('Ce module n’a pas de fichier server.js.');
   if (depth > MAX_DEPTH) throw new AppError('server.js s’appelle lui-même en boucle.');
   const caller = callerOf(app, depth, true);
+  /** The last call the core could not understand: server.js may let it through as its own error */
+  let misuse: string | null = null;
   const host: Host = {
-    call: (method, input) => callApp(method, input, caller),
+    call: async (method, input) => {
+      try {
+        return await callApp(method, input, caller);
+      } catch (error) {
+        if (error instanceof AppError && error.status === 422) misuse = error.message;
+        throw error;
+      }
+    },
     log: (level, text) => writeLog(app.id, level, text),
   };
   try {
@@ -112,7 +121,9 @@ export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> 
     // Le serveur parle français, même quand le module est écrit dans une autre langue
     const message = app.texts?.fr?.[said] ?? said;
     writeLog(app.id, 'error', `${job.kind} « ${job.name} » : ${message}`);
-    throw error instanceof AppError ? error : new AppError(message);
+    if (error instanceof AppError) throw error;
+    const isBug = said === misuse || (error instanceof ModuleCodeError && error.isBug);
+    throw new AppError(message, isBug ? 422 : 400);
   }
 }
 

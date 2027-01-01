@@ -15,7 +15,7 @@ import { Day } from '../routes/sale-fields.js';
 import { addSale, changeSale } from '../routes/sales.js';
 import { salesScope } from '../services/accounts/context.js';
 import { quoteSeller } from '../services/sales/seller.js';
-import { defineMethod, type CoreMethod } from './method.js';
+import { defineMethod, MAX_LIST, type CoreMethod } from './method.js';
 
 const Id = z.number().int().positive();
 const Status = z.enum(SALE_STATUSES);
@@ -95,7 +95,7 @@ export const sales: CoreMethod[] = [
       status: Status.optional(),
       from: z.string().max(10).optional().describe('vendu depuis ce jour, AAAA-MM-JJ'),
       to: z.string().max(10).optional().describe('vendu jusqu’à ce jour, AAAA-MM-JJ'),
-      limit: z.number().int().min(1).max(5000).default(1000),
+      limit: z.number().int().min(1).max(MAX_LIST).default(1000),
       offset: z.number().int().min(0).default(0),
     }),
     returns: `(${SALE})[]`,

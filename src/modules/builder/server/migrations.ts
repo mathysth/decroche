@@ -116,4 +116,8 @@ export const migrations: ModuleMigration[] = [
   contractsToRecords,
   refusalsToRecords,
   inboxToCore,
+  // What the AI asked before going on
+  `
+  ALTER TABLE builder_turns ADD COLUMN questions TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(questions));
+  `,
 ];

@@ -6,12 +6,13 @@ import { EmptyState, Icon, PickClientDialog, UiSelect } from '../../../../sdk/co
 import { isReadOnly, leadName, leads, tr } from '../../../../sdk/ui';
 
 import { aiReady, contextOf, draftSettings, findPage, permissionText } from '../apps';
-import ModuleFrame from '../ModuleFrame.vue';
+import ModuleFrame, { type FrameProblem } from '../ModuleFrame.vue';
 import type { Editor } from './editor';
+import LiveCode from './LiveCode.vue';
 import SecretsDialog from './SecretsDialog.vue';
 
 const props = defineProps<{ editor: Editor }>();
-const { id, draft, live, turns, ask, address, grant } = props.editor;
+const { id, draft, live, turns, ask, address, grant, checking, seen, codeFirst } = props.editor;
 
 const manifest = computed(() => draft.value?.manifest ?? null);
 /** Pendant une erreur de frappe, on garde le dernier qui marchait */
@@ -71,13 +72,46 @@ const wanted = computed(() =>
 );
 
 /* ---- Une erreur en marche ---- */
-const problem = ref<{ message: string; where: string | null } | null>(null);
-watch(code, () => (problem.value = null));
+const problem = ref<FrameProblem | null>(null);
+/** The page is drawn and has finished asking for its data */
+const settled = ref(false);
+watch(code, () => {
+  problem.value = null;
+  settled.value = false;
+});
+function onProblem(found: FrameProblem): void {
+  // Something it is not allowed to do yet: the notice above asks for it
+  if (found.status === 403 && wanted.value.length) return;
+  // The same error often comes twice, from the core then from the page: the first one says more
+  if (problem.value?.message !== found.message) problem.value = found;
+}
+const problemText = computed(() => {
+  const found = problem.value;
+  return found && `${found.message}${found.where ? ` (${found.where})` : ''}`;
+});
+const framed = computed(() => !!code.value && (!!views.value.length || onClient.value));
+/** What the AI has been told already: it had its chance to fix it */
+const told = new Set<string>();
+// After the drawing: a new code has had the time to forget what the previous one did
+watch(
+  [checking, problem, settled, framed],
+  () => {
+    if (checking.value === null) return;
+    const page = onClient.value
+      ? tr('Chez un client')
+      : (found.value?.page.label ?? manifest.value?.name ?? null);
+    if (problemText.value) {
+      told.add(problemText.value);
+      seen(problemText.value, page);
+    } else if (!framed.value) seen(null, null);
+    else if (settled.value) seen(null, page);
+  },
+  { flush: 'post' },
+);
 /** L'IA corrige toute seule ce qu'elle vient d'écrire, deux fois au plus : au-delà, c'est à toi de dire */
 const MAX_REPAIRS = 2;
 const repairable = computed(() => aiReady.value && !live.value && !wanted.value.length);
-const repair = () =>
-  ask(`${problem.value!.message}${problem.value!.where ? ` (${problem.value!.where})` : ''}`, true);
+const repair = () => ask(problemText.value!, true);
 /** Écrit pendant que cette page est ouverte : on ne dépense rien pour un module qu'on vient juste d'ouvrir */
 let wrote = false;
 watch(live, (now, before) => {
@@ -87,9 +121,16 @@ watch(live, (now, before) => {
 let timer = 0;
 watch([problem, live], ([found]) => {
   window.clearTimeout(timer);
-  if (!found || live.value || !wrote) return;
+  if (!found || live.value || !wrote || told.has(problemText.value!)) return;
   const repairs = [...turns.value].reverse().findIndex((turn) => !turn.repair);
-  if (repairs < 0 || repairs >= MAX_REPAIRS || turns.value.at(-1)?.state !== 'done') return;
+  const last = turns.value.at(-1);
+  if (repairs < 0 || repairs >= MAX_REPAIRS || last?.state !== 'done') return;
+  // It asks something, or found nothing to change: saying it again would only cost more
+  if (
+    last.questions.length ||
+    (last.repair && !last.steps.some((step) => step.startsWith('write')))
+  )
+    return;
   timer = window.setTimeout(() => repairable.value && problem.value && void repair(), 600);
 });
 onUnmounted(() => window.clearTimeout(timer));
@@ -137,18 +178,20 @@ const asking = ref(false);
       </button>
     </div>
 
-    <div class="screen" :class="{ card: onClient && !onTab }">
+    <LiveCode v-if="live?.file && codeFirst" :editor="editor" />
+    <div v-else class="screen" :class="{ card: onClient && !onTab }">
       <ModuleFrame
-        v-if="code && (views.length || onClient)"
+        v-if="framed"
         :id="id"
         preview
         :fit="onClient && !onTab"
         :title="tr('Aperçu')"
-        :code="code"
+        :code="code!"
         :context="context"
         :address="address"
         @go="place = $event"
-        @error="problem = $event"
+        @error="onProblem"
+        @settled="settled = true"
       />
       <EmptyState
         v-else-if="!live"

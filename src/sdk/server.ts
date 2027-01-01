@@ -62,6 +62,7 @@ export {
   CORE_METHODS,
   coreMethodsInfo,
   defineMethod,
+  MAX_LIST,
   methodInfo,
   type CoreCaller,
   type CoreMethod,

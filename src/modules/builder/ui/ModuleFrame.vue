@@ -1,3 +1,12 @@
+<script lang="ts">
+export interface FrameProblem {
+  message: string;
+  where: string | null;
+  /** HTTP status, when the core refused a call; the page may well have shown it as its own error */
+  status?: number;
+}
+</script>
+
 <script setup lang="ts">
 /**
  * La page isolée d'un module, et ce qui lui répond. Elle n'a ni session ni réseau : chaque demande arrive ici, part au core
@@ -9,6 +18,7 @@ import { useRouter } from 'vue-router';
 import { FileViewer, Spinner, SplitToggle } from '../../../sdk/components';
 import {
   api,
+  ApiError,
   confirmAction,
   copyText,
   dismissToast,
@@ -62,7 +72,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   shown: [];
-  error: [problem: { message: string; where: string | null }];
+  error: [problem: FrameProblem];
+  /** In the editor: drawn, with every answer it asked for */
+  settled: [];
   /** Dans l'éditeur, une page du module */
   go: [to: string];
   /** Dépliez-moi : j'ai déjà quelque chose à montrer */
@@ -103,6 +115,8 @@ watch(
     turn.value += 1;
     over.value = false;
     current += 1;
+    pending = 0;
+    window.clearTimeout(quiet);
     leave();
     shown.value = false;
   },
@@ -376,8 +390,25 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
 }
 const callCore = async (method: string, input: unknown): Promise<unknown> =>
   (await api.post<{ value: unknown }>(`${props.address}/call`, { method, input })).value;
+/** Calls without an answer yet, in the editor */
+let pending = 0;
+let quiet = 0;
+/** One answer often leads to another call: a short silence says it is over */
+function settle(): void {
+  window.clearTimeout(quiet);
+  if (props.preview && shown.value && !pending)
+    quiet = window.setTimeout(() => emit('settled'), 900);
+}
+/** A call the core does not understand, or is not allowed: a mistake in the code, even when the page shows it politely */
+function reportMisuse(method: string, error: unknown): void {
+  const status = error instanceof ApiError ? error.status : 0;
+  if (props.preview && (status === 422 || status === 403))
+    emit('error', { message: errorMessage(error), where: `core.${method}`, status });
+}
 async function answer(id: number, method: string, input: unknown): Promise<void> {
   const mine = current;
+  pending += 1;
+  settle();
   let message: ToFrame;
   try {
     const given = (input ?? {}) as Record<string, unknown>;
@@ -389,8 +420,12 @@ async function answer(id: number, method: string, input: unknown): Promise<void>
     message = { type: 'answer', id, ok: true, value: value ?? null };
   } catch (error) {
     message = { type: 'answer', id, ok: false, error: errorMessage(error) };
+    if (mine === current) reportMisuse(method, error);
   }
-  if (mine === current) send(message);
+  if (mine !== current) return;
+  send(message);
+  pending -= 1;
+  settle();
 }
 
 /* ---- Ce qu'elle dit ------------------------------------------------------------------------------------------------------ */
@@ -412,6 +447,7 @@ function onMessage({ source, data }: MessageEvent<FromFrame>): void {
       place();
       // La personne a pu changer de page pendant le chargement
       send({ type: 'move', context: plain(context.value) });
+      settle();
       return emit('shown');
     case 'height':
       height.value = Math.min(4000, Math.max(0, Number(data.height) || 0));
@@ -442,6 +478,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   sizes.disconnect();
   window.clearTimeout(wait);
+  window.clearTimeout(quiet);
   window.removeEventListener('resize', place);
   window.removeEventListener('message', onMessage);
   leave();

@@ -20,6 +20,7 @@ import {
   LIMITS,
   type AppDraft,
   type AppFiles,
+  type AppQuestion,
   type AppTurn,
   type CodeError,
 } from '../shared/app.js';
@@ -57,10 +58,11 @@ export function systemPrompt(): string {
   cached = `Tu écris des modules pour Décroche, le CRM d'une petite équipe : ses clients, ses appels, ses ventes. Un module est du vrai code Vue 3 qui tourne dans l'application, avec ses pages, ses données et, s'il le faut, un fichier serveur. La personne qui te parle ne code pas forcément. Elle voit l'aperçu à côté pendant que tu écris.
 
 # Comment travailler
-1. Comprends ce qu'elle veut faire avec, puis construis-le en entier : une page qu'on peut utiliser tout de suite, avec de quoi ajouter, corriger, supprimer, chercher et exporter quand ça a du sens. Ne pose pas de question si un choix raisonnable existe : fais-le et dis-le en une phrase.
+1. Comprends ce qu'elle veut faire avec, puis construis-le en entier : une page qu'on peut utiliser tout de suite, avec de quoi ajouter, corriger, supprimer, chercher et exporter quand ça a du sens. 
+   Avant d'écrire, demande-toi si tu as compris. Si sa demande peut donner deux modules vraiment différents, ou s'il manque une chose qu'elle seule sait et que les données ne disent pas, pose-lui la question avec ask_person, puis attends. Pour un détail, choisis et dis-le en une phrase. Ne redemande jamais ce qu'elle a déjà dit.
 2. Regarde les vraies données avec read_core si leur forme compte. N'invente jamais de fausses données dans une page.
 3. Écris les fichiers avec write_file, corrige avec edit_file. Une modification demandée touche seulement ce qui est demandé.
-4. Termine toujours par check, et corrige jusqu'à ce qu'il n'y ait plus d'erreur.
+4. Termine toujours par check, et corrige jusqu'à ce qu'il n'y ait plus d'erreur. Il ouvre la première page chez elle : ne dis qu'une page marche que s'il l'a vue. Si tu ne vois pas d'où vient une erreur après l'avoir cherchée, ne l'invente pas et ne répète pas la même réponse : dis ce que tu sais, et demande-lui ce qu'elle voit avec ask_person.
 5. Réponds en deux ou trois phrases simples : ce que le module fait maintenant, et ce qu'elle peut essayer. Pas de liste de fichiers, pas de code, pas de mot technique.
 Entre deux outils, n'écris rien.
 
@@ -214,14 +216,25 @@ export const errorsText = (errors: readonly CodeError[]): string =>
     .map(({ file, line, message }) => `- ${file}${line ? `, ligne ${line}` : ''} : ${message}`)
     .join('\n');
 
+const questionsText = (questions: readonly AppQuestion[]): string =>
+  questions
+    .map(({ question, choices }) =>
+      choices.length ? `${question} (${choices.join(' / ')})` : question,
+    )
+    .join('\n');
+
 /** Les échanges d'avant, sans les fichiers : ils sont donnés tels qu'ils sont maintenant */
 export const pastMessages = (turns: readonly AppTurn[], kept = 12) =>
   turns
     .filter(({ state }) => state !== 'running')
     .slice(-kept)
-    .flatMap(({ request, repair, answer }) => [
+    .flatMap(({ request, repair, answer, questions }) => [
       { role: 'user' as const, content: repair ? `(erreur de l'aperçu) ${request}` : request },
-      { role: 'assistant' as const, content: answer.trim() || '(interrompu)' },
+      {
+        role: 'assistant' as const,
+        content:
+          [answer.trim(), questionsText(questions)].filter(Boolean).join('\n\n') || '(interrompu)',
+      },
     ]);
 
 export const sameFiles = (a: AppFiles, b: AppFiles): boolean =>

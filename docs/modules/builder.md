@@ -10,7 +10,9 @@ It’s real code. You can read it, change it, and publish it when you like it.
 
 1. Go to **Settings → Modules** and press **Create a module**. Only admins see this button.
 2. Say what you want, or start from a template: dashboard, spreadsheet, slides, list, or an empty module.
-3. The editor opens: AI on one side, the live preview on the other. **Code** shows the files.
+3. The editor opens: AI on one side, the live preview on the other. You see the code being written, and **Code** shows every file.
+   When your request could mean two different things, AI asks first: click an answer or type your own.
+   Before it says it’s done, it opens the page with your real data and fixes what breaks.
 4. Press **Publish**. It’s in the menu for everyone.
 
 AI needs your Claude key. Writing the code yourself needs nothing.

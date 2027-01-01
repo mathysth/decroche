@@ -41,6 +41,7 @@ import { callApp, type AppCaller } from './methods.js';
 import { fieldValues } from './records.js';
 import { shippedFiles } from './shipped.js';
 import { getApp, listVersions, readLogs, saveSecret, versionFiles } from './store.js';
+import { pageSeen } from './seen.js';
 import { filesBefore, listTurns } from './turns.js';
 
 export const routes = createRouter();
@@ -288,6 +289,19 @@ drafts.post('/:id/turns/:turn/undo', async (req, res) => {
     { ...(req.body as object), turn: req.params.turn },
   );
   res.json(await replaceFiles(req.params.id, filesBefore(req.params.id, turn), revision));
+});
+/** What the page looked like once drawn, for the AI that waits to know */
+drafts.post('/:id/seen', (req, res) => {
+  const { check, problem, page } = parseBody(
+    z.object({
+      check: z.number().int().positive(),
+      problem: z.string().max(3000).nullable(),
+      page: z.string().max(200).nullable(),
+    }),
+    req.body,
+  );
+  pageSeen(check, { problem, page });
+  res.json({});
 });
 drafts.post('/:id/ask', async (req, res) => {
   const id = getApp(req.params.id).id;

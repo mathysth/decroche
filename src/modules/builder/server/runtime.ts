@@ -45,7 +45,11 @@ export interface Wiring {
 
 /** Une erreur du module, à dire à son auteur */
 export class ModuleCodeError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** The code itself is wrong, as opposed to a sentence it throws for the person */
+    readonly isBug = false,
+  ) {
     super(message);
     this.name = 'ModuleCodeError';
   }
@@ -199,10 +203,13 @@ function explain(context: QuickJSContext, handle: Parameters<QuickJSContext['dum
   handle.dispose();
   if (typeof error === 'string') return new ModuleCodeError(error);
   if (error?.message === 'interrupted')
-    return new ModuleCodeError('server.js calcule trop longtemps : il a été arrêté.');
+    return new ModuleCodeError('server.js calcule trop longtemps : il a été arrêté.', true);
   if (/out of memory/i.test(error?.message ?? ''))
-    return new ModuleCodeError('server.js prend trop de mémoire : il a été arrêté.');
-  return new ModuleCodeError(error?.message || 'server.js s’est arrêté sans dire pourquoi.');
+    return new ModuleCodeError('server.js prend trop de mémoire : il a été arrêté.', true);
+  return new ModuleCodeError(
+    error?.message || 'server.js s’est arrêté sans dire pourquoi.',
+    !error?.message || /^(?:Type|Reference|Syntax|Range|Internal)Error$/.test(error.name ?? ''),
+  );
 }
 
 /** Lit ce que server.js branche, sans rien lancer : un appel au core y est refusé */

@@ -3,14 +3,19 @@
 import { computed, nextTick, ref, watch } from 'vue';
 
 import { Icon, Spinner } from '../../../../sdk/components';
-import { tr } from '../../../../sdk/ui';
+import { tr, useMediaQuery } from '../../../../sdk/ui';
 
 import { LIMITS } from '../../shared/app';
 import { aiReady } from '../apps';
+import AskedQuestions from './AskedQuestions.vue';
 import { stepTexts, type Editor } from './editor';
+import LiveCode from './LiveCode.vue';
 
 const props = defineProps<{ editor: Editor }>();
-const { turns, live, ask, stop, undoTurn } = props.editor;
+const { codeFirst, turns, live, ask, stop, undoTurn } = props.editor;
+/** Otherwise it takes the whole other side (PreviewSide) */
+const phone = useMediaQuery('(max-width: 860px)');
+const codeHere = computed(() => !!live.value?.file && (phone.value || !codeFirst.value));
 
 const request = ref('');
 const list = ref<HTMLElement | null>(null);
@@ -62,6 +67,14 @@ const last = computed(() => turns.value.at(-1)?.id);
           </li>
         </ul>
         <p v-if="turn.answer" class="answer">{{ turn.answer }}</p>
+        <AskedQuestions
+          v-if="turn.questions.length && turn.id === last && !live"
+          :questions="turn.questions"
+          @answer="ask"
+        />
+        <p v-for="{ question } in turn.id === last && !live ? [] : turn.questions" :key="question">
+          {{ question }}
+        </p>
         <p v-if="turn.error" class="danger-text small">{{ turn.error }}</p>
         <p v-else-if="turn.state === 'stopped'" class="muted small">{{ tr('Arrêté.') }}</p>
         <button
@@ -85,6 +98,7 @@ const last = computed(() => turns.value.at(-1)?.id);
             <Spinner :size="15" />{{ tr('Réfléchit') }}
           </li>
         </ul>
+        <div v-if="codeHere" class="writing"><LiveCode :editor="editor" /></div>
         <p v-if="live.text" class="answer">{{ live.text }}</p>
       </article>
     </div>
@@ -101,7 +115,13 @@ const last = computed(() => turns.value.at(-1)?.id);
         rows="1"
         :maxlength="LIMITS.request"
         :aria-label="tr('Ce que tu veux changer')"
-        :placeholder="turns.length ? tr('Change, ajoute, enlève…') : tr('Je voudrais…')"
+        :placeholder="
+          turns.at(-1)?.questions.length
+            ? tr('Ta réponse…')
+            : turns.length
+              ? tr('Change, ajoute, enlève…')
+              : tr('Je voudrais…')
+        "
         @keydown.enter="onEnter"
       ></textarea>
       <button
@@ -180,6 +200,14 @@ article {
 .answer {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.writing {
+  display: flex;
+  width: 100%;
+  height: 260px;
+  border-radius: var(--r);
+  background: var(--sunken);
 }
 
 .notice {

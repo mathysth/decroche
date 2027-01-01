@@ -38,6 +38,21 @@ const first = () =>
   paths.value[0] ??
   '';
 const open = ref(first());
+/** The file the AI is writing comes forward, unless you went to read another one */
+let reading = false;
+watch(live, (now, before) => {
+  if (!now || !before) reading = false;
+});
+watch(
+  () => live.value?.file?.path,
+  (path) => {
+    if (path && !reading) open.value = path;
+  },
+);
+function choose(path: string): void {
+  open.value = path;
+  reading = !!live.value;
+}
 watch(paths, (all) => {
   if (!all.includes(open.value)) open.value = first();
 });
@@ -122,7 +137,7 @@ function show({ file, line }: { file: string; line: number | null }): void {
           type="button"
           :aria-current="path === open"
           :class="{ bad: errors.some(({ file }) => file === path) }"
-          @click="open = path"
+          @click="choose(path)"
         >
           {{ path }}
         </button>
@@ -143,6 +158,7 @@ function show({ file, line }: { file: string; line: number | null }): void {
       :model-value="files[open]!"
       :readonly="!!live"
       :jump="jump"
+      :follow="live?.file?.path === open ? live.file.at : null"
       @update:model-value="set"
     />
     <div class="state small" role="status">

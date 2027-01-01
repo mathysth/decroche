@@ -30,7 +30,7 @@ import { importRows } from '../services/leads/import.js';
 import { leadHistory } from '../services/leads/history.js';
 import { ai } from './ai.js';
 import { mail } from './mail.js';
-import { defineMethod, type CoreMethod } from './method.js';
+import { defineMethod, MAX_LIST, type CoreMethod } from './method.js';
 import { sales } from './sales.js';
 import { search } from './search.js';
 import { files } from './files.js';
@@ -47,8 +47,8 @@ const Day = z
 const nextDay = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const Moment = z.string().datetime({ offset: true });
-const page = (most: number, usual: number) => ({
-  limit: z.number().int().min(1).max(most).default(usual),
+const page = (usual: number) => ({
+  limit: z.number().int().min(1).max(MAX_LIST).default(usual),
   offset: z.number().int().min(0).default(0),
 });
 const slice = <T>(items: readonly T[], { limit, offset }: { limit: number; offset: number }): T[] =>
@@ -146,8 +146,8 @@ const clients: CoreMethod[] = [
           'true : seulement ceux qu’on peut encore démarcher, ni clients ni opposés à tout contact',
         ),
       tag: z.string().max(80).optional().describe('nom d’une étiquette'),
-      ids: z.array(Id).max(2000).optional().describe('seulement ceux-là, s’il les voit encore'),
-      ...page(2000, 500),
+      ids: z.array(Id).max(MAX_LIST).optional().describe('seulement ceux-là, s’il les voit encore'),
+      ...page(500),
     }),
     returns: `(${CLIENT})[]`,
     run: ({ search, status, role, prospects, tag, ids, ...range }) => {
@@ -295,7 +295,7 @@ const calls: CoreMethod[] = [
       to: Day.optional().describe('AAAA-MM-JJ compris'),
       clientId: Id.optional(),
       outcome: z.enum(CALL_OUTCOMES).optional(),
-      ...page(5000, 1000),
+      ...page(1000),
     }),
     returns:
       '{ id: number; at: string; day: string; time: string; outcome: string; outcomeLabel: string; note: string | null; aiMayRead: boolean; clientId: number; clientName: string; city: string | null; open: boolean; userId: number | null; by: string | null }[]',

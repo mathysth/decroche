@@ -5,7 +5,8 @@
 export class AppError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 403 | 404 | 409 | 502 = 400,
+    /** 422: a module calls the core the wrong way, its code has to change */
+    readonly status: 400 | 403 | 404 | 409 | 422 | 502 = 400,
   ) {
     super(message);
     this.name = 'AppError';
