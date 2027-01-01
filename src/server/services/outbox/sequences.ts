@@ -2,6 +2,8 @@
  * Sequences sent by the tool: adding to the “To send” queue, approval (mailbox picked by rotation, first slot),
  * stopping, new attempt, and effects of received messages (reply, “stop”, bounce).
  */
+import { and, eq, isNotNull, lte } from 'drizzle-orm';
+
 import { currentUser, currentUserId } from '../accounts/context.js';
 import { followUpOffsets } from '../../../shared/follow-up.js';
 import {
@@ -17,8 +19,10 @@ import {
   type EmailKind,
   type LeadStatus,
 } from '../../../shared/types.js';
+import { errorText } from '../../db/functions.js';
 import { addDnc, blockingReasons, DoNotContactError } from '../../db/dnc.js';
 import { db, nowIso, transaction } from '../../db/index.js';
+import { emailSequences } from '../../db/schema/index.js';
 import { roleOf, statusFor, statusLabel } from '../../db/statuses.js';
 import {
   addEvent,
@@ -67,8 +71,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Status behaviors where we no longer write to the lead (via roleOf) */
 export const CLOSED_FOR_SENDING: LeadStatus[] = ['converted', 'not_interested', 'do_not_contact'];
-
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Expected refusals for a lead (listed in the report); any other error propagates */
 function isExpected(error: unknown): boolean {
@@ -459,10 +461,16 @@ export function scheduleNextStep(
  */
 export function finishWaitingSequences(now = new Date()): void {
   const rows = db()
-    .prepare(
-      "SELECT * FROM email_sequences WHERE status = 'active' AND finish_after IS NOT NULL AND finish_after <= ?",
+    .select()
+    .from(emailSequences)
+    .where(
+      and(
+        eq(emailSequences.status, 'active'),
+        isNotNull(emailSequences.finish_after),
+        lte(emailSequences.finish_after, now.toISOString()),
+      ),
     )
-    .all(now.toISOString()) as unknown as SequenceRow[];
+    .all();
   for (const sequence of rows) transaction(() => finishSequence(sequence, now));
 }
 

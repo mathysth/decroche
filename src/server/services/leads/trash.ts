@@ -6,6 +6,7 @@ import { AsyncResource } from 'node:async_hooks';
 
 import { TRASH_DAYS, type TrashedClient } from '../../../shared/audit.js';
 import { audit, forgetClientInAudit } from '../../db/audit.js';
+import { errorText } from '../../db/functions.js';
 import { transaction } from '../../db/index.js';
 import {
   eraseLead,
@@ -76,9 +77,7 @@ export async function eraseExpired(
       });
       erased += 1;
     } catch (error) {
-      log(
-        `Client ${id} not erased yet, trying again in an hour: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      log(`Client ${id} not erased yet, trying again in an hour: ${errorText(error)}`);
     }
   }
   if (erased) log(`Clients erased after ${TRASH_DAYS} days: ${erased}`);

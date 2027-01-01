@@ -1,4 +1,6 @@
 /** Access to lead searches (discovery_searches) and their candidates (discovery_items). */
+import { and, asc, desc, eq, inArray, isNull, max, ne, sql } from 'drizzle-orm';
+
 import {
   type AiProvider,
   currentSettings,
@@ -36,91 +38,10 @@ import type {
   RejectReasonCode,
 } from '../../shared/types.js';
 import { qualify } from '../qualification/rules.js';
+import { discoveryItems, discoverySearches } from '../schema.js';
 
-export interface SearchRow {
-  id: number;
-  prompt: string;
-  title: string | null;
-  entity_type: DiscoveryPlan['entityType'];
-  geography: string | null;
-  criteria_json: string;
-  enrichments_json: string;
-  queries_json: string;
-  /** The trade in the words of the free databases; null for a search from before */
-  terms_json: string | null;
-  target_count: number;
-  model: string;
-  verify_model: string;
-  /** Provider for discovery and verification */
-  provider: AiProvider;
-  verify_provider: AiProvider;
-  status: DiscoverySearchStatus;
-  progress: string | null;
-  error: string | null;
-  stop_requested: number;
-  rounds: number;
-  cost_eur: number;
-  /** Spend in dollars */
-  cost_usd: number;
-  /** The search's own cap, in dollars; null = default cap */
-  max_usd: number | null;
-  web_searches: number;
-  queries_run_json: string;
-  /** Original search when this one replays it with the other provider */
-  replay_of: number | null;
-  /** Learned instructions frozen on the search (JSON [{ id, text }]) and their fingerprint. */
-  rules_json: string | null;
-  rules_hash: string | null;
-  /** Journey given to kept leads */
-  journey: Journey;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ItemRow {
-  id: number;
-  search_id: number;
-  name: string;
-  website: string | null;
-  domain: string | null;
-  city: string | null;
-  country: string | null;
-  phone: string | null;
-  email: string | null;
-  instagram: string | null;
-  google_maps_url: string | null;
-  entity_type: DiscoveryItem['entityType'];
-  discovery_note: string | null;
-  criteria_json: string | null;
-  enrichments_json: string | null;
-  contact_sources_json: string | null;
-  fit_score: number | null;
-  fit_reason: string | null;
-  sources_json: string;
-  verify_state: DiscoveryVerifyState;
-  verify_error: string | null;
-  status: DiscoveryItemStatus;
-  status_reason: string | null;
-  lead_id: number | null;
-  sales_plan?: string | null;
-  /** Other sites, JSON array of addresses */
-  other_websites?: string | null;
-  mandatory_json: string | null;
-  checks_json: string | null;
-  found_via_json: string | null;
-  pages_read_json: string | null;
-  siret: string | null;
-  origins_json: string | null;
-  field_sources_json: string | null;
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  /** Reason for rejection */
-  reject_code: RejectReasonCode | null;
-  reject_note: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type SearchRow = typeof discoverySearches.$inferSelect;
+export type ItemRow = typeof discoveryItems.$inferSelect;
 
 const parse = <T>(value: string | null, fallback: T): T =>
   value ? (JSON.parse(value) as T) : fallback;
@@ -128,17 +49,22 @@ const parse = <T>(value: string | null, fallback: T): T =>
 /** Candidate kept as this lead, the most recent if there are several */
 export function leadOrigin(leadId: number): LeadOrigin | null {
   const row = db()
-    .prepare(
-      'SELECT id, search_id, google_maps_url FROM discovery_items WHERE lead_id = ? ORDER BY id DESC LIMIT 1',
-    )
-    .get(leadId) as { id: number; search_id: number; google_maps_url: string | null } | undefined;
+    .select({
+      id: discoveryItems.id,
+      search_id: discoveryItems.search_id,
+      google_maps_url: discoveryItems.google_maps_url,
+    })
+    .from(discoveryItems)
+    .where(eq(discoveryItems.lead_id, leadId))
+    .orderBy(desc(discoveryItems.id))
+    .limit(1)
+    .get();
   if (!row) return null;
   return { searchId: row.search_id, itemId: row.id, googleMapsUrl: safeUrl(row.google_maps_url) };
 }
 
 export function getSearchRow(id: number): SearchRow {
-  const row = db().prepare('SELECT * FROM discovery_searches WHERE id = ?').get(id) as
-    SearchRow | undefined;
+  const row = db().select().from(discoverySearches).where(eq(discoverySearches.id, id)).get();
   if (!row) throw new NotFoundError('Search not found');
   return row;
 }
@@ -283,10 +209,15 @@ export function isQualified(item: DiscoveryItem): boolean {
 
 export function listItems(searchId: number): DiscoveryItem[] {
   const rows = db()
-    .prepare(
-      `SELECT * FROM discovery_items WHERE search_id = ? ORDER BY fit_score IS NULL, fit_score DESC, id ASC`,
+    .select()
+    .from(discoveryItems)
+    .where(eq(discoveryItems.search_id, searchId))
+    .orderBy(
+      isNull(discoveryItems.fit_score),
+      desc(discoveryItems.fit_score),
+      asc(discoveryItems.id),
     )
-    .all(searchId) as unknown as ItemRow[];
+    .all();
   const threshold = currentSettings().qualificationThreshold;
   return rows.map((row) => toItem(row, threshold));
 }
@@ -302,29 +233,29 @@ export function rejectedElsewhere(searchId: number): {
   phone: string | null;
   country: string | null;
 }[] {
-  return (
-    db()
-      .prepare(
-        "SELECT id, search_id, name, website, domain, city, phone, country FROM discovery_items WHERE status = 'rejected' AND search_id != ?",
-      )
-      .all(searchId) as {
-      id: number;
-      search_id: number;
-      name: string;
-      website: string | null;
-      domain: string | null;
-      city: string | null;
-      phone: string | null;
-      country: string | null;
-    }[]
-  ).map(({ search_id, ...item }) => ({ ...item, searchId: search_id }));
+  return db()
+    .select({
+      id: discoveryItems.id,
+      searchId: discoveryItems.search_id,
+      name: discoveryItems.name,
+      website: discoveryItems.website,
+      domain: discoveryItems.domain,
+      city: discoveryItems.city,
+      phone: discoveryItems.phone,
+      country: discoveryItems.country,
+    })
+    .from(discoveryItems)
+    .where(and(eq(discoveryItems.status, 'rejected'), ne(discoveryItems.search_id, searchId)))
+    .all();
 }
 
 export function getItems(ids: readonly number[]): DiscoveryItem[] {
   if (ids.length === 0) return [];
   const rows = db()
-    .prepare(`SELECT * FROM discovery_items WHERE id IN (${ids.map(() => '?').join(',')})`)
-    .all(...ids) as unknown as ItemRow[];
+    .select()
+    .from(discoveryItems)
+    .where(inArray(discoveryItems.id, [...ids]))
+    .all();
   const threshold = currentSettings().qualificationThreshold;
   return rows.map((row) => toItem(row, threshold));
 }
@@ -388,21 +319,34 @@ export function toSearchLink(row: SearchRow): DiscoverySearchLink {
 /** Searches that replay this one with the other provider */
 export function searchReplays(id: number): DiscoverySearchLink[] {
   const rows = db()
-    .prepare('SELECT * FROM discovery_searches WHERE replay_of = ? ORDER BY id ASC')
-    .all(id) as unknown as SearchRow[];
+    .select()
+    .from(discoverySearches)
+    .where(eq(discoverySearches.replay_of, id))
+    .orderBy(asc(discoverySearches.id))
+    .all();
   return rows.map(toSearchLink);
 }
 
 /** Searches, newest first; `userId`: only those of this account (salesperson) */
 export function listSearches(userId: number | null = null): DiscoverySearchSummary[] {
   const rows = db()
-    .prepare(
-      `SELECT * FROM discovery_searches ${userId === null ? '' : 'WHERE user_id = ?'}
-       ORDER BY created_at DESC LIMIT 200`,
-    )
-    .all(...(userId === null ? [] : [userId])) as unknown as SearchRow[];
+    .select()
+    .from(discoverySearches)
+    .where(userId === null ? undefined : eq(discoverySearches.user_id, userId))
+    .orderBy(desc(discoverySearches.created_at))
+    .limit(200)
+    .all();
   return rows.map((row) => toSearchSummary(row, listItems(row.id)));
 }
+
+const planColumns = (plan: DiscoveryPlan) => ({
+  entity_type: plan.entityType,
+  geography: JSON.stringify({ label: plan.geography, countries: plan.countries }),
+  criteria_json: JSON.stringify(plan.criteria),
+  enrichments_json: JSON.stringify(plan.enrichments),
+  queries_json: JSON.stringify(plan.searchQueries),
+  terms_json: plan.terms ? JSON.stringify(plan.terms) : null,
+});
 
 export function insertSearch(input: {
   prompt: string;
@@ -421,58 +365,45 @@ export function insertSearch(input: {
 }): number {
   const now = nowIso();
   const source = input.copyOf ?? input.replayOf;
-  const result = db()
-    .prepare(
-      `INSERT INTO discovery_searches (prompt, entity_type, geography, criteria_json, enrichments_json, queries_json,
-        target_count, model, verify_model, provider, verify_provider, replay_of, max_usd, sources_json, rules_json,
-        rules_hash, terms_json, status, journey, user_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-        (SELECT sources_json FROM discovery_searches WHERE id = ?), ?, ?, ?, 'draft', ?, ?, ?, ?)`,
-    )
-    .run(
-      input.prompt,
-      input.plan.entityType,
-      JSON.stringify({ label: input.plan.geography, countries: input.plan.countries }),
-      JSON.stringify(input.plan.criteria),
-      JSON.stringify(input.plan.enrichments),
-      JSON.stringify(input.plan.searchQueries),
-      input.targetCount,
-      input.model,
-      input.verifyModel,
-      input.provider ?? 'claude',
-      input.verifyProvider ?? 'claude',
-      input.replayOf?.id ?? null,
-      source?.maxUsd ?? null,
-      source?.id ?? null,
-      input.rules?.json ?? null,
-      input.rules?.hash ?? null,
-      input.plan.terms ? JSON.stringify(input.plan.terms) : null,
-      input.copyOf?.journey ?? 'call_first',
+  const sources = source
+    ? db()
+        .select({ sources_json: discoverySearches.sources_json })
+        .from(discoverySearches)
+        .where(eq(discoverySearches.id, source.id))
+        .get()
+    : undefined;
+  return db()
+    .insert(discoverySearches)
+    .values({
+      prompt: input.prompt,
+      ...planColumns(input.plan),
+      target_count: input.targetCount,
+      model: input.model,
+      verify_model: input.verifyModel,
+      provider: input.provider ?? 'claude',
+      verify_provider: input.verifyProvider ?? 'claude',
+      replay_of: input.replayOf?.id ?? null,
+      max_usd: source?.maxUsd ?? null,
+      sources_json: sources?.sources_json ?? null,
+      rules_json: input.rules?.json ?? null,
+      rules_hash: input.rules?.hash ?? null,
+      status: 'draft',
+      journey: input.copyOf?.journey ?? 'call_first',
       // The search belongs to the account that creates it (or replays it)
-      currentUserId(),
-      now,
-      now,
-    );
-  return Number(result.lastInsertRowid);
+      user_id: currentUserId(),
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: discoverySearches.id })
+    .get().id;
 }
 
 export function updateSearchPlan(id: number, plan: DiscoveryPlan, targetCount: number): void {
   db()
-    .prepare(
-      `UPDATE discovery_searches SET entity_type = ?, geography = ?, criteria_json = ?, enrichments_json = ?,
-        queries_json = ?, terms_json = ?, target_count = ?, updated_at = ? WHERE id = ?`,
-    )
-    .run(
-      plan.entityType,
-      JSON.stringify({ label: plan.geography, countries: plan.countries }),
-      JSON.stringify(plan.criteria),
-      JSON.stringify(plan.enrichments),
-      JSON.stringify(plan.searchQueries),
-      plan.terms ? JSON.stringify(plan.terms) : null,
-      targetCount,
-      nowIso(),
-      id,
-    );
+    .update(discoverySearches)
+    .set({ ...planColumns(plan), target_count: targetCount, updated_at: nowIso() })
+    .where(eq(discoverySearches.id, id))
+    .run();
 }
 
 export function updateSearch(
@@ -495,17 +426,16 @@ export function updateSearch(
     journey: Journey;
   }>,
 ): void {
-  const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
-  entries.push(['updated_at', nowIso()]);
+  // A field left undefined is not touched
   db()
-    .prepare(
-      `UPDATE discovery_searches SET ${entries.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`,
-    )
-    .run(...entries.map(([, value]) => value as string | number | null), id);
+    .update(discoverySearches)
+    .set({ ...fields, updated_at: nowIso() })
+    .where(eq(discoverySearches.id, id))
+    .run();
 }
 
 export function deleteSearch(id: number): void {
-  db().prepare('DELETE FROM discovery_searches WHERE id = ?').run(id);
+  db().delete(discoverySearches).where(eq(discoverySearches.id, id)).run();
 }
 
 export function insertItem(input: {
@@ -522,30 +452,27 @@ export function insertItem(input: {
   statusReason: string | null;
 }): number {
   const now = nowIso();
-  const result = db()
-    .prepare(
-      `INSERT INTO discovery_items (search_id, name, website, domain, city, country, discovery_note, sources_json,
-        found_via_json, verify_state, status, status_reason, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      input.searchId,
-      input.name,
-      input.website,
-      input.domain,
-      input.city,
-      input.country,
-      input.discoveryNote,
-      JSON.stringify(input.sources),
-      input.foundVia ? JSON.stringify(input.foundVia) : null,
+  return db()
+    .insert(discoveryItems)
+    .values({
+      search_id: input.searchId,
+      name: input.name,
+      website: input.website,
+      domain: input.domain,
+      city: input.city,
+      country: input.country,
+      discovery_note: input.discoveryNote,
+      sources_json: JSON.stringify(input.sources),
+      found_via_json: input.foundVia ? JSON.stringify(input.foundVia) : null,
       // Duplicates and blocked contacts: no verification (we don't pay for them)
-      input.status === 'pending' ? 'queued' : 'done',
-      input.status,
-      input.statusReason,
-      now,
-      now,
-    );
-  return Number(result.lastInsertRowid);
+      verify_state: input.status === 'pending' ? 'queued' : 'done',
+      status: input.status,
+      status_reason: input.statusReason,
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: discoveryItems.id })
+    .get().id;
 }
 
 export type ItemUpdate = Partial<{
@@ -583,13 +510,12 @@ export type ItemUpdate = Partial<{
 }>;
 
 export function updateItem(id: number, fields: ItemUpdate): void {
-  const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
-  entries.push(['updated_at', nowIso()]);
+  // A field left undefined is not touched
   db()
-    .prepare(
-      `UPDATE discovery_items SET ${entries.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`,
-    )
-    .run(...entries.map(([, value]) => value as string | number | null), id);
+    .update(discoveryItems)
+    .set({ ...fields, updated_at: nowIso() })
+    .where(eq(discoveryItems.id, id))
+    .run();
 }
 
 /** Candidates awaiting verification (or whose verification was interrupted) */
@@ -604,18 +530,20 @@ export function itemsToVerify(searchId: number): DiscoveryItem[] {
 /** At startup: searches cut off by a server stop switch to “interrompue” */
 export function markInterruptedSearches(): void {
   db()
-    .prepare(
-      "UPDATE discovery_searches SET status = 'interrupted', progress = NULL, updated_at = ? WHERE status IN ('queued', 'running')",
-    )
-    .run(nowIso());
+    .update(discoverySearches)
+    .set({ status: 'interrupted', progress: null, updated_at: nowIso() })
+    .where(inArray(discoverySearches.status, ['queued', 'running']))
+    .run();
 }
 
 /** Its best score, from one search to another */
 export function leadScore(leadId: number): number | null {
   const row = db()
-    .prepare('SELECT MAX(fit_score) AS score FROM discovery_items WHERE lead_id = ?')
-    .get(leadId) as { score: number | null };
-  return row.score;
+    .select({ score: max(discoveryItems.fit_score) })
+    .from(discoveryItems)
+    .where(eq(discoveryItems.lead_id, leadId))
+    .get();
+  return row?.score ?? null;
 }
 
 /** An AI call made for this search */
@@ -626,8 +554,12 @@ export function addSearchCost(cost: {
   webSearches: number;
 }): void {
   db()
-    .prepare(
-      'UPDATE discovery_searches SET cost_usd = cost_usd + ?, cost_eur = cost_eur + ?, web_searches = web_searches + ? WHERE id = ?',
-    )
-    .run(cost.usd, cost.eur, cost.webSearches, cost.searchId);
+    .update(discoverySearches)
+    .set({
+      cost_usd: sql`${discoverySearches.cost_usd} + ${cost.usd}`,
+      cost_eur: sql`${discoverySearches.cost_eur} + ${cost.eur}`,
+      web_searches: sql`${discoverySearches.web_searches} + ${cost.webSearches}`,
+    })
+    .where(eq(discoverySearches.id, cost.searchId))
+    .run();
 }

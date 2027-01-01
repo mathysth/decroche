@@ -2,7 +2,9 @@
  * Find module: searches for new clients by the AI and in open sources, sorting of found places, learned instructions.
  * Its first tables come from the core migrations, from before it was a module.
  */
-import { defineServerModule, watchActivity } from '../../../sdk/server.js';
+import { isNull } from 'drizzle-orm';
+
+import { db, defineServerModule, watchActivity } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';
 import { BUSINESS_TYPES_TABLE, businessTypes } from './business-types/store.js';
 import { engine } from './engine.js';
@@ -11,6 +13,7 @@ import { activeRules } from './db/learning.js';
 import { addSearchCost, leadOrigin, leadScore, markInterruptedSearches } from './db/searches.js';
 import { LEARNING_SYSTEM } from './learning/logic.js';
 import { routes } from './routes/index.js';
+import { discoverySearches } from './schema.js';
 import { assertItemsAccess } from './search/access.js';
 import { discoveryQueue } from './search/index.js';
 import { DISCOVERY_SYSTEM, PLANNER_SYSTEM, VERIFY_SYSTEM } from './search/prompts.js';
@@ -20,6 +23,14 @@ import { allSources } from './sources/registry.js';
 export default defineServerModule({
   manifest,
   migrations: [OWN_SOURCES_TABLE, BUSINESS_TYPES_TABLE],
+  stepsBeforeDrizzle: 2,
+  firstAccount: (userId) => {
+    db()
+      .update(discoverySearches)
+      .set({ user_id: userId })
+      .where(isNull(discoverySearches.user_id))
+      .run();
+  },
   routes,
   businessTypes,
   lead: { detail: leadOrigin, score: leadScore },

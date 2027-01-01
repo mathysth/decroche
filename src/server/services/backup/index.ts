@@ -15,7 +15,15 @@ import { join } from 'node:path';
 
 import type { BackupFile } from '../../../shared/types.js';
 import { config } from '../../config.js';
-import { closeDatabase, db, dbPath, isDecrocheDatabase, openDatabase } from '../../db/index.js';
+import {
+  closeDatabase,
+  db,
+  dbPath,
+  isDecrocheDatabase,
+  openDatabase,
+  withDrizzle,
+} from '../../db/index.js';
+import { sessions } from '../../db/schema/index.js';
 import { AUTO_LABEL, BACKUP_PREFIX, backupsToPrune, hasAutomaticBackup } from './prune.js';
 
 export { KEEP_BACKUPS } from './prune.js';
@@ -33,7 +41,7 @@ function stamp(date = new Date()): string {
 /** Consistent copy of the open database into `target` (which must not exist) */
 export function snapshotTo(target: string): void {
   if (existsSync(target)) rmSync(target);
-  db().exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+  db().$client.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
 }
 
 export function createBackup(label: string): string {
@@ -95,7 +103,8 @@ function prepareIncoming(uploaded: string): string {
     const database = openDatabase(incoming);
     try {
       // Otherwise an old cookie would reopen a session closed since, or that of a deleted account
-      database.exec('DELETE FROM sessions; PRAGMA wal_checkpoint(TRUNCATE);');
+      withDrizzle(database).delete(sessions).run();
+      database.exec('PRAGMA wal_checkpoint(TRUNCATE);');
     } finally {
       database.close();
     }

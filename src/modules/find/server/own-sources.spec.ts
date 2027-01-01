@@ -9,6 +9,7 @@ import { db } from '../../../sdk/server.js';
 import { startApp } from '../../../testing/app.js';
 import type { OwnSource, OwnSourceInput } from '../shared/own-sources.js';
 import find from './index.js';
+import { findOwnSources } from './schema.js';
 import { findSource, sourceName } from './sources/registry.js';
 
 const { base, signIn } = startApp([find]);
@@ -72,7 +73,7 @@ it('keeps everything for administrators, never gives the key back, and keeps the
   expect(added.text).not.toContain(KEY);
   const { id, hasKey } = JSON.parse(added.text) as OwnSource;
   expect(hasKey).toBe(true);
-  const row = () => JSON.stringify(db().prepare('SELECT * FROM find_own_sources').all());
+  const row = () => JSON.stringify(db().select().from(findOwnSources).all());
   expect(row()).not.toContain(KEY);
   expect(findSource(id)?.name).toBe('Annuaire');
 

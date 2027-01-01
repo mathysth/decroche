@@ -1,4 +1,6 @@
 /** Accounts and sessions in the database */
+import { and, count, desc, eq, getColumns, isNotNull, isNull, lte, ne } from 'drizzle-orm';
+
 import type {
   AccountOption,
   AccountView,
@@ -7,39 +9,44 @@ import type {
 } from '../../../shared/accounts.js';
 import { normalizeAccountEmail, SESSION_TOUCH_MS, SESSION_TTL_MS } from '../../auth.js';
 import { ConflictError } from '../../lib/errors.js';
+import { registeredModules } from '../../modules/registered.js';
+import { ignoringCase } from '../../db/functions.js';
 import { db, nowIso } from '../../db/index.js';
 import { NotFoundError } from '../../db/leads.js';
+import {
+  callLogs,
+  emailSequences,
+  leadEvents,
+  leads,
+  liveLeads,
+  sessions,
+  texts,
+  users,
+} from '../../db/schema/index.js';
 
-export interface UserRow {
-  id: number;
-  name: string;
-  email: string;
-  password_hash: string;
-  role: UserRole;
-  active: number;
-  created_at: string;
-  updated_at: string;
-  last_login_at: string | null;
-}
+export type UserRow = typeof users.$inferSelect;
 
 export function toCurrentUser(row: Pick<UserRow, 'id' | 'name' | 'email' | 'role'>): CurrentUser {
   return { id: row.id, name: row.name, email: row.email, role: row.role };
 }
 
 export function countUsers(): number {
-  return (db().prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
+  return db().select({ n: count() }).from(users).get()!.n;
 }
 
 export function getUserRow(id: number): UserRow {
-  const row = db().prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
+  const row = db().select().from(users).where(eq(users.id, id)).get();
   if (!row) throw new NotFoundError('Account not found');
   return row;
 }
 
 export function findUserByEmail(email: string): UserRow | null {
   return (
-    (db().prepare('SELECT * FROM users WHERE email = ?').get(normalizeAccountEmail(email)) as
-      UserRow | undefined) ?? null
+    db()
+      .select()
+      .from(users)
+      .where(eq(users.email, normalizeAccountEmail(email)))
+      .get() ?? null
   );
 }
 
@@ -52,38 +59,51 @@ export function insertUser(input: {
   const email = normalizeAccountEmail(input.email);
   if (findUserByEmail(email)) throw new ConflictError('An account with this email already exists.');
   const now = nowIso();
-  const result = db()
-    .prepare(
-      `INSERT INTO users (name, email, password_hash, role, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 1, ?, ?)`,
-    )
-    .run(input.name.trim(), email, input.passwordHash, input.role, now, now);
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(users)
+    .values({
+      name: input.name.trim(),
+      email,
+      password_hash: input.passwordHash,
+      role: input.role,
+      active: 1,
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: users.id })
+    .get().id;
 }
 
 export function updateUser(
   id: number,
   fields: Partial<Pick<UserRow, 'name' | 'role' | 'active' | 'password_hash' | 'last_login_at'>>,
 ): void {
-  const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
-  entries.push(['updated_at', nowIso()]);
   db()
-    .prepare(`UPDATE users SET ${entries.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`)
-    .run(...entries.map(([, value]) => value as string | number | null), id);
+    .update(users)
+    .set({ ...fields, updated_at: nowIso() })
+    .where(eq(users.id, id))
+    .run();
 }
 
 /** Active admins: the last one is never removed (otherwise no one manages accounts anymore) */
 export function activeAdminCount(): number {
-  return (
-    db().prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1").get() as {
-      n: number;
-    }
-  ).n;
+  return db()
+    .select({ n: count() })
+    .from(users)
+    .where(and(eq(users.role, 'admin'), eq(users.active, 1)))
+    .get()!.n;
 }
 
-const ACCOUNT_SELECT = `SELECT users.*,
-  (SELECT COUNT(*) FROM live_leads AS leads WHERE leads.assigned_user_id = users.id) AS lead_count
-  FROM users`;
+/** Every account, with the number of clients it follows */
+const selectAccounts = () =>
+  db()
+    .select({
+      ...getColumns(users),
+      lead_count: count(liveLeads.id),
+    })
+    .from(users)
+    .leftJoin(liveLeads, eq(liveLeads.assigned_user_id, users.id))
+    .groupBy(users.id);
 
 function toAccountView(row: UserRow & { lead_count: number }): AccountView {
   return {
@@ -96,31 +116,25 @@ function toAccountView(row: UserRow & { lead_count: number }): AccountView {
 }
 
 export function listAccounts(): AccountView[] {
-  return (
-    db()
-      .prepare(`${ACCOUNT_SELECT} ORDER BY active DESC, name COLLATE NOCASE`)
-      .all() as unknown as (UserRow & {
-      lead_count: number;
-    })[]
-  ).map(toAccountView);
+  return selectAccounts()
+    .orderBy(desc(users.active), ignoringCase(users.name))
+    .all()
+    .map(toAccountView);
 }
 
 export function accountView(id: number): AccountView {
-  const row = db().prepare(`${ACCOUNT_SELECT} WHERE users.id = ?`).get(id) as
-    (UserRow & { lead_count: number }) | undefined;
+  const row = selectAccounts().where(eq(users.id, id)).get();
   if (!row) throw new NotFoundError('Account not found');
   return toAccountView(row);
 }
 
 export function accountOptions(): AccountOption[] {
-  return (
-    db().prepare('SELECT id, name, role, active FROM users ORDER BY name COLLATE NOCASE').all() as {
-      id: number;
-      name: string;
-      role: UserRole;
-      active: number;
-    }[]
-  ).map((row) => ({ id: row.id, name: row.name, role: row.role, active: row.active === 1 }));
+  return db()
+    .select({ id: users.id, name: users.name, role: users.role, active: users.active })
+    .from(users)
+    .orderBy(ignoringCase(users.name))
+    .all()
+    .map((row) => ({ ...row, active: row.active === 1 }));
 }
 
 /**
@@ -128,28 +142,21 @@ export function accountOptions(): AccountOption[] {
  * approvals, edited texts and searches with no author.
  */
 export function attributeExistingRows(adminId: number): void {
-  // Called inside the transaction that creates the first admin (no nested transaction in SQLite)
-  {
-    const database = db();
-    database
-      .prepare('UPDATE leads SET assigned_user_id = ? WHERE assigned_user_id IS NULL')
-      .run(adminId);
-    database.prepare('UPDATE call_logs SET user_id = ? WHERE user_id IS NULL').run(adminId);
-    database.prepare('UPDATE lead_events SET user_id = ? WHERE user_id IS NULL').run(adminId);
-    database
-      .prepare(
-        'UPDATE email_sequences SET approved_by_user_id = ? WHERE approved_by_user_id IS NULL AND approved_at IS NOT NULL',
-      )
-      .run(adminId);
-    database
-      .prepare(
-        'UPDATE texts SET edited_by_user_id = ? WHERE edited_by_user_id IS NULL AND edited = 1',
-      )
-      .run(adminId);
-    database
-      .prepare('UPDATE discovery_searches SET user_id = ? WHERE user_id IS NULL')
-      .run(adminId);
-  }
+  // Called inside the transaction that creates the first admin
+  db().update(leads).set({ assigned_user_id: adminId }).where(isNull(leads.assigned_user_id)).run();
+  db().update(callLogs).set({ user_id: adminId }).where(isNull(callLogs.user_id)).run();
+  db().update(leadEvents).set({ user_id: adminId }).where(isNull(leadEvents.user_id)).run();
+  db()
+    .update(emailSequences)
+    .set({ approved_by_user_id: adminId })
+    .where(and(isNull(emailSequences.approved_by_user_id), isNotNull(emailSequences.approved_at)))
+    .run();
+  db()
+    .update(texts)
+    .set({ edited_by_user_id: adminId })
+    .where(and(isNull(texts.edited_by_user_id), eq(texts.edited, 1)))
+    .run();
+  for (const { firstAccount } of registeredModules()) firstAccount?.(adminId);
 }
 
 // ---- Sessions ----------------------------------------------------------------------------------------------------
@@ -163,19 +170,17 @@ export function insertSession(input: {
 }): void {
   const now = input.now ?? new Date();
   db()
-    .prepare(
-      `INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, ip, user_agent)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      input.tokenHash,
-      input.userId,
-      now.toISOString(),
-      now.toISOString(),
-      new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
-      input.ip,
-      input.userAgent?.slice(0, 300) ?? null,
-    );
+    .insert(sessions)
+    .values({
+      token_hash: input.tokenHash,
+      user_id: input.userId,
+      created_at: now.toISOString(),
+      last_seen_at: now.toISOString(),
+      expires_at: new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
+      ip: input.ip,
+      user_agent: input.userAgent?.slice(0, 300) ?? null,
+    })
+    .run();
 }
 
 /**
@@ -187,17 +192,18 @@ export function sessionUser(
   now = new Date(),
 ): { user: CurrentUser; touched: boolean } | null {
   const row = db()
-    .prepare(
-      `SELECT sessions.last_seen_at, sessions.expires_at, users.id, users.name, users.email, users.role
-       FROM sessions JOIN users ON users.id = sessions.user_id
-       WHERE sessions.token_hash = ? AND users.active = 1`,
-    )
-    .get(tokenHash) as
-    | (Pick<UserRow, 'id' | 'name' | 'email' | 'role'> & {
-        last_seen_at: string;
-        expires_at: string;
-      })
-    | undefined;
+    .select({
+      last_seen_at: sessions.last_seen_at,
+      expires_at: sessions.expires_at,
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+    })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.user_id))
+    .where(and(eq(sessions.token_hash, tokenHash), eq(users.active, 1)))
+    .get();
   if (!row) return null;
   if (new Date(row.expires_at).getTime() <= now.getTime()) {
     deleteSession(tokenHash);
@@ -206,23 +212,34 @@ export function sessionUser(
   const touched = now.getTime() - new Date(row.last_seen_at).getTime() > SESSION_TOUCH_MS;
   if (touched) {
     db()
-      .prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?')
-      .run(now.toISOString(), new Date(now.getTime() + SESSION_TTL_MS).toISOString(), tokenHash);
+      .update(sessions)
+      .set({
+        last_seen_at: now.toISOString(),
+        expires_at: new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
+      })
+      .where(eq(sessions.token_hash, tokenHash))
+      .run();
   }
   return { user: toCurrentUser(row), touched };
 }
 
 export function deleteSession(tokenHash: string): void {
-  db().prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+  db().delete(sessions).where(eq(sessions.token_hash, tokenHash)).run();
 }
 
 /** Closes an account's sessions, except possibly the current one (password change) */
 export function deleteUserSessions(userId: number, exceptTokenHash: string | null = null): void {
   db()
-    .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash IS NOT ?')
-    .run(userId, exceptTokenHash);
+    .delete(sessions)
+    .where(
+      and(
+        eq(sessions.user_id, userId),
+        exceptTokenHash === null ? undefined : ne(sessions.token_hash, exceptTokenHash),
+      ),
+    )
+    .run();
 }
 
 export function purgeExpiredSessions(now = new Date()): void {
-  db().prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString());
+  db().delete(sessions).where(lte(sessions.expires_at, now.toISOString())).run();
 }

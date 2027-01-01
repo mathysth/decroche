@@ -28,6 +28,7 @@ import { tables } from './tables.js';
 export default defineServerModule({
   manifest,
   migrations,
+  stepsBeforeDrizzle: 10,
   routes,
   onAny: broadcast,
   resume: () => {

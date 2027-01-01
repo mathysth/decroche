@@ -4,6 +4,7 @@
  */
 import type Anthropic from '@anthropic-ai/sdk';
 
+import { errorText } from '../../../sdk/database.js';
 import {
   anthropic,
   AppError,
@@ -392,7 +393,7 @@ export async function write({
     else {
       state = 'failed';
       const known = toClaudeError(failure);
-      error = known instanceof Error ? known.message : String(known);
+      error = errorText(known);
       if (!(known instanceof ClaudeError)) console.error('[builder]', failure);
     }
   }
@@ -400,9 +401,8 @@ export async function write({
   if (turn) send({ type: 'end', turn, draft: await readDraft(id) });
 }
 
-const readable = (failure: unknown): string =>
-  failure instanceof z.ZodError
-    ? failure.issues.map(({ path, message }) => `${path.join('.')}: ${message}`).join('; ')
-    : failure instanceof Error
-      ? failure.message
-      : String(failure);
+function readable(failure: unknown): string {
+  if (failure instanceof z.ZodError)
+    return failure.issues.map(({ path, message }) => `${path.join('.')}: ${message}`).join('; ');
+  return errorText(failure);
+}

@@ -1,5 +1,23 @@
 /** A module's data. Data about a client follows their access rights: a salesperson only sees their own. */
 import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
+
+import { jsonValue, liveLeads, sales, users } from '../../../sdk/database.js';
+import {
   assertLeadAccess,
   BadRequestError,
   ConflictError,
@@ -13,22 +31,24 @@ import {
 } from '../../../sdk/server.js';
 
 import { LIMITS, type AppClientField } from '../shared/app.js';
+import { builderRecords } from './schema.js';
 
 export type Scalar = string | number | boolean | null;
 export type Data = Record<string, unknown>;
-interface Row {
-  id: number;
-  data: string;
-  lead_id: number | null;
-  sale_id: number | null;
-  created_by: number | null;
-  author: string | null;
-  created_at: string;
-  updated_at: string;
-}
 
-const COLUMNS = `r.id, r.data, r.lead_id, r.sale_id, r.created_by, users.name AS author, r.created_at, r.updated_at`;
-const FROM = 'FROM builder_records r LEFT JOIN users ON users.id = r.created_by';
+const COLUMNS = {
+  id: builderRecords.id,
+  data: builderRecords.data,
+  lead_id: builderRecords.lead_id,
+  sale_id: builderRecords.sale_id,
+  created_by: builderRecords.created_by,
+  author: users.name,
+  created_at: builderRecords.created_at,
+  updated_at: builderRecords.updated_at,
+};
+type Row = Pick<typeof builderRecords.$inferSelect, Exclude<keyof typeof COLUMNS, 'author'>> & {
+  author: string | null;
+};
 
 /** What the database adds, never written by the module */
 const OWN = ['id', 'createdAt', 'updatedAt', 'createdBy'];
@@ -41,23 +61,32 @@ const toRecord = (row: Row) => ({
   createdBy: row.author && row.created_by ? { id: row.created_by, name: row.author } : null,
 });
 
-function visible(where: string[], params: Scalar[]): void {
+function visible(): SQL | undefined {
   const scope = salesScope();
-  if (scope === null) {
-    where.push('(r.lead_id IS NULL OR r.lead_id IN (SELECT id FROM live_leads))');
-    return;
-  }
-  where.push(
-    '(r.lead_id IS NULL OR r.lead_id IN (SELECT id FROM live_leads WHERE assigned_user_id = ?))',
-    `(r.sale_id IS NULL OR r.sale_id IN (
-      SELECT sales.id FROM sales JOIN live_leads ON live_leads.id = lead_id WHERE assigned_user_id = ?))`,
+  const clients = db()
+    .select({ id: liveLeads.id })
+    .from(liveLeads)
+    .where(scope === null ? undefined : eq(liveLeads.assigned_user_id, scope));
+  const ofTheirClients = or(
+    isNull(builderRecords.lead_id),
+    inArray(builderRecords.lead_id, clients),
   );
-  params.push(scope, scope);
+  if (scope === null) return ofTheirClients;
+  const theirSales = db()
+    .select({ id: sales.id })
+    .from(sales)
+    .innerJoin(liveLeads, eq(liveLeads.id, sales.lead_id))
+    .where(eq(liveLeads.assigned_user_id, scope));
+  return and(
+    ofTheirClients,
+    or(isNull(builderRecords.sale_id), inArray(builderRecords.sale_id, theirSales)),
+  );
 }
 
 /** A data key never goes into a query as is: its path is a parameter */
 const pathOf = (key: string) => `$.${JSON.stringify(key)}`;
 const bound = (value: Scalar) => (typeof value === 'boolean' ? Number(value) : value);
+const valueAt = (data: SQLWrapper, key: string) => jsonValue(data, pathOf(key));
 
 export interface Listing {
   collection: string;
@@ -68,67 +97,59 @@ export interface Listing {
   limit: number;
   offset: number;
 }
-function filtered(appId: string, { collection, clientId, where: match = {} }: Partial<Listing>) {
-  const where = ['r.app_id = ?', 'r.collection = ?'];
-  const params: Scalar[] = [appId, collection!];
-  visible(where, params);
-  if (clientId !== undefined) {
-    where.push('r.lead_id = ?');
-    params.push(clientId);
-  }
-  for (const [key, value] of Object.entries(match)) {
-    where.push('json_extract(r.data, ?) IS ?');
-    params.push(pathOf(key), bound(value));
-  }
-  return { sql: `WHERE ${where.join(' AND ')}`, params: params as (string | number | null)[] };
+function filtered(appId: string, { collection, clientId, where = {} }: Partial<Listing>) {
+  return and(
+    eq(builderRecords.app_id, appId),
+    eq(builderRecords.collection, collection!),
+    visible(),
+    clientId === undefined ? undefined : eq(builderRecords.lead_id, clientId),
+    // `IS`, not `=`: null finds the entries without this value
+    ...Object.entries(where).map(
+      ([key, value]) => sql`${valueAt(builderRecords.data, key)} IS ${bound(value)}`,
+    ),
+  );
 }
 
-const SORTS: Record<string, string> = {
-  id: 'r.id',
-  createdAt: 'r.created_at',
-  updatedAt: 'r.updated_at',
-};
+const SORTS = new Map<string, SQLWrapper>([
+  ['id', builderRecords.id],
+  ['createdAt', builderRecords.created_at],
+  ['updatedAt', builderRecords.updated_at],
+]);
 export function listRecords(appId: string, listing: Listing) {
-  const { sql, params } = filtered(appId, listing);
-  const way = listing.desc ? 'DESC' : 'ASC';
+  const way = listing.desc ? desc : asc;
   const { sort } = listing;
-  const known = sort ? SORTS[sort] : 'r.id';
-  const rows = db()
-    .prepare(
-      `SELECT ${COLUMNS} ${FROM} ${sql} ORDER BY ${known ?? 'json_extract(r.data, ?)'} ${way}, r.id ${way} LIMIT ? OFFSET ?`,
-    )
-    .all(
-      ...params,
-      ...(known ? [] : [pathOf(sort!)]),
-      listing.limit,
-      listing.offset,
-    ) as unknown as Row[];
-  return rows.map(toRecord);
+  const by = sort ? (SORTS.get(sort) ?? valueAt(builderRecords.data, sort)) : builderRecords.id;
+  return db()
+    .select(COLUMNS)
+    .from(builderRecords)
+    .leftJoin(users, eq(users.id, builderRecords.created_by))
+    .where(filtered(appId, listing))
+    .orderBy(way(by), way(builderRecords.id))
+    .limit(listing.limit)
+    .offset(listing.offset)
+    .all()
+    .map(toRecord);
 }
-export function countRecords(appId: string, listing: Partial<Listing>): number {
-  const { sql, params } = filtered(appId, listing);
-  return (
-    db()
-      .prepare(`SELECT COUNT(*) AS n ${FROM} ${sql}`)
-      .get(...params) as { n: number }
-  ).n;
-}
-export const countAll = (appId: string): number =>
-  (
-    db().prepare('SELECT COUNT(*) AS n FROM builder_records WHERE app_id = ?').get(appId) as {
-      n: number;
-    }
-  ).n;
+const countWhere = (condition: SQL | undefined): number =>
+  db().select({ n: count() }).from(builderRecords).where(condition).get()!.n;
+export const countRecords = (appId: string, listing: Partial<Listing>): number =>
+  countWhere(filtered(appId, listing));
+export const countAll = (appId: string): number => countWhere(eq(builderRecords.app_id, appId));
 
 /** What a module keeps, without a single value: “jobs : { title: string, step: string }” */
 export function shapesOf(appId: string): string[] {
+  const latest = db()
+    .select({ id: max(builderRecords.id) })
+    .from(builderRecords)
+    .where(eq(builderRecords.app_id, appId))
+    .groupBy(builderRecords.collection);
   const rows = db()
-    .prepare(
-      `SELECT collection, data FROM builder_records WHERE id IN (
-         SELECT MAX(id) FROM builder_records WHERE app_id = ? GROUP BY collection)
-       ORDER BY collection LIMIT 20`,
-    )
-    .all(appId) as { collection: string; data: string }[];
+    .select({ collection: builderRecords.collection, data: builderRecords.data })
+    .from(builderRecords)
+    .where(inArray(builderRecords.id, latest))
+    .orderBy(builderRecords.collection)
+    .limit(20)
+    .all();
   return rows.map(({ collection, data }) => {
     const fields = Object.entries(JSON.parse(data) as Data)
       .slice(0, 40)
@@ -149,10 +170,12 @@ export function clientValues(
   leadId: number,
 ): Record<string, string[]> {
   const rows = db()
-    .prepare(
-      'SELECT collection, data FROM builder_records WHERE lead_id = ? AND app_id = ? ORDER BY id LIMIT 50',
-    )
-    .all(leadId, appId) as { collection: string; data: string }[];
+    .select({ collection: builderRecords.collection, data: builderRecords.data })
+    .from(builderRecords)
+    .where(and(eq(builderRecords.lead_id, leadId), eq(builderRecords.app_id, appId)))
+    .orderBy(builderRecords.id)
+    .limit(50)
+    .all();
   const records = rows.map(({ collection, data }) => ({
     collection,
     data: JSON.parse(data) as Data,
@@ -172,11 +195,19 @@ export function clientValues(
     ]),
   );
 }
+const recordIs = (appId: string, collection: string, id: number) =>
+  and(
+    eq(builderRecords.app_id, appId),
+    eq(builderRecords.collection, collection),
+    eq(builderRecords.id, id),
+  );
 function linked(appId: string, collection: string, id: unknown): Data | null {
   if (typeof id !== 'number') return null;
   const row = db()
-    .prepare('SELECT data FROM builder_records WHERE id = ? AND app_id = ? AND collection = ?')
-    .get(id, appId, collection) as { data: string } | undefined;
+    .select({ data: builderRecords.data })
+    .from(builderRecords)
+    .where(recordIs(appId, collection, id))
+    .get();
   return row ? (JSON.parse(row.data) as Data) : null;
 }
 /** 80 characters: what a saved list keeps */
@@ -189,31 +220,38 @@ export function fieldValues(
   appId: string,
   { collection, link, value }: Pick<AppClientField, 'collection' | 'link' | 'value'>,
 ): string[] {
-  const { sql, params } = filtered(appId, { collection });
-  const join = link
-    ? 'JOIN builder_records l ON l.app_id = r.app_id AND l.collection = ? AND l.id = json_extract(r.data, ?)'
-    : '';
-  const rows = db()
-    .prepare(
-      `SELECT DISTINCT json_extract(${link ? 'l' : 'r'}.data, ?) AS value ${FROM} ${join} ${sql} AND r.lead_id IS NOT NULL LIMIT 500`,
-    )
-    .all(pathOf(value), ...(link ? [link.collection, pathOf(link.field)] : []), ...params) as {
-    value: unknown;
-  }[];
+  const target = alias(builderRecords, 'linked');
+  const found = db()
+    .selectDistinct({ value: valueAt((link ? target : builderRecords).data, value).as('value') })
+    .from(builderRecords)
+    .$dynamic();
+  if (link)
+    found.innerJoin(
+      target,
+      and(
+        eq(target.app_id, builderRecords.app_id),
+        eq(target.collection, link.collection),
+        eq(target.id, valueAt(builderRecords.data, link.field)),
+      ),
+    );
+  const rows = found
+    .where(and(filtered(appId, { collection }), isNotNull(builderRecords.lead_id)))
+    .limit(500)
+    .all();
   return [...new Set(rows.flatMap((row) => shownText(row.value)))].sort((a, b) =>
     a.localeCompare(b),
   );
 }
 
 function rowOf(appId: string, collection: string, id: number): Row {
-  const where = ['r.app_id = ?', 'r.collection = ?', 'r.id = ?'];
-  const params: Scalar[] = [appId, collection, id];
-  visible(where, params);
   const row = db()
-    .prepare(`SELECT ${COLUMNS} ${FROM} WHERE ${where.join(' AND ')}`)
-    .get(...(params as (string | number)[]));
+    .select(COLUMNS)
+    .from(builderRecords)
+    .leftJoin(users, eq(users.id, builderRecords.created_by))
+    .where(and(recordIs(appId, collection, id), visible()))
+    .get();
   if (!row) throw new NotFoundError(`“${collection}” has no record no. ${id}.`);
-  return row as unknown as Row;
+  return row;
 }
 export const getRecord = (appId: string, collection: string, id: number) =>
   toRecord(rowOf(appId, collection, id));
@@ -250,13 +288,21 @@ export function createRecords(appId: string, collection: string, items: readonly
   return transaction(() =>
     items.map((item) => {
       const { leadId, saleId, text } = split(item);
-      const { lastInsertRowid } = db()
-        .prepare(
-          `INSERT INTO builder_records (app_id, collection, lead_id, sale_id, data, created_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(appId, collection, leadId, saleId, text, currentUserId(), now, now);
-      return getRecord(appId, collection, Number(lastInsertRowid));
+      const { id } = db()
+        .insert(builderRecords)
+        .values({
+          app_id: appId,
+          collection,
+          lead_id: leadId,
+          sale_id: saleId,
+          data: text,
+          created_by: currentUserId(),
+          created_at: now,
+          updated_at: now,
+        })
+        .returning({ id: builderRecords.id })
+        .get();
+      return getRecord(appId, collection, id);
     }),
   );
 }
@@ -277,31 +323,37 @@ export function updateRecord(
       );
     const { leadId, saleId, text } = split({ ...toRecord(row), ...changes }, row);
     db()
-      .prepare(
-        'UPDATE builder_records SET data = ?, lead_id = ?, sale_id = ?, updated_at = ? WHERE id = ?',
-      )
-      .run(text, leadId, saleId, nowIso(), id);
+      .update(builderRecords)
+      .set({ data: text, lead_id: leadId, sale_id: saleId, updated_at: nowIso() })
+      .where(eq(builderRecords.id, id))
+      .run();
     return getRecord(appId, collection, id);
   });
 }
 export function removeRecord(appId: string, collection: string, id: number): void {
   rowOf(appId, collection, id);
-  db().prepare('DELETE FROM builder_records WHERE id = ?').run(id);
+  db().delete(builderRecords).where(eq(builderRecords.id, id)).run();
 }
 
 /** What it keeps on a sale */
 export const saleData = (appId: string, saleId: number): Data[] =>
-  (
-    db()
-      .prepare('SELECT data FROM builder_records WHERE sale_id = ? AND app_id = ? ORDER BY id')
-      .all(saleId, appId) as { data: string }[]
-  ).map(({ data }) => JSON.parse(data) as Data);
+  db()
+    .select({ data: builderRecords.data })
+    .from(builderRecords)
+    .where(and(eq(builderRecords.sale_id, saleId), eq(builderRecords.app_id, appId)))
+    .orderBy(builderRecords.id)
+    .all()
+    .map(({ data }) => JSON.parse(data) as Data);
 
 /** All its data, to keep a copy */
 export function exportRecords(appId: string): Record<string, unknown[]> {
   const rows = db()
-    .prepare(`SELECT ${COLUMNS}, r.collection ${FROM} WHERE r.app_id = ? ORDER BY r.id`)
-    .all(appId) as unknown as (Row & { collection: string })[];
+    .select({ ...COLUMNS, collection: builderRecords.collection })
+    .from(builderRecords)
+    .leftJoin(users, eq(users.id, builderRecords.created_by))
+    .where(eq(builderRecords.app_id, appId))
+    .orderBy(builderRecords.id)
+    .all();
   const all: Record<string, unknown[]> = {};
   for (const row of rows) (all[row.collection] ??= []).push(toRecord(row));
   return all;

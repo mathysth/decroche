@@ -71,8 +71,10 @@ export interface EmailImage {
 
 export interface ServerModule {
   manifest: ModuleManifest;
-  /** Module tables, prefixed by its identifier */
+  /** Steps on its data. Its tables are in `schema.ts` and `pnpm db:generate` writes what creates them. */
   migrations?: readonly ModuleMigration[];
+  /** How many of these steps are from before Drizzle and built tables: a fixed number, which never changes */
+  stepsBeforeDrizzle?: number;
   /** Under /api/modules/<id>, behind the session and CSRF protection */
   routes?: Router;
   /**
@@ -175,6 +177,8 @@ export interface ServerModule {
   services?: Partial<DecrocheServices>;
   /** Completes a value from another module */
   hooks?: ModuleHooks;
+  /** The very first account was just created: what the module kept without an author becomes theirs. Called even when off. */
+  firstAccount?: (userId: number) => void;
   /** At startup, database open; called only if the module is on */
   start?: (log: (message: string) => void) => void;
   /**

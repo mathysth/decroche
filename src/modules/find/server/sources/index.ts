@@ -10,15 +10,16 @@
  *    to fill the gap. Verification and qualification by Claude do not change.
  */
 import {
-  db,
   describeRule,
   dncRules,
   FOLLOWED_BY_TEAM,
   identifiersOf,
   matchDoNotContact,
   nowIso,
+  readSetting,
   siteKey,
   transaction,
+  writeSetting,
 } from '../../../../sdk/server.js';
 import {
   type OpenDataSummary,
@@ -80,31 +81,22 @@ import { SourceSkipped, type SourceRecord } from './types.js';
 // -----------------------------------------------------------------------------------------------------------
 
 export function sourcesConfig(): { config: SourcesConfig; stored: boolean } {
-  const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(SOURCES_SETTING_KEY) as
-    { value: string } | undefined;
-  return resolveSourcesConfig(row?.value);
+  return resolveSourcesConfig(readSetting(SOURCES_SETTING_KEY) ?? undefined);
 }
 
 /** Saves the configuration (already validated); null goes back to the default values */
 export function saveSourcesConfig(value: SourcesConfig | null): void {
   if (value !== null) value = { ...value, enabled: { ...absentChoices(), ...value.enabled } };
-  if (value === null) db().prepare('DELETE FROM settings WHERE key = ?').run(SOURCES_SETTING_KEY);
-  else
-    db()
-      .prepare(
-        'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-      )
-      .run(SOURCES_SETTING_KEY, JSON.stringify(value), nowIso());
+  writeSetting(SOURCES_SETTING_KEY, value && JSON.stringify(value));
 }
 
 /** The choice made for a disabled module waits for it, as for place types */
 function absentChoices(): Record<string, boolean> {
   const known = new Set(allSources().map(({ id }) => id));
-  const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(SOURCES_SETTING_KEY) as
-    { value: string } | undefined;
-  if (!row) return {};
+  const saved = readSetting(SOURCES_SETTING_KEY);
+  if (saved === null) return {};
   try {
-    const { enabled } = JSON.parse(row.value) as Partial<SourcesConfig>;
+    const { enabled } = JSON.parse(saved) as Partial<SourcesConfig>;
     return Object.fromEntries(Object.entries(enabled ?? {}).filter(([id]) => !known.has(id)));
   } catch {
     return {};

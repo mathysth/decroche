@@ -65,7 +65,7 @@ function problem(file, target) {
       ? null
       : 'a module goes through src/sdk: add what is missing there';
   const door = path.replace(/^sdk\/|\.(js|ts)$/g, '');
-  const doors = { server: ['server', 'shared'], ui: ['ui', 'components', 'shared'] };
+  const doors = { server: ['server', 'database', 'shared'], ui: ['ui', 'components', 'shared'] };
   return (doors[from.side] ?? ['shared']).includes(door)
     ? null
     : `sdk/${door} is not meant for ${from.side}/`;

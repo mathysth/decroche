@@ -1,11 +1,13 @@
 /** Accounts, sessions and rights, on a real SQLite database in a temporary folder. */
 
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { SESSION_TOUCH_MS, SESSION_TTL_MS, sessionTokenHash } from '../../auth.js';
 import { db } from '../../db/index.js';
 import { addCall, getLeadRow, insertLead, listLeads } from '../../db/leads.js';
+import { callLogs, leadEvents, leads, sessions, users } from '../../db/schema/index.js';
 import { TooManyAttemptsError, UnauthorizedError } from '../../routes/http.js';
 import { assertLeadAccess, assertLeadsAccess } from './access.js';
 import { runAsUser } from './context.js';
@@ -29,9 +31,7 @@ const exposed = { production: true, host: '0.0.0.0' };
 const noSecrets = { email: undefined, password: undefined, name: undefined };
 
 function wipe(): void {
-  db().exec(
-    'DELETE FROM sessions; DELETE FROM call_logs; DELETE FROM lead_events; DELETE FROM leads; DELETE FROM users;',
-  );
+  for (const table of [sessions, callLogs, leadEvents, leads, users]) db().delete(table).run();
   resetLoginLimits();
 }
 
@@ -96,9 +96,7 @@ describe('bootstrapAccounts', () => {
     const row = findUserByEmail(FIRST_ADMIN)!;
     expect(row.role).toBe('admin');
     expect(getLeadRow(leadId).assigned_user_id).toBe(row.id);
-    const call = db().prepare('SELECT user_id FROM call_logs WHERE lead_id = ?').get(leadId) as {
-      user_id: number;
-    };
+    const call = db().select().from(callLogs).where(eq(callLogs.lead_id, leadId)).get()!;
     expect(call.user_id).toBe(row.id);
     await expect(login(FIRST_ADMIN, 'mot-de-passe-admin', meta)).resolves.toBeTruthy();
   });
@@ -349,9 +347,7 @@ describe('a salesperson’s rights', () => {
       }),
     );
     runAsUser(owner, () => addCall(leadId, 'other', 'note'));
-    const call = db().prepare('SELECT user_id FROM call_logs WHERE lead_id = ?').get(leadId) as {
-      user_id: number;
-    };
+    const call = db().select().from(callLogs).where(eq(callLogs.lead_id, leadId)).get()!;
     expect(call.user_id).toBe(owner.id);
   });
 });

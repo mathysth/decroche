@@ -2,6 +2,9 @@
  * Source data specific to a search: chosen sources, run statistics, pool of free candidates (discovery_pool) and fields
  * of candidates that came from sources (origins_json, field_sources_json…).
  */
+import { and, asc, count, desc, eq } from 'drizzle-orm';
+
+import { coalesce, jsonValue, liveLeads } from '../../../../sdk/database.js';
 import { db, nowIso } from '../../../../sdk/server.js';
 import type {
   DiscoveryOrigin,
@@ -9,6 +12,7 @@ import type {
   SearchSourceStats,
   SearchSourcesSelection,
 } from '../../shared/types.js';
+import { discoveryItems, discoveryPool, discoverySearches } from '../schema.js';
 import type { MergedCandidate } from './merge.js';
 
 export type PoolState = 'waiting' | 'inserted' | 'filtered' | 'duplicate';
@@ -24,18 +28,7 @@ export interface PoolEntry {
   itemId: number | null;
 }
 
-interface PoolRow {
-  id: number;
-  search_id: number;
-  data_json: string;
-  keys_json: string;
-  score: number;
-  state: PoolState;
-  reason: string | null;
-  item_id: number | null;
-}
-
-const toEntry = (row: PoolRow): PoolEntry => ({
+const toEntry = (row: typeof discoveryPool.$inferSelect): PoolEntry => ({
   id: row.id,
   searchId: row.search_id,
   candidate: JSON.parse(row.data_json) as MergedCandidate,
@@ -47,15 +40,17 @@ const toEntry = (row: PoolRow): PoolEntry => ({
 });
 
 export function poolEntries(searchId: number, state?: PoolState): PoolEntry[] {
-  const rows = (state
-    ? db()
-        .prepare(
-          'SELECT * FROM discovery_pool WHERE search_id = ? AND state = ? ORDER BY score DESC, id ASC',
-        )
-        .all(searchId, state)
-    : db()
-        .prepare('SELECT * FROM discovery_pool WHERE search_id = ? ORDER BY score DESC, id ASC')
-        .all(searchId)) as unknown as PoolRow[];
+  const rows = db()
+    .select()
+    .from(discoveryPool)
+    .where(
+      and(
+        eq(discoveryPool.search_id, searchId),
+        state ? eq(discoveryPool.state, state) : undefined,
+      ),
+    )
+    .orderBy(desc(discoveryPool.score), asc(discoveryPool.id))
+    .all();
   return rows.map(toEntry);
 }
 
@@ -69,23 +64,21 @@ export function insertPoolEntry(input: {
   itemId?: number | null;
 }): number {
   const now = nowIso();
-  const result = db()
-    .prepare(
-      `INSERT INTO discovery_pool (search_id, data_json, keys_json, score, state, reason, item_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      input.searchId,
-      JSON.stringify(input.candidate),
-      JSON.stringify(input.keys),
-      input.score,
-      input.state,
-      input.reason,
-      input.itemId ?? null,
-      now,
-      now,
-    );
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(discoveryPool)
+    .values({
+      search_id: input.searchId,
+      data_json: JSON.stringify(input.candidate),
+      keys_json: JSON.stringify(input.keys),
+      score: input.score,
+      state: input.state,
+      reason: input.reason,
+      item_id: input.itemId ?? null,
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: discoveryPool.id })
+    .get().id;
 }
 
 export function updatePoolEntry(
@@ -99,32 +92,37 @@ export function updatePoolEntry(
     itemId: number | null;
   }>,
 ): void {
-  const columns: [string, string | number | null][] = [];
-  if (fields.candidate) columns.push(['data_json', JSON.stringify(fields.candidate)]);
-  if (fields.keys) columns.push(['keys_json', JSON.stringify(fields.keys)]);
-  if (fields.score !== undefined) columns.push(['score', fields.score]);
-  if (fields.state) columns.push(['state', fields.state]);
-  if (fields.reason !== undefined) columns.push(['reason', fields.reason]);
-  if (fields.itemId !== undefined) columns.push(['item_id', fields.itemId]);
-  columns.push(['updated_at', nowIso()]);
+  const { candidate, keys, score, state, reason, itemId } = fields;
+  // A field left undefined is not touched
   db()
-    .prepare(
-      `UPDATE discovery_pool SET ${columns.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`,
-    )
-    .run(...columns.map(([, value]) => value), id);
+    .update(discoveryPool)
+    .set({
+      data_json: candidate && JSON.stringify(candidate),
+      keys_json: keys && JSON.stringify(keys),
+      score,
+      state,
+      reason,
+      item_id: itemId,
+      updated_at: nowIso(),
+    })
+    .where(eq(discoveryPool.id, id))
+    .run();
 }
 
 export function poolCounts(searchId: number): SearchSourceStats['pool'] {
   const rows = db()
-    .prepare('SELECT state, COUNT(*) AS n FROM discovery_pool WHERE search_id = ? GROUP BY state')
-    .all(searchId) as { state: PoolState; n: number }[];
-  const count = (state: PoolState) => rows.find((row) => row.state === state)?.n ?? 0;
+    .select({ state: discoveryPool.state, n: count() })
+    .from(discoveryPool)
+    .where(eq(discoveryPool.search_id, searchId))
+    .groupBy(discoveryPool.state)
+    .all();
+  const countOf = (state: PoolState) => rows.find((row) => row.state === state)?.n ?? 0;
   return {
     total: rows.reduce((sum, row) => sum + row.n, 0),
-    waiting: count('waiting'),
-    inserted: count('inserted'),
-    filtered: count('filtered'),
-    duplicates: count('duplicate'),
+    waiting: countOf('waiting'),
+    inserted: countOf('inserted'),
+    filtered: countOf('filtered'),
+    duplicates: countOf('duplicate'),
   };
 }
 
@@ -132,8 +130,10 @@ export function poolCounts(searchId: number): SearchSourceStats['pool'] {
 
 export function storedSelection(searchId: number): Partial<SearchSourcesSelection> | null {
   const row = db()
-    .prepare('SELECT sources_json FROM discovery_searches WHERE id = ?')
-    .get(searchId) as { sources_json: string | null } | undefined;
+    .select({ sources_json: discoverySearches.sources_json })
+    .from(discoverySearches)
+    .where(eq(discoverySearches.id, searchId))
+    .get();
   if (!row?.sources_json) return null;
   try {
     return JSON.parse(row.sources_json) as Partial<SearchSourcesSelection>;
@@ -144,8 +144,10 @@ export function storedSelection(searchId: number): Partial<SearchSourcesSelectio
 
 export function saveSelection(searchId: number, selection: SearchSourcesSelection): void {
   db()
-    .prepare('UPDATE discovery_searches SET sources_json = ?, updated_at = ? WHERE id = ?')
-    .run(JSON.stringify(selection), nowIso(), searchId);
+    .update(discoverySearches)
+    .set({ sources_json: JSON.stringify(selection), updated_at: nowIso() })
+    .where(eq(discoverySearches.id, searchId))
+    .run();
 }
 
 export const emptyStats = (): SearchSourceStats => ({
@@ -159,8 +161,10 @@ export const emptyStats = (): SearchSourceStats => ({
 
 export function storedStats(searchId: number): SearchSourceStats {
   const row = db()
-    .prepare('SELECT source_stats_json FROM discovery_searches WHERE id = ?')
-    .get(searchId) as { source_stats_json: string | null } | undefined;
+    .select({ source_stats_json: discoverySearches.source_stats_json })
+    .from(discoverySearches)
+    .where(eq(discoverySearches.id, searchId))
+    .get();
   let stats = emptyStats();
   if (row?.source_stats_json) {
     try {
@@ -174,36 +178,39 @@ export function storedStats(searchId: number): SearchSourceStats {
 
 export function saveStats(searchId: number, stats: SearchSourceStats): void {
   db()
-    .prepare('UPDATE discovery_searches SET source_stats_json = ? WHERE id = ?')
-    .run(JSON.stringify({ ...stats, updatedAt: nowIso() }), searchId);
+    .update(discoverySearches)
+    .set({ source_stats_json: JSON.stringify({ ...stats, updatedAt: nowIso() }) })
+    .where(eq(discoverySearches.id, searchId))
+    .run();
 }
 
 // --- Candidate fields that came from sources ------------------------------------------------------------------------
 
-export interface ItemSourceRow {
-  id: number;
-  search_id: number;
-  name: string;
-  website: string | null;
-  city: string | null;
-  country: string | null;
-  phone: string | null;
-  email: string | null;
-  siret: string | null;
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  status: string;
-  origins_json: string | null;
-  field_sources_json: string | null;
-}
+const ITEM_SOURCE = {
+  id: discoveryItems.id,
+  search_id: discoveryItems.search_id,
+  name: discoveryItems.name,
+  website: discoveryItems.website,
+  city: discoveryItems.city,
+  country: discoveryItems.country,
+  phone: discoveryItems.phone,
+  email: discoveryItems.email,
+  siret: discoveryItems.siret,
+  address: discoveryItems.address,
+  latitude: discoveryItems.latitude,
+  longitude: discoveryItems.longitude,
+  status: discoveryItems.status,
+  origins_json: discoveryItems.origins_json,
+  field_sources_json: discoveryItems.field_sources_json,
+};
+export type ItemSourceRow = Pick<typeof discoveryItems.$inferSelect, keyof typeof ITEM_SOURCE>;
 
 export function itemSourceRows(searchId?: number): ItemSourceRow[] {
-  const sql = `SELECT id, search_id, name, website, city, country, phone, email, siret, address, latitude, longitude,
-    status, origins_json, field_sources_json FROM discovery_items`;
-  return (searchId === undefined
-    ? db().prepare(sql).all()
-    : db().prepare(`${sql} WHERE search_id = ?`).all(searchId)) as unknown as ItemSourceRow[];
+  return db()
+    .select(ITEM_SOURCE)
+    .from(discoveryItems)
+    .where(searchId === undefined ? undefined : eq(discoveryItems.search_id, searchId))
+    .all();
 }
 
 export function setItemSourceFields(
@@ -221,29 +228,18 @@ export function setItemSourceFields(
     longitude: number | null;
   }>,
 ): void {
-  const columns: [string, string | number | null][] = [];
-  if (fields.origins) columns.push(['origins_json', JSON.stringify(fields.origins)]);
-  if (fields.fieldSources)
-    columns.push(['field_sources_json', JSON.stringify(fields.fieldSources)]);
-  for (const key of [
-    'phone',
-    'email',
-    'siret',
-    'address',
-    'website',
-    'domain',
-    'latitude',
-    'longitude',
-  ] as const) {
-    if (fields[key] !== undefined) columns.push([key, fields[key]]);
-  }
-  if (columns.length === 0) return;
-  columns.push(['updated_at', nowIso()]);
+  const { origins, fieldSources, ...columns } = fields;
+  const changes = {
+    ...columns,
+    origins_json: origins && JSON.stringify(origins),
+    field_sources_json: fieldSources && JSON.stringify(fieldSources),
+  };
+  if (Object.values(changes).every((value) => value === undefined)) return;
   db()
-    .prepare(
-      `UPDATE discovery_items SET ${columns.map(([key]) => `${key} = ?`).join(', ')} WHERE id = ?`,
-    )
-    .run(...columns.map(([, value]) => value), itemId);
+    .update(discoveryItems)
+    .set({ ...changes, updated_at: nowIso() })
+    .where(eq(discoveryItems.id, itemId))
+    .run();
 }
 
 /** Existing leads with their identifiers, SIRET and name + city included (source deduplication) */
@@ -257,10 +253,18 @@ export function leadIdentityRows(): {
   siret: string | null;
 }[] {
   return db()
-    .prepare(
-      `SELECT id, name, city, site_key, phone_key, email,
-        COALESCE(json_extract(siret_check_json, '$.siret'), json_extract(record_json, '$.siret')) AS siret
-       FROM live_leads AS leads`,
-    )
-    .all() as unknown as ReturnType<typeof leadIdentityRows>;
+    .select({
+      id: liveLeads.id,
+      name: liveLeads.name,
+      city: liveLeads.city,
+      site_key: liveLeads.site_key,
+      phone_key: liveLeads.phone_key,
+      email: liveLeads.email,
+      siret: coalesce<string | null>(
+        jsonValue(liveLeads.siret_check_json, '$.siret'),
+        jsonValue(liveLeads.record_json, '$.siret'),
+      ),
+    })
+    .from(liveLeads)
+    .all();
 }

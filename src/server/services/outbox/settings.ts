@@ -2,10 +2,13 @@
  * Automatic sending settings, saved as JSON under the `sending` key of the settings table (next to the budget settings,
  * without touching them). Test mode stays on until the founder turns it off.
  */
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DEFAULT_SENDING_SETTINGS, type SendingSettings } from '../../../shared/outbox.js';
+import { excluded } from '../../db/functions.js';
 import { db, nowIso } from '../../db/index.js';
+import { settings } from '../../db/schema/index.js';
 import { parseTime } from './schedule.js';
 
 const KEY = 'sending';
@@ -49,8 +52,11 @@ export const SendingSettingsSchema = SendingSettingsFields.refine(
 
 /** Effective settings: the saved record if it is readable, filled in with the default values */
 export function sendingSettings(): SendingSettings {
-  const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(KEY) as
-    { value: string } | undefined;
+  const row = db()
+    .select({ value: settings.value })
+    .from(settings)
+    .where(eq(settings.key, KEY))
+    .get();
   if (!row) return { ...DEFAULT_SENDING_SETTINGS };
   try {
     const parsed = SendingSettingsSchema.safeParse({
@@ -65,8 +71,11 @@ export function sendingSettings(): SendingSettings {
 
 export function saveSendingSettings(values: SendingSettings): void {
   db()
-    .prepare(
-      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-    )
-    .run(KEY, JSON.stringify(values), nowIso());
+    .insert(settings)
+    .values({ key: KEY, value: JSON.stringify(values), updated_at: nowIso() })
+    .onConflictDoUpdate({
+      target: settings.key,
+      set: { value: excluded(settings.value), updated_at: excluded(settings.updated_at) },
+    })
+    .run();
 }

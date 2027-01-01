@@ -1,4 +1,6 @@
 /** “Do not contact” list: emails, domains, phone numbers and SIRET, with the reason and the date. */
+import { desc, eq } from 'drizzle-orm';
+
 import type { DncEntry, DncKind } from '../../shared/types.js';
 import {
   describeRule,
@@ -7,45 +9,40 @@ import {
   type Identifiers,
 } from '../lib/matching.js';
 import { db, nowIso } from './index.js';
-
-interface DncRow {
-  id: number;
-  kind: DncKind;
-  value: string;
-  reason: string | null;
-  created_at: string;
-}
+import { doNotContact } from './schema/index.js';
 
 export function listDnc(): DncEntry[] {
-  const rows = db()
-    .prepare('SELECT * FROM do_not_contact ORDER BY created_at DESC')
-    .all() as unknown as DncRow[];
-  return rows.map((row) => ({
-    id: row.id,
-    kind: row.kind,
-    value: row.value,
-    reason: row.reason,
-    createdAt: row.created_at,
-  }));
+  return db()
+    .select({
+      id: doNotContact.id,
+      kind: doNotContact.kind,
+      value: doNotContact.value,
+      reason: doNotContact.reason,
+      createdAt: doNotContact.created_at,
+    })
+    .from(doNotContact)
+    .orderBy(desc(doNotContact.created_at))
+    .all();
 }
 
 export function dncRules(): DncRule[] {
-  return (
-    db().prepare('SELECT kind, value, reason FROM do_not_contact').all() as unknown as DncRule[]
-  ).map((row) => ({ ...row }));
+  return db()
+    .select({ kind: doNotContact.kind, value: doNotContact.value, reason: doNotContact.reason })
+    .from(doNotContact)
+    .all();
 }
 
 /** Adds an entry (value already normalized); no effect if it exists */
 export function addDnc(kind: DncKind, value: string, reason: string | null): void {
   db()
-    .prepare(
-      'INSERT INTO do_not_contact (kind, value, reason, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (kind, value) DO NOTHING',
-    )
-    .run(kind, value, reason, nowIso());
+    .insert(doNotContact)
+    .values({ kind, value, reason, created_at: nowIso() })
+    .onConflictDoNothing({ target: [doNotContact.kind, doNotContact.value] })
+    .run();
 }
 
 export function removeDnc(id: number): void {
-  db().prepare('DELETE FROM do_not_contact WHERE id = ?').run(id);
+  db().delete(doNotContact).where(eq(doNotContact.id, id)).run();
 }
 
 /** “Do not contact” reasons that affect these identifiers (empty: contact is allowed) */

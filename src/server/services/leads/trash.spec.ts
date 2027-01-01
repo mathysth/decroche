@@ -1,13 +1,16 @@
 /** Delete, recover, erase: on a real throwaway database */
 
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { TRASH_DAYS } from '../../../shared/audit.js';
 import { auditPage } from '../../db/audit.js';
+import { sqliteError } from '../../db/functions.js';
 import { db } from '../../db/index.js';
 import { getLeadRow, insertLead, knownLeads, listLeads } from '../../db/leads.js';
 import { createSale, updateSale } from '../../db/sales.js';
+import { auditLog, leads } from '../../db/schema/index.js';
 import { setRegisteredModules } from '../../modules/registered.js';
 import { assertLeadAccess } from '../accounts/access.js';
 import { runAsUser } from '../accounts/context.js';
@@ -86,10 +89,10 @@ describe('deleted clients', () => {
     const id = newLead('Studio Vauban');
     trashClient(id);
     await eraseExpired(silent, inDays(TRASH_DAYS - 1));
-    expect(db().prepare('SELECT 1 FROM leads WHERE id = ?').get(id)).toBeTruthy();
+    expect(db().select().from(leads).where(eq(leads.id, id)).get()).toBeTruthy();
 
     await eraseExpired(silent, inDays(TRASH_DAYS + 1));
-    expect(db().prepare('SELECT 1 FROM leads WHERE id = ?').get(id)).toBeUndefined();
+    expect(db().select().from(leads).where(eq(leads.id, id)).get()).toBeUndefined();
     const entries = auditPage(null).entries.filter(({ leadId }) => leadId === id);
     expect(entries.map(({ action }) => action)).toEqual(['client.erased', 'client.deleted']);
     expect(entries.every(({ subject }) => subject === null)).toBe(true);
@@ -157,7 +160,15 @@ describe('sales journal', () => {
   });
 
   it('can’t be erased or changed', () => {
-    expect(() => db().exec('DELETE FROM audit_log')).toThrow(/cannot be erased/);
-    expect(() => db().exec("UPDATE audit_log SET user_name = 'x'")).toThrow(/cannot be changed/);
+    const refusal = (query: { run: () => unknown }) => {
+      try {
+        query.run();
+      } catch (error) {
+        return String(sqliteError(error));
+      }
+      return null;
+    };
+    expect(refusal(db().delete(auditLog))).toMatch(/cannot be erased/);
+    expect(refusal(db().update(auditLog).set({ user_name: 'x' }))).toMatch(/cannot be changed/);
   });
 });

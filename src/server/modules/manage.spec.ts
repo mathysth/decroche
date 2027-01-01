@@ -1,5 +1,6 @@
 /** Turning on, turning off, keeping data: the real registry with fake modules */
 
+import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { beforeAll, expect, it, vi } from 'vitest';
 
 import { db } from '../db/index.js';
@@ -11,6 +12,7 @@ import type { ServerModule } from './types.js';
 
 const manifest = (id: string) => ({ id, name: id, description: id, version: '1.0.0' });
 const start = vi.fn();
+const baseNotes = sqliteTable('base_notes', { text: text().notNull() });
 const base: ServerModule = {
   manifest: {
     ...manifest('base'),
@@ -36,7 +38,7 @@ const broken: ServerModule = {
 };
 
 const active = () => activeModules().map(({ manifest: { id } }) => id);
-const notes = () => db().prepare('SELECT text FROM base_notes').all().length;
+const notes = () => db().select().from(baseNotes).all().length;
 const silent = () => undefined;
 
 // Before the first read of the database: their tables are created when it opens

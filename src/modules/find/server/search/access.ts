@@ -1,19 +1,19 @@
 /** A salesperson only sees their own searches; other people's answer 404 */
-import {
-  db,
-  NotFoundError,
-  type ParamGuard,
-  parseId,
-  salesScope,
-  scopedCount,
-} from '../../../../sdk/server.js';
+import { and, count, eq, inArray, ne } from 'drizzle-orm';
+
+import { liveLeads, users } from '../../../../sdk/database.js';
+import { db, NotFoundError, type ParamGuard, parseId, salesScope } from '../../../../sdk/server.js';
+import { discoveryItems, discoverySearches } from '../schema.js';
 
 /** Accessible search: a salesperson only sees their own */
 export function assertSearchAccess(id: number): void {
   const scope = salesScope();
   if (scope === null) return;
-  const row = db().prepare('SELECT user_id FROM discovery_searches WHERE id = ?').get(id) as
-    { user_id: number | null } | undefined;
+  const row = db()
+    .select({ user_id: discoverySearches.user_id })
+    .from(discoverySearches)
+    .where(eq(discoverySearches.id, id))
+    .get();
   if (!row || row.user_id !== scope) throw new NotFoundError('Search not found');
 }
 
@@ -22,13 +22,13 @@ export function assertItemsAccess(ids: readonly number[]): void {
   const scope = salesScope();
   if (scope === null) return;
   const unique = [...new Set(ids)];
-  const allowed = scopedCount(
-    `SELECT COUNT(*) AS n FROM discovery_items JOIN discovery_searches ON discovery_searches.id = discovery_items.search_id
-     WHERE discovery_items.id IN ($IDS) AND discovery_searches.user_id = ?`,
-    unique,
-    scope,
-  );
-  if (allowed !== unique.length) throw new NotFoundError('Candidate not found');
+  const allowed = db()
+    .select({ n: count() })
+    .from(discoveryItems)
+    .innerJoin(discoverySearches, eq(discoverySearches.id, discoveryItems.search_id))
+    .where(and(inArray(discoveryItems.id, unique), eq(discoverySearches.user_id, scope)))
+    .get();
+  if (allowed?.n !== unique.length) throw new NotFoundError('Candidate not found');
 }
 
 /**
@@ -41,16 +41,27 @@ export function duplicateVisibility(searchId: number): {
   search: (id: number) => boolean;
 } {
   const owner = db()
-    .prepare(
-      `SELECT users.id FROM discovery_searches JOIN users ON users.id = discovery_searches.user_id
-       WHERE discovery_searches.id = ? AND users.role != 'admin'`,
-    )
-    .get(searchId) as { id: number } | undefined;
+    .select({ id: users.id })
+    .from(discoverySearches)
+    .innerJoin(users, eq(users.id, discoverySearches.user_id))
+    .where(and(eq(discoverySearches.id, searchId), ne(users.role, 'admin')))
+    .get();
   if (!owner) return { lead: () => true, search: () => true };
-  const idsOf = (sql: string) =>
-    new Set((db().prepare(sql).all(owner.id) as { id: number }[]).map((row) => row.id));
-  const leads = idsOf('SELECT id FROM live_leads AS leads WHERE assigned_user_id = ?');
-  const searches = idsOf('SELECT id FROM discovery_searches WHERE user_id = ?');
+  const idsOf = (rows: { id: number }[]) => new Set(rows.map((row) => row.id));
+  const leads = idsOf(
+    db()
+      .select({ id: liveLeads.id })
+      .from(liveLeads)
+      .where(eq(liveLeads.assigned_user_id, owner.id))
+      .all(),
+  );
+  const searches = idsOf(
+    db()
+      .select({ id: discoverySearches.id })
+      .from(discoverySearches)
+      .where(eq(discoverySearches.user_id, owner.id))
+      .all(),
+  );
   return { lead: (id) => leads.has(id), search: (id) => searches.has(id) };
 }
 

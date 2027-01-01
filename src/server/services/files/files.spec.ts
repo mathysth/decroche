@@ -2,6 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -11,6 +12,7 @@ vi.hoisted(() => {
 import type { CurrentUser } from '../../../shared/accounts.js';
 import { db } from '../../db/index.js';
 import { insertLead } from '../../db/leads.js';
+import { moduleFiles } from '../../db/schema/index.js';
 import { setRegisteredModules } from '../../modules/registered.js';
 import { runAsUser } from '../accounts/context.js';
 import { createAccount } from '../accounts/index.js';
@@ -123,8 +125,10 @@ describe('module files', () => {
   it('never follow a key that leads elsewhere', async () => {
     const { id } = await addFile({ moduleId: 'keys' }, pdf());
     db()
-      .prepare('UPDATE module_files SET storage_key = ? WHERE id = ?')
-      .run('files/../decroche.db', id);
+      .update(moduleFiles)
+      .set({ storage_key: 'files/../decroche.db' })
+      .where(eq(moduleFiles.id, id))
+      .run();
     await expect(readFile({ moduleId: 'keys' }, id)).rejects.toThrow('storage');
   });
 });

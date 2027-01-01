@@ -2,27 +2,19 @@
  * Statuses managed by the admin: reading (kept in memory, reread after each change), behavior of a status, status the
  * app sets for a behavior, adding, editing, ordering and deletion with replacement.
  */
-import type { DatabaseSync } from 'node:sqlite';
+import { count, eq, like, max, ne, sql } from 'drizzle-orm';
+import { union } from 'drizzle-orm/sqlite-core';
 
 import { FREE_ROLE, isBaseStatus, type StatusDef, type StatusRole } from '../../shared/statuses.js';
 import type { LeadStatus } from '../../shared/types.js';
 import { ViewFiltersSchema } from '../../shared/views.js';
-import { db, nowIso, transaction } from './index.js';
+import { coalesce } from './functions.js';
+import { db, nowIso, transaction, type Database } from './index.js';
 import { NotFoundError } from './leads.js';
+import { leads, leadStatuses, leadViews, liveLeads } from './schema/index.js';
 
 /** Key of a status as stored on a lead */
 export type StatusKey = string & { readonly __statusKey: unique symbol };
-
-interface StatusRow {
-  key: string;
-  label: string;
-  color: string;
-  background: string;
-  role: string;
-  automatic: number;
-  is_default: number;
-  position: number;
-}
 
 export class StatusError extends Error {
   constructor(message: string) {
@@ -32,15 +24,17 @@ export class StatusError extends Error {
 }
 
 /** A restore reopens another database: what was read from the old one no longer holds */
-const cache = new WeakMap<DatabaseSync, StatusDef[]>();
+const cache = new WeakMap<Database, StatusDef[]>();
 
 function load(): StatusDef[] {
   const database = db();
   const known = cache.get(database);
   if (known) return known;
   const rows = database
-    .prepare('SELECT * FROM lead_statuses ORDER BY position, key')
-    .all() as unknown as StatusRow[];
+    .select()
+    .from(leadStatuses)
+    .orderBy(leadStatuses.position, leadStatuses.key)
+    .all();
   const statuses = rows.map((row): StatusDef => ({
     key: row.key,
     label: row.label,
@@ -107,14 +101,20 @@ function mustFind(key: string): StatusDef {
 }
 
 function clearDefault(): void {
-  db().prepare('UPDATE lead_statuses SET is_default = 0').run();
+  db().update(leadStatuses).set({ is_default: 0 }).run();
+}
+
+function makeDefault(key: string): void {
+  db().update(leadStatuses).set({ is_default: 1 }).where(eq(leadStatuses.key, key)).run();
 }
 
 function newKey(): string {
   const row = db()
-    .prepare("SELECT COUNT(*) AS n FROM lead_statuses WHERE key LIKE 'custom_%'")
-    .get() as { n: number };
-  let index = row.n + 1;
+    .select({ n: count() })
+    .from(leadStatuses)
+    .where(like(leadStatuses.key, 'custom_%'))
+    .get();
+  let index = (row?.n ?? 0) + 1;
   while (findStatus(`custom_${index}`)) index += 1;
   return `custom_${index}`;
 }
@@ -130,25 +130,24 @@ export function createStatus(input: {
   transaction(() => {
     if (input.isDefault) clearDefault();
     const last = db()
-      .prepare('SELECT COALESCE(MAX(position), -1) AS position FROM lead_statuses')
-      .get() as { position: number };
+      .select({ position: max(leadStatuses.position) })
+      .from(leadStatuses)
+      .get();
     const now = nowIso();
     db()
-      .prepare(
-        `INSERT INTO lead_statuses (key, label, color, background, role, automatic, is_default, position, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
-      )
-      .run(
+      .insert(leadStatuses)
+      .values({
         key,
-        input.label,
-        input.color,
-        input.background,
-        FREE_ROLE,
-        input.isDefault ? 1 : 0,
-        last.position + 1,
-        now,
-        now,
-      );
+        label: input.label,
+        color: input.color,
+        background: input.background,
+        role: FREE_ROLE,
+        is_default: input.isDefault ? 1 : 0,
+        position: (last?.position ?? -1) + 1,
+        created_at: now,
+        updated_at: now,
+      })
+      .run();
   });
   invalidate();
   return mustFind(key);
@@ -166,24 +165,24 @@ export function updateStatus(
   mustFind(key);
   transaction(() => {
     if (input.isDefault) clearDefault();
-    const fields: [string, string | number][] = [];
-    if (input.label !== undefined) fields.push(['label', input.label]);
-    if (input.color !== undefined) fields.push(['color', input.color]);
-    if (input.background !== undefined) fields.push(['background', input.background]);
-    if (input.isDefault !== undefined) fields.push(['is_default', input.isDefault ? 1 : 0]);
-    fields.push(['updated_at', nowIso()]);
+    const { label, color, background, isDefault } = input;
+    // A field left undefined is not touched
     db()
-      .prepare(
-        `UPDATE lead_statuses SET ${fields.map(([name]) => `${name} = ?`).join(', ')} WHERE key = ?`,
-      )
-      .run(...fields.map(([, value]) => value), key);
+      .update(leadStatuses)
+      .set({
+        label,
+        color,
+        background,
+        is_default: isDefault === undefined ? undefined : Number(isDefault),
+        updated_at: nowIso(),
+      })
+      .where(eq(leadStatuses.key, key))
+      .run();
   });
   invalidate();
   // No default status (the mark was just removed): the first one becomes it again
   if (input.isDefault === false && !load().some((s) => s.isDefault)) {
-    db()
-      .prepare('UPDATE lead_statuses SET is_default = 1 WHERE key = ?')
-      .run(load()[0]?.key ?? key);
+    makeDefault(load()[0]?.key ?? key);
     invalidate();
   }
   return mustFind(key);
@@ -192,10 +191,13 @@ export function updateStatus(
 export function reorderStatuses(keys: string[]): void {
   const all = load().map((status) => status.key);
   transaction(() => {
-    const update = db().prepare('UPDATE lead_statuses SET position = ? WHERE key = ?');
-    let position = 0;
-    for (const key of keys) if (all.includes(key)) update.run(position++, key);
-    for (const key of all) if (!keys.includes(key)) update.run(position++, key);
+    const order = [
+      ...keys.filter((key) => all.includes(key)),
+      ...all.filter((key) => !keys.includes(key)),
+    ];
+    order.forEach((key, position) =>
+      db().update(leadStatuses).set({ position }).where(eq(leadStatuses.key, key)).run(),
+    );
   });
   invalidate();
 }
@@ -217,60 +219,61 @@ export function deleteStatus(key: string, replacementKey: string): number {
   transaction(() => {
     moved = Number(
       db()
-        .prepare('UPDATE leads SET status = ?, updated_at = ? WHERE status = ?')
-        .run(replacement.key, nowIso(), key).changes,
+        .update(leads)
+        .set({ status: replacement.key as StatusKey, updated_at: nowIso() })
+        .where(eq(leads.status, status.key as StatusKey))
+        .run().changes,
     );
     // Also where it is checked alongside another
+    const replacedOne = sql`CASE value WHEN ${key} THEN ${replacement.key} ELSE value END`;
+    const replacedKeys = db()
+      .select({ keys: sql<string>`json_group_array(DISTINCT ${replacedOne})` })
+      .from(sql`json_each(${leads.also_statuses})`)
+      .where(ne(replacedOne, leads.status));
     db()
-      .prepare(
-        `UPDATE leads SET also_statuses = (
-           SELECT json_group_array(DISTINCT CASE value WHEN ?1 THEN ?2 ELSE value END)
-           FROM json_each(leads.also_statuses)
-           WHERE CASE value WHEN ?1 THEN ?2 ELSE value END <> leads.status)
-         WHERE also_statuses LIKE '%' || json_quote(?1) || '%'`,
-      )
-      .run(key, replacement.key);
+      .update(leads)
+      .set({ also_statuses: sql`${replacedKeys}` })
+      .where(like(leads.also_statuses, sql`'%' || json_quote(${key}) || '%'`))
+      .run();
     // Views that filtered on this status now filter on the replacement
-    const views = db().prepare('SELECT id, filters_json FROM lead_views').all() as {
-      id: number;
-      filters_json: string;
-    }[];
-    const save = db().prepare('UPDATE lead_views SET filters_json = ? WHERE id = ?');
+    const views = db()
+      .select({ id: leadViews.id, filters_json: leadViews.filters_json })
+      .from(leadViews)
+      .all();
     for (const view of views) {
       const parsed = ViewFiltersSchema.safeParse(JSON.parse(view.filters_json));
       if (!parsed.success) continue;
       const { statuses, excluded } = parsed.data;
       if (!statuses.includes(key) && !excluded.statuses.includes(key)) continue;
       const replaced = [...new Set(statuses.map((s) => (s === key ? replacement.key : s)))];
-      save.run(
-        JSON.stringify({
-          ...parsed.data,
-          statuses: replaced,
-          // Excluding the replacement would hide clients nobody asked to hide
-          excluded: { ...excluded, statuses: excluded.statuses.filter((s) => s !== key) },
-        }),
-        view.id,
-      );
+      const filters_json = JSON.stringify({
+        ...parsed.data,
+        statuses: replaced,
+        // Excluding the replacement would hide clients nobody asked to hide
+        excluded: { ...excluded, statuses: excluded.statuses.filter((s) => s !== key) },
+      });
+      db().update(leadViews).set({ filters_json }).where(eq(leadViews.id, view.id)).run();
     }
-    if (status.isDefault)
-      db().prepare('UPDATE lead_statuses SET is_default = 1 WHERE key = ?').run(replacement.key);
-    db().prepare('DELETE FROM lead_statuses WHERE key = ?').run(key);
+    if (status.isDefault) makeDefault(replacement.key);
+    db().delete(leadStatuses).where(eq(leadStatuses.key, key)).run();
   });
   invalidate();
   return moved;
 }
 
 export function statusLeadCounts(): Record<string, number> {
+  const also = sql`json_each(${coalesce(liveLeads.also_statuses, '[]')})`;
+  const held = union(
+    db().select({ id: liveLeads.id, status: liveLeads.status }).from(liveLeads),
+    db()
+      .select({ id: liveLeads.id, status: sql<StatusKey>`value`.as('status') })
+      .from(liveLeads)
+      .crossJoin(also),
+  ).as('held');
   const rows = db()
-    .prepare(
-      `SELECT status, COUNT(*) AS n FROM (
-         SELECT id, status FROM live_leads
-         UNION SELECT live_leads.id, value FROM live_leads, json_each(COALESCE(also_statuses, '[]')))
-       GROUP BY status`,
-    )
-    .all() as {
-    status: string;
-    n: number;
-  }[];
+    .select({ status: held.status, n: count() })
+    .from(held)
+    .groupBy(held.status)
+    .all();
   return Object.fromEntries(rows.map((row) => [row.status, row.n]));
 }

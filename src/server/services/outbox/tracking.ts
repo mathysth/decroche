@@ -4,32 +4,16 @@
  */
 import { randomBytes } from 'node:crypto';
 
+import { and, desc, eq, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm';
+import { unionAll } from 'drizzle-orm/sqlite-core';
+
 import { isAutomaticLoad, type EmailOpens } from '../../../shared/email-tracking.js';
 import { config } from '../../config.js';
+import { coalesce, excluded } from '../../db/functions.js';
 import { db, nowIso } from '../../db/index.js';
+import { inboundEmails, sentEmailOpens, sentEmails } from '../../db/schema/index.js';
 
-export interface SentEmailRow {
-  id: number;
-  /** null: a reply to someone who is not a client */
-  lead_id: number | null;
-  mailbox_id: number | null;
-  /** Email of the automatic sequence; null for a click send */
-  outgoing_id: number | null;
-  /** Line of the conversation; null until it has gone out */
-  event_id: number | null;
-  /** Several addresses: comma-separated */
-  to_address: string;
-  message_id: string;
-  token: string;
-  created_at: string;
-  sent_at: string | null;
-  opened_at: string | null;
-  last_opened_at: string | null;
-  opens: number;
-  maybe_opened_at: string | null;
-  /** 0: sent without an image, we won't know whether they open it */
-  tracked: number;
-}
+export type SentEmailRow = typeof sentEmails.$inferSelect;
 
 /** Recorded before leaving: if the message arrives despite a cut, its reply and its opens count */
 export function trackEmail(input: {
@@ -41,37 +25,46 @@ export function trackEmail(input: {
   /** False: we keep the send to attach its reply, without tracking opens */
   track: boolean;
 }): SentEmailRow {
-  // Retry of the same email: same token
-  db()
-    .prepare(
-      `INSERT INTO sent_emails (lead_id, mailbox_id, outgoing_id, to_address, message_id, token, created_at, tracked)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (message_id) DO UPDATE SET to_address = excluded.to_address, tracked = excluded.tracked`,
-    )
-    .run(
-      input.leadId,
-      input.mailboxId,
-      input.outgoingId,
-      input.to,
-      input.messageId,
-      randomBytes(18).toString('base64url'),
-      nowIso(),
-      input.track ? 1 : 0,
-    );
-  return db()
-    .prepare('SELECT * FROM sent_emails WHERE message_id = ?')
-    .get(input.messageId) as unknown as SentEmailRow;
+  return (
+    db()
+      .insert(sentEmails)
+      .values({
+        lead_id: input.leadId,
+        mailbox_id: input.mailboxId,
+        outgoing_id: input.outgoingId,
+        to_address: input.to,
+        message_id: input.messageId,
+        token: randomBytes(18).toString('base64url'),
+        created_at: nowIso(),
+        tracked: input.track ? 1 : 0,
+      })
+      // Retry of the same email: same token
+      .onConflictDoUpdate({
+        target: sentEmails.message_id,
+        set: {
+          to_address: excluded(sentEmails.to_address),
+          tracked: excluded(sentEmails.tracked),
+        },
+      })
+      .returning()
+      .get()
+  );
 }
 
 export function markTrackedSent(id: number, sentAt: string, eventId: number | null): void {
   db()
-    .prepare('UPDATE sent_emails SET sent_at = ?, event_id = ? WHERE id = ?')
-    .run(sentAt, eventId, id);
+    .update(sentEmails)
+    .set({ sent_at: sentAt, event_id: eventId })
+    .where(eq(sentEmails.id, id))
+    .run();
 }
 
 /** Refused by the sending server: it does not exist */
 export function forgetTracked(id: number): void {
-  db().prepare('DELETE FROM sent_emails WHERE id = ? AND sent_at IS NULL').run(id);
+  db()
+    .delete(sentEmails)
+    .where(and(eq(sentEmails.id, id), isNull(sentEmails.sent_at)))
+    .run();
 }
 
 /**
@@ -96,69 +89,115 @@ export function pixelUrl({
 const SAME_OPEN_MS = 60_000;
 
 export function recordOpen(token: string, userAgent: string | undefined, now = new Date()): void {
-  const row = db().prepare('SELECT * FROM sent_emails WHERE token = ?').get(token) as
-    SentEmailRow | undefined;
+  const row = db().select().from(sentEmails).where(eq(sentEmails.token, token)).get();
   if (!row) return;
   const sentAt = row.sent_at ?? row.created_at;
   // Their reply quotes our message: the image would load every time we read it again
   const answered = db()
-    .prepare(
-      `SELECT 1 FROM inbound_emails WHERE created_at >= ? AND (
-         (lead_id = ? AND kind IN ('reply', 'unsubscribe'))
-         OR (? IS NULL AND kind LIKE 'unmatched_%' AND from_address = ?)) LIMIT 1`,
+    .select({ id: inboundEmails.id })
+    .from(inboundEmails)
+    .where(
+      and(
+        gte(inboundEmails.created_at, sentAt),
+        row.lead_id === null
+          ? and(
+              like(inboundEmails.kind, 'unmatched_%'),
+              eq(inboundEmails.from_address, row.to_address),
+            )
+          : and(
+              eq(inboundEmails.lead_id, row.lead_id),
+              inArray(inboundEmails.kind, ['reply', 'unsubscribe']),
+            ),
+      ),
     )
-    .get(sentAt, row.lead_id, row.lead_id, row.to_address);
+    .limit(1)
+    .get();
   if (answered) return;
   const at = now.toISOString();
   if (isAutomaticLoad(userAgent, now.getTime() - Date.parse(sentAt))) {
     db()
-      .prepare('UPDATE sent_emails SET maybe_opened_at = COALESCE(maybe_opened_at, ?) WHERE id = ?')
-      .run(at, row.id);
+      .update(sentEmails)
+      .set({ maybe_opened_at: coalesce<string>(sentEmails.maybe_opened_at, at) })
+      .where(eq(sentEmails.id, row.id))
+      .run();
     return;
   }
   if (row.last_opened_at && now.getTime() - Date.parse(row.last_opened_at) < SAME_OPEN_MS) return;
   db()
-    .prepare(
-      'UPDATE sent_emails SET opened_at = COALESCE(opened_at, ?), last_opened_at = ?, opens = opens + 1 WHERE id = ?',
-    )
-    .run(at, at, row.id);
-  db().prepare('INSERT INTO sent_email_opens (sent_email_id, at) VALUES (?, ?)').run(row.id, at);
+    .update(sentEmails)
+    .set({
+      opened_at: coalesce<string>(sentEmails.opened_at, at),
+      last_opened_at: at,
+      opens: sql`${sentEmails.opens} + 1`,
+    })
+    .where(eq(sentEmails.id, row.id))
+    .run();
+  db().insert(sentEmailOpens).values({ sent_email_id: row.id, at }).run();
 }
 
 /** The latest opens of this message, most recent first */
 export function openLog(messageId: string): string[] {
-  const rows = db()
-    .prepare(
-      `SELECT log.at FROM sent_email_opens AS log JOIN sent_emails AS email ON email.id = log.sent_email_id
-       WHERE email.message_id = ? AND email.tracked = 1 ORDER BY log.at DESC LIMIT 20`,
-    )
-    .all(messageId) as { at: string }[];
-  return rows.map(({ at }) => at);
+  return db()
+    .select({ at: sentEmailOpens.at })
+    .from(sentEmailOpens)
+    .innerJoin(sentEmails, eq(sentEmails.id, sentEmailOpens.sent_email_id))
+    .where(and(eq(sentEmails.message_id, messageId), eq(sentEmails.tracked, 1)))
+    .orderBy(desc(sentEmailOpens.at))
+    .limit(20)
+    .all()
+    .map(({ at }) => at);
 }
 
 /** Opens of these messages; missing: sent from elsewhere, or without tracking */
 export function opensByMessageId(ids: readonly string[]): Map<string, EmailOpens> {
   const rows = db()
-    .prepare(
-      `SELECT message_id AS id, sent_at AS sentAt, opened_at AS openedAt, last_opened_at AS lastOpenedAt, opens,
-         maybe_opened_at AS maybeOpenedAt
-       FROM sent_emails WHERE tracked = 1 AND sent_at IS NOT NULL AND message_id IN (${ids.map(() => '?').join(', ')})`,
+    .select({
+      id: sentEmails.message_id,
+      sentAt: sentEmails.sent_at,
+      openedAt: sentEmails.opened_at,
+      lastOpenedAt: sentEmails.last_opened_at,
+      opens: sentEmails.opens,
+      maybeOpenedAt: sentEmails.maybe_opened_at,
+    })
+    .from(sentEmails)
+    .where(
+      and(
+        eq(sentEmails.tracked, 1),
+        isNotNull(sentEmails.sent_at),
+        inArray(sentEmails.message_id, [...ids]),
+      ),
     )
-    .all(...ids) as unknown as (EmailOpens & { id: string })[];
-  return new Map(rows.map(({ id, ...opens }) => [id, opens]));
+    .all();
+  return new Map(rows.map(({ id, sentAt, ...opens }) => [id, { sentAt: sentAt!, ...opens }]));
 }
 
 /** Message-IDs already exchanged with them, oldest to newest, to reply in the same thread */
 export function threadIds(leadId: number): string[] {
-  const rows = db()
-    .prepare(
-      `SELECT message_id FROM (
-         SELECT message_id, sent_at AS at FROM sent_emails WHERE lead_id = ? AND sent_at IS NOT NULL
-         UNION ALL
-         SELECT message_id, created_at AS at FROM inbound_emails
-           WHERE lead_id = ? AND kind = 'reply' AND message_id IS NOT NULL)
-       ORDER BY at`,
-    )
-    .all(leadId, leadId) as { message_id: string }[];
-  return rows.map(({ message_id }) => message_id).slice(-10);
+  const thread = unionAll(
+    db()
+      .select({ message_id: sentEmails.message_id, at: sentEmails.sent_at })
+      .from(sentEmails)
+      .where(and(eq(sentEmails.lead_id, leadId), isNotNull(sentEmails.sent_at))),
+    db()
+      .select({
+        // Never null here, as the other half of the union
+        message_id: sql<string>`${inboundEmails.message_id}`.as('message_id'),
+        at: sql<string | null>`${inboundEmails.created_at}`.as('at'),
+      })
+      .from(inboundEmails)
+      .where(
+        and(
+          eq(inboundEmails.lead_id, leadId),
+          eq(inboundEmails.kind, 'reply'),
+          isNotNull(inboundEmails.message_id),
+        ),
+      ),
+  ).as('thread');
+  return db()
+    .select({ message_id: thread.message_id })
+    .from(thread)
+    .orderBy(thread.at)
+    .all()
+    .map(({ message_id }) => message_id)
+    .slice(-10);
 }

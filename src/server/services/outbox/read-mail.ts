@@ -3,6 +3,7 @@
  * that does not belong to the signed-in person is “not found”, even for an administrator, and nothing is read without a
  * person.
  */
+import { and, eq } from 'drizzle-orm';
 import type { FetchMessageObject, ImapFlow, MessageStructureObject, SearchObject } from 'imapflow';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 
@@ -20,6 +21,7 @@ import {
 import { normalizeEmail } from '../../../shared/normalize.js';
 import { db, nowIso } from '../../db/index.js';
 import { getLeadRow, isLiveLead, leadsByEmail } from '../../db/leads.js';
+import { mailImages as shownImages } from '../../db/schema/index.js';
 import { AppError } from '../../lib/errors.js';
 import { currentUserId, salesScope } from '../accounts/context.js';
 import { safeFetch } from '../scraper/fetcher.js';
@@ -326,20 +328,29 @@ export function markMail(
 
 /* ---- Web images: they tell the sender that their message was opened -------------------------------------------------- */
 
-const showsImages = (address: string): boolean =>
-  !!db()
-    .prepare('SELECT 1 FROM mail_images WHERE user_id = ? AND address = ?')
-    .get(currentUserId(), address);
+const choiceOf = (userId: number, address: string) =>
+  and(eq(shownImages.user_id, userId), eq(shownImages.address, address));
+
+function showsImages(address: string): boolean {
+  const userId = currentUserId();
+  if (userId === null) return false;
+  return !!db()
+    .select({ address: shownImages.address })
+    .from(shownImages)
+    .where(choiceOf(userId, address))
+    .get();
+}
 
 export function setShowsImages(address: string, shown: boolean): void {
+  const userId = currentUserId();
+  if (userId === null) return;
   if (shown)
     db()
-      .prepare('INSERT OR IGNORE INTO mail_images (user_id, address, created_at) VALUES (?, ?, ?)')
-      .run(currentUserId(), address, nowIso());
-  else
-    db()
-      .prepare('DELETE FROM mail_images WHERE user_id = ? AND address = ?')
-      .run(currentUserId(), address);
+      .insert(shownImages)
+      .values({ user_id: userId, address, created_at: nowIso() })
+      .onConflictDoNothing()
+      .run();
+  else db().delete(shownImages).where(choiceOf(userId, address)).run();
 }
 
 const IMAGE_BYTES = 5 * 1024 * 1024;

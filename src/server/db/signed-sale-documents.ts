@@ -1,23 +1,35 @@
+import { desc, eq } from 'drizzle-orm';
+
 import type { SaleQuote } from '../../shared/sales.js';
+import { coalesce, excluded, jsonValue } from './functions.js';
 import { db, nowIso } from './index.js';
 import { NotFoundError } from './leads.js';
+import { liveLeads, saleQuotes, sales, signedSaleDocuments } from './schema/index.js';
 
 export function storeSignedQuote(id: number, pdf: Buffer): { signedAt: string } {
   const signedAt = nowIso();
   db()
-    .prepare(
-      `INSERT INTO signed_sale_documents (quote_id, pdf, uploaded_at) VALUES (?, ?, ?)
-    ON CONFLICT (quote_id) DO UPDATE SET pdf = excluded.pdf, uploaded_at = excluded.uploaded_at`,
-    )
-    .run(id, pdf, signedAt);
+    .insert(signedSaleDocuments)
+    .values({ quote_id: id, pdf, uploaded_at: signedAt })
+    .onConflictDoUpdate({
+      target: signedSaleDocuments.quote_id,
+      set: {
+        pdf: excluded(signedSaleDocuments.pdf),
+        uploaded_at: excluded(signedSaleDocuments.uploaded_at),
+      },
+    })
+    .run();
   return { signedAt };
 }
 
 export function readSignedQuote(id: number): Buffer {
-  const row = db().prepare('SELECT pdf FROM signed_sale_documents WHERE quote_id = ?').get(id) as
-    { pdf: Uint8Array } | undefined;
+  const row = db()
+    .select({ pdf: signedSaleDocuments.pdf })
+    .from(signedSaleDocuments)
+    .where(eq(signedSaleDocuments.quote_id, id))
+    .get();
   if (!row) throw new NotFoundError('Signed PDF not found');
-  return Buffer.from(row.pdf);
+  return row.pdf;
 }
 
 export function listSignedQuotes(): (SaleQuote & {
@@ -26,14 +38,23 @@ export function listSignedQuotes(): (SaleQuote & {
   leadId: number | null;
 })[] {
   return db()
-    .prepare(
-      `SELECT sale_quotes.id, number, issued_on AS issuedOn, valid_until AS validUntil,
-    uploaded_at AS signedAt, sale_quotes.sale_id AS saleId, leads.id AS leadId,
-    COALESCE(sales.client_name, json_extract(content, '$.client.name')) AS clientName
-    FROM sale_quotes JOIN signed_sale_documents ON quote_id = sale_quotes.id
-    LEFT JOIN sales ON sales.id = sale_quotes.sale_id
-    LEFT JOIN live_leads AS leads ON leads.id = sales.lead_id
-    ORDER BY uploaded_at DESC, sale_quotes.id DESC`,
-    )
-    .all() as unknown as ReturnType<typeof listSignedQuotes>;
+    .select({
+      id: saleQuotes.id,
+      number: saleQuotes.number,
+      issuedOn: saleQuotes.issued_on,
+      validUntil: saleQuotes.valid_until,
+      signedAt: signedSaleDocuments.uploaded_at,
+      saleId: saleQuotes.sale_id,
+      leadId: liveLeads.id,
+      clientName: coalesce<string>(
+        sales.client_name,
+        jsonValue(saleQuotes.content, '$.client.name'),
+      ),
+    })
+    .from(saleQuotes)
+    .innerJoin(signedSaleDocuments, eq(signedSaleDocuments.quote_id, saleQuotes.id))
+    .leftJoin(sales, eq(sales.id, saleQuotes.sale_id))
+    .leftJoin(liveLeads, eq(liveLeads.id, sales.lead_id))
+    .orderBy(desc(signedSaleDocuments.uploaded_at), desc(saleQuotes.id))
+    .all();
 }

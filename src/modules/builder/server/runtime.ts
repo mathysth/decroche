@@ -12,6 +12,8 @@ import {
   type QuickJSWASMModule,
 } from 'quickjs-emscripten-core';
 
+import { errorText } from '../../../sdk/database.js';
+
 const LIMITS = {
   memory: 48 * 1024 * 1024,
   stack: 512 * 1024,
@@ -142,9 +144,10 @@ async function inSandbox<T>(
           deferred.resolve(handle);
           handle.dispose();
         },
-        (error: unknown) => {
+        (failure: unknown) => {
           if (over) return;
-          const handle = context.newError(error instanceof Error ? error.message : String(error));
+          // SQLite's own words: the query and its values stay here
+          const handle = context.newError(errorText(failure));
           deferred.reject(handle);
           handle.dispose();
         },

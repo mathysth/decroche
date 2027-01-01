@@ -8,7 +8,7 @@ sidebar_position: 5
 This page is about a [code module](./index.md#three-forms), in `src/modules`. You rarely need one: start with
 [how a module works](./anatomy.md).
 
-You need Node 22.13 or later, and a copy of the code.
+You need Node 22.16 or later, and a copy of the code.
 
 ## 1. Create it
 

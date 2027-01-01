@@ -1,4 +1,21 @@
 /** Access to leads, their collected pages, their call log and their texts. */
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { unionAll } from 'drizzle-orm/sqlite-core';
+
 import { createSearch } from '../../shared/search.js';
 import type { CompanyInfo } from '../../shared/company.js';
 import type { EmailOpens, SentEmails } from '../../shared/email-tracking.js';
@@ -12,10 +29,8 @@ import {
   type CollectionSummary,
   type EmailKind,
   type EmailVariant,
-  type FollowUpOutcome,
   type FollowUpState,
   type GeneratedText,
-  type JobState,
   type LeadEvent,
   type LeadEventKind,
   type LeadRecord,
@@ -45,57 +60,36 @@ import { addDnc } from './dnc.js';
 import { normalizeEmail, normalizePhone, siteKey } from '../../shared/normalize.js';
 import { currentSettings } from '../services/settings/index.js';
 import { currentUserId } from '../services/accounts/context.js';
-import { db, nowIso, transaction } from './index.js';
+import {
+  coalesce,
+  excluded,
+  jsonArrayOf,
+  jsonObject,
+  jsonObjectOf,
+  jsonValue,
+} from './functions.js';
+import { db, nowIso, transaction, type Database } from './index.js';
+import {
+  callLogs,
+  emailSequences,
+  leadEvents,
+  leads,
+  leadTagLinks,
+  liveLeads,
+  meetings,
+  pages,
+  sentEmails,
+  texts,
+  textVariants,
+  users,
+} from './schema/index.js';
 import { addStatus, isEngaged, keptBeside, statusesOf } from '../../shared/statuses.js';
 import { defaultStatus, isStatusKey, roleOf, statusFor, type StatusKey } from './statuses.js';
 
-export interface LeadRow {
-  id: number;
-  name: string | null;
-  website: string | null;
-  site_key: string | null;
-  email: string | null;
-  phone: string | null;
-  phone_key: string | null;
-  city: string | null;
-  notes: string | null;
-  source: string | null;
-  /** Status key (admin statuses); its behavior: roleOf(status) */
-  status: StatusKey;
-  /** Its other statuses, JSON array of keys */
-  also_statuses: string | null;
-  /** Converted by a payment: its previous statuses (JSON), the main one first */
-  converted_from: string | null;
-  /** We wrote to them, waiting for their reply since */
-  awaiting_since: string | null;
-  next_action_at: string | null;
-  /** Email to send, planned by hand */
-  email_due_at: string | null;
-  /** They received the link, interested or not */
-  link_sent_at: string | null;
-  /** Who each number or address belongs to, JSON { key: name } */
-  contact_names: string | null;
-  job_state: JobState;
-  job_step: string | null;
-  job_error: string | null;
-  record_json: string | null;
-  collection_json: string | null;
-  siret_check_json: string | null;
-  company_json: string | null;
-  follow_up_stopped_at: string | null;
-  follow_up_outcome: FollowUpOutcome | null;
-  /** Journey, reply received by email not yet handled */
-  journey: Journey;
-  reply_at: string | null;
-  reply_excerpt: string | null;
-  /** Account the lead is assigned to */
-  assigned_user_id: number | null;
-  created_at: string;
-  updated_at: string;
-  /** Deleted and still recoverable; always null outside “Deleted clients” */
-  deleted_at: string | null;
-  deleted_by: number | null;
-  /** Columns computed by LEAD_SELECT (missing from a raw SELECT *) */
+type LeadColumns = typeof leads.$inferSelect;
+
+export interface LeadRow extends LeadColumns {
+  /** Columns computed by selectLeads (missing from a plain read of the table) */
   last_call_at?: string | null;
   /** Start of the latest note, from a call or from the conversation */
   last_note?: string | null;
@@ -109,12 +103,6 @@ export interface LeadRow {
   assigned_user_name?: string | null;
   /** Lead tags, JSON array of identifiers */
   tag_ids_json?: string | null;
-  /** What we expect to sell them, JSON */
-  sales_plan?: string | null;
-  /** Other websites, JSON array of addresses */
-  other_websites?: string | null;
-  /** Other emails added by hand, JSON array of addresses */
-  other_emails?: string | null;
   /** Planned appointments, JSON array */
   meetings_json?: string | null;
   /** Emails sent from Décroche whose opens are tracked, JSON */
@@ -122,52 +110,154 @@ export interface LeadRow {
 }
 
 /** sent_emails row as the interface reads it (EmailOpens) */
-const OPENS_JSON = `json_object('sentAt', sent_at, 'openedAt', opened_at, 'lastOpenedAt', last_opened_at,
-    'opens', opens, 'maybeOpenedAt', maybe_opened_at)`;
+const OPENS_JSON = jsonObject({
+  sentAt: sentEmails.sent_at,
+  openedAt: sentEmails.opened_at,
+  lastOpenedAt: sentEmails.last_opened_at,
+  opens: sentEmails.opens,
+  maybeOpenedAt: sentEmails.maybe_opened_at,
+});
 
-/** Lead with the date of their last call */
-const LEAD_SELECT = `SELECT leads.*,
-  (SELECT MAX(at) FROM call_logs WHERE call_logs.lead_id = leads.id) AS last_call_at,
-  (SELECT substr(note, 1, 180) FROM (
-    SELECT at, note FROM call_logs WHERE call_logs.lead_id = leads.id AND note <> ''
-    UNION ALL
-    SELECT at, detail FROM lead_events WHERE lead_events.lead_id = leads.id
-      AND kind IN ('note', 'meeting_held') AND detail <> '')
-    ORDER BY at DESC LIMIT 1) AS last_note,
-  (SELECT MAX(at) FROM lead_events WHERE lead_events.lead_id = leads.id
-    AND kind IN ('email_reply', 'message_sent', 'meeting_held')) AS last_message_at,
-  (SELECT json_group_object(kind, sent_at) FROM texts
-    WHERE texts.lead_id = leads.id AND sent_at IS NOT NULL) AS sent_json,
-  (SELECT status FROM email_sequences WHERE email_sequences.lead_id = leads.id
-    ORDER BY email_sequences.id DESC LIMIT 1) AS auto_sequence_status,
-  (SELECT name FROM users WHERE users.id = leads.assigned_user_id) AS assigned_user_name,
-  (SELECT json_group_array(tag_id) FROM lead_tag_links WHERE lead_tag_links.lead_id = leads.id) AS tag_ids_json,
-  (SELECT json_group_array(json_object('id', id, 'at', at, 'place', place, 'contactName', contact_name, 'note', note))
-    FROM (SELECT * FROM meetings WHERE meetings.lead_id = leads.id AND status = 'planned' ORDER BY at, id)) AS meetings_json,
-  (SELECT json_object('sent', COUNT(*) OVER (), 'opened', SUM(opened_at IS NOT NULL) OVER (), 'maybe', SUM(opened_at IS NULL AND maybe_opened_at IS NOT NULL) OVER (), 'last', ${OPENS_JSON})
-    FROM sent_emails WHERE sent_emails.lead_id = leads.id AND sent_at IS NOT NULL AND tracked = 1
-    ORDER BY sent_at DESC LIMIT 1) AS sent_emails_json
-  FROM live_leads AS leads`;
+/** Every note of a lead, from a call or from the conversation */
+const leadNotes = () =>
+  unionAll(
+    db()
+      .select({ at: callLogs.at, note: callLogs.note })
+      .from(callLogs)
+      .where(and(eq(callLogs.lead_id, liveLeads.id), ne(callLogs.note, ''))),
+    db()
+      .select({ at: leadEvents.at, note: leadEvents.detail })
+      .from(leadEvents)
+      .where(
+        and(
+          eq(leadEvents.lead_id, liveLeads.id),
+          inArray(leadEvents.kind, ['note', 'meeting_held']),
+          ne(leadEvents.detail, ''),
+        ),
+      ),
+  ).as('notes');
+
+/** Leads with what their calls, messages, emails and meetings say, in a single query */
+function selectLeads() {
+  const notes = leadNotes();
+  const planned = db()
+    .select()
+    .from(meetings)
+    .where(and(eq(meetings.lead_id, liveLeads.id), eq(meetings.status, 'planned')))
+    .orderBy(meetings.at, meetings.id)
+    .as('planned');
+  return db()
+    .select({
+      ...getColumns(liveLeads),
+      last_call_at: db()
+        .select({ at: max(callLogs.at).as('at') })
+        .from(callLogs)
+        .where(eq(callLogs.lead_id, liveLeads.id))
+        .as('last_call_at'),
+      last_note: db()
+        .select({ note: sql<string>`substr(${notes.note}, 1, 180)`.as('note') })
+        .from(notes)
+        .orderBy(desc(notes.at))
+        .limit(1)
+        .as('last_note'),
+      last_message_at: db()
+        .select({ at: max(leadEvents.at).as('at') })
+        .from(leadEvents)
+        .where(
+          and(
+            eq(leadEvents.lead_id, liveLeads.id),
+            inArray(leadEvents.kind, ['email_reply', 'message_sent', 'meeting_held']),
+          ),
+        )
+        .as('last_message_at'),
+      sent_json: db()
+        .select({ sent: jsonObjectOf(texts.kind, texts.sent_at).as('sent') })
+        .from(texts)
+        .where(and(eq(texts.lead_id, liveLeads.id), isNotNull(texts.sent_at)))
+        .as('sent_json'),
+      auto_sequence_status: db()
+        .select({ status: emailSequences.status })
+        .from(emailSequences)
+        .where(eq(emailSequences.lead_id, liveLeads.id))
+        .orderBy(desc(emailSequences.id))
+        .limit(1)
+        .as('auto_sequence_status'),
+      assigned_user_name: db()
+        .select({ name: users.name })
+        .from(users)
+        .where(eq(users.id, liveLeads.assigned_user_id))
+        .as('assigned_user_name'),
+      tag_ids_json: db()
+        .select({ ids: jsonArrayOf(leadTagLinks.tag_id).as('ids') })
+        .from(leadTagLinks)
+        .where(eq(leadTagLinks.lead_id, liveLeads.id))
+        .as('tag_ids_json'),
+      meetings_json: db()
+        .select({
+          list: jsonArrayOf(
+            jsonObject({
+              id: planned.id,
+              at: planned.at,
+              place: planned.place,
+              contactName: planned.contact_name,
+              note: planned.note,
+            }),
+          ).as('list'),
+        })
+        .from(planned)
+        .as('meetings_json'),
+      sent_emails_json: db()
+        .select({
+          emails: jsonObject({
+            sent: sql`count(*) OVER ()`,
+            opened: sql`sum(${sentEmails.opened_at} IS NOT NULL) OVER ()`,
+            maybe: sql`sum(${sentEmails.opened_at} IS NULL AND ${sentEmails.maybe_opened_at} IS NOT NULL) OVER ()`,
+            last: OPENS_JSON,
+          }).as('emails'),
+        })
+        .from(sentEmails)
+        .where(
+          and(
+            eq(sentEmails.lead_id, liveLeads.id),
+            isNotNull(sentEmails.sent_at),
+            eq(sentEmails.tracked, 1),
+          ),
+        )
+        .orderBy(desc(sentEmails.sent_at))
+        .limit(1)
+        .as('sent_emails_json'),
+    })
+    .from(liveLeads);
+}
 
 export { NotFoundError };
 
 const parseJson = <T>(value: string | null): T | null => (value ? (JSON.parse(value) as T) : null);
 
+const prepareLead = () =>
+  selectLeads()
+    .where(eq(liveLeads.id, sql.placeholder('id')))
+    .prepare();
+/** Exports read clients one by one, and building this query takes longer than running it: kept per connection */
+const preparedLead = new WeakMap<Database, ReturnType<typeof prepareLead>>();
+
 export function getLeadRow(id: number): LeadRow {
-  const row = db().prepare(`${LEAD_SELECT} WHERE id = ?`).get(id) as LeadRow | undefined;
+  const query = preparedLead.get(db()) ?? prepareLead();
+  preparedLead.set(db(), query);
+  const row = query.get({ id });
   if (!row) throw new NotFoundError();
   return row;
 }
 
 /** Even if deleted: a “stop” or a bounced email still counts */
 function anyLeadRow(id: number): LeadRow {
-  const row = db().prepare('SELECT * FROM leads WHERE id = ?').get(id) as LeadRow | undefined;
+  const row = db().select().from(leads).where(eq(leads.id, id)).get();
   if (!row) throw new NotFoundError();
   return row;
 }
 
 export const isLiveLead = (id: number): boolean =>
-  !!db().prepare('SELECT 1 FROM live_leads WHERE id = ?').get(id);
+  !!db().select({ id: liveLeads.id }).from(liveLeads).where(eq(liveLeads.id, id)).get();
 
 export const parseRecord = (json: string | null): LeadRecord | null => parseJson<LeadRecord>(json);
 
@@ -325,32 +415,25 @@ export interface LeadFilter {
   assignedTo?: number | 'none';
 }
 
-/** “Assigned to” SQL condition */
-function assignedClause(
-  assignedTo: LeadFilter['assignedTo'],
-  params: (string | number)[],
-): string | null {
-  if (assignedTo === undefined) return null;
-  if (assignedTo === 'none') return 'assigned_user_id IS NULL';
-  params.push(assignedTo);
-  return 'assigned_user_id = ?';
+/** “Assigned to” condition */
+function assignedClause(assignedTo: LeadFilter['assignedTo']) {
+  if (assignedTo === undefined) return undefined;
+  return assignedTo === 'none'
+    ? isNull(liveLeads.assigned_user_id)
+    : eq(liveLeads.assigned_user_id, assignedTo);
 }
 
 export function listLeads(filter: LeadFilter): LeadSummary[] {
-  const clauses: string[] = [];
-  const params: (string | number)[] = [];
-  const assigned = assignedClause(filter.assignedTo, params);
-  if (assigned) clauses.push(assigned);
-  if (filter.status) {
-    clauses.push('status = ?');
-    params.push(filter.status);
-  }
-  const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-  const rows = db()
-    .prepare(
-      `${LEAD_SELECT} ${where} ORDER BY COALESCE(next_action_at, '9999') ASC, updated_at DESC LIMIT 2000`,
+  const rows = selectLeads()
+    .where(
+      and(
+        assignedClause(filter.assignedTo),
+        filter.status ? eq(liveLeads.status, filter.status as StatusKey) : undefined,
+      ),
     )
-    .all(...params) as unknown as LeadRow[];
+    .orderBy(asc(coalesce(liveLeads.next_action_at, '9999')), desc(liveLeads.updated_at))
+    .limit(2000)
+    .all();
   const delays = currentSettings();
   const found = filter.q ? searchRows(rows, filter.q) : rows;
   return found.map((row) => toSummary(row, delays));
@@ -385,38 +468,31 @@ function searchRows(rows: LeadRow[], query: string): LeadRow[] {
 }
 
 export function knownLeads(): KnownLead[] {
-  return (
-    db()
-      .prepare('SELECT id, site_key, email, other_emails, phone_key FROM live_leads AS leads')
-      .all() as {
-      id: number;
-      site_key: string | null;
-      email: string | null;
-      other_emails: string | null;
-      phone_key: string | null;
-    }[]
-  ).map((row) => ({
-    id: row.id,
-    siteKey: row.site_key,
-    email: row.email,
-    otherEmails: parseEmails(row.other_emails),
-    phoneKey: row.phone_key,
-  }));
+  return db()
+    .select({
+      id: liveLeads.id,
+      siteKey: liveLeads.site_key,
+      email: liveLeads.email,
+      otherEmails: liveLeads.other_emails,
+      phoneKey: liveLeads.phone_key,
+    })
+    .from(liveLeads)
+    .all()
+    .map((row) => ({ ...row, otherEmails: parseEmails(row.otherEmails) }));
 }
 
 /** Address → client, with all those of each record; on a tie, the one we write to at that address */
 export function leadsByEmail(): Map<string, number> {
   const rows = db()
-    .prepare(
-      `SELECT id, email, other_emails, json_extract(record_json, '$.emails') AS record_emails
-       FROM live_leads AS leads ORDER BY id`,
-    )
-    .all() as {
-    id: number;
-    email: string | null;
-    other_emails: string | null;
-    record_emails: string | null;
-  }[];
+    .select({
+      id: liveLeads.id,
+      email: liveLeads.email,
+      other_emails: liveLeads.other_emails,
+      record_emails: jsonValue<string | null>(liveLeads.record_json, '$.emails'),
+    })
+    .from(liveLeads)
+    .orderBy(liveLeads.id)
+    .all();
   const found = new Map<string, number>();
   const keep = (id: number, emails: string[]) => {
     for (const email of emails) if (!found.has(email)) found.set(email, id);
@@ -441,14 +517,15 @@ export function knownLeadPlaces(): {
   city: string | null;
   siteKey: string | null;
 }[] {
-  return (
-    db().prepare('SELECT id, name, city, site_key FROM live_leads AS leads').all() as {
-      id: number;
-      name: string | null;
-      city: string | null;
-      site_key: string | null;
-    }[]
-  ).map((row) => ({ id: row.id, name: row.name, city: row.city, siteKey: row.site_key }));
+  return db()
+    .select({
+      id: liveLeads.id,
+      name: liveLeads.name,
+      city: liveLeads.city,
+      siteKey: liveLeads.site_key,
+    })
+    .from(liveLeads)
+    .all();
 }
 
 export function insertLead(input: {
@@ -465,66 +542,44 @@ export function insertLead(input: {
   assignedUserId?: number | null;
 }): number {
   const now = nowIso();
-  const result = db()
-    .prepare(
-      `INSERT INTO leads (name, website, site_key, email, phone, phone_key, city, notes, source, status, journey,
-         assigned_user_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      input.name,
-      input.website,
-      siteKey(input.website),
-      normalizeEmail(input.email),
-      input.phone,
-      normalizePhone(input.phone),
-      input.city,
-      input.notes,
-      input.source,
+  const { id } = db()
+    .insert(leads)
+    .values({
+      name: input.name,
+      website: input.website,
+      site_key: siteKey(input.website),
+      email: normalizeEmail(input.email),
+      phone: input.phone,
+      phone_key: normalizePhone(input.phone),
+      city: input.city,
+      notes: input.notes,
+      source: input.source,
       // Status of new leads chosen by the admin
-      defaultStatus(),
-      input.journey ?? 'call_first',
-      input.assignedUserId === undefined ? currentUserId() : input.assignedUserId,
-      now,
-      now,
-    );
-  const id = Number(result.lastInsertRowid);
+      status: defaultStatus(),
+      journey: input.journey ?? 'call_first',
+      assigned_user_id: input.assignedUserId === undefined ? currentUserId() : input.assignedUserId,
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: leads.id })
+    .get();
   emitModuleEvent('lead.created', id, { source: input.source });
   return id;
 }
 
-type Updatable = Partial<{
-  name: string | null;
-  website: string | null;
-  email: string | null;
-  phone: string | null;
-  city: string | null;
-  notes: string | null;
-  status: StatusKey;
-  also_statuses: string;
-  converted_from: string | null;
-  awaiting_since: string | null;
-  next_action_at: string | null;
-  email_due_at: string | null;
-  job_state: JobState;
-  job_step: string | null;
-  job_error: string | null;
-  record_json: string | null;
-  collection_json: string | null;
-  siret_check_json: string | null;
-  company_json: string | null;
-  follow_up_stopped_at: string | null;
-  follow_up_outcome: FollowUpOutcome | null;
-  journey: Journey;
-  reply_at: string | null;
-  reply_excerpt: string | null;
-  assigned_user_id: number | null;
-  sales_plan: string | null;
-  other_websites: string | null;
-  other_emails: string | null;
-  link_sent_at: string | null;
-  contact_names: string | null;
-}>;
+type Updatable = Partial<
+  Omit<
+    LeadColumns,
+    | 'id'
+    | 'site_key'
+    | 'phone_key'
+    | 'source'
+    | 'created_at'
+    | 'updated_at'
+    | 'deleted_at'
+    | 'deleted_by'
+  >
+>;
 
 /** The first number: without a record, a second one may follow in the same field */
 const phoneKey = (phone: string | null) => normalizePhone(phoneList([phone ?? ''])[0]);
@@ -535,20 +590,28 @@ const phoneKey = (phone: string | null) => normalizePhone(phoneList([phone ?? ''
  */
 export function restoreKeys(): number {
   const rows = db()
-    .prepare(
-      `SELECT id, website, phone FROM live_leads AS leads
-       WHERE (website IS NOT NULL AND site_key IS NULL) OR (phone IS NOT NULL AND phone_key IS NULL)`,
+    .select({ id: liveLeads.id, website: liveLeads.website, phone: liveLeads.phone })
+    .from(liveLeads)
+    .where(
+      or(
+        and(isNotNull(liveLeads.website), isNull(liveLeads.site_key)),
+        and(isNotNull(liveLeads.phone), isNull(liveLeads.phone_key)),
+      ),
     )
-    .all() as { id: number; website: string | null; phone: string | null }[];
-  const update = db().prepare(
-    'UPDATE leads SET site_key = COALESCE(site_key, ?), phone_key = COALESCE(phone_key, ?) WHERE id = ?',
-  );
+    .all();
   return transaction(() => {
     let restored = 0;
     for (const row of rows) {
       const [site, phone] = [siteKey(row.website), phoneKey(row.phone)];
       if (!site && !phone) continue;
-      update.run(site, phone, row.id);
+      db()
+        .update(leads)
+        .set({
+          site_key: coalesce(leads.site_key, site),
+          phone_key: coalesce(leads.phone_key, phone),
+        })
+        .where(eq(leads.id, row.id))
+        .run();
       restored += 1;
     }
     return restored;
@@ -609,19 +672,19 @@ export function updateLead(id: number, fields: Updatable): void {
     fields = { ...fields, converted_from: null };
   if (fields.awaiting_since === undefined)
     fields = { ...fields, awaiting_since: awaitingAfter(anyLeadRow(id), fields) };
-  const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
-  // A missing field does not erase the key used to recognize this client
-  if (fields.website !== undefined) entries.push(['site_key', siteKey(fields.website)]);
-  if (fields.email !== undefined) {
-    const index = entries.findIndex(([key]) => key === 'email');
-    entries[index] = ['email', normalizeEmail(fields.email)];
-  }
-  if (fields.phone !== undefined) entries.push(['phone_key', phoneKey(fields.phone)]);
-  entries.push(['updated_at', nowIso()]);
-  const sets = entries.map(([key]) => `${key} = ?`).join(', ');
+  const { website, email, phone } = fields;
   db()
-    .prepare(`UPDATE leads SET ${sets} WHERE id = ?`)
-    .run(...entries.map(([, value]) => value as string | null), id);
+    .update(leads)
+    .set({
+      ...fields,
+      email: email === undefined ? undefined : normalizeEmail(email),
+      // A missing field does not erase the key used to recognize this client
+      site_key: website === undefined ? undefined : siteKey(website),
+      phone_key: phone === undefined ? undefined : phoneKey(phone),
+      updated_at: nowIso(),
+    })
+    .where(eq(leads.id, id))
+    .run();
   if (fields.status !== undefined)
     emitModuleEvent('lead.status_changed', id, { status: fields.status });
   if (fields.record_json !== undefined) emitModuleEvent('lead.updated', id, {});
@@ -641,64 +704,76 @@ export interface TrashedRow {
 /** Deleted clients, most recent first. `scope`: only those of one salesperson. */
 export function trashedLeads(scope: number | null): TrashedRow[] {
   return db()
-    .prepare(
-      `SELECT leads.id, COALESCE(leads.name, leads.website, leads.email, leads.phone) AS name, leads.city, leads.website,
-         leads.deleted_at, users.name AS deleted_by_name
-       FROM leads LEFT JOIN users ON users.id = leads.deleted_by
-       WHERE leads.deleted_at IS NOT NULL${scope === null ? '' : ' AND leads.assigned_user_id = ?'}
-       ORDER BY leads.deleted_at DESC, leads.id DESC`,
+    .select({
+      id: leads.id,
+      name: coalesce<string | null>(leads.name, leads.website, leads.email, leads.phone),
+      city: leads.city,
+      website: leads.website,
+      deleted_at: leads.deleted_at,
+      deleted_by_name: users.name,
+    })
+    .from(leads)
+    .leftJoin(users, eq(users.id, leads.deleted_by))
+    .where(
+      and(
+        isNotNull(leads.deleted_at),
+        scope === null ? undefined : eq(leads.assigned_user_id, scope),
+      ),
     )
-    .all(...(scope === null ? [] : [scope])) as unknown as TrashedRow[];
+    .orderBy(desc(leads.deleted_at), desc(leads.id))
+    .all() as TrashedRow[];
 }
 
 export function trashLead(id: number, userId: number | null): void {
   db()
-    .prepare('UPDATE leads SET deleted_at = ?, deleted_by = ? WHERE id = ?')
-    .run(nowIso(), userId, id);
+    .update(leads)
+    .set({ deleted_at: nowIso(), deleted_by: userId })
+    .where(eq(leads.id, id))
+    .run();
   emitModuleEvent('lead.trashed', id, {});
 }
 
 export function restoreLead(id: number): void {
   db()
-    .prepare(
+    .update(leads)
+    .set({
+      deleted_at: null,
+      deleted_by: null,
       // A site reading cut off by the deletion does not resume on its own
-      `UPDATE leads SET deleted_at = NULL, deleted_by = NULL,
-         job_state = CASE WHEN job_state IN ('queued', 'running') THEN 'idle' ELSE job_state END, job_step = NULL
-       WHERE id = ?`,
-    )
-    .run(id);
+      job_state: sql`CASE WHEN ${inArray(leads.job_state, ['queued', 'running'])} THEN 'idle' ELSE ${leads.job_state} END`,
+      job_step: null,
+    })
+    .where(eq(leads.id, id))
+    .run();
   emitModuleEvent('lead.restored', id, {});
 }
 
 /** No way back, and only if already deleted */
 export function eraseLead(id: number): void {
   const { changes } = db()
-    .prepare('DELETE FROM leads WHERE id = ? AND deleted_at IS NOT NULL')
-    .run(id);
+    .delete(leads)
+    .where(and(eq(leads.id, id), isNotNull(leads.deleted_at)))
+    .run();
   if (changes) emitModuleEvent('lead.deleted', id, {});
 }
 
 export function replacePages(
   leadId: number,
-  pages: { url: string; title: string | null; text: string }[],
+  read: { url: string; title: string | null; text: string }[],
 ): void {
-  const database = db();
-  database.prepare('DELETE FROM pages WHERE lead_id = ?').run(leadId);
-  const insert = database.prepare(
-    'INSERT INTO pages (lead_id, url, title, text, fetched_at) VALUES (?, ?, ?, ?, ?)',
-  );
+  db().delete(pages).where(eq(pages.lead_id, leadId)).run();
   const now = nowIso();
-  for (const page of pages) insert.run(leadId, page.url, page.title, page.text, now);
+  for (const { url, title, text } of read)
+    db().insert(pages).values({ lead_id: leadId, url, title, text, fetched_at: now }).run();
 }
 
 export function getPages(leadId: number): { url: string; title: string | null; text: string }[] {
   return db()
-    .prepare('SELECT url, title, text FROM pages WHERE lead_id = ? ORDER BY id')
-    .all(leadId) as {
-    url: string;
-    title: string | null;
-    text: string;
-  }[];
+    .select({ url: pages.url, title: pages.title, text: pages.text })
+    .from(pages)
+    .where(eq(pages.lead_id, leadId))
+    .orderBy(pages.id)
+    .all();
 }
 
 /** Logged call by the current account; returns its identifier (refusal reason attached) */
@@ -709,22 +784,34 @@ export function addCall(
   includeInAi = true,
 ): number {
   emitModuleEvent('call.logged', leadId, { outcome });
-  const result = db()
-    .prepare(
-      'INSERT INTO call_logs (lead_id, at, outcome, note, user_id, include_in_ai) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    .run(leadId, nowIso(), outcome, note, currentUserId(), includeInAi ? 1 : 0);
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(callLogs)
+    .values({
+      lead_id: leadId,
+      at: nowIso(),
+      outcome,
+      note,
+      user_id: currentUserId(),
+      include_in_ai: includeInAi ? 1 : 0,
+    })
+    .returning({ id: callLogs.id })
+    .get().id;
 }
 
 export function getCalls(leadId: number): CallLogEntry[] {
   return db()
-    .prepare(
-      `SELECT call_logs.id, call_logs.at, call_logs.outcome, call_logs.note, users.name AS userName
-       FROM call_logs LEFT JOIN users ON users.id = call_logs.user_id
-       WHERE call_logs.lead_id = ? ORDER BY call_logs.at DESC`,
-    )
-    .all(leadId) as unknown as CallLogEntry[];
+    .select({
+      id: callLogs.id,
+      at: callLogs.at,
+      outcome: callLogs.outcome,
+      note: callLogs.note,
+      userName: users.name,
+    })
+    .from(callLogs)
+    .leftJoin(users, eq(users.id, callLogs.user_id))
+    .where(eq(callLogs.lead_id, leadId))
+    .orderBy(desc(callLogs.at))
+    .all();
 }
 
 /**
@@ -739,46 +826,64 @@ export function addEvent(
   includeInAi = true,
   recipients: string | null = null,
 ): number {
-  const result = db()
-    .prepare(
-      `INSERT INTO lead_events (lead_id, at, kind, detail, user_id, include_in_ai, recipients)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(leadId, at, kind, detail, currentUserId(), includeInAi ? 1 : 0, recipients || null);
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(leadEvents)
+    .values({
+      lead_id: leadId,
+      at,
+      kind,
+      detail,
+      user_id: currentUserId(),
+      include_in_ai: includeInAi ? 1 : 0,
+      recipients: recipients || null,
+    })
+    .returning({ id: leadEvents.id })
+    .get().id;
 }
 
 /** Removes a note written in the conversation; other events stay */
 export function deleteNote(leadId: number, eventId: number): void {
   const result = db()
-    .prepare("DELETE FROM lead_events WHERE id = ? AND lead_id = ? AND kind = 'note'")
-    .run(eventId, leadId);
+    .delete(leadEvents)
+    .where(
+      and(eq(leadEvents.id, eventId), eq(leadEvents.lead_id, leadId), eq(leadEvents.kind, 'note')),
+    )
+    .run();
   if (result.changes === 0) throw new NotFoundError('Note not found');
 }
 
 /** Removes the latest event of this kind: the action that wrote it is undone */
 export function removeLastEvent(leadId: number, kind: LeadEventKind): void {
-  db()
-    .prepare(
-      `DELETE FROM lead_events WHERE id =
-         (SELECT id FROM lead_events WHERE lead_id = ? AND kind = ? ORDER BY at DESC, id DESC LIMIT 1)`,
-    )
-    .run(leadId, kind);
+  const last = db()
+    .select({ id: leadEvents.id })
+    .from(leadEvents)
+    .where(and(eq(leadEvents.lead_id, leadId), eq(leadEvents.kind, kind)))
+    .orderBy(desc(leadEvents.at), desc(leadEvents.id))
+    .limit(1);
+  db().delete(leadEvents).where(eq(leadEvents.id, last)).run();
 }
 
 export function getEvents(leadId: number): LeadEvent[] {
   const rows = db()
-    .prepare(
-      `SELECT lead_events.id, lead_events.at, lead_events.kind, lead_events.detail, lead_events.recipients,
-              lead_events.include_in_ai AS included, users.name AS userName,
-              (SELECT ${OPENS_JSON} FROM sent_emails WHERE event_id = lead_events.id AND tracked = 1) AS opensJson
-       FROM lead_events LEFT JOIN users ON users.id = lead_events.user_id
-       WHERE lead_events.lead_id = ? ORDER BY lead_events.at DESC, lead_events.id DESC`,
-    )
-    .all(leadId) as unknown as (Omit<LeadEvent, 'includeInAi' | 'opens'> & {
-    included: number;
-    opensJson: string | null;
-  })[];
+    .select({
+      id: leadEvents.id,
+      at: leadEvents.at,
+      kind: leadEvents.kind,
+      detail: leadEvents.detail,
+      recipients: leadEvents.recipients,
+      included: leadEvents.include_in_ai,
+      userName: users.name,
+      opensJson: db()
+        .select({ opens: OPENS_JSON.as('opens') })
+        .from(sentEmails)
+        .where(and(eq(sentEmails.event_id, leadEvents.id), eq(sentEmails.tracked, 1)))
+        .as('opens_json'),
+    })
+    .from(leadEvents)
+    .leftJoin(users, eq(users.id, leadEvents.user_id))
+    .where(eq(leadEvents.lead_id, leadId))
+    .orderBy(desc(leadEvents.at), desc(leadEvents.id))
+    .all();
   return rows.map(({ included, opensJson, ...event }) => ({
     ...event,
     includeInAi: included === 1,
@@ -786,35 +891,23 @@ export function getEvents(leadId: number): LeadEvent[] {
   }));
 }
 
-interface TextRow {
-  variant: EmailVariant | null;
-  kind: TextKind;
-  subject: string | null;
-  body: string;
-  language: TextLanguage;
-  generated_at: string;
-  edited: number;
-  sent_at: string | null;
-  context: EmailContext | null;
-}
-
 export function getTexts(leadId: number): GeneratedText[] {
   const rows = db()
-    .prepare(
-      'SELECT kind, subject, body, language, generated_at, edited, sent_at, variant, context FROM texts WHERE lead_id = ?',
-    )
-    .all(leadId) as unknown as TextRow[];
-  return rows.map((row) => ({
-    kind: row.kind,
-    subject: row.subject,
-    body: row.body,
-    language: row.language,
-    generatedAt: row.generated_at,
-    edited: row.edited === 1,
-    sentAt: row.sent_at,
-    variant: row.variant ?? null,
-    context: row.context,
-  }));
+    .select({
+      kind: texts.kind,
+      subject: texts.subject,
+      body: texts.body,
+      language: texts.language,
+      generatedAt: texts.generated_at,
+      edited: texts.edited,
+      sentAt: texts.sent_at,
+      variant: texts.variant,
+      context: texts.context,
+    })
+    .from(texts)
+    .where(eq(texts.lead_id, leadId))
+    .all();
+  return rows.map((row) => ({ ...row, edited: row.edited === 1 }));
 }
 
 export function saveGeneratedText(
@@ -823,13 +916,26 @@ export function saveGeneratedText(
   text: { subject: string | null; body: string; language: TextLanguage },
 ): void {
   db()
-    .prepare(
-      `INSERT INTO texts (lead_id, kind, subject, body, language, generated_at, edited, sent_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, NULL)
-       ON CONFLICT (lead_id, kind) DO UPDATE SET subject = excluded.subject, body = excluded.body,
-         language = excluded.language, generated_at = excluded.generated_at, edited = 0`,
-    )
-    .run(leadId, kind, text.subject, text.body, text.language, nowIso());
+    .insert(texts)
+    .values({
+      lead_id: leadId,
+      kind,
+      subject: text.subject,
+      body: text.body,
+      language: text.language,
+      generated_at: nowIso(),
+    })
+    .onConflictDoUpdate({
+      target: [texts.lead_id, texts.kind],
+      set: {
+        subject: excluded(texts.subject),
+        body: excluded(texts.body),
+        language: excluded(texts.language),
+        generated_at: excluded(texts.generated_at),
+        edited: 0,
+      },
+    })
+    .run();
 }
 
 /** Replaces the three proposals of an email */
@@ -841,43 +947,50 @@ export function saveVariants(
   context: EmailContext,
 ): void {
   transaction(() => {
-    const insert = db().prepare(
-      `INSERT INTO text_variants (lead_id, kind, variant, subject, body, language, generated_at, context)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (lead_id, kind, variant) DO UPDATE SET subject = excluded.subject, body = excluded.body,
-         language = excluded.language, generated_at = excluded.generated_at, context = excluded.context`,
-    );
     const now = nowIso();
     for (const variant of EMAIL_VARIANTS) {
-      const text = variants[variant];
-      insert.run(leadId, kind, variant, text.subject, text.body, language, now, context);
+      const { subject, body } = variants[variant];
+      db()
+        .insert(textVariants)
+        .values({
+          lead_id: leadId,
+          kind,
+          variant,
+          subject,
+          body,
+          language,
+          generated_at: now,
+          context,
+        })
+        .onConflictDoUpdate({
+          target: [textVariants.lead_id, textVariants.kind, textVariants.variant],
+          set: {
+            subject: excluded(textVariants.subject),
+            body: excluded(textVariants.body),
+            language: excluded(textVariants.language),
+            generated_at: excluded(textVariants.generated_at),
+            context: excluded(textVariants.context),
+          },
+        })
+        .run();
     }
   });
 }
 
 export function getVariants(leadId: number): TextVariant[] {
-  const rows = db()
-    .prepare(
-      'SELECT kind, variant, subject, body, language, generated_at, context FROM text_variants WHERE lead_id = ?',
-    )
-    .all(leadId) as unknown as {
-    kind: EmailKind;
-    variant: EmailVariant;
-    subject: string;
-    body: string;
-    language: TextLanguage;
-    generated_at: string;
-    context: EmailContext | null;
-  }[];
-  return rows.map((row) => ({
-    kind: row.kind,
-    variant: row.variant,
-    subject: row.subject,
-    body: row.body,
-    language: row.language,
-    generatedAt: row.generated_at,
-    context: row.context,
-  }));
+  return db()
+    .select({
+      kind: textVariants.kind,
+      variant: textVariants.variant,
+      subject: textVariants.subject,
+      body: textVariants.body,
+      language: textVariants.language,
+      generatedAt: textVariants.generated_at,
+      context: textVariants.context,
+    })
+    .from(textVariants)
+    .where(eq(textVariants.lead_id, leadId))
+    .all();
 }
 
 /** The chosen proposal becomes the email to send (its send date, if any, is kept) */
@@ -885,23 +998,30 @@ export function chooseVariant(leadId: number, kind: EmailKind, variant: EmailVar
   const chosen = getVariants(leadId).find((item) => item.kind === kind && item.variant === variant);
   if (!chosen) throw new NotFoundError('Suggestion not found: write the suggestions first');
   db()
-    .prepare(
-      `INSERT INTO texts (lead_id, kind, subject, body, language, generated_at, edited, sent_at, variant, context)
-       VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, ?)
-       ON CONFLICT (lead_id, kind) DO UPDATE SET subject = excluded.subject, body = excluded.body,
-         language = excluded.language, generated_at = excluded.generated_at, edited = 0, variant = excluded.variant,
-         context = excluded.context`,
-    )
-    .run(
-      leadId,
+    .insert(texts)
+    .values({
+      lead_id: leadId,
       kind,
-      chosen.subject,
-      chosen.body,
-      chosen.language,
-      chosen.generatedAt,
+      subject: chosen.subject,
+      body: chosen.body,
+      language: chosen.language,
+      generated_at: chosen.generatedAt,
       variant,
-      chosen.context,
-    );
+      context: chosen.context,
+    })
+    .onConflictDoUpdate({
+      target: [texts.lead_id, texts.kind],
+      set: {
+        subject: excluded(texts.subject),
+        body: excluded(texts.body),
+        language: excluded(texts.language),
+        generated_at: excluded(texts.generated_at),
+        edited: 0,
+        variant: excluded(texts.variant),
+        context: excluded(texts.context),
+      },
+    })
+    .run();
 }
 
 export function editText(
@@ -912,54 +1032,54 @@ export function editText(
   context: EmailContext | null,
   language: TextLanguage,
 ): void {
+  const { subject, body } = text;
+  const unchanged = sql`${texts.subject} IS ${subject} AND ${texts.body} = ${body}`;
   const result = db()
-    .prepare(
-      `UPDATE texts SET
-         edited_by_user_id = CASE WHEN subject IS ? AND body = ? THEN edited_by_user_id ELSE ? END,
-         edited = CASE WHEN subject IS ? AND body = ? THEN edited ELSE 1 END,
-         subject = ?, body = ?, context = ?
-       WHERE lead_id = ? AND kind = ?`,
-    )
-    .run(
-      text.subject,
-      text.body,
-      currentUserId(),
-      text.subject,
-      text.body,
-      text.subject,
-      text.body,
+    .update(texts)
+    .set({
+      edited_by_user_id: sql`CASE WHEN ${unchanged} THEN ${texts.edited_by_user_id} ELSE ${currentUserId()} END`,
+      edited: sql`CASE WHEN ${unchanged} THEN ${texts.edited} ELSE 1 END`,
+      subject,
+      body,
       context,
-      leadId,
-      kind,
-    );
+    })
+    .where(and(eq(texts.lead_id, leadId), eq(texts.kind, kind)))
+    .run();
   if (result.changes > 0) return;
   // Nothing drafted: the text is written by hand
   db()
-    .prepare(
-      `INSERT INTO texts (lead_id, kind, subject, body, language, generated_at, edited, sent_at, edited_by_user_id, context)
-       VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
-    )
-    .run(leadId, kind, text.subject, text.body, language, nowIso(), currentUserId(), context);
+    .insert(texts)
+    .values({
+      lead_id: leadId,
+      kind,
+      subject,
+      body,
+      language,
+      generated_at: nowIso(),
+      edited: 1,
+      edited_by_user_id: currentUserId(),
+      context,
+    })
+    .run();
 }
 
 export function markTextSent(leadId: number, kind: TextKind): void {
   const result = db()
-    .prepare('UPDATE texts SET sent_at = ? WHERE lead_id = ? AND kind = ?')
-    .run(nowIso(), leadId, kind);
+    .update(texts)
+    .set({ sent_at: nowIso() })
+    .where(and(eq(texts.lead_id, leadId), eq(texts.kind, kind)))
+    .run();
   if (result.changes === 0) throw new NotFoundError('Text not found');
 }
 
 /** Number of leads per status; `assignedTo`: only those of one account (salesperson) */
 export function statusCounts(assignedTo?: number): Record<string, number> {
-  const params: number[] = [];
-  const where = assignedTo === undefined ? '' : 'WHERE assigned_user_id = ?';
-  if (assignedTo !== undefined) params.push(assignedTo);
   const rows = db()
-    .prepare(`SELECT status, COUNT(*) AS n FROM live_leads AS leads ${where} GROUP BY status`)
-    .all(...params) as {
-    status: string;
-    n: number;
-  }[];
+    .select({ status: liveLeads.status, n: count() })
+    .from(liveLeads)
+    .where(assignedClause(assignedTo))
+    .groupBy(liveLeads.status)
+    .all();
   return Object.fromEntries(rows.map((row) => [row.status, row.n]));
 }
 
@@ -974,7 +1094,7 @@ export function assignLeads(
       const row = getLeadRow(id);
       if ((row.assigned_user_id ?? null) === (user?.id ?? null)) continue;
       updateLead(id, { assigned_user_id: user?.id ?? null });
-      addEvent(id, 'assigned', user ? `À ${user.name}` : 'No longer assigned to anyone');
+      addEvent(id, 'assigned', user ? `To ${user.name}` : 'No longer assigned to anyone');
       changed.push(id);
     }
   });

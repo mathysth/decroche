@@ -3,13 +3,15 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { asc, count, max } from 'drizzle-orm';
 import express, { Router, type Response } from 'express';
 
 import { statusLabel } from '../db/statuses.js';
 import { listDnc } from '../db/dnc.js';
-import { allStatuses, leadRecord, type LeadRow } from '../db/leads.js';
+import { allStatuses, leadRecord } from '../db/leads.js';
 import { exportColumns } from '../modules/registry.js';
 import { db } from '../db/index.js';
+import { callLogs, liveLeads } from '../db/schema/index.js';
 import { parseEmails } from '../lib/emails.js';
 import { parseWebsites } from '../lib/websites.js';
 import { toCsv } from '../../shared/csv.js';
@@ -56,15 +58,14 @@ dataRouter.get('/export/db', (_req, res) => {
 });
 
 dataRouter.get('/export/leads.csv', (_req, res) => {
-  const rows = db()
-    .prepare('SELECT * FROM live_leads AS leads ORDER BY id')
-    .all() as unknown as LeadRow[];
+  const rows = db().select().from(liveLeads).orderBy(asc(liveLeads.id)).all();
   const lastCalls = new Map(
-    (
-      db()
-        .prepare('SELECT lead_id, MAX(at) AS at, COUNT(*) AS n FROM call_logs GROUP BY lead_id')
-        .all() as { lead_id: number; at: string; n: number }[]
-    ).map((row) => [row.lead_id, row]),
+    db()
+      .select({ lead_id: callLogs.lead_id, at: max(callLogs.at), n: count() })
+      .from(callLogs)
+      .groupBy(callLogs.lead_id)
+      .all()
+      .map((row) => [row.lead_id, row]),
   );
   const extra = exportColumns();
   const header = [

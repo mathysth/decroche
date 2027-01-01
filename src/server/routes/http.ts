@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { z } from 'zod';
 
 import { DoNotContactError } from '../db/dnc.js';
+import { sqliteError } from '../db/functions.js';
 import { InvalidBackupError } from '../services/backup/index.js';
 import { BudgetExceededError } from '../services/budget/index.js';
 import { AppError, ConflictError, NotFoundError } from '../lib/errors.js';
@@ -125,6 +126,7 @@ export function errorHandler(
       .json({ message: requestStatus === 413 ? 'File too large' : 'Unreadable request' });
     return;
   }
-  console.error(error);
+  // A failed query carries its values (password hash, key…): they stay out of the log
+  console.error(sqliteError(error));
   res.status(500).json({ message: 'Internal server error. Try again.' });
 }

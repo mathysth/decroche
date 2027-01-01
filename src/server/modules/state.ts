@@ -1,28 +1,22 @@
 /** Turned-on modules, remote modules and their secrets: `modules` table. Read once per open database. */
-import { db, nowIso } from '../db/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import { and, eq } from 'drizzle-orm';
 
 import type { ModuleManifest, ModulePermission } from '../../shared/modules.js';
+import { excluded } from '../db/functions.js';
+import { db, nowIso, type Database } from '../db/index.js';
+import { modules, salePlans } from '../db/schema/index.js';
 
-export interface ModuleRow {
-  id: string;
-  source: 'code' | 'remote';
-  enabled: number;
-  url: string | null;
-  secret: string | null;
-  manifest_json: string | null;
-  /** Permissions accepted by an administrator */
-  permissions_json: string | null;
-}
+/** `permissions_json`: those accepted by an administrator */
+export type ModuleRow = typeof modules.$inferSelect;
 
 /** A restore reopens another database: what was read from the old one no longer holds */
-const cache = new WeakMap<DatabaseSync, Map<string, ModuleRow>>();
+const cache = new WeakMap<Database, Map<string, ModuleRow>>();
 
 export function moduleRows(): ReadonlyMap<string, ModuleRow> {
   const database = db();
   let rows = cache.get(database);
   if (!rows) {
-    const all = database.prepare('SELECT * FROM modules').all() as unknown as ModuleRow[];
+    const all = database.select().from(modules).all();
     rows = new Map(all.map((row) => [row.id, row]));
     cache.set(database, rows);
   }
@@ -35,11 +29,13 @@ function changed(): void {
 
 export function saveEnabled(id: string, enabled: boolean): void {
   db()
-    .prepare(
-      `INSERT INTO modules (id, source, enabled, updated_at) VALUES (?, 'code', ?, ?)
-       ON CONFLICT (id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at`,
-    )
-    .run(id, enabled ? 1 : 0, nowIso());
+    .insert(modules)
+    .values({ id, source: 'code', enabled: enabled ? 1 : 0, updated_at: nowIso() })
+    .onConflictDoUpdate({
+      target: modules.id,
+      set: { enabled: excluded(modules.enabled), updated_at: excluded(modules.updated_at) },
+    })
+    .run();
   changed();
 }
 
@@ -50,18 +46,18 @@ export function saveRemote(input: {
   permissions: readonly ModulePermission[];
 }): void {
   db()
-    .prepare(
-      `INSERT INTO modules (id, source, enabled, url, secret, manifest_json, permissions_json, updated_at)
-       VALUES (?, 'remote', 0, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      input.manifest.id,
-      input.url,
-      input.secret,
-      JSON.stringify(input.manifest),
-      JSON.stringify(input.permissions),
-      nowIso(),
-    );
+    .insert(modules)
+    .values({
+      id: input.manifest.id,
+      source: 'remote',
+      enabled: 0,
+      url: input.url,
+      secret: input.secret,
+      manifest_json: JSON.stringify(input.manifest),
+      permissions_json: JSON.stringify(input.permissions),
+      updated_at: nowIso(),
+    })
+    .run();
   changed();
 }
 
@@ -69,29 +65,34 @@ export function updateRemote(
   id: string,
   fields: { manifest?: ModuleManifest; permissions?: readonly ModulePermission[]; secret?: string },
 ): void {
+  // A field left undefined is not touched
   db()
-    .prepare(
-      `UPDATE modules SET manifest_json = COALESCE(?, manifest_json), permissions_json = COALESCE(?, permissions_json),
-         secret = COALESCE(?, secret), updated_at = ? WHERE id = ? AND source = 'remote'`,
-    )
-    .run(
-      fields.manifest ? JSON.stringify(fields.manifest) : null,
-      fields.permissions ? JSON.stringify(fields.permissions) : null,
-      fields.secret ?? null,
-      nowIso(),
-      id,
-    );
+    .update(modules)
+    .set({
+      manifest_json: fields.manifest && JSON.stringify(fields.manifest),
+      permissions_json: fields.permissions && JSON.stringify(fields.permissions),
+      secret: fields.secret,
+      updated_at: nowIso(),
+    })
+    .where(and(eq(modules.id, id), eq(modules.source, 'remote')))
+    .run();
   changed();
 }
 
 /** A module written in the application that gets deleted: its on or off choice and its payment schedules go with it */
 export function forgetModule(id: string): void {
-  db().prepare("DELETE FROM modules WHERE id = ? AND source = 'code'").run(id);
-  db().prepare('DELETE FROM sale_plans WHERE module_id = ?').run(id);
+  db()
+    .delete(modules)
+    .where(and(eq(modules.id, id), eq(modules.source, 'code')))
+    .run();
+  db().delete(salePlans).where(eq(salePlans.module_id, id)).run();
   changed();
 }
 
 export function deleteRemote(id: string): void {
-  db().prepare("DELETE FROM modules WHERE id = ? AND source = 'remote'").run(id);
+  db()
+    .delete(modules)
+    .where(and(eq(modules.id, id), eq(modules.source, 'remote')))
+    .run();
   changed();
 }

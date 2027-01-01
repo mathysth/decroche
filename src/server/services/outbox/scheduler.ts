@@ -7,10 +7,14 @@
  */
 import { randomUUID } from 'node:crypto';
 
+import { and, eq, getColumns, lte } from 'drizzle-orm';
+
 import { SENDING_TIME_ZONE, type SendingSettings } from '../../../shared/outbox.js';
 import { config } from '../../config.js';
+import { errorText } from '../../db/functions.js';
 import { db, nowIso, transaction } from '../../db/index.js';
 import { addEvent, getLeadRow, getTexts, recordEmailSent, type LeadRow } from '../../db/leads.js';
+import { mailboxes, outgoingEmails } from '../../db/schema/index.js';
 import { TEXT_KIND_LABELS } from '../../../shared/types.js';
 import { beginActivity } from '../../lib/activity.js';
 import { emailImage } from '../../modules/registry.js';
@@ -55,13 +59,18 @@ const log = (message: string) => console.log(`[decroche] sending: ${message}`);
 /** Due e-mails whose mailbox is active, oldest first */
 function dueEmails(now: Date): OutgoingRow[] {
   return db()
-    .prepare(
-      `SELECT outgoing_emails.* FROM outgoing_emails
-       JOIN mailboxes ON mailboxes.id = outgoing_emails.mailbox_id AND mailboxes.active = 1
-       WHERE outgoing_emails.status = 'scheduled' AND outgoing_emails.scheduled_for <= ?
-       ORDER BY outgoing_emails.scheduled_for LIMIT 50`,
+    .select(getColumns(outgoingEmails))
+    .from(outgoingEmails)
+    .innerJoin(mailboxes, and(eq(mailboxes.id, outgoingEmails.mailbox_id), eq(mailboxes.active, 1)))
+    .where(
+      and(
+        eq(outgoingEmails.status, 'scheduled'),
+        lte(outgoingEmails.scheduled_for, now.toISOString()),
+      ),
     )
-    .all(now.toISOString()) as unknown as OutgoingRow[];
+    .orderBy(outgoingEmails.scheduled_for)
+    .limit(50)
+    .all();
 }
 
 function reschedule(email: OutgoingRow, mailbox: MailboxRow, settings: SendingSettings, now: Date) {
@@ -219,7 +228,7 @@ async function processDue(id: number, now: Date): Promise<boolean> {
   try {
     account = mailboxAccount(mailbox);
   } catch (error) {
-    fail(email, error instanceof Error ? error.message : String(error));
+    fail(email, errorText(error));
     return false;
   }
   const previous = sequenceEmails(sequence.id).filter(
@@ -313,9 +322,7 @@ async function processDue(id: number, now: Date): Promise<boolean> {
   try {
     recordSent(ready, { subject: composed.subject, to: resolved.to }, result, tracked?.id ?? null);
   } catch (error) {
-    log(
-      `sent but not recorded properly · email ${email.id} · ${error instanceof Error ? error.message : String(error)}`,
-    );
+    log(`sent but not recorded properly · email ${email.id} · ${errorText(error)}`);
     recordSentOnly(ready, result.sentAt);
   }
   log(`${dryRun ? 'dry run' : 'sent'} · client ${lead.id} · ${email.step} · ${mailbox.address}`);
@@ -339,9 +346,7 @@ export async function sendDueEmails(now = new Date()): Promise<void> {
       try {
         await processDue(email.id, now);
       } catch (error) {
-        log(
-          `unexpected error · email ${email.id} · ${error instanceof Error ? error.message : String(error)}`,
-        );
+        log(`unexpected error · email ${email.id} · ${errorText(error)}`);
       }
     }
   } finally {
@@ -355,9 +360,7 @@ export async function sendDueEmails(now = new Date()): Promise<void> {
  * to failed, to be checked in the sending mailbox, then “Retry” if needed.
  */
 export function markInterruptedSends(): void {
-  const rows = db()
-    .prepare("SELECT * FROM outgoing_emails WHERE status = 'sending'")
-    .all() as unknown as OutgoingRow[];
+  const rows = db().select().from(outgoingEmails).where(eq(outgoingEmails.status, 'sending')).all();
   for (const email of rows)
     fail(
       email,

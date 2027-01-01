@@ -1,8 +1,11 @@
 /** What was said with a client, in short lines for the AI: calls, notes, e-mails sent and received */
+import { and, eq, inArray } from 'drizzle-orm';
+
 import { readStatusNote } from '../../../shared/status-notes.js';
-import { CALL_OUTCOME_LABELS, isEmailKind, type CallOutcome } from '../../../shared/types.js';
+import { CALL_OUTCOME_LABELS, isEmailKind, type LeadEventKind } from '../../../shared/types.js';
 import { db } from '../../db/index.js';
 import { getTexts } from '../../db/leads.js';
+import { callLogs, leadEvents } from '../../db/schema/index.js';
 
 const LINE_MAX = 900;
 const short = (text: string) => {
@@ -10,7 +13,7 @@ const short = (text: string) => {
   return line.length > LINE_MAX ? `${line.slice(0, LINE_MAX)}…` : line;
 };
 
-const EVENTS: Record<string, string> = {
+const EVENTS: Partial<Record<LeadEventKind, string>> = {
   note: 'Internal note',
   message_sent: 'Email sent',
   email_reply: 'Their reply',
@@ -18,20 +21,31 @@ const EVENTS: Record<string, string> = {
   reply_negative: 'They replied, not interested',
   meeting_booked: 'Meeting booked',
 };
+const TOLD_TO_AI = ['status_note', ...Object.keys(EVENTS)] as LeadEventKind[];
 
 /** From oldest to newest. Notes kept out of the AI are not in it. */
 export function leadHistory(leadId: number, max = 15): string[] {
   const calls = db()
-    .prepare('SELECT at, outcome, note, include_in_ai AS included FROM call_logs WHERE lead_id = ?')
-    .all(leadId) as { at: string; outcome: CallOutcome; note: string | null; included: number }[];
+    .select({
+      at: callLogs.at,
+      outcome: callLogs.outcome,
+      note: callLogs.note,
+      included: callLogs.include_in_ai,
+    })
+    .from(callLogs)
+    .where(eq(callLogs.lead_id, leadId))
+    .all();
   const events = db()
-    .prepare(
-      `SELECT at, kind, detail FROM lead_events WHERE lead_id = ? AND include_in_ai = 1
-       AND kind IN ('status_note', ${Object.keys(EVENTS)
-         .map((kind) => `'${kind}'`)
-         .join(', ')})`,
+    .select({ at: leadEvents.at, kind: leadEvents.kind, detail: leadEvents.detail })
+    .from(leadEvents)
+    .where(
+      and(
+        eq(leadEvents.lead_id, leadId),
+        eq(leadEvents.include_in_ai, 1),
+        inArray(leadEvents.kind, TOLD_TO_AI),
+      ),
     )
-    .all(leadId) as { at: string; kind: string; detail: string | null }[];
+    .all();
 
   const lines = [
     ...calls.map(({ at, outcome, note, included }) => ({

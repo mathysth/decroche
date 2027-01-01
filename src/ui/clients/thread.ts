@@ -148,7 +148,8 @@ function sayEvent(event: LeadEvent): Said | null {
       return title ? { title, icon: 'mail' } : null;
     }
     case 'assigned': {
-      const name = /^To (.+)$/.exec(detail ?? '')?.[1];
+      // “À”: written before the database was in English
+      const name = /^(?:To|À) (.+)$/.exec(detail ?? '')?.[1];
       return {
         title: name
           ? tr('Looked after by {name}', { name })

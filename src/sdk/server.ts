@@ -88,7 +88,8 @@ export { AppError } from '../server/lib/errors.js';
 
 /* ---- Database -------------------------------------------------------------------------------------------------------- */
 
-export { db, dbPath, nowIso, transaction } from '../server/db/index.js';
+/** Written with Drizzle; the tables and the functions are in `sdk/database.ts` */
+export { db, dbPath, nowIso, transaction, type Database } from '../server/db/index.js';
 export { readSetting, writeSetting } from '../server/db/settings.js';
 /** Values of the settings declared in your manifest */
 export { moduleSettings } from '../server/modules/settings.js';
@@ -230,11 +231,7 @@ export { checkSiret, registryStatus, searchCompanyByName } from '../server/servi
 export { HttpError, fetchJson, throttled, withRetry } from '../server/lib/http-client.js';
 export { probeUrl } from '../server/services/scraper/fetcher.js';
 export { changeWebsites, parseWebsites } from '../server/lib/websites.js';
-export {
-  FOLLOWED_BY_TEAM,
-  type ParamGuard,
-  scopedCount,
-} from '../server/services/accounts/access.js';
+export { FOLLOWED_BY_TEAM, type ParamGuard } from '../server/services/accounts/access.js';
 export { modelSettingsResponse, providerAvailability } from '../server/services/ai/settings.js';
 export { isLiveLead, knownLeadPlaces, knownLeads, leadsByEmail } from '../server/db/leads.js';
 export { excludedReason, searchTargets } from '../server/services/search-targets.js';

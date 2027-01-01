@@ -2,6 +2,7 @@
  * Sending mailboxes: adding and editing (app password encrypted, never returned), SMTP and IMAP connection test. The
  * password is never written to logs or error messages.
  */
+import { eq } from 'drizzle-orm';
 import { ImapFlow } from 'imapflow';
 
 import {
@@ -10,8 +11,10 @@ import {
   type MailboxTestResult,
 } from '../../../shared/outbox.js';
 import { config } from '../../config.js';
+import { errorText } from '../../db/functions.js';
 import { db, nowIso } from '../../db/index.js';
 import { NotFoundError } from '../../db/leads.js';
+import { mailboxes } from '../../db/schema/index.js';
 import { normalizeEmail } from '../../../shared/normalize.js';
 import { ConflictError } from '../../lib/errors.js';
 import { currentUserId } from '../accounts/context.js';
@@ -65,7 +68,7 @@ export function addMailbox(input: {
   if (!address) throw new ConflictError('Invalid mailbox address.');
   const login = input.login ? normalizeEmail(input.login) : address;
   if (!login) throw new ConflictError('Invalid sign-in address.');
-  if (db().prepare('SELECT 1 FROM mailboxes WHERE address = ?').get(address))
+  if (db().select({ id: mailboxes.id }).from(mailboxes).where(eq(mailboxes.address, address)).get())
     throw new ConflictError('This mailbox is already saved.');
   return insertMailbox({
     provider: input.provider,
@@ -132,7 +135,7 @@ export function editMailbox(
 
 /** Readable error message, never repeating a credential */
 export function connectionError(error: unknown, account?: SmtpAccount): string {
-  const raw = error instanceof Error ? error.message : String(error);
+  const raw = errorText(error);
   const text = account ? raw.split(account.password).join('••••') : raw;
   if (/sender address rejected|not owned by|not allowed to send|send as/i.test(text))
     return 'The server refuses to send from this address: check that it is an alias of the sign-in mailbox.';

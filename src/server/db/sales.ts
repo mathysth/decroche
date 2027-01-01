@@ -1,4 +1,6 @@
 /** Sales, payments received and quotes, tracked by hand */
+import { and, desc, eq, getColumns } from 'drizzle-orm';
+
 import {
   trackPlan,
   type PaymentPlan,
@@ -12,23 +14,25 @@ import {
 import { STATS_TIME_ZONE } from '../../shared/zoned.js';
 import { dayKey } from '../services/outbox/schedule.js';
 import { currentUserId } from '../services/accounts/context.js';
+import { coalesce, excluded } from './functions.js';
 import { db, nowIso, transaction } from './index.js';
 import { NotFoundError } from './leads.js';
+import {
+  liveLeads,
+  salePayments,
+  salePlans,
+  saleQuotes,
+  sales,
+  signedSaleDocuments,
+  users,
+} from './schema/index.js';
 import { isModuleActive, saleModules } from '../modules/registry.js';
 
-interface SaleRow {
-  id: number;
-  lead_id: number | null;
+type SaleRow = typeof sales.$inferSelect & {
   /** Null: client deleted, their record no longer opens */
   live_lead_id: number | null;
-  client_name: string;
-  status: SaleStatus;
-  sold_on: string | null;
-  deposit_percent: number;
-  lines: string;
-  notes: string | null;
   user_name: string | null;
-}
+};
 
 export interface SaleInput {
   status: SaleStatus;
@@ -70,44 +74,61 @@ const toSale = (row: SaleRow, payments: SalePayment[], quotes: SaleQuote[], asOf
 
 /** The payment schedules noted for this sale, including those of turned-off modules */
 export function plansOf(saleId: number): { moduleId: string; plan: PaymentPlan }[] {
-  const rows = db()
-    .prepare('SELECT module_id, plan FROM sale_plans WHERE sale_id = ?')
-    .all(saleId) as { module_id: string; plan: string }[];
-  return rows.map(({ module_id: moduleId, plan }) => ({
-    moduleId,
-    plan: JSON.parse(plan) as PaymentPlan,
-  }));
+  return db()
+    .select({ moduleId: salePlans.module_id, plan: salePlans.plan })
+    .from(salePlans)
+    .where(eq(salePlans.sale_id, saleId))
+    .all()
+    .map(({ moduleId, plan }) => ({ moduleId, plan: JSON.parse(plan) as PaymentPlan }));
 }
 /** Null: the sale is due in full again as soon as it is closed */
 export function savePlan(saleId: number, moduleId: string, plan: PaymentPlan | null): void {
   if (plan)
     db()
-      .prepare('INSERT OR REPLACE INTO sale_plans (sale_id, module_id, plan) VALUES (?, ?, ?)')
-      .run(saleId, moduleId, JSON.stringify(plan));
+      .insert(salePlans)
+      .values({ sale_id: saleId, module_id: moduleId, plan: JSON.stringify(plan) })
+      .onConflictDoUpdate({
+        target: [salePlans.sale_id, salePlans.module_id],
+        set: { plan: excluded(salePlans.plan) },
+      })
+      .run();
   else
     db()
-      .prepare('DELETE FROM sale_plans WHERE sale_id = ? AND module_id = ?')
-      .run(saleId, moduleId);
+      .delete(salePlans)
+      .where(and(eq(salePlans.sale_id, saleId), eq(salePlans.module_id, moduleId)))
+      .run();
 }
 
 function paymentsOf(saleId: number): SalePayment[] {
   const rows = db()
-    .prepare(
-      `SELECT id, amount_cents AS amountCents, recurring, paid_on AS paidOn, note
-       FROM sale_payments WHERE sale_id = ? ORDER BY paid_on DESC, id DESC`,
-    )
-    .all(saleId) as unknown as (Omit<SalePayment, 'recurring'> & { recurring: number })[];
+    .select({
+      id: salePayments.id,
+      amountCents: salePayments.amount_cents,
+      recurring: salePayments.recurring,
+      paidOn: salePayments.paid_on,
+      note: salePayments.note,
+    })
+    .from(salePayments)
+    .where(eq(salePayments.sale_id, saleId))
+    .orderBy(desc(salePayments.paid_on), desc(salePayments.id))
+    .all();
   return rows.map((row) => ({ ...row, recurring: row.recurring === 1 }));
 }
 
 function quotesOf(saleId: number): SaleQuote[] {
   return db()
-    .prepare(
-      `SELECT sale_quotes.id, number, issued_on AS issuedOn, valid_until AS validUntil, uploaded_at AS signedAt
-       FROM sale_quotes LEFT JOIN signed_sale_documents ON quote_id = sale_quotes.id
-       WHERE sale_id = ? ORDER BY sale_quotes.id DESC`,
-    )
-    .all(saleId) as unknown as SaleQuote[];
+    .select({
+      id: saleQuotes.id,
+      number: saleQuotes.number,
+      issuedOn: saleQuotes.issued_on,
+      validUntil: saleQuotes.valid_until,
+      signedAt: signedSaleDocuments.uploaded_at,
+    })
+    .from(saleQuotes)
+    .leftJoin(signedSaleDocuments, eq(signedSaleDocuments.quote_id, saleQuotes.id))
+    .where(eq(saleQuotes.sale_id, saleId))
+    .orderBy(desc(saleQuotes.id))
+    .all();
 }
 
 /** `scope`: a salesperson only sees the sales of their leads */
@@ -116,29 +137,21 @@ export function listSales(filter: {
   leadId?: number;
   saleId?: number;
 }): Sale[] {
-  const where: string[] = [];
-  const params: number[] = [];
-  if (filter.scope !== null) {
-    where.push('leads.assigned_user_id = ?');
-    params.push(filter.scope);
-  }
-  if (filter.leadId !== undefined) {
-    where.push('sales.lead_id = ?');
-    params.push(filter.leadId);
-  }
-  if (filter.saleId !== undefined) {
-    where.push('sales.id = ?');
-    params.push(filter.saleId);
-  }
+  const { scope, leadId, saleId } = filter;
   const rows = db()
-    .prepare(
-      `SELECT sales.*, leads.id AS live_lead_id, users.name AS user_name FROM sales
-       LEFT JOIN live_leads AS leads ON leads.id = sales.lead_id
-       LEFT JOIN users ON users.id = sales.user_id
-       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-       ORDER BY COALESCE(sales.sold_on, sales.created_at) DESC, sales.id DESC`,
+    .select({ ...getColumns(sales), live_lead_id: liveLeads.id, user_name: users.name })
+    .from(sales)
+    .leftJoin(liveLeads, eq(liveLeads.id, sales.lead_id))
+    .leftJoin(users, eq(users.id, sales.user_id))
+    .where(
+      and(
+        scope === null ? undefined : eq(liveLeads.assigned_user_id, scope),
+        leadId === undefined ? undefined : eq(sales.lead_id, leadId),
+        saleId === undefined ? undefined : eq(sales.id, saleId),
+      ),
     )
-    .all(...params) as unknown as SaleRow[];
+    .orderBy(desc(coalesce(sales.sold_on, sales.created_at)), desc(sales.id))
+    .all();
   const asOf = dayKey(new Date(), STATS_TIME_ZONE);
   return rows.map((row) => toSale(row, paymentsOf(row.id), quotesOf(row.id), asOf));
 }
@@ -151,76 +164,72 @@ export function getSale(id: number, scope: number | null): Sale {
 
 export function createSale(leadId: number, clientName: string, input: SaleInput): number {
   const now = nowIso();
-  const result = db()
-    .prepare(
-      `INSERT INTO sales (lead_id, client_name, status, sold_on, deposit_percent, lines, notes, user_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      leadId,
-      clientName,
-      input.status,
-      input.soldOn,
-      input.depositPercent,
-      JSON.stringify(input.lines),
-      input.notes,
-      currentUserId(),
-      now,
-      now,
-    );
-  return Number(result.lastInsertRowid);
+  return db()
+    .insert(sales)
+    .values({
+      lead_id: leadId,
+      client_name: clientName,
+      status: input.status,
+      sold_on: input.soldOn,
+      deposit_percent: input.depositPercent,
+      lines: JSON.stringify(input.lines),
+      notes: input.notes,
+      user_id: currentUserId(),
+      created_at: now,
+      updated_at: now,
+    })
+    .returning({ id: sales.id })
+    .get().id;
 }
 
 export function updateSale(id: number, input: SaleInput): void {
   db()
-    .prepare(
-      `UPDATE sales SET status = ?, sold_on = ?, deposit_percent = ?, lines = ?, notes = ?, updated_at = ?
-       WHERE id = ?`,
-    )
-    .run(
-      input.status,
-      input.soldOn,
-      input.depositPercent,
-      JSON.stringify(input.lines),
-      input.notes,
-      nowIso(),
-      id,
-    );
+    .update(sales)
+    .set({
+      status: input.status,
+      sold_on: input.soldOn,
+      deposit_percent: input.depositPercent,
+      lines: JSON.stringify(input.lines),
+      notes: input.notes,
+      updated_at: nowIso(),
+    })
+    .where(eq(sales.id, id))
+    .run();
 }
 
 export function deleteSale(id: number): void {
-  db().prepare('DELETE FROM sales WHERE id = ?').run(id);
+  db().delete(sales).where(eq(sales.id, id)).run();
 }
 
 export function addPayment(saleId: number, payment: Omit<SalePayment, 'id'>): void {
   db()
-    .prepare(
-      `INSERT INTO sale_payments (sale_id, amount_cents, recurring, paid_on, note, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      saleId,
-      payment.amountCents,
-      Number(payment.recurring),
-      payment.paidOn,
-      payment.note,
-      nowIso(),
-    );
+    .insert(salePayments)
+    .values({
+      sale_id: saleId,
+      amount_cents: payment.amountCents,
+      recurring: Number(payment.recurring),
+      paid_on: payment.paidOn,
+      note: payment.note,
+      created_at: nowIso(),
+    })
+    .run();
 }
 
 /** A payment on one of their sales */
 export const hasPaid = (leadId: number): boolean =>
   !!db()
-    .prepare(
-      `SELECT 1 FROM sale_payments JOIN sales ON sales.id = sale_payments.sale_id
-       WHERE sales.lead_id = ? LIMIT 1`,
-    )
-    .get(leadId);
+    .select({ id: salePayments.id })
+    .from(salePayments)
+    .innerJoin(sales, eq(sales.id, salePayments.sale_id))
+    .where(eq(sales.lead_id, leadId))
+    .limit(1)
+    .get();
 
 export function deletePayment(saleId: number, paymentId: number): void {
   const result = db()
-    .prepare('DELETE FROM sale_payments WHERE id = ? AND sale_id = ?')
-    .run(paymentId, saleId);
+    .delete(salePayments)
+    .where(and(eq(salePayments.id, paymentId), eq(salePayments.sale_id, saleId)))
+    .run();
   if (!result.changes) throw new NotFoundError('Payment not found');
 }
 
@@ -239,33 +248,36 @@ export function createQuote(
   content: QuoteContent,
 ): void {
   transaction(() => {
-    const numbers = db().prepare('SELECT number FROM sale_quotes').all() as { number: string }[];
+    const numbers = db().select({ number: saleQuotes.number }).from(saleQuotes).all();
     db()
-      .prepare(
-        `INSERT INTO sale_quotes (sale_id, number, issued_on, valid_until, content, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        saleId,
-        nextQuoteNumber(
+      .insert(saleQuotes)
+      .values({
+        sale_id: saleId,
+        number: nextQuoteNumber(
           numbers.map((row) => row.number),
           dates.issuedOn.slice(0, 4),
         ),
-        dates.issuedOn,
-        dates.validUntil,
-        JSON.stringify(content),
-        nowIso(),
-      );
+        issued_on: dates.issuedOn,
+        valid_until: dates.validUntil,
+        content: JSON.stringify(content),
+        created_at: nowIso(),
+      })
+      .run();
   });
 }
 
 export function getQuote(id: number): SaleQuote & { content: QuoteContent } {
   const row = db()
-    .prepare(
-      `SELECT id, number, issued_on AS issuedOn, valid_until AS validUntil, content
-       FROM sale_quotes WHERE id = ?`,
-    )
-    .get(id) as unknown as (SaleQuote & { content: string }) | undefined;
+    .select({
+      id: saleQuotes.id,
+      number: saleQuotes.number,
+      issuedOn: saleQuotes.issued_on,
+      validUntil: saleQuotes.valid_until,
+      content: saleQuotes.content,
+    })
+    .from(saleQuotes)
+    .where(eq(saleQuotes.id, id))
+    .get();
   if (!row) throw new NotFoundError('Quote not found');
   const content = JSON.parse(row.content) as QuoteContent;
   return { ...row, content: { ...content, lines: content.lines.map(toLine) } };
