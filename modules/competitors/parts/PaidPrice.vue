@@ -1,5 +1,5 @@
 <script setup>
-/** Ce qu'un client paie chez un concurrent, même s'il n'achète jamais : le dernier prix noté, ou de quoi l'écrire */
+/** What a client pays a competitor, even if they never buy: the last price noted, or a field to write it */
 import { computed, reactive, ref } from 'vue';
 import { cents, date, t } from 'decroche';
 
@@ -8,9 +8,9 @@ import { priceText, UNIT_OPTIONS } from '../texts.js';
 
 const props = defineProps({
   competitor: Object,
-  /** Le dernier prix qu'il a dit : { …prix, note } */
+  /** The last price they gave: { …price, note } */
   last: Object,
-  /** Sans prix noté, le champ est déjà ouvert ; avec plusieurs concurrents, un bouton l'ouvre */
+  /** With no price noted, the field is already open; with several competitors, a button opens it */
   startOpen: Boolean,
   disabled: Boolean,
   save: Function,
@@ -35,31 +35,31 @@ async function submit() {
       v-model="form.amount"
       inputmode="decimal"
       autocomplete="off"
-      :placeholder="t('Il paie combien ?')"
-      :aria-label="t('Montant payé chez {name}', { name: competitor.name })"
+      :placeholder="t('How much do they pay?')"
+      :aria-label="t('Amount paid to {name}', { name: competitor.name })"
     />
-    <Select v-model="form.unit" :options="UNIT_OPTIONS" size="sm" :aria-label="t('Unité')" />
+    <Select v-model="form.unit" :options="UNIT_OPTIONS" size="sm" :aria-label="t('Unit')" />
     <template v-if="form.amount.trim()">
       <input
         v-model="form.plan"
         maxlength="120"
-        :placeholder="t('Formule (facultatif)')"
-        :aria-label="t('Formule')"
+        :placeholder="t('Plan (optional)')"
+        :aria-label="t('Plan')"
         class="wide"
       />
       <input
         v-model="form.note"
         maxlength="2000"
-        :placeholder="t('Note (facultatif)')"
+        :placeholder="t('Note (optional)')"
         :aria-label="t('Note')"
         class="wide"
       />
       <button class="btn primary sm" type="submit" :disabled="disabled || !price">
-        {{ t('Enregistrer') }}
+        {{ t('Save') }}
       </button>
     </template>
     <button v-if="opened" class="btn ghost sm" type="button" @click="opened = false">
-      {{ t('Annuler') }}
+      {{ t('Cancel') }}
     </button>
   </form>
   <button
@@ -72,13 +72,13 @@ async function submit() {
   >
     <template v-if="last">
       <span>
-        {{ t('Paie') }} <b class="num">{{ priceText(last) }}</b>{{
+        {{ t('Pays') }} <b class="num">{{ priceText(last) }}</b>{{
           last.plan ? ` (${last.plan})` : ''
         }}
       </span>
       <span class="muted">{{ date(last.observedAt) }}</span>
     </template>
-    <span v-else class="link">{{ t('Noter ce qu’il paie') }}</span>
+    <span v-else class="link">{{ t('Record what they pay') }}</span>
   </button>
 </template>
 

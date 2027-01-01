@@ -1,7 +1,7 @@
 <script setup>
-/** Un contrat qu'on écrit : ses champs, ses clauses, et le document tel qu'il s'imprimera */
+/** A contract being written: its fields, its clauses, and the document as it will print */
 import { computed, reactive, ref, watch } from 'vue';
-import { core, date, t, today, useUnsaved } from 'decroche';
+import { core, date, locale, t, today, useUnsaved } from 'decroche';
 
 import { cleaned, CLAUSES, endOf, problemOf, totalsOf } from '../contracts.js';
 import { amountsText, PROBLEMS } from '../texts.js';
@@ -12,11 +12,11 @@ import Schedule from './Schedule.vue';
 const props = defineProps({
   sale: { type: Object, required: true },
   seller: { type: Object, required: true },
-  /** Null : rien d'enregistré encore */
+  /** Null: nothing saved yet */
   contract: { type: Object, default: null },
-  /** Le devis de départ : ses montants, son client et ses détails */
+  /** The quote it starts from: its amounts, its client and its details */
   quote: { type: Object, default: null },
-  /** Ses coordonnées sur sa fiche ; null : client effacé */
+  /** Their details on their page; null: deleted client */
   legal: { type: Object, default: null },
   templates: { type: Array, required: true },
   back: { type: String, required: true },
@@ -29,13 +29,15 @@ const isRegular = (lines) => {
 };
 const amounts = ref(props.quote ?? props.sale);
 const templateOf = (clause) => props.templates.find(({ field }) => field === clause) ?? null;
-/** Une date ou un texte vide se tape comme un champ vide */
+/** An empty date or text is typed like an empty field */
 const filled = (values) =>
   Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value ?? '']));
 const kept = props.contract;
 const form = reactive({
   quoteId: kept ? kept.quoteId : (props.quote?.id ?? null),
   title: kept?.title ?? '',
+  /** Theirs at the start, then always the same */
+  language: kept ? (kept.language ?? 'fr') : locale,
   startsOn: kept?.startsOn ?? today(),
   commitmentMonths: String(
     kept ? (kept.commitmentMonths ?? '') : isRegular(amounts.value.lines) ? 12 : '',
@@ -51,12 +53,12 @@ const form = reactive({
 });
 if (!kept && props.quote?.details) form.services = props.quote.details;
 
-/** La version qu'on a ouverte : quelqu'un d'autre a pu enregistrer depuis */
+/** The version we opened: someone else may have saved since */
 let since = kept?.updatedAt ?? null;
 const saved = ref(JSON.stringify(form));
 useUnsaved(() => JSON.stringify(form) !== saved.value);
 
-/** Le contrat comme il sera gardé */
+/** The contract as it will be kept */
 const draft = computed(() => {
   const { lines, depositPercent } = amounts.value;
   return {
@@ -78,10 +80,10 @@ const error = ref('');
 watch(form, () => (error.value = ''));
 
 const QUOTES = [
-  { value: null, label: t('Montants de la vente') },
+  { value: null, label: t('Amounts from the sale') },
   ...props.sale.quotes.map(({ id, number }) => ({
     value: id,
-    label: t('Devis {number}', { number }),
+    label: t('Quote {number}', { number }),
   })),
 ];
 async function pickQuote(id) {
@@ -102,9 +104,9 @@ async function save(validate) {
   if (
     validate &&
     !(await core.ui.confirm({
-      title: t('Valider ce contrat ?'),
-      text: t('Ses clauses et ses montants ne pourront plus changer.'),
-      yes: t('Valider le contrat'),
+      title: t('Finalize this contract?'),
+      text: t('Its clauses and amounts can no longer change.'),
+      yes: t('Finalize contract'),
     }))
   )
     return;
@@ -114,7 +116,7 @@ async function save(validate) {
     const input = { ...form, saleId: props.sale.id, since, validate };
     since = (await core.server.run({ name: 'save', input })).updatedAt;
     saved.value = written;
-    core.ui.toast({ text: validate ? t('Contrat validé') : t('Brouillon enregistré') });
+    core.ui.toast({ text: validate ? t('Contract finalized') : t('Draft saved') });
     emit('changed');
   } catch (failure) {
     error.value = failure.message;
@@ -128,88 +130,84 @@ async function editSeller() {
 </script>
 
 <template>
-  <Page
-    :title="contract ? contract.title : t('Nouveau contrat')"
-    :text="sale.clientName"
-    :back="back"
-  >
+  <Page :title="contract ? contract.title : t('New contract')" :text="sale.clientName" :back="back">
     <template #actions>
       <button type="button" class="btn" :disabled="busy" @click="save(true)">
-        {{ t('Valider le contrat') }}
+        {{ t('Finalize contract') }}
       </button>
       <button type="button" class="btn primary" :disabled="busy" @click="save(false)">
-        {{ t('Enregistrer le brouillon') }}
+        {{ t('Save draft') }}
       </button>
     </template>
 
     <p v-if="error" class="notice danger" role="alert">{{ error }}</p>
     <Segmented
       v-model="view"
-      :label="t('Affichage du contrat')"
+      :label="t('Contract view')"
       :options="[
-        { value: 'edit', label: t('Modifier') },
-        { value: 'read', label: t('Aperçu') },
+        { value: 'edit', label: t('Edit') },
+        { value: 'read', label: t('Preview') },
       ]"
     />
 
     <template v-if="view === 'edit'">
       <p v-if="!seller.address" class="notice">
-        <span class="grow">{{ t('Ton adresse manque : elle s’imprime sur le contrat.') }}</span>
+        <span class="grow">{{ t('Your address is missing: it is printed on the contract.') }}</span>
         <button type="button" class="btn sm" @click="editSeller">
-          {{ t('Remplir mes coordonnées') }}
+          {{ t('Fill in my details') }}
         </button>
       </p>
       <div class="fields">
-        <Field :label="t('Intitulé du contrat')">
+        <Field :label="t('Title of the contract')">
           <input v-model="form.title" maxlength="200" />
         </Field>
-        <Field :label="t('Montants')" :hint="amountsText(amounts.lines)" group>
+        <Field :label="t('Amounts')" :hint="amountsText(amounts.lines)" group>
           <Select
             :model-value="form.quoteId"
             :options="QUOTES"
             :disabled="busy"
-            :aria-label="t('Montants')"
+            :aria-label="t('Amounts')"
             @update:model-value="pickQuote"
           />
         </Field>
-        <Field :label="t('Début du contrat')">
+        <Field :label="t('Contract start')">
           <input v-model="form.startsOn" type="date" />
         </Field>
         <Field
-          :label="t('Engagement en mois')"
-          :hint="end ? t('Jusqu’au {date}', { date: date(end) }) : undefined"
+          :label="t('Commitment in months')"
+          :hint="end ? t('Until {date}', { date: date(end) }) : undefined"
         >
           <input v-model="form.commitmentMonths" inputmode="numeric" maxlength="3" />
         </Field>
         <Field
           v-if="isRegular(amounts.lines)"
-          :label="t('Première échéance de l’abonnement')"
-          :hint="t('Sans date, le jour du début.')"
+          :label="t('First subscription due date')"
+          :hint="t('Without a date, the start day.')"
         >
           <input v-model="form.firstRecurringOn" type="date" :min="form.startsOn" />
         </Field>
         <Field
           v-if="totals.onceCents"
-          :label="amounts.depositPercent ? t('Date du solde') : t('Date du paiement')"
-          :hint="t('Sans date, le jour du début.')"
+          :label="amounts.depositPercent ? t('Balance date') : t('Payment date')"
+          :hint="t('Without a date, the start day.')"
         >
           <input v-model="form.balanceOn" type="date" :min="form.startsOn" />
         </Field>
       </div>
 
       <section>
-        <h2 class="section-title">{{ t('Le client') }}</h2>
+        <h2 class="section-title">{{ t('The client') }}</h2>
         <div class="fields">
-          <Field :label="t('Nom')">
+          <Field :label="t('Name')">
             <input v-model="form.client.name" maxlength="200" />
           </Field>
-          <Field :label="t('SIRET (facultatif)')">
+          <Field :label="t('Company number (optional)')">
             <input v-model="form.client.siret" maxlength="40" />
           </Field>
-          <Field :label="t('Adresse (facultatif)')">
+          <Field :label="t('Address (optional)')">
             <textarea v-model="form.client.address" rows="2" maxlength="500"></textarea>
           </Field>
-          <Field :label="t('E-mail (facultatif)')">
+          <Field :label="t('Email (optional)')">
             <input v-model="form.client.email" type="email" maxlength="200" />
           </Field>
         </div>
@@ -230,7 +228,7 @@ async function editSeller() {
 
     <template v-else>
       <button type="button" class="btn print" @click="paper.print()">
-        {{ t('Imprimer ou enregistrer en PDF') }}
+        {{ t('Print or save as PDF') }}
       </button>
       <ContractDocument ref="paper" :contract="draft" />
     </template>

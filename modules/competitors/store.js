@@ -1,4 +1,4 @@
-/** Ce que les pages lisent et changent, à plusieurs endroits */
+/** What the pages read and change, in several places */
 import { core, locale, t } from 'decroche';
 
 import { AI_FIELDS, plain, siteUrl } from './competitors.js';
@@ -7,13 +7,13 @@ export const list = (collection, options) =>
   core.data.list({ collection, limit: 5000, ...options });
 export const loadCompetitors = () => list('competitors', { sort: 'name' });
 export const pricesOf = (prices, id) => prices.filter(({ competitorId }) => competitorId === id);
-/** Le relevé le plus récent d'abord */
+/** Newest first */
 export const newestFirst = (prices) =>
   [...prices].sort((a, b) => b.observedAt.localeCompare(a.observedAt) || b.id - a.id);
 
 /**
- * Lance la lecture de son site par l'IA et rend la fiche qui l'attend. L'heure notée d'abord sert de numéro : une lecture plus
- * ancienne s'arrête en la voyant.
+ * Starts the AI reading of its website and returns the page waiting for it. The time noted first works as a number:
+ * an older reading stops when it sees it.
  */
 export async function startReading({ id }, mode) {
   const startedAt = new Date().toISOString();
@@ -28,15 +28,15 @@ export async function startReading({ id }, mode) {
   return waiting;
 }
 
-/** Ajoute un concurrent, ou corrige celui-là. Avec un nouveau site, l'IA remplit ce qui est vide. */
+/** Adds a competitor, or corrects this one. With a new website, the AI fills in what is empty. */
 export async function saveCompetitor(previous, { name, website, kind }) {
   const site = siteUrl(website);
-  if (site === null) throw new Error(t('Adresse du site invalide'));
+  if (site === null) throw new Error(t('This website address is not valid'));
   const data = { name: name.trim(), website: site || null, kind };
   const twin = (await loadCompetitors()).find(
     (other) => other.id !== previous?.id && plain(other.name) === plain(data.name),
   );
-  if (twin) throw new Error(t('{name} est déjà dans ta liste.', { name: twin.name }));
+  if (twin) throw new Error(t('{name} is already in your list.', { name: twin.name }));
   const saved = previous
     ? await core.data.update({ collection: 'competitors', id: previous.id, data })
     : await core.data.create({ collection: 'competitors', data });

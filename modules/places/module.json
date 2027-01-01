@@ -1,6 +1,6 @@
 {
-  "name": "Studios et lieux",
-  "description": "Ajoute à une fiche les salles, leurs tarifs, les horaires et les équipements, et cherche des studios de musique et des lieux à louer.",
+  "name": "Studios and venues",
+  "description": "Adds rooms, their prices, opening hours and facilities to a client’s profile, and looks for music studios and venues for hire.",
   "icon": "home",
   "category": "prospect",
   "enabledByDefault": false,
@@ -10,8 +10,8 @@
         "id": "studio",
         "label": "Studio",
         "plural": "Studios",
-        "about": "studio de musique (répétition, enregistrement, mixage)",
-        "opening": "Bonjour, je suis bien chez {name} ? Comment suivez-vous vos réservations aujourd’hui ?",
+        "about": "music studio (rehearsal, recording, mixing)",
+        "opening": "Hi, is this {name}? How do you keep track of your bookings today?",
         "words": {
           "fr": "studios",
           "en": "studios"
@@ -20,12 +20,12 @@
       },
       {
         "id": "venue",
-        "label": "Lieu",
-        "plural": "Lieux",
-        "about": "lieu événementiel à louer",
+        "label": "Venue",
+        "plural": "Venues",
+        "about": "event venue for hire",
         "usual": true,
-        "sized": "lieu de {seats} places",
-        "opening": "Bonjour, vous louez bien {name} pour des événements ? Comment suivez-vous vos demandes aujourd’hui ?",
+        "sized": "venue for {seats} people",
+        "opening": "Hi, do you hire out {name} for events? How do you keep track of your enquiries today?",
         "words": {
           "fr": "lieux?",
           "en": "venues?"
@@ -34,52 +34,52 @@
       }
     ],
     "fit": {
-      "label": "Propose la location de salles ou des réservations au public",
-      "description": "Répétition ou enregistrement à l’heure ou à la séance, location de salle ou concerts accueillis.",
-      "short": "Loue des salles ou prend des réservations",
-      "no": "Ne loue pas de salle au public",
-      "unclear": "Pas sûr qu’il loue des salles au public",
-      "check": "Vérifie qu’il loue ses salles ou prend des réservations.",
-      "outOfScope": "Hors cible : ni un studio, ni un lieu qui loue ses salles"
+      "label": "Offers room hire or bookings to the public",
+      "description": "Rehearsal or recording by the hour or session, room hire or concerts hosted.",
+      "short": "Rents out rooms or takes bookings",
+      "no": "Doesn’t rent rooms to the public",
+      "unclear": "Not sure they rent rooms to the public",
+      "check": "Check that they rent out their rooms or take bookings.",
+      "outOfScope": "Off target: neither a studio nor a venue that rents out its rooms"
     },
     "columns": [
       {
         "key": "salles",
-        "label": "Nombre de salles estimé",
-        "description": "Nombre de salles ou d’espaces réservables, d’après le site (estimation si besoin, dite comme telle).",
+        "label": "Estimated number of rooms",
+        "description": "Number of bookable rooms or spaces, according to the website (estimated if needed, and labelled as such).",
         "always": true
       },
       {
         "key": "outil_reservation",
-        "label": "Outil de réservation actuel",
-        "description": "Comment on réserve aujourd’hui : logiciel dédié (nom), outil générique (Google Agenda, Calendly…), formulaire, téléphone ou e-mail seulement.",
+        "label": "Current booking tool",
+        "description": "How bookings are made today: dedicated software (name), generic tool (Google Calendar, Calendly…), form, phone or email only.",
         "always": true
       },
       {
         "key": "capacite",
-        "label": "Capacité",
-        "description": "Combien de personnes le lieu accueille, assises et debout.",
+        "label": "Capacity",
+        "description": "How many people the venue holds, seated and standing.",
         "kinds": ["venue"],
         "matches": "capaci|jauge|places|personnes|guests"
       },
       {
         "key": "prix",
-        "label": "Prix de location",
-        "description": "Prix affiché pour louer le lieu, et pour quelle durée.",
+        "label": "Hire price",
+        "description": "Listed price to hire the venue, and for how long.",
         "kinds": ["venue"],
         "matches": "prix|tarif|price|rates?\\b"
       }
     ],
     "examples": [
-      "Des châteaux de 100 à 300 places autour de Lyon, avec un parc",
-      "Des péniches à louer pour des soirées à Paris",
-      "Des halles et des domaines qui accueillent des mariages en Provence"
+      "Country estates for 100 to 300 guests around Melbourne, with a garden",
+      "Boats to hire for parties on Sydney Harbour",
+      "Barns and wineries that host weddings in the Yarra Valley"
     ],
     "targets": [
       {
         "id": "rehearsal_studio",
-        "label": "Studios de répétition",
-        "hint": "Des groupes y louent une salle à l’heure",
+        "label": "Rehearsal studios",
+        "hint": "Bands hire a room there by the hour",
         "entityType": "studio",
         "osm": ["studio~^(rehearsal|musical_instrument_practice)$"],
         "overture": ["recording_and_rehearsal_studio"],
@@ -87,15 +87,15 @@
         "naf": [
           {
             "code": "59.20Z",
-            "label": "Enregistrement sonore et édition musicale",
+            "label": "Sound recording and music publishing",
             "keywords": ["studio", "répétition"]
           }
         ]
       },
       {
         "id": "recording_studio",
-        "label": "Studios d’enregistrement",
-        "hint": "Enregistrement, mixage, production",
+        "label": "Recording studios",
+        "hint": "Recording, mixing, production",
         "entityType": "studio",
         "osm": ["studio~^(audio|music|recording)$"],
         "overture": ["recording_and_rehearsal_studio"],
@@ -103,15 +103,15 @@
         "naf": [
           {
             "code": "59.20Z",
-            "label": "Enregistrement sonore et édition musicale",
+            "label": "Sound recording and music publishing",
             "keywords": ["studio", "enregistrement", "recording"]
           }
         ]
       },
       {
         "id": "concert_venue",
-        "label": "Salles de concert et de spectacle",
-        "hint": "Théâtres, auditoriums et centres culturels compris",
+        "label": "Concert and performance venues",
+        "hint": "Including theatres, auditoriums and arts centres",
         "entityType": "venue",
         "osm": ["amenity=music_venue", "amenity=arts_centre"],
         "overture": [
@@ -132,14 +132,14 @@
         "naf": [
           {
             "code": "90.04Z",
-            "label": "Gestion de salles de spectacles"
+            "label": "Running of performance halls"
           }
         ]
       },
       {
         "id": "club",
-        "label": "Clubs et discothèques",
-        "hint": "Karaokés compris",
+        "label": "Nightclubs",
+        "hint": "Including karaoke bars",
         "entityType": "venue",
         "osm": ["amenity=nightclub"],
         "overture": ["nightlife_venue", "karaoke_venue"],
@@ -147,21 +147,21 @@
         "naf": [
           {
             "code": "93.29Z",
-            "label": "Autres activités récréatives et de loisirs (discothèques comprises)",
+            "label": "Other recreation and leisure activities (nightclubs included)",
             "keywords": ["discothèque", "club", "salle", "concert"]
           }
         ]
       },
       {
         "id": "bar_live",
-        "label": "Bars et cafés-concerts",
-        "hint": "Beaucoup n’ont pas de scène : à choisir si tu vises les bars",
+        "label": "Bars and live music cafés",
+        "hint": "Many don’t have a stage: choose them if you’re after bars",
         "entityType": "venue",
         "osm": ["live_music=yes"],
         "naf": [
           {
             "code": "56.30Z",
-            "label": "Débits de boissons",
+            "label": "Bars and pubs",
             "keywords": ["concert", "live", "scène", "club"]
           }
         ],
@@ -169,8 +169,8 @@
       },
       {
         "id": "event_venue",
-        "label": "Salles de réception",
-        "hint": "Mariages, séminaires, salons",
+        "label": "Function rooms",
+        "hint": "Weddings, seminars, trade shows",
         "entityType": "venue",
         "osm": ["amenity=events_venue", "amenity=conference_centre"],
         "overture": ["event_venue", "exhibition_and_trade_fair_venue"],
@@ -178,20 +178,20 @@
         "naf": [
           {
             "code": "82.30Z",
-            "label": "Organisation de foires, salons professionnels et congrès",
+            "label": "Organisation of fairs, trade shows and conferences",
             "keywords": ["salle", "espace", "lieu", "réception"]
           },
           {
             "code": "68.20B",
-            "label": "Location de biens immobiliers (salles de réception)",
+            "label": "Property rental (function rooms)",
             "keywords": ["salle", "réception", "séminaire"]
           }
         ]
       },
       {
         "id": "music_school",
-        "label": "Écoles de musique",
-        "hint": "Elles ont souvent des salles à louer",
+        "label": "Music schools",
+        "hint": "They often have rooms for hire",
         "entityType": "venue",
         "osm": ["amenity=music_school"],
         "overture": ["music_school"],
@@ -199,7 +199,7 @@
         "naf": [
           {
             "code": "85.52Z",
-            "label": "Enseignement culturel",
+            "label": "Cultural education",
             "keywords": ["musique"]
           }
         ],
@@ -210,7 +210,7 @@
       {
         "kind": "studio",
         "words": ["radio", "fm", "tv", "tele", "television", "france televisions", "podcast"],
-        "reason": "Studio de radio ou de télévision"
+        "reason": "Radio or television studio"
       }
     ]
   }

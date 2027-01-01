@@ -1,5 +1,5 @@
 <script setup>
-/** Écrire ce qu'un client a dit, quand on ne l'a pas noté pendant l'appel : l'IA le range aussitôt */
+/** Write what a client said when it was not noted during the call: the AI sorts it right away */
 import { ref } from 'vue';
 import { t } from 'decroche';
 
@@ -19,13 +19,13 @@ async function submit() {
 
 <template>
   <Dialog
-    :title="t('Pourquoi {name} a dit non ?', { name: client.name })"
-    :submit-label="t('Garder')"
+    :title="t('Why did {name} say no?', { name: client.name })"
+    :submit-label="t('Keep')"
     :disabled="!note.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <Field :label="t('Ce qu’il t’a dit')" :hint="t('Avec ses mots si possible.')">
+    <Field :label="t('What they told you')" :hint="t('In their own words if possible.')">
       <textarea v-model="note" :maxlength="LIMITS.note" rows="4" required></textarea>
     </Field>
   </Dialog>

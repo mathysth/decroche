@@ -1,7 +1,7 @@
 <script setup>
 /**
- * « Déjà chez » : les concurrents d'un client ou d'une entreprise trouvée, et de quoi en ajouter un, même nouveau. Le slot
- * `extra` se met à côté de chaque nom.
+ * “Already with”: the competitors of a client or of a company that was found, and a way to add one, even a new one.
+ * The `extra` slot sits next to each name.
  */
 import { computed, ref } from 'vue';
 import { t } from 'decroche';
@@ -22,7 +22,7 @@ const options = computed(() => [
   ...props.competitors
     .filter(({ id }) => !props.links.some(({ competitorId }) => competitorId === id))
     .map(({ id, name }) => ({ value: id, label: name })),
-  { value: NEW, label: t('Nouveau concurrent') },
+  { value: NEW, label: t('New competitor') },
 ]);
 
 const creating = ref(false);
@@ -37,10 +37,10 @@ function created({ id }) {
 </script>
 
 <template>
-  <div class="picker" role="group" :aria-label="t('Déjà chez')">
+  <div class="picker" role="group" :aria-label="t('Already with')">
     <div v-for="{ link, competitor } in linked" :key="competitor.id" class="entry">
       <Chip :name="competitor.name" :disabled="disabled" @remove="emit('remove', link)">
-        <Link :to="`sheet/${competitor.id}`" class="ellipsis" :title="t('Voir sa fiche')">{{
+        <Link :to="`sheet/${competitor.id}`" class="ellipsis" :title="t('View their page')">{{
           competitor.name
         }}</Link>
       </Chip>
@@ -49,8 +49,8 @@ function created({ id }) {
     <Select
       :model-value="null"
       :options="options"
-      :placeholder="linked.length ? t('Ajouter') : t('Choisir un concurrent')"
-      :aria-label="t('Ajouter un concurrent')"
+      :placeholder="linked.length ? t('Add') : t('Pick a competitor')"
+      :aria-label="t('Add a competitor')"
       :disabled="disabled"
       size="sm"
       @update:model-value="choose"
@@ -77,7 +77,7 @@ function created({ id }) {
   max-width: 100%;
 }
 
-/* Avec son prix, chaque concurrent a sa ligne */
+/* With its price, each competitor gets its own row */
 .entry:has(> :nth-child(2)) {
   flex: 1 0 100%;
 }

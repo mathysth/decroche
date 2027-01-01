@@ -16,6 +16,7 @@ import {
 } from '../../../sdk/server.js';
 
 import { LIMITS, type AppFiles, type AppManifest, type CodeError } from '../shared/app.js';
+import { backFromFrench, inFrench } from '../shared/french.js';
 import { readManifest } from './manifest-schema.js';
 import { PAGE_SECRET } from './methods.js';
 
@@ -310,7 +311,7 @@ const secretsOnPages = (files: AppFiles, { secrets }: AppManifest): CodeError[] 
         })),
     );
 
-/** `locales/en.json` : { "le texte écrit dans le module": "sa traduction" } */
+/** `locales/fr.json`, `locales/en.json` : { "le texte écrit dans le module": "sa traduction" } */
 function readTexts(files: AppFiles): { texts: LocaleTexts; errors: CodeError[] } {
   const texts: LocaleTexts = {};
   const errors: CodeError[] = [];
@@ -334,7 +335,7 @@ function readTexts(files: AppFiles): { texts: LocaleTexts; errors: CodeError[] }
       });
     }
   }
-  return { texts, errors };
+  return { texts: texts.fr ? { ...texts, en: backFromFrench(texts) } : texts, errors };
 }
 
 /** Trop de fichiers, trop lourd : la raison, ou null */
@@ -367,7 +368,7 @@ export const views = { ${views.map(({ key }, at) => `${JSON.stringify(key)}: V${
   const misused = [...deafTo(files, manifest), ...secretsOnPages(files, manifest), ...textErrors];
   const all = [...ui.errors, ...(server?.errors ?? []), ...misused];
   return {
-    manifest,
+    manifest: texts.fr ? inFrench(manifest, texts.fr) : manifest,
     code:
       ui.errors.length || misused.length
         ? null

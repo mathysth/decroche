@@ -60,6 +60,7 @@ export interface Runnable {
   server: string | null;
   granted: AppGrant;
   draft: boolean;
+  texts?: LocaleTexts;
 }
 /** Les travaux lancés sans être attendus : on ne redémarre pas au milieu */
 const working = new Set<Promise<unknown>>();
@@ -107,7 +108,9 @@ export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> 
   try {
     return await runJob(app.server, job, host);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const said = error instanceof Error ? error.message : String(error);
+    // Le serveur parle français, même quand le module est écrit dans une autre langue
+    const message = app.texts?.fr?.[said] ?? said;
     writeLog(app.id, 'error', `${job.kind} « ${job.name} » : ${message}`);
     throw error instanceof AppError ? error : new AppError(message);
   }
@@ -119,6 +122,7 @@ export const codeOf = ({ id, built, granted }: Running): Runnable => ({
   server: built.server,
   granted,
   draft: false,
+  texts: built.code.texts,
 });
 
 /** Un événement tel que les modules le lisent */

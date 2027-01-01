@@ -14,14 +14,14 @@ const names = new Map([
 ]);
 const folders = foldersOf(files, names);
 
-it('range les fichiers par client, dans l’ordre alphabétique', () => {
+it('files documents by client, in alphabetical order', () => {
   expect(folders).toEqual([
     { id: 8, name: 'Café du Port', count: 1 },
     { id: 7, name: 'Péniche Alma', count: 2 },
   ]);
 });
 
-it('cherche sans accent, dans le nom du fichier et celui du client', () => {
+it('searches without accents, in the name of the file and of the client', () => {
   expect(matcher('ete flyer')('Flyer été.pdf')).toBe(true);
   const clients = [
     { id: 7, name: 'Péniche Alma' },
@@ -29,7 +29,7 @@ it('cherche sans accent, dans le nom du fichier et celui du client', () => {
   ];
   const found = search('peniche', { files, folders, names, clients });
   expect(found.files.map(({ id }) => id)).toEqual([2, 3]);
-  // Un client sans fichier a aussi son dossier : c'est là qu'on dépose le premier
+  // A client without files has a folder too: that is where the first one is dropped
   expect(found.folders).toEqual([
     { id: 7, name: 'Péniche Alma', count: 2 },
     { id: 9, name: 'Péniche Nova', count: 0 },
@@ -37,6 +37,6 @@ it('cherche sans accent, dans le nom du fichier et celui du client', () => {
   expect(search('alma offre', { files, folders, names, clients: [] }).files).toEqual([files[1]]);
 });
 
-it('choisit une icône d’après l’extension', () => {
+it('picks an icon from the extension', () => {
   expect(['a.JPG', 'a.xlsx', 'a.pdf', 'a'].map(iconOf)).toEqual(['image', 'table', 'file', 'file']);
 });

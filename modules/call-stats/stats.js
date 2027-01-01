@@ -1,13 +1,13 @@
-/** Compter des appels : par jour, par personne, par issue. Les jours sont ceux de Paris, comme le core les donne. */
+/** Counting calls: by day, by person, by outcome. Days are in Paris time, as the core gives them. */
 
-/** Ce que donne un appel, du meilleur au moins bon */
+/** What a call leads to, from best to worst */
 export const OUTCOMES = ['interesse', 'rappeler', 'pas_de_reponse', 'pas_interesse', 'autre'];
 const outcomeOf = (outcome) => (OUTCOMES.includes(outcome) ? outcome : 'autre');
 
 export const LENGTH = { today: 1, '7d': 7, '30d': 30, all: Infinity };
 export const PERIODS = Object.keys(LENGTH);
 
-/** « 2026-03-01 » décalé de `delta` jours */
+/** “2026-03-01” moved by `delta` days */
 export function shiftDay(day, delta) {
   const [year, month, date] = day.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, date + delta)).toISOString().slice(0, 10);
@@ -19,12 +19,12 @@ export function count(calls) {
   return {
     total: calls.length,
     byOutcome,
-    /** Clients différents */
+    /** Different clients */
     clients: new Set(calls.map(({ clientId }) => clientId)).size,
   };
 }
 
-/** Premier jour de la période ; pour « tout », celui du premier appel */
+/** First day of the period; for “all”, the day of the first call */
 export const startOf = (calls, period, today) =>
   period === 'all'
     ? calls.reduce((first, { day }) => (day < first ? day : first), today)
@@ -34,7 +34,7 @@ export const within = (calls, period, today) => {
   return calls.filter(({ day }) => day >= from && day <= today);
 };
 
-/** Les appels rangés par une clé, dans l'ordre où elle apparaît */
+/** Calls grouped by a key, in the order the keys appear */
 export function groupBy(calls, keyOf) {
   const groups = new Map();
   for (const call of calls) {
@@ -45,10 +45,10 @@ export function groupBy(calls, keyOf) {
   return groups;
 }
 
-/** « none » : un appel noté avant les comptes */
+/** “none”: a call logged before accounts existed */
 export const personOf = ({ userId }) => (userId === null ? 'none' : String(userId));
 
-/** Chaque jour de la période, du plus récent au plus ancien, jours sans appel compris */
+/** Every day of the period, newest first, days without calls included */
 export function byDay(calls, from, today) {
   const groups = groupBy(calls, ({ day }) => day);
   const days = [];
@@ -62,15 +62,15 @@ export function byDay(calls, from, today) {
   return days;
 }
 
-/** Qui a appelé, de la personne la plus active à la moins active */
+/** Who called, from the most active person to the least active */
 export const byPerson = (calls) =>
   [...groupBy(calls, personOf)]
     .map(([key, own]) => ({ key, name: own[0].by, counts: count(own) }))
     .sort((a, b) => b.counts.total - a.counts.total || (a.name ?? '').localeCompare(b.name ?? ''));
 
 /**
- * Les appels de la même durée, juste avant ; null quand on n'appelait pas encore pendant toute cette durée, ou qu'il n'y en
- * a eu aucun.
+ * The calls over the same length of time, just before; null when nobody was calling yet for that whole time, or when
+ * there were none.
  */
 export function before(calls, period, today) {
   const days = LENGTH[period];
@@ -82,6 +82,6 @@ export function before(calls, period, today) {
 }
 
 const MANY = 60;
-/** Du plus ancien au plus récent. Sur une longue période, seulement les jours où quelqu'un a appelé. */
+/** Oldest first. Over a long period, only the days when someone called. */
 export const chartDays = (days) =>
   (days.length > MANY ? days.filter(({ counts }) => counts.total) : [...days]).reverse();

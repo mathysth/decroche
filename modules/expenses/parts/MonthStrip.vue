@@ -1,5 +1,5 @@
 <script setup>
-/** Les sorties de chaque mois, côte à côte ; un clic ouvre le mois. Ce qui est prévu a un contour, sans fond. */
+/** The spending of each month, side by side; a click opens the month. What is planned has an outline and no fill. */
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { money, month as monthName, t } from 'decroche';
 
@@ -7,15 +7,15 @@ const props = defineProps({ bars: Array });
 const month = defineModel();
 
 const max = computed(() => Math.max(1, ...props.bars.map(({ cents }) => cents)));
-/** L'année, sous le premier mois montré puis à chaque mois de janvier */
+/** The year, under the first month shown and then under every January */
 const yearOf = (value, index) => (index === 0 || value.endsWith('-01') ? value.slice(0, 4) : '');
 const spoken = (bar) => {
   const facts = { month: monthName(bar.month), amount: money(bar.cents) };
-  return bar.planned ? t('{month} : {amount} prévus', facts) : t('{month} : {amount}', facts);
+  return bar.planned ? t('{month}: {amount} expected', facts) : t('{month}: {amount}', facts);
 };
 
 const strip = ref(null);
-/** Un long historique défile : on arrive sur le mois ouvert, pas sur le plus ancien */
+/** A long history scrolls: we land on the open month, not on the oldest */
 onMounted(async () => {
   await nextTick();
   const chosen = strip.value?.querySelector('[aria-pressed="true"]');
@@ -25,7 +25,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div ref="strip" class="strip" role="group" :aria-label="t('Sorties mois par mois')">
+  <div ref="strip" class="strip" role="group" :aria-label="t('Outgoings month by month')">
     <button
       v-for="(bar, index) in bars"
       :key="bar.month"

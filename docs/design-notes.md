@@ -185,7 +185,8 @@ servent. `legacy` garde les textes d'avant la refonte : on n'y ajoute rien. Une 
 - **Des espaces normales partout**, dans le code comme dans les traductions : `tr()`, `withColon()` et `quoted()` posent
   les insécables à l'affichage. Écrites dans la clé, elles la rendraient introuvable. Apostrophe ’ dans ce qui s'affiche.
 - On dit « client », jamais « prospect » ni « lead ». En anglais aussi : « client », jamais « customer ».
-- Les noms de fichiers, d'adresses et de variables sont en anglais, les commentaires en français.
+- Les noms de fichiers, d'adresses et de variables sont en anglais, les commentaires de `src/` en français. Dans `modules/`,
+  tout est écrit en anglais, et le français est dans `locales/fr.json`.
 
 ### Sécurité
 

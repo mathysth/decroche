@@ -1,4 +1,7 @@
-/** Ce qui se passe sans la page : l'IA lit le site d'un concurrent, et ce qu'on a noté suit une entreprise devenue cliente */
+/**
+ * What happens without the page: the AI reads a competitor's website, and what we noted follows a company that
+ * becomes a client
+ */
 import { action, core, on } from 'decroche';
 
 import { AI_FIELDS, NO_TEXT } from './competitors.js';
@@ -21,10 +24,10 @@ import {
 const list = (collection, where) => core.data.list({ collection, where, limit: 5000 });
 const change = (id, data) => core.data.update({ collection: 'competitors', id, data });
 
-/** En dessous, le site n'a presque rien à lire : son contenu s'affiche en JavaScript */
+/** Below this, the website has almost nothing to read: its content renders in JavaScript */
 const MIN_TEXT = 300;
 
-/** Son site, plus celui où il s'adresse aux entreprises quand il est à part : celui-là d'abord, c'est l'offre qui compte */
+/** Its website, plus the one for companies when it is separate: that one first, the offer is what matters */
 async function readSite(website) {
   const main = await core.web.read({ url: website, ...PAGES });
   const pro = proSite(main[0]);
@@ -40,7 +43,7 @@ async function findPrices({ name, website }, pages) {
   if (!priced.length) return [];
   const { prices } = await core.ai.extract({
     system: PRICES_SYSTEM,
-    prompt: `Concurrent : ${name} (${website})\n\n${pagesText(priced)}`,
+    prompt: `Competitor: ${name} (${website})\n\n${pagesText(priced)}`,
     schema: PRICES_SCHEMA,
   });
   return keepWritten(prices, priced);
@@ -48,26 +51,27 @@ async function findPrices({ name, website }, pages) {
 async function findSignals({ name, website }, locale) {
   const { data, urls } = await core.ai.search({
     system: signalsSystem(locale),
-    prompt: `Cherche des signaux sur ce concurrent : ${name} (${website})`,
+    prompt: `Look for signals about this competitor: ${name} (${website})`,
     schema: SIGNALS_SCHEMA,
     searches: 6,
   });
   return keepSeen(data.signals, urls);
 }
 
-/** Remplace les prix lus sur son site ; ceux qu'on a notés ne changent pas */
+/** Replaces the prices read on its website; the ones we noted do not change */
 async function savePrices(competitorId, prices) {
   for (const { id, sourceUrl } of await list('prices', { competitorId }))
     if (sourceUrl) await core.data.remove({ collection: 'prices', id });
   const observedAt = new Date().toISOString();
-  // Le plus récent se montre d'abord : à l'envers, les formules gardent leur ordre
+  // The newest shows first: reversed, the plans keep their order
   const items = prices.map((price) => ({ competitorId, observedAt, ...price })).reverse();
   if (items.length) await core.data.createMany({ collection: 'prices', items });
 }
 
 /**
- * `mode` : « fill » ne remplit que ce qui est vide, « replace » réécrit tout sauf les notes, « prices » relève seulement ses
- * prix. `startedAt` : si la fiche en attend une autre, son site a changé et cette lecture ne vaut plus.
+ * `mode`: “fill” only fills what is empty, “replace” rewrites everything but the notes, “prices” only collects the
+ * prices. `startedAt`: if the page is waiting for another reading, its website has changed and this one no longer
+ * counts.
  */
 action('read', async ({ id, mode, startedAt, locale }) => {
   const now = async () => {
@@ -85,26 +89,27 @@ action('read', async ({ id, mode, startedAt, locale }) => {
       await change(id, { reading: null, failure: null });
       return;
     }
-    // Sans les avis du web ni ses prix, la fiche garde son intérêt : on la remplit et on dit ce qui manque
+    // Without the web reviews or the prices, the page is still useful: we fill it in and say what
+    // is missing
     const [web, prices, kinds, settings, company] = await Promise.all([
-      findSignals(competitor, locale).catch(noted('Avis sur le web')),
-      findPrices(competitor, pages).catch(noted('Prix')),
+      findSignals(competitor, locale).catch(noted('Web reviews')),
+      findPrices(competitor, pages).catch(noted('Prices')),
       core.clients.kinds(),
       core.settings.get(),
       competitor.company
         ? null
         : core.companies
             .find({ name: competitor.name, website: competitor.website })
-            .then((found) => found.company, noted('Registre')),
+            .then((found) => found.company, noted('Company register')),
     ]);
     const sheet = await core.ai.extract({
       system: sheetSystem(locale, settings.instructions),
       business: true,
       prompt: [
-        `Concurrent : ${competitor.name} (${competitor.website})`,
+        `Competitor: ${competitor.name} (${competitor.website})`,
         pagesText(pages),
-        `### Signaux trouvés ailleurs sur le web\n${
-          web?.map(({ fact, url }) => `- ${fact} (${url})`).join('\n') || 'Aucun.'
+        `### Signals found elsewhere on the web\n${
+          web?.map(({ fact, url }) => `- ${fact} (${url})`).join('\n') || 'None.'
         }`,
       ].join('\n\n'),
       schema: sheetSchema(kinds.map(({ key }) => key)),
@@ -128,28 +133,28 @@ action('read', async ({ id, mode, startedAt, locale }) => {
       failure: null,
     });
   } catch (error) {
-    // Fiche supprimée pendant la lecture : plus rien à noter
+    // Deleted during the reading: nothing left to note
     if (await now().catch(() => null)) await change(id, { reading: null, failure: error.message });
   }
   await core.events.emit({ name: 'read', data: { id } });
 });
-/** Une partie ratée ne perd pas le reste */
+/** A part that fails does not lose the rest */
 const noted = (what) => (error) => {
   globalThis.console.error(what, error);
   return null;
 };
 
-/** Sa fiche, ses prix, et le lien avec chaque client. Les clients restent. */
+/** Its page, its prices, and the link with each client. The clients stay. */
 action('remove', async ({ id }) => {
   const me = await core.team.me();
-  if (me?.role !== 'admin') throw new Error('Seul un administrateur peut faire ça.');
+  if (me?.role !== 'admin') throw new Error('Only an administrator can do that.');
   for (const collection of ['clients', 'found', 'paid', 'prices'])
     for (const record of await list(collection, { competitorId: id }))
       await core.data.remove({ collection, id: record.id });
   await core.data.remove({ collection: 'competitors', id });
 });
 
-/** Noté pendant le tri d'une recherche : ça suit l'entreprise devenue cliente */
+/** Noted while sorting a search: it follows the company that became a client */
 on('find.accepted', async ({ clientId, data }) => {
   if (!clientId) return;
   const linked = await core.data.list({ collection: 'clients', clientId });

@@ -9,9 +9,9 @@ const contract = (more = {}) => ({
   commitmentMonths: 2,
   firstRecurringOn: null,
   balanceOn: '2026-03-15',
-  services: 'Un site',
+  services: 'A website',
   client: { name: 'Alma' },
-  seller: { address: '1 rue du Port' },
+  seller: { address: '1 Harbour Street' },
   lines: [line(100_000, 'once'), line(5_000, 'monthly')],
   depositPercent: 30,
   ...more,
@@ -19,14 +19,14 @@ const contract = (more = {}) => ({
 const due = (more) =>
   installments(contract(more)).map(({ kind, dueOn, amountCents }) => [kind, dueOn, amountCents]);
 
-describe('échéancier d’un contrat', () => {
-  it('garde la fin du mois', () => {
+describe('payments of a contract', () => {
+  it('keeps the end of the month', () => {
     expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
     expect(addMonths('2026-11-30', 3)).toBe('2027-02-28');
     expect(addMonths('2026-01-31', 2)).toBe('2026-03-31');
   });
 
-  it('demande l’acompte au début, le solde à sa date, et chaque mois d’engagement', () => {
+  it('asks for the deposit at the start, the balance on its date, and every month of the commitment', () => {
     expect(due()).toEqual([
       ['deposit', '2026-01-31', 30_000],
       ['monthly', '2026-01-31', 5_000],
@@ -35,7 +35,7 @@ describe('échéancier d’un contrat', () => {
     ]);
   });
 
-  it('sans acompte ou tout d’avance, demande une seule fois', () => {
+  it('asks only once without a deposit, or with everything upfront', () => {
     const lines = [line(100_000, 'once')];
     for (const depositPercent of [0, 100])
       expect(due({ lines, depositPercent, commitmentMonths: null, balanceOn: null })).toEqual([
@@ -43,7 +43,7 @@ describe('échéancier d’un contrat', () => {
       ]);
   });
 
-  it('s’arrête à la fin de l’engagement', () => {
+  it('stops at the end of the commitment', () => {
     const lines = [line(12_000, 'yearly')];
     expect(due({ lines, commitmentMonths: 24 }).map(([, day]) => day)).toEqual([
       '2026-01-31',
@@ -54,7 +54,7 @@ describe('échéancier d’un contrat', () => {
     ).toHaveLength(2);
   });
 
-  it('dit à la vente ce qui est un abonnement', () => {
+  it('tells the sale what is a subscription', () => {
     const plan = planOf(contract());
     expect(plan.endsOn).toBe('2026-03-31');
     expect(plan.payments.map(({ label, recurring }) => [label, recurring])).toEqual([
@@ -66,8 +66,8 @@ describe('échéancier d’un contrat', () => {
   });
 });
 
-describe('ce qui manque', () => {
-  it('laisse passer un contrat complet', () => expect(problemOf(contract())).toBeNull());
+describe('what is missing', () => {
+  it('lets a complete contract through', () => expect(problemOf(contract())).toBeNull());
   it.each([
     ['seller', { seller: { address: '' } }],
     ['title', { title: '' }],
@@ -83,14 +83,14 @@ describe('ce qui manque', () => {
   ])('%s', (key, more) => expect(problemOf(contract(more))).toBe(key));
 });
 
-it('ne garde ni champ vide, ni date sans montant à payer', () => {
+it('keeps no empty field, and no date without an amount to pay', () => {
   const form = {
     title: ' Site ',
     startsOn: '2026-01-31',
     commitmentMonths: '',
     firstRecurringOn: '2026-02-01',
     balanceOn: '',
-    services: ' Un site ',
+    services: ' A website ',
     client: { name: 'Alma', siret: ' ' },
   };
   expect(cleaned(form, [line(100, 'once')])).toMatchObject({
@@ -98,7 +98,7 @@ it('ne garde ni champ vide, ni date sans montant à payer', () => {
     commitmentMonths: null,
     firstRecurringOn: null,
     balanceOn: null,
-    services: 'Un site',
+    services: 'A website',
     endTerms: null,
     client: { name: 'Alma', address: null, siret: null },
   });

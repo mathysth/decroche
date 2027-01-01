@@ -1,7 +1,7 @@
 <script setup>
 /**
- * Pourquoi ce client a dit non : la phrase de l'IA, ses raisons, ses mots. Un administrateur corrige ; un commercial lit, et
- * note ce qui manque. Rien à montrer tant qu'il n'a pas dit non.
+ * Why this client said no: the AI's sentence, their reasons, their words. An administrator corrects; a salesperson
+ * reads, and notes what is missing. Nothing to show until they have said no.
  */
 import { computed, ref } from 'vue';
 import { ago, core, on, t, useAsync, useClient } from 'decroche';
@@ -27,7 +27,7 @@ for (const event of ['refusals.changed', 'lead.refused', 'lead.unrefused', 'lead
 
 const reasonsOf = ({ reasonIds }) => data.value.reasons.filter(({ id }) => reasonIds.includes(id));
 
-/* ---- Noter pourquoi ----------------------------------------------------------------------------------------------------------- */
+/* ---- Note why ---------------------------------------------------------------------------------------------------- */
 const asking = computed(() => data.value.refused && !data.value.refusals.length);
 const note = ref('');
 const busy = ref(false);
@@ -44,26 +44,26 @@ async function add() {
   busy.value = false;
 }
 
-/* ---- Corriger ------------------------------------------------------------------------------------------------------------------ */
+/* ---- Correct ----------------------------------------------------------------------------------------------------- */
 const ACTIONS = [
-  { key: 'edit', label: t('Corriger'), icon: 'edit' },
-  { key: 'read', label: t('Relancer l’IA'), icon: 'refresh' },
-  { key: 'remove', label: t('Retirer'), icon: 'trash', danger: true, separated: true },
+  { key: 'edit', label: t('Fix'), icon: 'edit' },
+  { key: 'read', label: t('Run the AI again'), icon: 'refresh' },
+  { key: 'remove', label: t('Remove'), icon: 'trash', danger: true, separated: true },
 ];
 const editing = ref(null);
 async function readAgain(refusal) {
   const yes =
     !refusal.edited ||
     (await core.ui.confirm({
-      title: t('Relancer l’IA sur ce refus ?'),
+      title: t('Run the AI again on this refusal?'),
       text: t(
-        'Tu l’as corrigé à la main : la phrase, ses mots et les raisons seront remplacés. Ta note d’origine ne change pas.',
+        'You corrected it by hand: the sentence, their words and the reasons will be replaced. Your original note doesn’t change.',
       ),
-      yes: t('Relancer'),
+      yes: t('Run again'),
     }));
   if (yes) await attempt(() => startReading(refusal));
 }
-/** Gardé de côté : sa note ne revient pas dans les refus à ranger */
+/** Kept aside: its note does not come back in the refusals to sort */
 async function setRemoved({ id }, removed) {
   const ok = await attempt(() => change('refusals', id, { removed }));
   await reload();
@@ -71,7 +71,7 @@ async function setRemoved({ id }, removed) {
 }
 async function remove(refusal) {
   if (!(await setRemoved(refusal, true))) return;
-  if (await core.ui.toast({ text: t('Il ne compte plus dans tes refus'), undo: true }))
+  if (await core.ui.toast({ text: t('It no longer counts in your refusals'), undo: true }))
     await setRemoved(refusal, false);
 }
 function act(refusal, key) {
@@ -92,11 +92,11 @@ function saved() {
       v-model="note"
       :maxlength="LIMITS.note"
       rows="2"
-      :aria-label="t('Pourquoi il a dit non')"
-      :placeholder="t('Pourquoi il a dit non ? Avec ses mots si possible.')"
+      :aria-label="t('Why they said no')"
+      :placeholder="t('Why did they say no? In their own words if possible.')"
     ></textarea>
     <button v-if="note.trim()" type="submit" class="btn sm" :disabled="busy">
-      {{ t('Noter') }}
+      {{ t('Record') }}
     </button>
   </form>
   <ul v-else-if="data?.refusals.length" class="list-plain">
@@ -107,7 +107,7 @@ function saved() {
           v-if="data.isAdmin && !isWorking(refusal)"
           :items="ACTIONS"
           icon="more"
-          :aria-label="t('Ce refus')"
+          :aria-label="t('This refusal')"
           align="end"
           button-class="btn ghost icon sm"
           @select="act(refusal, $event)"
@@ -115,10 +115,10 @@ function saved() {
       </div>
       <p v-if="refusal.quote" class="muted">{{ quoted(refusal.quote) }}</p>
       <p v-if="isWorking(refusal)" class="muted small">
-        {{ t('L’IA résume pourquoi il a dit non…') }}
+        {{ t('The AI is summing up why they said no…') }}
       </p>
       <p v-else-if="refusal.failure" class="danger-text small">
-        {{ t('L’IA n’a pas pu le résumer : {error}', { error: refusal.failure }) }}
+        {{ t('The AI couldn’t sum it up: {error}', { error: t(refusal.failure) }) }}
       </p>
       <p v-if="refusal.reasonIds.length" class="chips">
         <template v-for="{ id, name } in reasonsOf(refusal)" :key="id">
@@ -128,7 +128,7 @@ function saved() {
       </p>
       <details v-if="refusal.summary">
         <summary class="muted small">
-          {{ t('Ta note, {ago}', { ago: ago(refusal.refusedAt) }) }}
+          {{ t('Your note, {ago}', { ago: ago(refusal.refusedAt) }) }}
         </summary>
         <RichText :value="refusal.note" />
       </details>

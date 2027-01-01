@@ -1,13 +1,13 @@
-/** Ce que les pages et server.js ont en commun : pas d'écran ici, pas de core */
+/** What the pages and server.js share: no screen here, no core */
 
-/** Unité d'un prix relevé : abonnement, commission, ou montant par réservation */
+/** Unit of a price: subscription, commission, or amount per booking */
 export const UNITS = ['per_month', 'per_year', 'percent', 'per_booking'];
 
-/** Ce que l'IA remplit en lisant le site ; les notes restent toujours à toi */
+/** What the AI fills in by reading the website; the notes always stay yours */
 export const AI_FIELDS = ['pricing', 'features', 'strengths', 'weaknesses', 'pitch', 'reasons'];
 
 const SITE = /^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?::\d+)?(\/\S*)?$/i;
-/** « privateaser.com » → « https://privateaser.com » ; vide sans adresse, null si ce n'en est pas une */
+/** “privateaser.com” → “https://privateaser.com”; empty without an address, null if it is not one */
 export function siteUrl(text) {
   const site = String(text ?? '').trim();
   if (!site) return '';
@@ -19,7 +19,7 @@ export const hostOf = (url) =>
     ?.replace(/^www\./i, '')
     .toLowerCase() ?? '';
 
-/** La même page, écrite autrement : sans « www. », sans ancre ni suivi, sans barre à la fin */
+/** The same page, written differently: without “www.”, anchor, tracking or trailing slash */
 export const pageKey = (url) =>
   String(url ?? '')
     .trim()
@@ -30,7 +30,7 @@ export const pageKey = (url) =>
     .replace(/\/$/, '')
     .toLowerCase();
 
-/** Sans accent ni majuscule : pour comparer deux noms */
+/** Without accents or capitals, to compare two names */
 export const plain = (text) =>
   String(text ?? '')
     .normalize('NFD')
@@ -43,7 +43,7 @@ export function median(values) {
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
-/** Une fourchette par unité, dans l'ordre des unités */
+/** One range per unit, in the order of the units */
 export const rangesOf = (prices) =>
   UNITS.flatMap((unit) => {
     const amounts = prices.filter((price) => price.unit === unit).map(({ amount }) => amount);
@@ -61,7 +61,8 @@ export const rangesOf = (prices) =>
   });
 
 /**
- * Un prix tapé dans un champ, prêt à garder ; null s'il manque quelque chose. `hundredths` : des centimes, ou des centièmes de %
+ * A price typed in a field, ready to keep; null if something is missing. `hundredths`: cents, or hundredths of a
+ * percent
  */
 export function readPrice(hundredths, { competitorId, unit, plan }) {
   const max = unit === 'percent' ? 100 : 1_000_000;
@@ -77,9 +78,9 @@ export function readPrice(hundredths, { competitorId, unit, plan }) {
   };
 }
 
-/** Une lecture commencée il y a plus de dix minutes ne finira plus : le serveur a redémarré */
+/** A reading started more than ten minutes ago will never finish: the server restarted */
 export const isReading = ({ reading }, now = Date.now()) =>
   !!reading && now - Date.parse(reading.startedAt) < 600_000;
 
-/** Son site s'affiche en JavaScript : la lecture n'y trouve presque rien */
+/** The website renders in JavaScript: the reading finds almost nothing there */
 export const NO_TEXT = 'no-text';

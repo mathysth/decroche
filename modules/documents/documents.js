@@ -1,4 +1,4 @@
-/** Dossiers et recherche. Un dossier est un client ; null : ce qui est à toute l'équipe. */
+/** Folders and search. A folder is a client; null: what belongs to the whole team. */
 
 const simple = (text) =>
   text
@@ -6,13 +6,13 @@ const simple = (text) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-/** Tous les mots cherchés, sans tenir compte des accents ni de l'ordre */
+/** Every word searched for, ignoring accents and order */
 export function matcher(query) {
   const words = simple(query).split(/\s+/).filter(Boolean);
   return (text) => words.every((word) => simple(text).includes(word));
 }
 
-/** Les clients qui ont un fichier, par ordre alphabétique ; `names` : id → nom */
+/** The clients who have a file, in alphabetical order; `names`: id → name */
 export function foldersOf(files, names) {
   const counts = new Map();
   for (const { clientId } of files)
@@ -22,7 +22,7 @@ export function foldersOf(files, names) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Partout à la fois ; `clients` : ceux que l'application trouve avec ces mots, même sans fichier */
+/** Everywhere at once; `clients`: the ones the app finds with these words, even without files */
 export function search(query, { files, folders, names, clients }) {
   const matches = matcher(query);
   const found = new Set(clients.map(({ id }) => id));

@@ -1,7 +1,7 @@
 <script setup>
 /**
- * Un nouvel e-mail. À un client, il part par sa conversation et y reste ; à quelqu'un d'autre, directement. Ce qu'on a
- * commencé est gardé dans ce navigateur, et se retrouve dans « Pas envoyés ».
+ * A new email. To a client, it leaves from their conversation and stays there; to anyone else, directly. What was
+ * started is kept in this browser, and found again in “Not sent”.
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { core, t } from 'decroche';
@@ -18,17 +18,17 @@ const from = ref(
 const track = ref(true);
 const { busy, run } = useAction();
 
-/* ---- À qui ---- */
+/* ---- To whom ----------------------------------------------------------------------------------------------------- */
 const to = computed(() => written.value.to.trim());
-/** Choisi dans la liste, mais sans adresse sur sa fiche */
+/** Chosen in the list, but without an address on their page */
 const missing = ref('');
 async function pick() {
-  const client = await core.ui.pickClient({ title: t('À qui écris-tu ?') });
+  const client = await core.ui.pickClient({ title: t('Who are you writing to?') });
   if (!client) return;
   missing.value = client.email ? '' : client.name;
   if (client.email) written.value.to = client.email;
 }
-/** À qui est l'adresse tapée ; null tant qu'on ne sait pas, ou qu'elle n'est pas finie */
+/** Whose address was typed; null while we do not know, or while it is unfinished */
 const found = ref(null);
 watch(
   to,
@@ -38,7 +38,7 @@ watch(
     missing.value = '';
     let late = false;
     const timer = setTimeout(async () => {
-      // Hors ligne : on le redemande au moment d'envoyer
+      // Offline: we ask again when sending
       const next = await core.mail.recipient({ address }).catch(() => null);
       if (!late) found.value = next;
     }, 250);
@@ -50,7 +50,7 @@ watch(
   { immediate: true },
 );
 
-/* ---- Envoyer ---- */
+/* ---- Send -------------------------------------------------------------------------------------------------------- */
 const ready = computed(
   () =>
     /^\S+@\S+\.\S{2,}$/.test(to.value) &&
@@ -69,16 +69,16 @@ async function send() {
   if (!done) return;
   written.value = { ...EMPTY };
   emit('sent');
-  const text = t('Envoyé à {address}', { address: done.to });
+  const text = t('Sent to {address}', { address: done.to });
   if (!done.clientId) core.ui.toast({ text });
-  else if (await core.ui.toast({ text, action: t('Voir le client') }))
+  else if (await core.ui.toast({ text, action: t('View client') }))
     core.ui.go({ to: `/clients/${done.clientId}` });
 }
 async function discard() {
   const before = { ...written.value };
   written.value = { ...EMPTY };
   missing.value = '';
-  if (await core.ui.toast({ text: t('Brouillon effacé'), undo: true })) written.value = before;
+  if (await core.ui.toast({ text: t('Draft cleared'), undo: true })) written.value = before;
 }
 const started = computed(() => Object.values(written.value).some((text) => text.trim()));
 
@@ -90,17 +90,15 @@ onMounted(() => (to.value ? bodyField : toField).value?.focus());
 <template>
   <div class="scroll">
     <p v-if="!addresses.length" class="muted paused">
-      {{
-        t('Tes adresses sont en pause : remets-en une en service dans les réglages pour écrire.')
-      }}
+      {{ t('Your addresses are paused: turn one back on in the settings to write.') }}
     </p>
     <form v-else class="new" @submit.prevent="send">
       <div v-if="addresses.length > 1" class="row">
-        <span class="label">{{ t('De') }}</span>
+        <span class="label">{{ t('From') }}</span>
         <Sender v-model="from" :addresses="addresses" />
       </div>
       <div class="row">
-        <label class="label" for="new-mail-to">{{ t('À') }}</label>
+        <label class="label" for="new-mail-to">{{ t('To') }}</label>
         <input
           id="new-mail-to"
           ref="toField"
@@ -112,26 +110,26 @@ onMounted(() => (to.value ? bodyField : toField).value?.focus());
           spellcheck="false"
           maxlength="254"
           :disabled="busy"
-          :placeholder="t('Son adresse e-mail')"
+          :placeholder="t('Their email address')"
           aria-describedby="new-mail-who"
         />
         <button type="button" class="btn sm" :disabled="busy" @click="pick">
-          <Icon name="users" :size="16" />{{ t('Choisir un client') }}
+          <Icon name="users" :size="16" />{{ t('Choose a client') }}
         </button>
       </div>
       <p id="new-mail-who" class="small who" role="status">
         <span v-if="missing" class="danger-text">{{
-          t('Je n’ai pas l’adresse e-mail de {name} : tape-la ici.', { name: missing })
+          t('I don’t have an email address for {name}: type it here.', { name: missing })
         }}</span>
         <span v-else-if="found?.taken" class="danger-text">{{
-          t('Quelqu’un d’autre suit déjà ce client.')
+          t('Someone else already follows this client.')
         }}</span>
         <span v-else-if="found?.client" class="muted">{{
-          t('{name} : le message restera dans sa conversation.', { name: found.client.name })
+          t('{name}: the message will stay in their conversation.', { name: found.client.name })
         }}</span>
       </p>
       <div class="row">
-        <label class="label" for="new-mail-subject">{{ t('Objet') }}</label>
+        <label class="label" for="new-mail-subject">{{ t('Subject') }}</label>
         <input
           id="new-mail-subject"
           v-model="written.subject"
@@ -147,18 +145,18 @@ onMounted(() => (to.value ? bodyField : toField).value?.focus());
         rows="14"
         maxlength="20000"
         :disabled="busy"
-        :aria-label="t('Ton message')"
-        :placeholder="t('Écris ton message. Ta signature s’ajoute toute seule.')"
+        :aria-label="t('Your message')"
+        :placeholder="t('Write your message. Your signature is added for you.')"
         @keydown.meta.enter.prevent="send"
         @keydown.ctrl.enter.prevent="send"
       ></textarea>
       <div class="end">
-        <Checkbox v-model="track" class="small track" :label="t('Savoir s’il l’ouvre')" />
+        <Checkbox v-model="track" class="small track" :label="t('Know if they open it')" />
         <button v-if="started" type="button" class="btn ghost" :disabled="busy" @click="discard">
-          {{ t('Effacer') }}
+          {{ t('Clear') }}
         </button>
         <button type="submit" class="btn primary" :disabled="!ready || busy">
-          <Spinner v-if="busy" :size="16" />{{ t('Envoyer') }}
+          <Spinner v-if="busy" :size="16" />{{ t('Send') }}
         </button>
       </div>
     </form>

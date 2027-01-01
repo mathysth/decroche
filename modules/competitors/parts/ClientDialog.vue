@@ -1,5 +1,5 @@
 <script setup>
-/** Quelqu'un repéré chez ce concurrent : il devient un client à appeler, rattaché à lui */
+/** Someone spotted at this competitor: they become a client to call, linked to it */
 import { reactive } from 'vue';
 import { core, t } from 'decroche';
 
@@ -18,7 +18,7 @@ async function submit() {
   const client = await core.clients.create({
     name,
     ...contact,
-    notes: listing && t('Sa page chez {name} : {url}', { name: competitor, url: listing }),
+    notes: listing && t('Their page on {name}: {url}', { name: competitor, url: listing }),
     ifKnown: 'return',
   });
   const links = await list('clients', { clientId: client.id });
@@ -30,30 +30,32 @@ async function submit() {
 
 <template>
   <Dialog
-    :title="t('Un client de {name}', { name: competitor.name })"
-    :hint="t('Si tu l’as déjà, il est seulement rattaché à {name}.', { name: competitor.name })"
-    :submit-label="t('Ajouter')"
+    :title="t('A client of {name}', { name: competitor.name })"
+    :hint="
+      t('If you already have them, they are just linked to {name}.', { name: competitor.name })
+    "
+    :submit-label="t('Add')"
     :disabled="!form.name.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <Field :label="t('Nom')">
+    <Field :label="t('Name')">
       <input v-model="form.name" maxlength="120" autocomplete="off" required />
     </Field>
     <div class="fields">
-      <Field :label="t('Ville (facultatif)')">
+      <Field :label="t('City (optional)')">
         <input v-model="form.city" maxlength="120" autocomplete="off" />
       </Field>
-      <Field :label="t('Téléphone (facultatif)')">
+      <Field :label="t('Phone (optional)')">
         <input v-model="form.phone" type="tel" maxlength="60" autocomplete="off" />
       </Field>
     </div>
-    <Field :label="t('Son site (facultatif)')">
+    <Field :label="t('Their website (optional)')">
       <input v-model="form.website" inputmode="url" maxlength="300" autocomplete="off" />
     </Field>
     <Field
-      :label="t('Sa page chez {name} (facultatif)', { name: competitor.name })"
-      :hint="t('Gardée dans ses notes.')"
+      :label="t('Their page on {name} (optional)', { name: competitor.name })"
+      :hint="t('Kept in their notes.')"
     >
       <input v-model="form.listing" inputmode="url" maxlength="500" autocomplete="off" />
     </Field>

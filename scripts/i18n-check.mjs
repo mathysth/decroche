@@ -113,15 +113,15 @@ for (const id of readdirSync(join(root, 'modules'))) {
   });
 }
 
-/** Ceux de `modules/`, dans le format de tout le monde : t() et locales/en.json */
+/** Ceux de `modules/`, dans le format de tout le monde : écrits en anglais avec t(), et leur français dans locales/fr.json */
 const packed = readdirSync(join(root, '../modules')).map((id) => {
   const folder = join(root, '../modules', id);
   const used = new Map();
   for (const name of readdirSync(folder, { recursive: true }).map(String)) {
     if (!/\.(vue|js|ts)$/.test(name) || /\.spec\./.test(name)) continue;
     const source = readFileSync(join(folder, name), 'utf8');
-    // Les refus de server.js se lisent à l'écran aussi
-    const said = name === 'server.js' ? '(?<![\\w.$])t\\(|new Error\\(' : '(?<![\\w.$])t\\(';
+    // Les refus se lisent à l'écran aussi
+    const said = '(?<![\\w.$])t\\(|new Error\\(';
     for (const match of source.matchAll(new RegExp(`(?:${said})\\s*(${STRING})`, 'g')))
       used.set(unquote(match[1]), `../modules/${id}/${name}`);
   }
@@ -134,7 +134,15 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
       recordFields: card.trade?.fields,
       search: card.trade,
     }),
-    ...(card.trade?.targets ?? []).flatMap(({ label, hint }) => [label, hint]),
+    ...(card.trade?.targets ?? []).flatMap(({ label, hint, naf = [] }) => [
+      label,
+      hint,
+      ...naf.map((code) => code.label),
+    ]),
+    ...(card.trade?.kinds ?? []).map(({ about }) => about),
+    ...Object.values(card.collections ?? {}).map(({ about }) => about),
+    ...(card.events ?? []).map(({ about }) => about),
+    card.files?.about,
     ...(card.trade?.exclude ?? []).map(({ reason }) => reason),
     card.client?.label,
     card.found?.label,
@@ -154,7 +162,7 @@ const packed = readdirSync(join(root, '../modules')).map((id) => {
     ]),
     ...(card.pages ?? []).flatMap(({ label, words }) => [label, words]),
   ].filter(Boolean);
-  return { id, used, shown, en: read('locales/en.json'), enServer: {} };
+  return { id, used, shown, fr: read('locales/fr.json') };
 });
 
 const need = (used, ...dictionaries) => {
@@ -182,11 +190,19 @@ for (const { id, used, en, enServer, manifest, steps } of modules) {
       if (enServer[key] === undefined) missing.push([key, `modules/${id}, manifeste`]);
 }
 
-for (const { id, used, shown, en } of packed) {
-  need(used, en, core.en);
+for (const { id, used, shown, fr } of packed) {
+  need(used, fr);
   for (const key of shown)
-    if (en[key] === undefined) missing.push([key, `../modules/${id}/module.json`]);
-  noExtra(new Map([...used, ...shown.map((key) => [key, id])]), en, `../modules/${id}`);
+    if (fr[key] === undefined) missing.push([key, `../modules/${id}/module.json`]);
+  noExtra(new Map([...used, ...shown.map((key) => [key, id])]), fr, `../modules/${id}`);
+  // Le serveur renvoie le français : deux textes qui s'y confondent n'auraient plus qu'un anglais
+  const french = new Map();
+  for (const [key, text] of Object.entries(fr)) {
+    const twin = french.get(text);
+    if (twin !== undefined && shown.includes(key) !== shown.includes(twin))
+      problems.push(`Même français (${id}) : ${JSON.stringify(twin)} et ${JSON.stringify(key)}`);
+    french.set(text, key);
+  }
 }
 
 if (process.argv.includes('--list')) {
@@ -196,10 +212,13 @@ if (process.argv.includes('--list')) {
 problems.unshift(...missing.map(([key, file]) => `Manquant (${file}) : ${JSON.stringify(key)}`));
 
 const names = (text) => new Set([...text.matchAll(/\{(\w+)/g)].map((match) => match[1]));
-for (const [key, text] of [core, ...modules, ...packed].flatMap(({ en, enServer }) => [
-  ...Object.entries(en),
-  ...Object.entries(enServer),
-])) {
+for (const [key, text] of [core, ...modules, ...packed].flatMap(
+  ({ en = {}, enServer = {}, fr = {} }) => [
+    ...Object.entries(en),
+    ...Object.entries(enServer),
+    ...Object.entries(fr),
+  ],
+)) {
   const known = names(key);
   for (const name of names(text))
     if (!known.has(name)) problems.push(`Repère inconnu {${name}} : ${JSON.stringify(key)}`);

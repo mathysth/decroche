@@ -1,5 +1,5 @@
 <script setup>
-/** Un message dans la liste : gras tant qu'il n'est pas lu, et sa dernière ligne dit où il en est */
+/** A message in the list: bold until it is read, and its last line says where it stands */
 import { t } from 'decroche';
 
 import { stamp } from '../words.js';
@@ -8,19 +8,19 @@ defineProps({
   to: { type: String, required: true },
   name: { type: String, required: true },
   subject: { type: String, required: true },
-  /** Absent : pas encore parti */
+  /** Missing: not sent yet */
   at: { type: String, default: '' },
   current: Boolean,
-  /** Messages reçus dans ce fil */
+  /** Messages received in this thread */
   count: { type: Number, default: 1 },
-  /** On sait déjà de qui il s'agit */
+  /** We already know who it is */
   faceless: Boolean,
   unread: Boolean,
   hasFiles: Boolean,
   answered: Boolean,
   note: { type: String, default: '' },
   noteIcon: { type: String, default: '' },
-  /** `seen` : il l'a ouvert ; `failed` : à reprendre */
+  /** `seen`: they opened it; `failed`: to try again */
   tone: { type: String, default: null },
 });
 </script>
@@ -41,16 +41,16 @@ defineProps({
         <span class="marks">
           <template v-if="hasFiles"
             ><Icon name="paperclip" :size="15" /><span class="sr-only">{{
-              t('Pièce jointe')
+              t('Attachment')
             }}</span></template
           >
           <template v-if="answered"
             ><Icon name="undo" :size="15" /><span class="sr-only">{{
-              t('Tu as répondu')
+              t('You replied')
             }}</span></template
           >
           <span v-if="unread" class="dot"
-            ><span class="sr-only">{{ t('Non lu') }}</span></span
+            ><span class="sr-only">{{ t('Not read yet') }}</span></span
           >
         </span>
         <span v-if="note" class="note" :class="tone"

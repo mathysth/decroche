@@ -1,5 +1,5 @@
 <script setup>
-/** Un autre message du même fil : une ligne, qui s'ouvre sur place */
+/** Another message of the same thread: a row that opens in place */
 import { ref } from 'vue';
 import { core, moment, t } from 'decroche';
 
@@ -31,14 +31,14 @@ function toggle() {
   open.value = !open.value;
   if (open.value && !mail.value) load();
 }
-// Pas encore lu : il s'ouvre avec le reste du fil
+// Not read yet: it opens with the rest of the thread
 if (!sent && !props.line.seen) toggle();
 </script>
 
 <template>
   <li>
     <button type="button" class="line" :aria-expanded="open" @click="toggle">
-      <b class="ellipsis">{{ sent ? t('Toi') : nameOf(line.from) }}</b>
+      <b class="ellipsis">{{ sent ? t('You') : nameOf(line.from) }}</b>
       <span v-if="sent" class="small opens" :class="openedOf(line.opens).sure ? 'sure' : 'muted'"
         ><Icon :name="openedOf(line.opens).icon" :size="15" /><span class="ellipsis">{{
           openedOf(line.opens).text
@@ -78,7 +78,7 @@ li + li {
   font-weight: 550;
 }
 
-/* À l'étroit, c'est elle qui se coupe, pas le nom */
+/* When space is tight, this is what gets cut, not the name */
 .opens {
   display: flex;
   flex-shrink: 99;

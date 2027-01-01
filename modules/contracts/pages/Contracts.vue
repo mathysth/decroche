@@ -1,5 +1,5 @@
 <script setup>
-/** Tous les contrats, et de quoi en commencer un : un contrat part toujours d'une vente */
+/** Every contract, and a way to start one: a contract always starts from a sale */
 import { computed, ref } from 'vue';
 import { core, on, t, useAsync } from 'decroche';
 
@@ -22,7 +22,7 @@ const { data, error, reload } = useAsync(async () => {
 on('sale.changed', reload);
 const taken = computed(() => new Set(data.value?.map(({ saleId }) => saleId)));
 
-/** Ses ventes encore sans contrat */
+/** Their sales that have no contract yet */
 const choosing = ref(null);
 const busy = ref(false);
 const open = (saleId) => core.ui.go({ to: `contract/${saleId}` });
@@ -30,15 +30,15 @@ async function sell({ id: clientId }) {
   choosing.value = null;
   const sale = await core.ui.addSale({
     clientId,
-    title: t('Que couvre le contrat ?'),
-    yes: t('Continuer'),
+    title: t('What does the contract cover?'),
+    yes: t('Continue'),
   });
   if (sale) open(sale.id);
 }
 async function start() {
   busy.value = true;
   try {
-    const client = await core.ui.pickClient({ title: t('Le contrat est pour qui ?') });
+    const client = await core.ui.pickClient({ title: t('Who is the contract for?') });
     if (!client) return;
     const sales = (await core.sales.list({ clientId: client.id })).filter(
       ({ id, status }) => status !== 'lost' && !taken.value.has(id),
@@ -54,31 +54,31 @@ async function start() {
 </script>
 
 <template>
-  <Page :title="t('Contrats')">
+  <Page :title="t('Contracts')">
     <template #actions>
       <button type="button" class="btn primary" :disabled="!data || busy" @click="start">
-        {{ t('Nouveau contrat') }}
+        {{ t('New contract') }}
       </button>
     </template>
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!data" />
     <Empty
       v-else-if="!data.length"
-      :title="t('Aucun contrat')"
-      :text="t('Choisis un client et ce qu’il achète : le contrat s’ouvre déjà rempli.')"
+      :title="t('No contracts')"
+      :text="t('Pick a client and what they are buying: the contract opens already filled in.')"
     />
     <DataTable
       v-else
       :rows="data"
       :columns="[
-        { key: 'title', label: t('Contrat') },
+        { key: 'title', label: t('Contract') },
         { key: 'clientName', label: t('Client') },
-        { key: 'status', label: t('Où il en est') },
-        { key: 'startsOn', label: t('Début'), format: 'date' },
+        { key: 'status', label: t('Status') },
+        { key: 'startsOn', label: t('Start'), format: 'date' },
       ]"
       searchable
       @open="open($event.saleId)"
@@ -89,7 +89,7 @@ async function start() {
       </template>
       <template #status="{ row }">
         {{ row.status }}
-        <span v-if="row.signedAt" class="tag">{{ t('PDF signé') }}</span>
+        <span v-if="row.signedAt" class="tag">{{ t('Signed PDF') }}</span>
       </template>
     </DataTable>
 

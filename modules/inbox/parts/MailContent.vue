@@ -1,7 +1,7 @@
 <script setup>
 /**
- * Le texte d'un message et ses pièces jointes. Ses images du web ne se chargent que si on les demande, une fois par
- * personne ; un fichier se voit ici, et ne s'enregistre que si on veut.
+ * The text of a message and its attachments. Its web images only load when asked for, once per person; a file can be
+ * seen here, and is only saved if wanted.
  */
 import { computed, ref, shallowRef, watch } from 'vue';
 import { core, fileSize, t } from 'decroche';
@@ -27,7 +27,7 @@ async function choose(shown) {
   if (await run(() => core.mail.showImages({ address, shown }))) imagesChoice.set(address, shown);
 }
 
-/** Adresses des images qui manquent, données par <Html> */
+/** Addresses of the missing images, given by <Html> */
 const remote = ref([]);
 const images = shallowRef({});
 const reading = ref(false);
@@ -36,7 +36,7 @@ watch([showImages, () => remote.value.join('\n')], async ([shown]) => {
   const urls = remote.value.filter((url) => !(url in images.value)).slice(0, 100);
   if (!urls.length) return;
   reading.value = true;
-  // Des images qui ne viennent pas n'empêchent pas de lire
+  // Images that do not come do not prevent reading
   const found = await core.mail.images({ ...place.value, urls }).catch(() => ({}));
   reading.value = false;
   if (showImages.value) images.value = { ...images.value, ...found };
@@ -50,10 +50,10 @@ const attachment = ({ index, name, size }) => ({ mail: { ...place.value, index }
     <p v-if="remote.length && !showImages" class="images">
       <Icon name="image" :size="17" />
       <span class="grow">{{
-        t('Images masquées : les afficher dit à l’expéditeur que tu as ouvert son message.')
+        t('Images hidden: showing them tells the sender you opened their message.')
       }}</span>
       <button type="button" class="btn sm" :disabled="busy" @click="choose(true)">
-        {{ t('Toujours les afficher') }}
+        {{ t('Always show them') }}
       </button>
     </p>
     <Html
@@ -62,7 +62,7 @@ const attachment = ({ index, name, size }) => ({ mail: { ...place.value, index }
       :images="images"
       @remote="remote = $event"
     />
-    <p v-if="reading" class="muted small" role="status">{{ t('Les images arrivent…') }}</p>
+    <p v-if="reading" class="muted small" role="status">{{ t('Images are coming…') }}</p>
     <button
       v-else-if="remote.length && showImages"
       type="button"
@@ -70,24 +70,24 @@ const attachment = ({ index, name, size }) => ({ mail: { ...place.value, index }
       :disabled="busy"
       @click="choose(false)"
     >
-      {{ t('Ne plus afficher ses images') }}
+      {{ t('Stop showing their images') }}
     </button>
   </template>
-  <p v-else class="muted">{{ t('Ce message est vide.') }}</p>
+  <p v-else class="muted">{{ t('This message is empty.') }}</p>
 
-  <ul v-if="mail.files.length" class="files list-plain" :aria-label="t('Pièces jointes')">
+  <ul v-if="mail.files.length" class="files list-plain" :aria-label="t('Attachments')">
     <li v-for="file in mail.files" :key="file.index">
       <button type="button" class="file" @click="core.ui.viewFile(attachment(file))">
         <Icon :name="/\.(?:png|jpe?g|gif|webp|avif)$/i.test(file.name) ? 'image' : 'file'" />
         <span class="ellipsis">{{ file.name }}</span>
         <span class="muted small">{{ fileSize(file.size) }}</span>
-        <b class="small">{{ t('Voir') }}</b>
+        <b class="small">{{ t('View') }}</b>
       </button>
       <button
         type="button"
         class="btn ghost icon"
-        :aria-label="t('Enregistrer {name}', { name: file.name })"
-        :title="t('Enregistrer')"
+        :aria-label="t('Save {name}', { name: file.name })"
+        :title="t('Save')"
         @click="core.ui.openFile(attachment(file))"
       >
         <Icon name="download" :size="18" />

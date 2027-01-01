@@ -18,7 +18,7 @@ const form = reactive({
   endsOn: previous?.endsOn ?? '',
   included: previous?.included ?? true,
 });
-/** Null tant qu'il manque quelque chose */
+/** Null while something is missing */
 const ready = computed(() => {
   try {
     return clean({ ...form, amountCents: cents(form.amount) });
@@ -37,31 +37,31 @@ async function save() {
 
 <template>
   <Dialog
-    :title="expense ? t('Modifier la dépense') : t('Ajouter une dépense')"
-    :submit-label="t('Enregistrer')"
+    :title="expense ? t('Edit expense') : t('Add an expense')"
+    :submit-label="t('Save')"
     :submit="save"
     :disabled="!ready"
     @close="emit('close')"
   >
-    <Field :label="t('Nom de la dépense')">
+    <Field :label="t('Expense name')">
       <input v-model="form.name" maxlength="160" required />
     </Field>
     <div class="fields">
-      <Field :label="t('Montant (€)')">
+      <Field :label="t('Amount (€)')">
         <input v-model="form.amount" inputmode="decimal" maxlength="20" required />
       </Field>
-      <Field :label="t('Fréquence')" group>
-        <Select v-model="form.frequency" :options="options" :aria-label="t('Fréquence')" />
+      <Field :label="t('Frequency')" group>
+        <Select v-model="form.frequency" :options="options" :aria-label="t('Frequency')" />
       </Field>
     </div>
     <div class="fields">
-      <Field :label="form.frequency === 'once' ? t('Date de la dépense') : t('Première échéance')">
+      <Field :label="form.frequency === 'once' ? t('Expense date') : t('First payment date')">
         <input v-model="form.startsOn" type="date" required />
       </Field>
-      <Field v-if="form.frequency !== 'once'" :label="t('Fin de la dépense (facultative)')">
+      <Field v-if="form.frequency !== 'once'" :label="t('Expense end date (optional)')">
         <input v-model="form.endsOn" type="date" :min="form.startsOn || undefined" />
       </Field>
     </div>
-    <Checkbox v-model="form.included" :label="t('Inclure dans les totaux')" />
+    <Checkbox v-model="form.included" :label="t('Include in totals')" />
   </Dialog>
 </template>

@@ -1,5 +1,5 @@
 <script setup>
-/** L'IA lit tous les refus et dit ce qui revient. Faite sur demande, pour les filtres choisis, puis gardée. */
+/** The AI reads every refusal and says what keeps coming back. Made on request, for the chosen filters, then kept. */
 import { computed } from 'vue';
 import { ago, core, t } from 'decroche';
 
@@ -23,11 +23,11 @@ const working = computed(() => !!synthesis.value && isWorking(synthesis.value));
 
 async function write() {
   const yes = await core.ui.confirm({
-    title: content.value ? t('Refaire la synthèse ?') : t('Faire la synthèse ?'),
-    text: t('Refus à lire : {count}. C’est pris sur le budget IA du mois.', {
+    title: content.value ? t('Redo the summary?') : t('Write the summary?'),
+    text: t('Refusals to read: {count}. It comes out of this month’s AI budget.', {
       count: Math.min(shown.value.length, SYNTHESIS_MAX),
     }),
-    yes: content.value ? t('La refaire') : t('Faire la synthèse'),
+    yes: content.value ? t('Redo it') : t('Write the summary'),
   });
   if (yes)
     await attempt(() =>
@@ -45,19 +45,22 @@ const objections = computed(() =>
 </script>
 
 <template>
-  <Page :title="t('Synthèse des refus')" :back="`./${queryOf(filters)}`">
+  <Page :title="t('Refusal summary')" :back="`./${queryOf(filters)}`">
     <template v-if="content" #text>{{
-      t('Faite {ago} sur {count} refus.', { ago: ago(synthesis.madeAt), count: synthesis.count })
+      t('Written {ago} from {count} {count:refusal|refusals}.', {
+        ago: ago(synthesis.madeAt),
+        count: synthesis.count,
+      })
     }}</template>
     <template v-if="content" #actions>
       <button type="button" class="btn" :disabled="working || !shown.length" @click="write">
-        {{ t('La refaire') }}
+        {{ t('Redo it') }}
       </button>
     </template>
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!data" />
 
@@ -71,34 +74,38 @@ const objections = computed(() =>
       />
       <CatchUp :rows="data.rows" :count="data.toRead" />
       <p v-if="working" class="notice info" role="status">
-        {{ t('Je lis tous ces refus. Ça prend une minute ou deux, et elle sera gardée ici.') }}
+        {{
+          t('I’m reading all these refusals. It takes a minute or two, and the summary stays here.')
+        }}
       </p>
       <p v-else-if="synthesis?.failure" class="notice danger" role="alert">
-        {{ synthesis.failure }}
+        {{ t(synthesis.failure) }}
       </p>
 
       <div v-if="content">
         <p class="overview">{{ content.overview }}</p>
-        <h2 class="section-title">{{ t('Ce qui revient') }}</h2>
+        <h2 class="section-title">{{ t('What comes up') }}</h2>
         <ul class="list-plain objections">
           <li v-for="{ title, detail, count, rows } in objections" :key="title">
             <h3>{{ title }}</h3>
             <p>{{ detail }}</p>
             <details v-if="rows.length">
-              <summary class="link">{{ t('{count} refus', { count: rows.length }) }}</summary>
+              <summary class="link">
+                {{ t('{count} {count:refusal|refusals}', { count: rows.length }) }}
+              </summary>
               <RefusalList :rows="rows" />
               <p v-if="rows.length < count" class="muted small">
-                {{ t('Supprimés depuis : {count}.', { count: count - rows.length }) }}
+                {{ t('Deleted since: {count}.', { count: count - rows.length }) }}
               </p>
             </details>
-            <p v-else class="muted small">{{ t('{count} refus', { count }) }}</p>
+            <p v-else class="muted small">{{ t('{count} {count:refusal|refusals}', { count }) }}</p>
           </li>
         </ul>
-        <h2 class="section-title">{{ t('Ce que ça dit du métier') }}</h2>
+        <h2 class="section-title">{{ t('What it says about the industry') }}</h2>
         <ul>
           <li v-for="insight in content.sectorInsights" :key="insight">{{ insight }}</li>
         </ul>
-        <h2 class="section-title">{{ t('Des idées pour ton offre') }}</h2>
+        <h2 class="section-title">{{ t('Ideas for your offer') }}</h2>
         <ul>
           <li v-for="{ idea, why } in content.productIdeas" :key="idea">
             <strong>{{ idea }}</strong>
@@ -113,23 +120,23 @@ const objections = computed(() =>
           class="btn"
           @click="setFilters(EVERYTHING)"
         >
-          {{ t('Voir tous les refus') }}
+          {{ t('See all refusals') }}
         </button>
       </Empty>
       <Empty
         v-else-if="!working"
-        :title="t('Pas encore de synthèse')"
+        :title="t('No summary yet')"
         :text="
           t(
-            'Je lis tous ces refus et je te dis ce qui revient, ce que ça dit du métier et ce que tu pourrais changer.',
+            'I read all these refusals and tell you what comes up, what it says about the industry and what you could change.',
           )
         "
       >
         <button type="button" class="btn primary" @click="write">
-          {{ t('Faire la synthèse') }}
+          {{ t('Write the summary') }}
         </button>
         <button v-if="latest" type="button" class="btn ghost" @click="setFilters(latest.filters)">
-          {{ t('Revoir la dernière') }}
+          {{ t('See the last one') }}
         </button>
       </Empty>
     </template>

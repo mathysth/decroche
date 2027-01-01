@@ -1,28 +1,50 @@
 {
-  "name": "Dépenses",
-  "description": "Ce que l’entreprise paie, mois par mois : abonnements, frais annuels et achats.",
+  "name": "Expenses",
+  "description": "What the company pays, month by month: subscriptions, yearly fees and purchases.",
   "icon": "wallet",
   "category": "manage",
   "adminOnly": true,
-  "pages": [{ "path": "", "label": "Dépenses", "file": "pages/Expenses.vue" }],
+  "pages": [
+    {
+      "path": "",
+      "label": "Expenses",
+      "file": "pages/Expenses.vue"
+    }
+  ],
   "collections": {
     "expenses": {
-      "about": "les dépenses de l’entreprise, data = { name, amountCents, frequency: monthly | yearly | once, startsOn, endsOn, included: false si laissée hors du total }"
+      "about": "what the company spends, data = { name, amountCents, frequency: monthly | yearly | once, startsOn, endsOn, included: false when left out of the total }"
     }
   },
   "assistant": [
     {
       "action": "add",
-      "label": "Noter une dépense",
+      "label": "Log an expense",
       "input": {
-        "name": { "label": "Nom de la dépense" },
-        "amountCents": { "label": "Montant", "format": "money" },
-        "frequency": {
-          "label": "Fréquence",
-          "choices": { "monthly": "Par mois", "yearly": "Par an", "once": "Une fois" }
+        "name": {
+          "label": "Expense name"
         },
-        "startsOn": { "label": "Première échéance", "format": "date" },
-        "endsOn": { "label": "Dernier jour", "format": "date", "optional": true }
+        "amountCents": {
+          "label": "Amount",
+          "format": "money"
+        },
+        "frequency": {
+          "label": "Frequency",
+          "choices": {
+            "monthly": "Per month",
+            "yearly": "Per year",
+            "once": "Once"
+          }
+        },
+        "startsOn": {
+          "label": "First payment date",
+          "format": "date"
+        },
+        "endsOn": {
+          "label": "Last day",
+          "format": "date",
+          "optional": true
+        }
       }
     }
   ]

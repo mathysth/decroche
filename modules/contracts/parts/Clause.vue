@@ -1,5 +1,5 @@
 <script setup>
-/** Une clause : on l'écrit, on la reprend d'un contrat à l'autre, ou l'IA la rédige */
+/** A clause: write it, reuse it from another contract, or let the AI draft it */
 import { computed, ref } from 'vue';
 import { core, t } from 'decroche';
 
@@ -11,7 +11,7 @@ const text = defineModel({ type: String, required: true });
 const props = defineProps({
   clause: { type: String, required: true },
   template: { type: Object, default: null },
-  /** Ce que couvre le contrat, pour l'IA */
+  /** What the contract covers, for the AI */
   sold: { type: String, required: true },
   clientId: { type: Number, default: null },
 });
@@ -23,18 +23,18 @@ const actions = computed(() =>
     text.value.trim() &&
       text.value !== props.template?.text && {
         key: 'keep',
-        label: t('Enregistrer comme modèle'),
+        label: t('Save as template'),
         icon: 'bookmark',
       },
     props.template &&
       text.value !== props.template.text && {
         key: 'use',
-        label: t('Reprendre le modèle'),
+        label: t('Use the template'),
         icon: 'copy',
       },
     props.template && {
       key: 'forget',
-      label: t('Supprimer le modèle'),
+      label: t('Delete template'),
       icon: 'trash',
       danger: true,
     },
@@ -44,8 +44,8 @@ async function replace(next) {
   const sure =
     !text.value.trim() ||
     (await core.ui.confirm({
-      title: t('Remplacer le texte de cette clause ?'),
-      yes: t('Remplacer'),
+      title: t('Replace this clause’s text?'),
+      yes: t('Replace'),
     }));
   if (sure) text.value = next;
   return sure;
@@ -58,11 +58,9 @@ async function act(key) {
     !id ||
     (await core.ui.confirm({
       title:
-        key === 'keep'
-          ? t('Remplacer ce modèle de clause ?')
-          : t('Supprimer ce modèle de clause ?'),
-      text: t('Ce changement vaut pour les prochains contrats.'),
-      yes: key === 'keep' ? t('Remplacer') : t('Supprimer'),
+        key === 'keep' ? t('Replace this clause template?') : t('Delete this clause template?'),
+      text: t('This applies to your next contracts.'),
+      yes: key === 'keep' ? t('Replace') : t('Delete'),
       danger: key === 'forget',
     }));
   if (!sure) return;
@@ -71,7 +69,7 @@ async function act(key) {
     if (key === 'forget') await core.data.remove({ collection, id });
     else if (id) await core.data.update({ collection, id, data });
     else await core.data.create({ collection, data });
-    core.ui.toast({ text: key === 'keep' ? t('Modèle enregistré') : t('Modèle supprimé') });
+    core.ui.toast({ text: key === 'keep' ? t('Template saved') : t('Template deleted') });
     emit('template');
   } catch (failure) {
     core.ui.toast({ text: failure.message, tone: 'danger' });
@@ -83,20 +81,20 @@ async function act(key) {
   <section>
     <EditableText
       :title="CLAUSE_LABELS[clause]"
-      :placeholder="t('Clique pour écrire.')"
+      :placeholder="t('Click to write.')"
       :value="text"
       :maxlength="CLAUSE_MAX"
       @save="text = $event ?? ''"
     />
     <div class="row">
       <button type="button" class="btn sm" @click="writing = true">
-        {{ t('Écrire avec l’IA') }}
+        {{ t('Write with AI') }}
       </button>
       <Menu
         v-if="actions.length"
         :items="actions"
         icon="more"
-        :aria-label="t('Modèle de cette clause')"
+        :aria-label="t('Template for this clause')"
         button-class="btn ghost icon sm"
         @select="act"
       />

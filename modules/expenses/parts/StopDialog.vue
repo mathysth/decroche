@@ -1,5 +1,5 @@
 <script setup>
-/** Arrêter une dépense : elle quitte les mois à venir et reste dans ceux qui sont passés */
+/** Stop an expense: it leaves the coming months and stays in the past ones */
 import { ref } from 'vue';
 import { core, t, today } from 'decroche';
 
@@ -19,14 +19,14 @@ async function save() {
 
 <template>
   <Dialog
-    :title="t('Arrêter {name} ?', { name: expense.name })"
-    :hint="t('Elle reste comptée dans les mois passés. Après cette date, plus rien n’est compté.')"
-    :submit-label="t('Arrêter')"
+    :title="t('Stop {name}?', { name: expense.name })"
+    :hint="t('It still counts in past months. Nothing is counted after this date.')"
+    :submit-label="t('Stop')"
     :submit="save"
     :disabled="!day || day < expense.startsOn"
     @close="emit('close')"
   >
-    <Field :label="t('Dernier jour')">
+    <Field :label="t('Last day')">
       <input v-model="day" type="date" :min="expense.startsOn" required />
     </Field>
   </Dialog>

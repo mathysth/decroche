@@ -1,5 +1,5 @@
 <script setup>
-/** Les nombres d'appels et ce qu'ils ont donné, une ligne par personne ou par jour */
+/** How many calls and what came of them, one row per person or per day */
 import { computed } from 'vue';
 import { core, percent, t } from 'decroche';
 
@@ -7,23 +7,23 @@ import { nameOf } from '../calls.js';
 import { OUTCOMES } from '../stats.js';
 
 const props = defineProps({
-  /** Ce que nomme la première colonne */
+  /** What the first column names */
   heading: String,
-  /** { key, label, counts, byPerson?, total?, to? : la page qui détaille la ligne } */
+  /** { key, label, counts, byPerson?, total?, to?: the page with the detail of the row } */
   rows: Array,
-  /** Une colonne par personne */
+  /** One column per person */
   people: { type: Array, default: () => [] },
-  /** Part des appels qui ont intéressé */
+  /** Share of calls that ended with interest */
   rate: Boolean,
 });
 const LABELS = {
-  interesse: t('Intéressé'),
-  rappeler: t('À rappeler'),
-  pas_de_reponse: t('Pas de réponse'),
-  pas_interesse: t('Pas intéressé'),
-  autre: t('Autre'),
+  interesse: t('Interested'),
+  rappeler: t('To call back'),
+  pas_de_reponse: t('No answer'),
+  pas_interesse: t('Not interested'),
+  autre: t('Other'),
 };
-/** Une colonne vide n'apprend rien */
+/** An empty column teaches nothing */
 const outcomes = computed(() =>
   OUTCOMES.filter((key) => props.rows.some(({ counts }) => counts.byOutcome[key])),
 );
@@ -36,11 +36,11 @@ const rateOf = ({ total, byOutcome }) => percent(Math.round((byOutcome.interesse
       <thead>
         <tr>
           <th>{{ heading }}</th>
-          <th class="right">{{ t('Appels') }}</th>
+          <th class="right">{{ t('Calls') }}</th>
           <th v-for="person in people" :key="person.key" class="right">{{ nameOf(person) }}</th>
           <th class="right">{{ t('Clients') }}</th>
           <th v-for="key in outcomes" :key="key" class="right">{{ LABELS[key] }}</th>
-          <th v-if="rate" class="right">{{ t('Part d’intéressés') }}</th>
+          <th v-if="rate" class="right">{{ t('Share interested') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -50,14 +50,14 @@ const rateOf = ({ total, byOutcome }) => percent(Math.round((byOutcome.interesse
               v-if="row.to"
               type="button"
               class="link"
-              :title="t('Voir qui a été appelé')"
+              :title="t('See who was called')"
               @click="core.ui.go({ to: row.to })"
             >
               {{ row.label }}
             </button>
             <template v-else>{{ row.label }}</template>
           </td>
-          <td class="right num" :data-label="t('Appels')">{{ row.counts.total }}</td>
+          <td class="right num" :data-label="t('Calls')">{{ row.counts.total }}</td>
           <td
             v-for="person in people"
             :key="person.key"
@@ -70,7 +70,7 @@ const rateOf = ({ total, byOutcome }) => percent(Math.round((byOutcome.interesse
           <td v-for="key in outcomes" :key="key" class="right num" :data-label="LABELS[key]">
             {{ row.counts.byOutcome[key] }}
           </td>
-          <td v-if="rate" class="right num" :data-label="t('Part d’intéressés')">
+          <td v-if="rate" class="right num" :data-label="t('Share interested')">
             {{ rateOf(row.counts) }}
           </td>
         </tr>

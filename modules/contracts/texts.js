@@ -1,47 +1,47 @@
-/** Ce qu'on lit d'un contrat à l'écran. Le contrat lui-même est toujours en français (parts/Document.vue). */
+/** What the screen says about a contract. What the contract itself says is in document-words.js. */
 import { date, money, t } from 'decroche';
 
 import { totalsOf } from './contracts.js';
 
 export const CLAUSE_LABELS = {
-  services: t('Prestations prévues'),
-  providerTerms: t('Conditions du prestataire'),
-  clientTerms: t('Conditions du client'),
-  endTerms: t('Fin, renouvellement et résiliation'),
+  services: t('Services included'),
+  providerTerms: t('Provider’s terms'),
+  clientTerms: t('Client’s terms'),
+  endTerms: t('End, renewal and termination'),
 };
 export const KIND_LABELS = {
-  deposit: t('Acompte'),
-  balance: t('Solde'),
-  once: t('Paiement unique'),
-  monthly: t('Mensualité'),
-  yearly: t('Échéance annuelle'),
+  deposit: t('Deposit'),
+  balance: t('Balance'),
+  once: t('Single payment'),
+  monthly: t('Monthly payment'),
+  yearly: t('Yearly payment'),
 };
-/** Pour chaque réponse de problemOf */
+/** For each answer of problemOf */
 export const PROBLEMS = {
-  seller: t('Remplis d’abord tes coordonnées.'),
-  title: t('Donne un intitulé au contrat.'),
-  client: t('Indique le nom du client.'),
-  startsOn: t('Indique le début du contrat.'),
-  months: t('Indique l’engagement en mois, de 1 à 120.'),
-  firstRecurringOn: t('La première échéance doit être comprise dans la durée d’engagement.'),
-  balanceOn: t('Le solde ou le paiement unique ne peut pas précéder le début du contrat.'),
-  services: t('Écris les prestations prévues.'),
-  long: t('Une clause dépasse 12 000 caractères.'),
+  seller: t('Fill in your details first.'),
+  title: t('Give the contract a title.'),
+  client: t('Enter the client’s name.'),
+  startsOn: t('Enter the contract start date.'),
+  months: t('Enter the commitment in months, from 1 to 120.'),
+  firstRecurringOn: t('The first due date must fall within the commitment period.'),
+  balanceOn: t('The balance or single payment cannot be due before the contract starts.'),
+  services: t('Write the services included.'),
+  long: t('A clause is over 12,000 characters.'),
 };
 
 export function amountsText(lines) {
   const { onceCents, monthlyCents, yearlyCents } = totalsOf(lines);
   return [
-    onceCents && t('{amount} une fois', { amount: money(onceCents) }),
-    monthlyCents && t('{amount} par mois', { amount: money(monthlyCents) }),
-    yearlyCents && t('{amount} par an', { amount: money(yearlyCents) }),
+    onceCents && t('{amount} once', { amount: money(onceCents) }),
+    monthlyCents && t('{amount} per month', { amount: money(monthlyCents) }),
+    yearlyCents && t('{amount} per year', { amount: money(yearlyCents) }),
   ]
     .filter(Boolean)
     .join(', ');
 }
 export const statusText = ({ finalizedAt, acceptedOn }) =>
   acceptedOn
-    ? t('Accepté le {date}', { date: date(acceptedOn) })
+    ? t('Accepted on {date}', { date: date(acceptedOn) })
     : finalizedAt
-      ? t('Validé, en attente d’acceptation')
-      : t('Brouillon');
+      ? t('Finalized, waiting for acceptance')
+      : t('Draft');

@@ -1,4 +1,4 @@
-/** Les messages d'un dossier, par pages de quarante, relus toutes les minutes tant qu'on les regarde */
+/** The messages of a folder, forty at a time, read again every minute while someone is looking */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { core } from 'decroche';
 
@@ -6,12 +6,12 @@ import { threadsOf } from './threads.js';
 
 const EVERY = 60_000;
 
-/** `folder` : « inbox », « sent », ou null quand on regarde autre chose, que `readOther` relit */
+/** `folder`: “inbox”, “sent”, or null when looking at something else, which `readOther` reads again */
 export function useMessages(boxId, folder, readOther) {
   const typed = ref('');
   const search = ref('');
   const unreadOnly = ref(false);
-  /** Envoyés : tous, ouverts, pas encore ouverts */
+  /** Sent: all, opened, not opened yet */
   const opened = ref('');
 
   const lines = ref([]);
@@ -19,10 +19,10 @@ export function useMessages(boxId, folder, readOther) {
   const more = ref(false);
   const loading = ref(false);
   const error = ref('');
-  /** Une réponse partie avant un changement de recherche arrive trop tard */
+  /** An answer sent before the search changed arrives too late */
   let turn = 0;
 
-  /** `next` : les plus anciens, à la suite. `quiet` : relu tout seul, sans rien montrer si la connexion manque. */
+  /** `next`: the older ones, after these. `quiet`: read again by itself, showing nothing if the connection is down. */
   async function read({ next = false, quiet = false } = {}) {
     if (!boxId.value || !folder.value) return;
     const mine = ++turn;
@@ -40,7 +40,7 @@ export function useMessages(boxId, folder, readOther) {
       });
       if (mine !== turn) return;
       const oldest = page.lines.at(-1)?.uid ?? 0;
-      // Relu : le début change, la suite déjà chargée reste
+      // Read again: the start changes, the rest already loaded stays
       const keeps = quiet && page.more && last && last < oldest;
       if (next) lines.value = [...lines.value, ...page.lines];
       else if (keeps)
@@ -56,7 +56,7 @@ export function useMessages(boxId, folder, readOther) {
     }
   }
   function restart() {
-    // Ce qui était en route pour l'autre dossier ne doit plus arriver ici
+    // What was on its way for the other folder must no longer land here
     turn += 1;
     loading.value = false;
     lines.value = [];
@@ -93,8 +93,8 @@ export function useMessages(boxId, folder, readOther) {
   });
 
   /**
-   * Une ligne par fil reçu, à la place de son dernier message. Les envoyés et les résultats d'une recherche restent un par
-   * un : on y cherche un message précis.
+   * One row per thread received, in place of its last message. Sent messages and search results stay one by one:
+   * people look for a specific message there.
    */
   const threads = computed(() => {
     if (folder.value !== 'inbox' || search.value) return lines.value.map((line) => [line]);
@@ -105,7 +105,7 @@ export function useMessages(boxId, folder, readOther) {
     return [...found.values()];
   });
 
-  /* Ce qu'on fait d'un message se voit dans la liste sans la relire */
+  /* What we do with a message shows in the list without reading it again */
   function setSeen(uid, seen) {
     const line = lines.value.find((item) => item.uid === uid);
     if (!line || line.seen === seen) return;
@@ -116,7 +116,7 @@ export function useMessages(boxId, folder, readOther) {
     const line = lines.value.find((item) => item.uid === uid);
     if (line) line.answered = true;
   }
-  /** `address` : la sienne, si elle vient d'aller sur sa fiche ou d'en partir */
+  /** `address`: their own, if it was just added to their page or removed from it */
   function setClient(uid, address, client) {
     for (const line of lines.value)
       if (line.uid === uid || (address && line.from.address === address)) line.client = client;

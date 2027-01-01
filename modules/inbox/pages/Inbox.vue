@@ -1,5 +1,8 @@
 <script setup>
-/** Reçus, envoyés, pas envoyés : les messages à gauche, celui qu'on lit à droite. Sur téléphone, l'un puis l'autre. */
+/**
+ * Received, sent, not sent: the messages on the left, the one being read on the right. On a phone, one then the
+ * other.
+ */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { core, t, useAsync, usePlace } from 'decroche';
 
@@ -51,32 +54,32 @@ const {
 watch([boxId, view], () => boxId.value && unsent.load());
 
 const views = computed(() => [
-  { value: 'inbox', label: t('Reçus') },
-  { value: 'sent', label: t('Envoyés') },
-  { value: 'unsent', label: t('Pas envoyés'), count: unsent.count.value || null },
+  { value: 'inbox', label: t('Received') },
+  { value: 'sent', label: t('Sent') },
+  { value: 'unsent', label: t('Not sent'), count: unsent.count.value || null },
 ]);
 const listLabel = computed(() => views.value.find(({ value }) => value === view.value).label);
 const show = (next, id = boxId.value) => core.ui.go({ to: pathOf(next, next !== 'unsent' && id) });
 const OPENED = [
-  { value: '', label: t('Tous') },
-  { value: 'yes', label: t('Ouverts') },
-  { value: 'no', label: t('Pas ouverts') },
+  { value: '', label: t('All') },
+  { value: 'yes', label: t('Opened') },
+  { value: 'no', label: t('Not opened') },
 ];
 
 const empty = computed(() => {
-  if (search.value) return t('Aucun message ne correspond.');
+  if (search.value) return t('No message matches.');
   if (view.value === 'inbox')
-    return unreadOnly.value ? t('Tu as tout lu.') : t('Aucun message pour l’instant.');
-  if (opened.value === 'yes') return t('Aucun e-mail ouvert pour l’instant.');
-  if (opened.value === 'no') return t('Tous tes e-mails suivis ont été ouverts.');
-  return t('Tu n’as rien envoyé de cette boîte.');
+    return unreadOnly.value ? t('You’ve read everything.') : t('No messages yet.');
+  if (opened.value === 'yes') return t('No email opened yet.');
+  if (opened.value === 'no') return t('All your tracked emails have been opened.');
+  return t('You haven’t sent anything from this mailbox.');
 });
 
-/** Ce que dit une ligne, reçue ou envoyée */
+/** What a row says, received or sent */
 function rowOf(thread) {
   const [line] = thread;
   const sent = view.value === 'sent';
-  // À plusieurs, le nom d'un seul client tromperait
+  // With several people, a single client's name would mislead
   const client = (!sent || line.to.length < 2) && line.client;
   return {
     to: pathOf(view.value, boxId.value, line.uid),
@@ -97,17 +100,17 @@ const latest = computed(
     uid.value,
 );
 
-/* ---- À droite ---- */
+/* ---- On the right ------------------------------------------------------------------------------------------------ */
 const pane = ref(null);
 const paneKey = computed(() => `${view.value}:${boxId.value}:${uid.value}`);
 const subject = ref('');
 watch(paneKey, () => (subject.value = ''));
 const title = computed(() => {
   if (!box.value) return undefined;
-  return at.value.writing ? t('Nouvel e-mail') : uid.value ? subject.value : undefined;
+  return at.value.writing ? t('New email') : uid.value ? subject.value : undefined;
 });
 
-/** Parti : on le retrouve dans « Envoyés », où sa copie se range juste après */
+/** Sent: it is found again in “Sent”, where its copy is filed just after */
 let copied = 0;
 function onSent() {
   show('sent');
@@ -126,17 +129,17 @@ onBeforeUnmount(() => clearTimeout(copied));
     <template #side>
       <header>
         <div class="title">
-          <component :is="title === undefined ? 'h1' : 'h2'">{{ t('E-mails') }}</component>
+          <component :is="title === undefined ? 'h1' : 'h2'">{{ t('Emails') }}</component>
           <template v-if="box">
             <Link class="btn sm write" to="new"
-              ><Icon name="edit" :size="16" />{{ t('Écrire') }}</Link
+              ><Icon name="edit" :size="16" />{{ t('Write') }}</Link
             >
             <button
               type="button"
               class="btn ghost icon"
               :disabled="loading"
-              :aria-label="t('Relever les messages')"
-              :title="t('Relever les messages')"
+              :aria-label="t('Check for new messages')"
+              :title="t('Check for new messages')"
               @click="folder ? messages.read() : unsent.load()"
             >
               <Spinner v-if="loading && lines.length" :size="18" />
@@ -149,7 +152,7 @@ onBeforeUnmount(() => clearTimeout(copied));
           class="views"
           :model-value="view"
           :options="views"
-          :label="t('E-mails affichés')"
+          :label="t('Emails shown')"
           @update:model-value="(next) => show(next)"
         />
         <template v-if="box && folder">
@@ -157,7 +160,7 @@ onBeforeUnmount(() => clearTimeout(copied));
             v-if="boxes.length > 1"
             :model-value="boxId"
             :options="boxes.map(({ id, address }) => ({ value: id, label: address }))"
-            :aria-label="t('Boîte affichée')"
+            :aria-label="t('Mailbox shown')"
             @update:model-value="(id) => show(view, id)"
           />
           <form class="seek" role="search" @submit.prevent="searchNow">
@@ -167,20 +170,20 @@ onBeforeUnmount(() => clearTimeout(copied));
               type="text"
               enterkeyhint="search"
               autocomplete="off"
-              :aria-label="t('Chercher un message')"
-              :placeholder="t('Chercher un message')"
+              :aria-label="t('Search messages')"
+              :placeholder="t('Search messages')"
             />
             <button
               v-if="typed"
               type="button"
               class="btn ghost icon sm"
-              :aria-label="t('Effacer la recherche')"
+              :aria-label="t('Clear the search')"
               @click="((typed = ''), searchNow())"
             >
               <Icon name="x" />
             </button>
           </form>
-          <div class="chips line" role="group" :aria-label="t('Filtrer')">
+          <div class="chips line" role="group" :aria-label="t('Filter')">
             <template v-if="folder === 'inbox'">
               <button
                 type="button"
@@ -188,7 +191,7 @@ onBeforeUnmount(() => clearTimeout(copied));
                 :aria-pressed="!unreadOnly"
                 @click="unreadOnly = false"
               >
-                {{ t('Tous') }}
+                {{ t('All') }}
               </button>
               <button
                 type="button"
@@ -196,7 +199,7 @@ onBeforeUnmount(() => clearTimeout(copied));
                 :aria-pressed="unreadOnly"
                 @click="unreadOnly = true"
               >
-                {{ t('Non lus') }}<span v-if="unread" class="count">{{ unread }}</span>
+                {{ t('Unread') }}<span v-if="unread" class="count">{{ unread }}</span>
               </button>
             </template>
             <template v-else>
@@ -217,11 +220,11 @@ onBeforeUnmount(() => clearTimeout(copied));
 
       <nav class="scroll" :aria-label="listLabel">
         <Reading v-if="!boxes" :error="boxesError" @retry="loadBoxes" />
-        <p v-else-if="!box" class="none muted">{{ t('Aucune boîte à toi n’est connectée.') }}</p>
+        <p v-else-if="!box" class="none muted">{{ t('None of your mailboxes is connected.') }}</p>
         <template v-else-if="!folder">
           <Reading v-if="!unsent.ready.value" :error="unsent.error.value" @retry="unsent.load" />
           <p v-else-if="!unsent.count.value" class="none muted">
-            {{ t('Rien en attente : tout ce que tu as écrit est parti.') }}
+            {{ t('Nothing waiting: everything you wrote has been sent.') }}
           </p>
           <section v-for="group in unsent.groups.value" v-else :key="group.title">
             <h3>{{ group.title }}</h3>
@@ -248,7 +251,7 @@ onBeforeUnmount(() => clearTimeout(copied));
             :disabled="loading"
             @click="messages.read({ next: true })"
           >
-            {{ t('Voir les plus anciens') }}
+            {{ t('Show older messages') }}
           </button>
         </template>
       </nav>
@@ -259,8 +262,8 @@ onBeforeUnmount(() => clearTimeout(copied));
         type="button"
         class="btn ghost icon"
         :disabled="!pane?.ready"
-        :aria-label="t('Marquer comme non lu')"
-        :title="t('Marquer comme non lu')"
+        :aria-label="t('Mark as unread')"
+        :title="t('Mark as unread')"
         @click="pane.markUnread()"
       >
         <Icon name="mail" :size="19" />
@@ -285,17 +288,17 @@ onBeforeUnmount(() => clearTimeout(copied));
     />
     <Empty
       v-else-if="boxes && !box"
-      :title="t('Connecte ta boîte mail')"
-      :text="t('Tes e-mails restent chez ton hébergeur. Toi seul peux les lire ici.')"
+      :title="t('Connect your mailbox')"
+      :text="t('Your emails stay with your mail provider. Only you can read them here.')"
     >
       <Link v-if="isAdmin" class="btn primary" to="/settings/mailboxes/new">{{
-        t('Ajouter une boîte')
+        t('Add a mailbox')
       }}</Link>
     </Empty>
     <Empty
       v-else-if="box"
-      :title="t('Choisis un message')"
-      :text="t('Toi seul vois cette page. Tes e-mails restent dans ta boîte, rien n’est copié.')"
+      :title="t('Choose a message')"
+      :text="t('Only you can see this page. Your emails stay in your mailbox, nothing is copied.')"
     />
   </Split>
 </template>

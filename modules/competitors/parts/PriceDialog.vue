@@ -1,5 +1,5 @@
 <script setup>
-/** Un prix vu ailleurs que chez un client : sur un devis, dans une publicité… */
+/** A price seen somewhere other than at a client: on a quote, in an advert… */
 import { computed, reactive } from 'vue';
 import { cents, core, t } from 'decroche';
 
@@ -10,7 +10,7 @@ const props = defineProps({ competitor: Object });
 const emit = defineEmits(['saved', 'close']);
 
 const form = reactive({ amount: '', unit: 'per_month', plan: '', note: '' });
-/** Null : rien d'écrit, ou impossible */
+/** Null: nothing written, or not possible */
 const price = computed(() =>
   readPrice(cents(form.amount), { ...form, competitorId: props.competitor.id }),
 );
@@ -23,15 +23,15 @@ async function submit() {
 
 <template>
   <Dialog
-    :title="t('Un prix de {name}', { name: competitor.name })"
-    :hint="t('Si c’est un client qui te le dit, note-le plutôt dans ses infos.')"
-    :submit-label="t('Noter le prix')"
+    :title="t('A price from {name}', { name: competitor.name })"
+    :hint="t('If a client tells you, put it in their details instead.')"
+    :submit-label="t('Record the price')"
     :disabled="!price"
     :submit="submit"
     @close="emit('close')"
   >
     <div class="fields">
-      <Field :label="t('Montant')">
+      <Field :label="t('Amount')">
         <input
           v-model="form.amount"
           inputmode="decimal"
@@ -40,14 +40,14 @@ async function submit() {
           :aria-invalid="!!form.amount.trim() && !price"
         />
       </Field>
-      <Field :label="t('Unité')" group>
-        <Select v-model="form.unit" :options="UNIT_OPTIONS" :aria-label="t('Unité')" />
+      <Field :label="t('Unit')" group>
+        <Select v-model="form.unit" :options="UNIT_OPTIONS" :aria-label="t('Unit')" />
       </Field>
     </div>
-    <Field :label="t('Formule (facultatif)')">
+    <Field :label="t('Plan (optional)')">
       <input v-model="form.plan" maxlength="120" autocomplete="off" />
     </Field>
-    <Field :label="t('Vu où ? (facultatif)')">
+    <Field :label="t('Seen where? (optional)')">
       <input v-model="form.note" maxlength="2000" autocomplete="off" />
     </Field>
   </Dialog>

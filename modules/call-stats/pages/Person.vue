@@ -1,5 +1,5 @@
 <script setup>
-/** « Qui j'ai appelé, et quel jour ? » : les appels d'une personne, du plus récent au plus ancien */
+/** “Who did I call, and on which day?”: one person's calls, newest first */
 import { computed } from 'vue';
 import { date, t, usePlace } from 'decroche';
 
@@ -27,8 +27,8 @@ const days = computed(() => [...groupBy(shown.value, ({ day }) => day)]);
 
 const title = computed(() =>
   all.value.length
-    ? t('Appels passés par {name}', { name: nameOf({ key: person.value, name: all.value[0].by }) })
-    : t('Appels passés'),
+    ? t('Calls made by {name}', { name: nameOf({ key: person.value, name: all.value[0].by }) })
+    : t('Past calls'),
 );
 const dayTitle = (day) => {
   const text = date(day, 'weekday');
@@ -42,18 +42,16 @@ const dayTitle = (day) => {
     :text="totals.total ? `${callsText(totals.total)}, ${clientsText(totals.clients)}.` : undefined"
     :back="`./${queryOf(period)}`"
   >
-    <Segmented v-model="period" :options="PERIOD_OPTIONS" :label="t('Période')" />
+    <Segmented v-model="period" :options="PERIOD_OPTIONS" :label="t('Period')" />
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!calls" />
     <Empty
       v-else-if="!days.length"
-      :title="
-        period === 'today' ? t('Aucun appel aujourd’hui') : t('Aucun appel sur cette période')
-      "
+      :title="period === 'today' ? t('No calls today') : t('No calls in this period')"
     />
     <div v-else>
       <section v-for="[day, list] in days" :key="day">
@@ -79,7 +77,7 @@ const dayTitle = (day) => {
         </ul>
       </section>
       <p class="muted small foot">
-        {{ t('Un appel annulé ne compte pas. Les jours et les heures sont ceux de Paris.') }}
+        {{ t('Cancelled calls don’t count. Days and times are in Paris time.') }}
       </p>
     </div>
   </Page>

@@ -1,5 +1,5 @@
 <script setup>
-/** Le contrat d'une vente, sur la fiche du client */
+/** The contract of a sale, on the client's page */
 import { core, t, useAsync, useSale } from 'decroche';
 
 import SignedPdf from './parts/SignedPdf.vue';
@@ -26,7 +26,7 @@ const { data, error, reload } = useAsync(async () => ({
         class="btn sm"
         @click="core.ui.go({ to: `contract/${sale.id}?from=client` })"
       >
-        {{ data.contract ? t('Ouvrir le contrat') : t('Rédiger un contrat') }}
+        {{ data.contract ? t('Open contract') : t('Write a contract') }}
       </button>
       <SignedPdf v-if="data.contract?.finalizedAt" :contract="data.contract" @changed="reload" />
     </div>

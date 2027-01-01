@@ -1,5 +1,5 @@
 <script setup>
-/** Ajouter une raison, la renommer, ou garder sous un autre nom celle que l'IA propose */
+/** Add a reason, rename it, or keep under another name the one the AI suggests */
 import { reactive } from 'vue';
 import { t } from 'decroche';
 
@@ -11,16 +11,16 @@ const props = defineProps({ reason: Object, reasons: Array });
 const emit = defineEmits(['saved', 'close']);
 
 const proposed = props.reason?.status === 'proposed';
-/** Les textes gardés, jamais leur traduction : l'IA les lit en français */
+/** The texts as they are kept, never their translation: the AI reads them in French */
 const form = reactive({
   label: props.reason?.label ?? '',
   description: props.reason?.description ?? '',
 });
 const [title, submitLabel, done] = !props.reason
-  ? [t('Ajouter une raison'), t('Ajouter'), t('Raison ajoutée')]
+  ? [t('Add a reason'), t('Add'), t('Reason added')]
   : proposed
-    ? [t('Garder cette raison'), t('Garder'), t('Gardée')]
-    : [t('Modifier cette raison'), t('Enregistrer'), t('Enregistré')];
+    ? [t('Keep this reason'), t('Keep'), t('Kept')]
+    : [t('Edit this reason'), t('Save'), t('Saved')];
 
 async function submit() {
   const label = oneLine(form.label, LIMITS.label);
@@ -31,7 +31,7 @@ async function submit() {
   );
   if (twin)
     throw new Error(
-      t('Tu as déjà une raison {reason} : fusionne-les plutôt.', { reason: quoted(twin.name) }),
+      t('You already have a reason {reason}: merge them instead.', { reason: quoted(twin.name) }),
     );
   const data = { label, description: oneLine(form.description), status: 'active' };
   await (props.reason ? change('reasons', props.reason.id, data) : addReason(data));
@@ -47,12 +47,12 @@ async function submit() {
     :submit="submit"
     @close="emit('close')"
   >
-    <Field :label="t('Son nom')">
+    <Field :label="t('Its name')">
       <input v-model="form.label" :maxlength="LIMITS.label" autocomplete="off" required />
     </Field>
     <Field
-      :label="t('Quand la choisir (facultatif)')"
-      :hint="t('Je m’en sers pour ranger les prochains refus.')"
+      :label="t('When to pick it (optional)')"
+      :hint="t('I use it to sort the next refusals.')"
     >
       <textarea v-model="form.description" :maxlength="LIMITS.line" rows="3"></textarea>
     </Field>

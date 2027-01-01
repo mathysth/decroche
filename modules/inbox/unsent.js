@@ -1,6 +1,6 @@
 /**
- * Ce qui n'est pas parti : commencé ici et jamais envoyé, à valider, prévu, ou refusé. Les brouillons sont dans ce
- * navigateur, le reste vient des envois automatiques.
+ * What did not leave: started here and never sent, to approve, scheduled, or refused. Drafts are in this browser, the
+ * rest comes from the automatic emails.
  */
 import { computed, ref } from 'vue';
 import { core, moment, t } from 'decroche';
@@ -11,9 +11,9 @@ import { nameOf, subjectOf } from './words.js';
 
 export function useUnsent(boxes) {
   const waiting = ref(null);
-  /** Commencés dans la conversation d'un client */
+  /** Started in a client's conversation */
   const toClients = ref([]);
-  /** Messages reçus auxquels on a commencé à répondre, par « boîte:message » */
+  /** Received messages someone started replying to, by “mailbox:message” */
   const answered = ref({});
   const error = ref('');
 
@@ -49,7 +49,7 @@ export function useUnsent(boxes) {
             {
               key: 'new',
               to: 'new',
-              name: to.trim() || t('Sans destinataire'),
+              name: to.trim() || t('No recipient'),
               subject: subjectOf(subject.trim()),
               note: body.trim(),
             },
@@ -88,17 +88,17 @@ export function useUnsent(boxes) {
   const groups = computed(() =>
     [
       {
-        title: t('Échecs'),
-        lines: sending('failed', ({ error }) => error || t('L’envoi a échoué')),
+        title: t('Failed'),
+        lines: sending('failed', ({ error }) => error || t('Sending failed')),
       },
-      { title: t('Brouillons'), lines: drafts.value },
-      { title: t('À valider'), lines: sending('pending', () => t('Attend ton accord')) },
+      { title: t('Drafts'), lines: drafts.value },
+      { title: t('To approve'), lines: sending('pending', () => t('Waiting for your approval')) },
       {
-        title: t('Prévus'),
+        title: t('Scheduled'),
         lines: sending('scheduled', ({ at }) =>
           !at || new Date(at) <= new Date()
-            ? t('Part dès que possible')
-            : t('Part {when}', { when: moment(at) }),
+            ? t('Leaves as soon as possible')
+            : t('Leaves {when}', { when: moment(at) }),
         ),
       },
     ].filter(({ lines }) => lines.length),

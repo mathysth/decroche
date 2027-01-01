@@ -1,8 +1,8 @@
 <script setup>
 /**
- * « Pourquoi ils disent non, et qu'est-ce que je réponds ? » À gauche les raisons, à droite la conversation de celle qu'on
- * choisit : leurs mots, puis ta réponse. En bas, ce qu'il reste à faire : ceux dont on ne sait pas pourquoi, et ceux à
- * retenter.
+ * “Why do they say no, and what do I answer?” The reasons on the left, and on the right the conversation of the
+ * chosen one: their words, then your answer. At the bottom, what is left to do: the ones we do not know the reason
+ * for, and the ones to try again.
  */
 import { computed, nextTick, ref } from 'vue';
 import { core, t } from 'decroche';
@@ -42,17 +42,17 @@ const {
   ]);
   return { recontacts, prospects: new Set(prospects.map(({ id }) => id)), refused, opposed };
 });
-/** Ce qui trie la page. La raison ouverte n'en fait pas partie. */
+/** What filters the page. The open reason is not part of it. */
 const filters = computed(() => ({ ...chosen.value, reasonId: null }));
 
-/* ---- Raisons ---------------------------------------------------------------------------------------------------------------- */
+/* ---- Reasons ----------------------------------------------------------------------------------------------------- */
 const summed = computed(() => voicesOf(data.value.reasons, data.value.rows, filters.value));
 const candidatesOf = ({ reason }) =>
   toRecontact(reason, data.value.rows, data.value.recontacts, data.value.prospects);
 const voices = computed(() =>
   summed.value.voices.map((voice) => ({ ...voice, candidates: candidatesOf(voice) })),
 );
-/** Entendue sur la période, ou avec quelqu'un à recontacter */
+/** Heard during the period, or with someone to contact again */
 const matters = ({ rows, candidates }) => rows.length > 0 || candidates.length > 0;
 const heard = computed(() => voices.value.filter(matters));
 const unheard = computed(() => voices.value.filter((voice) => !matters(voice)));
@@ -62,7 +62,7 @@ const open = computed(
     heard.value[0] ??
     null,
 );
-/** Ils ont dit non, et rien ne dit pourquoi */
+/** They said no, and nothing says why */
 const silent = computed(() => {
   const { rows, refused, opposed } = data.value;
   const explained = new Set(rows.map(({ clientId }) => clientId));
@@ -76,26 +76,24 @@ const silent = computed(() => {
 });
 const later = computed(() => voices.value.find(({ reason }) => reason.slug === LATER)?.rows ?? []);
 
-/* ---- La réponse en une phrase -------------------------------------------------------------------------------------------------- */
+/* ---- The answer in one sentence ---------------------------------------------------------------------------------- */
 const everyone = computed(() => (data.value ? summed.value.people + silent.value.length : 0));
 const main = computed(() => (data.value ? mainVoice(voices.value) : null));
 const title = computed(() => {
-  if (main.value)
-    return t('Ils te disent surtout {reason}.', { reason: quoted(main.value.reason.name) });
+  if (main.value) return t('They mostly say {reason}.', { reason: quoted(main.value.reason.name) });
   return everyone.value
-    ? t('{count} {count:client t’a|clients t’ont} dit non.', { count: everyone.value })
-    : t('Refus');
+    ? t('{count} {count:client|clients} said no.', { count: everyone.value })
+    : t('Refusals');
 });
 const intro = computed(() => {
   const unknown = data.value ? summed.value.vague.length + silent.value.length : 0;
   return [
     main.value &&
-      t('{count} sur {total} te l’ont dit.', {
+      t('{count} out of {total} told you so.', {
         count: main.value.rows.length,
         total: everyone.value,
       }),
-    unknown &&
-      t('Pour {count} {count:client|clients}, on ne sait pas encore pourquoi.', { count: unknown }),
+    unknown && t('For {count} {count:client|clients}, we don’t know why yet.', { count: unknown }),
   ]
     .filter(Boolean)
     .join(' ');
@@ -105,23 +103,23 @@ const thread = ref(null);
 async function choose(reasonId) {
   await setFilters({ ...filters.value, reasonId });
   await nextTick();
-  // Sur un téléphone, elle s'ouvre sous la liste
+  // On a phone, it opens below the list
   if (matchMedia('(max-width: 1100px)').matches) thread.value?.scrollIntoView({ block: 'start' });
 }
 const synthesis = (reasonId = null) =>
   core.ui.go({ to: `synthesis${queryOf({ ...filters.value, reasonId })}` });
 
-/* ---- Modifier les raisons -------------------------------------------------------------------------------------------------------- */
+/* ---- Change the reasons ------------------------------------------------------------------------------------------ */
 const NAMES = 6;
-/** « Alma, Studio Nord et 3 autres » */
+/** “Alma, North Studio and 3 others” */
 const namesOf = (rows) => {
   const names = rows.slice(0, NAMES).map(({ client }) => client.name);
   const more = rows.length - names.length;
   return more
-    ? t('{names} et {count} {count:autre|autres}', { names: names.join(', '), count: more })
+    ? t('{names} and {count} {count:other|others}', { names: names.join(', '), count: more })
     : names.join(', ');
 };
-/** « edit », « add » ou « merge » */
+/** “edit”, “add” or “merge” */
 const dialog = ref(null);
 const save = async ({ id }, fields, done) =>
   (await attempt(() => change('reasons', id, fields), done)) && reload();
@@ -131,7 +129,7 @@ function saved(done) {
   void reload();
 }
 async function merged(into) {
-  saved(t('Fusionnées'));
+  saved(t('Merged'));
   await choose(into);
 }
 </script>
@@ -139,12 +137,12 @@ async function merged(into) {
 <template>
   <Page :title="title" :text="intro">
     <template v-if="data" #actions>
-      <button type="button" class="btn" @click="synthesis()">{{ t('Synthèse') }}</button>
+      <button type="button" class="btn" @click="synthesis()">{{ t('Summary') }}</button>
     </template>
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!data" />
 
@@ -171,20 +169,15 @@ async function merged(into) {
                 <span class="num count">{{ voice.rows.length }}</span>
                 <span v-if="voice.rows.length" class="muted small">{{ namesOf(voice.rows) }}</span>
                 <span v-if="voice.reason.status === 'proposed'" class="muted small state">{{
-                  t('Nouvelle raison, à garder ou non.')
+                  t('New reason, to keep or not.')
                 }}</span>
                 <span v-else-if="!voice.reason.solutionText" class="muted small state">{{
-                  t('Pas encore de réponse.')
+                  t('No reply yet.')
                 }}</span>
               </button>
             </li>
           </ol>
-          <Fold
-            v-if="unheard.length"
-            :title="t('Les autres raisons')"
-            :count="unheard.length"
-            small
-          >
+          <Fold v-if="unheard.length" :title="t('Other reasons')" :count="unheard.length" small>
             <ul class="list-plain">
               <li v-for="{ reason } in unheard" :key="reason.id">
                 <button
@@ -199,7 +192,7 @@ async function merged(into) {
             </ul>
           </Fold>
           <button type="button" class="btn add" @click="dialog = 'add'">
-            {{ t('Ajouter une raison') }}
+            {{ t('Add a reason') }}
           </button>
         </div>
         <div ref="thread" class="opened">
@@ -220,7 +213,7 @@ async function merged(into) {
         :title="emptyTitle(filters)"
         :text="
           t(
-            'Quand un client n’est pas intéressé, note ce qu’il t’a dit à la fin de l’appel. Je range la raison ici.',
+            'When a client isn’t interested, note what they told you at the end of the call. I sort the reason here.',
           )
         "
       >
@@ -230,10 +223,10 @@ async function merged(into) {
           class="btn"
           @click="setFilters(EVERYTHING)"
         >
-          {{ t('Voir tous les refus') }}
+          {{ t('See all refusals') }}
         </button>
         <button type="button" class="btn ghost" @click="dialog = 'add'">
-          {{ t('Ajouter une raison') }}
+          {{ t('Add a reason') }}
         </button>
       </Empty>
 

@@ -1,5 +1,5 @@
 <script setup>
-/** Une raison, comme une conversation : ce qu'ils te disent à gauche, ce que tu leur réponds à droite */
+/** A reason, like a conversation: what they tell you on the left, what you answer on the right */
 import { computed } from 'vue';
 import { ago, date, t } from 'decroche';
 
@@ -10,7 +10,7 @@ import Recontact from './Recontact.vue';
 const props = defineProps({
   /** { reason, rows, trend } */
   voice: Object,
-  /** Ceux qu'on peut recontacter, leur brouillon avec */
+  /** The ones we can contact again, with their draft */
   candidates: Array,
 });
 const emit = defineEmits(['change', 'edit', 'merge', 'synthesis', 'recontacted']);
@@ -18,25 +18,25 @@ const emit = defineEmits(['change', 'edit', 'merge', 'synthesis', 'recontacted']
 const reason = computed(() => props.voice.reason);
 const reply = computed(() => reason.value.solutionText);
 const solutionHint = computed(() => {
-  if (!reply.value) return t('Écris d’abord ta réponse.');
-  if (!reason.value.solutionAvailable) return t('Je te montre alors ceux qui ont déjà dit non.');
+  if (!reply.value) return t('Write your reply first.');
+  if (!reason.value.solutionAvailable) return t('I then show you those who already said no.');
   const day = date(reason.value.solutionAt, 'long');
   return props.candidates.length
-    ? t('Depuis le {day}.', { day })
-    : t('Depuis le {day}, et il n’y a plus personne à recontacter.', { day });
+    ? t('Since {day}.', { day })
+    : t('Since {day}, and there is no one left to contact again.', { day });
 });
 const solved = (on) => ({
   solutionAvailable: on,
   solutionAt: on ? new Date().toISOString() : null,
 });
-/** Sans réponse, il n'y a plus de solution à annoncer */
+/** Without an answer, there is no longer a solution to announce */
 const saveReply = (text) =>
-  emit('change', { solutionText: text || null, ...(!text && solved(false)) }, t('C’est noté'));
+  emit('change', { solutionText: text || null, ...(!text && solved(false)) }, t('Noted'));
 
 const MENU = [
-  { key: 'edit', label: t('Modifier'), hint: t('Son nom, et quand la choisir'), icon: 'edit' },
-  { key: 'merge', label: t('Fusionner avec une autre'), icon: 'merge' },
-  { key: 'synthesis', label: t('Synthèse de cette raison'), icon: 'sparkles' },
+  { key: 'edit', label: t('Edit'), hint: t('Its name, and when to pick it'), icon: 'edit' },
+  { key: 'merge', label: t('Merge with another'), icon: 'merge' },
+  { key: 'synthesis', label: t('Summary of this reason'), icon: 'sparkles' },
 ];
 </script>
 
@@ -47,27 +47,23 @@ const MENU = [
       <Menu
         :items="MENU"
         icon="more"
-        :aria-label="t('Autres actions')"
+        :aria-label="t('More actions')"
         align="end"
         button-class="btn ghost icon sm"
         @select="emit($event)"
       />
     </header>
     <p v-if="voice.trend" class="muted small">
-      {{ t('{recent} ces {days} derniers jours, {before} les {days} jours d’avant.', voice.trend) }}
+      {{ t('{recent} in the last {days} days, {before} in the {days} days before.', voice.trend) }}
     </p>
 
     <div v-if="reason.status === 'proposed'" class="notice info">
       <p class="grow">
-        {{ t('Aucune de tes raisons ne convenait, alors je propose celle-ci.') }}
+        {{ t('None of your reasons fitted, so I suggest this one.') }}
         {{ reason.description }}
       </p>
-      <button
-        type="button"
-        class="btn sm"
-        @click="emit('change', { status: 'active' }, t('Gardée'))"
-      >
-        {{ t('Garder') }}
+      <button type="button" class="btn sm" @click="emit('change', { status: 'active' }, t('Kept'))">
+        {{ t('Keep') }}
       </button>
     </div>
 
@@ -80,20 +76,20 @@ const MENU = [
           }}</span>
         </p>
         <p>{{ saidIn(row) }}</p>
-        <p v-if="isWorking(row)" class="muted small">{{ t('Je cherche la raison…') }}</p>
+        <p v-if="isWorking(row)" class="muted small">{{ t('Looking for the reason…') }}</p>
         <details v-if="row.quote || row.summary">
-          <summary class="muted small">{{ t('Ta note') }}</summary>
+          <summary class="muted small">{{ t('Your note') }}</summary>
           <RichText :value="row.note" />
         </details>
       </li>
     </ul>
-    <p v-else class="muted">{{ t('Personne sur cette période.') }}</p>
+    <p v-else class="muted">{{ t('No one in this period.') }}</p>
 
     <div class="answer" :class="{ empty: !reply }">
       <EditableText
-        :title="t('Ce que tu réponds')"
+        :title="t('What you reply')"
         :level="3"
-        :placeholder="t('Ce que tu leur dis quand ils te donnent cette raison')"
+        :placeholder="t('What you tell them when they give you this reason')"
         :value="reply"
         :maxlength="LIMITS.solution"
         plain
@@ -102,10 +98,10 @@ const MENU = [
     </div>
     <Switch
       :model-value="reason.solutionAvailable"
-      :label="t('C’est réglé, on peut les recontacter')"
+      :label="t('It’s fixed, we can contact them again')"
       :hint="solutionHint"
       :disabled="!reply"
-      @update:model-value="emit('change', solved($event), t('C’est noté'))"
+      @update:model-value="emit('change', solved($event), t('Noted'))"
     />
     <Recontact
       v-if="candidates.length"
@@ -162,7 +158,7 @@ summary {
   cursor: pointer;
 }
 
-/* Ta réponse part à droite, comme un message envoyé ; tant qu'elle n'est pas écrite, seulement son contour */
+/* Your answer goes on the right, like a sent message; until it is written, only its outline */
 .answer {
   width: min(560px, 88%);
   margin-left: auto;

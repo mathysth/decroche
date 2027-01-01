@@ -1,18 +1,18 @@
 <script setup>
-/** Les dossiers, un par client. On les ouvre, ou on y dépose un fichier. */
+/** The folders, one per client. Open them, or drop a file on them. */
 import { t } from 'decroche';
 
 import { view } from '../store.js';
 
 defineProps({
   folders: { type: Array, required: true },
-  /** Celui au-dessus duquel on tient un fichier */
+  /** The one a file is being held over */
   target: { type: Number, default: null },
 });
 </script>
 
 <template>
-  <ul :class="view" :aria-label="t('Dossiers')">
+  <ul :class="view" :aria-label="t('Folders')">
     <li v-for="{ id, name, count } in folders" :key="id">
       <Link
         :to="String(id)"
@@ -25,7 +25,7 @@ defineProps({
         <Icon name="folder" :size="20" />
         <span class="label">
           <span class="ellipsis" :title="name">{{ name }}</span>
-          <small>{{ count ? t('{count} {count:fichier|fichiers}', { count }) : t('Vide') }}</small>
+          <small>{{ count ? t('{count} {count:file|files}', { count }) : t('Empty') }}</small>
         </span>
       </Link>
     </li>
@@ -53,7 +53,7 @@ li {
   text-decoration: none;
 }
 
-/* Le dossier ne prend rien pour lui : c'est toujours lui qu'on vise */
+/* The folder takes nothing for itself: it is always the target */
 .folder > * {
   pointer-events: none;
 }

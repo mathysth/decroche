@@ -1,5 +1,5 @@
 <script setup>
-/** Les concurrents d'une entreprise trouvée ; `server.js` les donne au client qu'elle devient */
+/** The competitors of a company that was found; `server.js` hands them to the client it becomes */
 import { ref } from 'vue';
 import { core, useAsync, useFound } from 'decroche';
 
@@ -7,7 +7,7 @@ import Picker from './parts/Picker.vue';
 import { list, loadCompetitors } from './store.js';
 
 const found = useFound();
-/** Déjà gardée : on écrit sur le client */
+/** Already kept: we write on the client */
 const place = () => {
   const { id, clientId } = found.value;
   return clientId

@@ -1,5 +1,5 @@
 <script setup>
-/** Deux raisons qui n'en font qu'une : les refus de la première passent dans la seconde */
+/** Two reasons that are really one: the refusals of the first move to the second */
 import { ref } from 'vue';
 import { core, t } from 'decroche';
 
@@ -21,24 +21,24 @@ async function submit() {
 
 <template>
   <Dialog
-    :title="t('Fusionner {reason}', { reason: quoted(reason.name) })"
+    :title="t('Merge {reason}', { reason: quoted(reason.name) })"
     :hint="
       reason.solutionText
-        ? t('Ses refus passent dans l’autre raison, puis elle disparaît avec ta réponse.')
-        : t('Ses refus passent dans l’autre raison, puis elle disparaît.')
+        ? t('Its refusals move to the other reason, then it goes away with your reply.')
+        : t('Its refusals move to the other reason, then it goes away.')
     "
-    :submit-label="t('Fusionner')"
+    :submit-label="t('Merge')"
     danger
     :disabled="into === null"
     :submit="submit"
     @close="emit('close')"
   >
-    <Field :label="t('Avec')" group>
+    <Field :label="t('With')" group>
       <Select
         v-model="into"
         :options="options"
-        :placeholder="t('Choisis une raison')"
-        :aria-label="t('Avec')"
+        :placeholder="t('Choose a reason')"
+        :aria-label="t('With')"
       />
     </Field>
   </Dialog>

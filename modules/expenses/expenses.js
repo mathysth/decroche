@@ -1,14 +1,14 @@
-/** Une dépense : { name, amountCents, frequency: 'monthly' | 'yearly' | 'once', startsOn, endsOn, included } */
+/** An expense: { name, amountCents, frequency: 'monthly' | 'yearly' | 'once', startsOn, endsOn, included } */
 export const FREQUENCIES = ['monthly', 'yearly', 'once'];
 
-/** « 2026-03 » décalé de `delta` mois */
+/** “2026-03” moved by `delta` months */
 export function shiftMonth(month, delta) {
   const date = new Date(0);
   date.setUTCFullYear(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + delta, 1);
   return date.toISOString().slice(0, 7);
 }
 
-/** Dernier jour réel si la date n'existe pas dans ce mois : le 31 en février */
+/** Last real day if the date does not exist in that month: the 31st in February */
 function dayIn(month, startsOn) {
   const date = new Date(0);
   date.setUTCFullYear(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0);
@@ -16,7 +16,7 @@ function dayIn(month, startsOn) {
   return `${month}-${String(day).padStart(2, '0')}`;
 }
 
-/** Jour où la dépense est prélevée ce mois-là ; null si elle ne l'est pas */
+/** The day the expense is charged that month; null if it is not */
 export function dueDay({ frequency, startsOn, endsOn }, month) {
   const first = startsOn.slice(0, 7);
   if (month < first) return null;
@@ -45,7 +45,7 @@ export function totalsOf(expenses, month) {
     else yearly += amountCents;
   }
   return {
-    /** Les frais annuels répartis sur douze mois */
+    /** Yearly costs spread over twelve months */
     averageCents: monthly + Math.round(yearly / 12),
     recurringCents,
     onceCents,
@@ -53,12 +53,12 @@ export function totalsOf(expenses, month) {
   };
 }
 
-/** Au-delà, le plus ancien ne se lit plus */
+/** Beyond this, the oldest is no longer readable */
 const MOST = 60;
-/** Mois à venir montrés après le mois en cours */
+/** Future months shown after the current one */
 const AHEAD = 5;
 
-/** Du premier mois avec une dépense aux prochains mois ; `planned` : pas encore passé */
+/** From the first month with an expense to the coming months; `planned`: not there yet */
 export function monthBars(expenses, current) {
   const last = shiftMonth(current, AHEAD);
   const oldest = shiftMonth(last, 1 - MOST);
@@ -78,17 +78,17 @@ export function monthBars(expenses, current) {
 
 const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-/** Remise au propre avant d'être gardée ; une phrase si quelque chose ne va pas */
+/** Tidied up before being kept; a sentence if something is wrong */
 export function clean(input) {
   const name = String(input?.name ?? '').trim();
   const { amountCents, frequency, startsOn, included = true } = input ?? {};
   const endsOn = frequency === 'once' ? null : input?.endsOn || null;
-  if (!name || name.length > 160) throw new Error('Donne un nom à la dépense.');
+  if (!name || name.length > 160) throw new Error('Give the expense a name.');
   if (!Number.isInteger(amountCents) || amountCents < 1 || amountCents > 999_999_999)
-    throw new Error('Ce montant n’est pas valable.');
-  if (!FREQUENCIES.includes(frequency)) throw new Error('Cette fréquence n’est pas valable.');
-  if (!isDay(startsOn)) throw new Error('Cette date n’est pas valable.');
+    throw new Error('This amount isn’t valid.');
+  if (!FREQUENCIES.includes(frequency)) throw new Error('This frequency isn’t valid.');
+  if (!isDay(startsOn)) throw new Error('This date isn’t valid.');
   if (endsOn !== null && (!isDay(endsOn) || endsOn < startsOn))
-    throw new Error('La date de fin doit être à partir de la première échéance.');
+    throw new Error('The end date can’t be before the first payment.');
   return { name, amountCents, frequency, startsOn, endsOn, included: included !== false };
 }

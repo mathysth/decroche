@@ -1,12 +1,12 @@
 <script setup>
-/** Au-dessus des fichiers : ce qu'on y met à gauche, et vignettes ou lignes à droite */
+/** Above the files: what goes on the left, and thumbnails or rows on the right */
 import { t } from 'decroche';
 
 import { setView, view } from '../store.js';
 
 const VIEWS = [
-  { value: 'list', label: t('En liste'), icon: 'list' },
-  { value: 'grid', label: t('En vignettes'), icon: 'grid' },
+  { value: 'list', label: t('As a list'), icon: 'list' },
+  { value: 'grid', label: t('As thumbnails'), icon: 'grid' },
 ];
 </script>
 
@@ -17,7 +17,7 @@ const VIEWS = [
       :model-value="view"
       icon-only
       :options="VIEWS"
-      :label="t('Affichage')"
+      :label="t('View')"
       @update:model-value="setView"
     />
   </div>

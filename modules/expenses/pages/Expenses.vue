@@ -1,5 +1,5 @@
 <script setup>
-/** « Combien ça me coûte, et depuis quand ? » : les sorties mois par mois, puis le détail du mois ouvert */
+/** “What does it cost me, and since when?”: the spending month by month, then the detail of the open month */
 import { computed, ref } from 'vue';
 import { core, money, month as monthName, t, today, useAsync, usePlace } from 'decroche';
 
@@ -21,7 +21,7 @@ const {
 
 const current = today().slice(0, 7);
 const bars = computed(() => monthBars(expenses.value ?? [], current));
-/** Le mois ouvert reste dans l'adresse ; un mois sans barre ramène au mois en cours */
+/** The open month stays in the address; a month without a bar goes back to the current month */
 const month = computed({
   get: () => bars.value.find((bar) => bar.month === place.value.query.month)?.month ?? current,
   set: (value) => core.ui.go({ to: value === current ? './' : `./?month=${value}`, replace: true }),
@@ -29,7 +29,7 @@ const month = computed({
 const totals = computed(() => totalsOf(expenses.value ?? [], month.value));
 const change = computed(() => changeText(expenses.value ?? [], month.value));
 
-/** Ce qui est prélevé ce mois-là, dans l'ordre des dates */
+/** What is charged that month, in date order */
 const due = computed(() =>
   (expenses.value ?? [])
     .flatMap((expense) => {
@@ -44,7 +44,7 @@ const groups = computed(() =>
     { key: 'due', title: '', expenses: due.value },
     {
       key: 'others',
-      title: t('Pas comptées ce mois-là'),
+      title: t('Not counted that month'),
       expenses: (expenses.value ?? []).filter((expense) => !due.value.includes(expense)),
     },
   ].filter((group) => group.expenses.length),
@@ -76,14 +76,14 @@ async function act(action, expense) {
   else if (action === 'stop') stopping.value = expense;
   else {
     const sure = await core.ui.confirm({
-      title: t('Supprimer {name} ?', { name: expense.name }),
+      title: t('Delete {name}?', { name: expense.name }),
       text:
         expense.frequency === 'once'
-          ? t('Elle disparaîtra de son mois.')
+          ? t('It will disappear from its month.')
           : t(
-              'Elle disparaîtra de tous les mois, même passés. Pour garder l’historique, choisis plutôt « Arrêter ».',
+              'It will disappear from every month, including past ones. To keep the history, choose “Stop” instead.',
             ),
-      yes: t('Supprimer'),
+      yes: t('Delete'),
       danger: true,
     });
     if (sure) await apply(() => core.data.remove({ collection: 'expenses', id: expense.id }));
@@ -93,7 +93,7 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
 </script>
 
 <template>
-  <Page :title="t('Dépenses')">
+  <Page :title="t('Expenses')">
     <template #actions>
       <button
         type="button"
@@ -101,19 +101,19 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
         :disabled="!expenses || busy"
         @click="editing = { expense: null }"
       >
-        <Icon name="plus" :size="17" />{{ t('Ajouter une dépense') }}
+        <Icon name="plus" :size="17" />{{ t('Add an expense') }}
       </button>
     </template>
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!expenses" />
     <Empty
       v-else-if="!expenses.length"
-      :title="t('Aucune dépense enregistrée')"
-      :text="t('Ajoute ce que tu paies : un abonnement, un frais annuel, un achat.')"
+      :title="t('No expenses recorded')"
+      :text="t('Add what you pay: a subscription, a yearly fee, a purchase.')"
     />
     <div v-else>
       <MonthStrip v-model="month" :bars="bars" />
@@ -122,23 +122,23 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
       <Grid :columns="2" :min="240" class="totals">
         <Stat
-          :label="month < current ? t('Sorties du mois') : t('Sorties prévues pour le mois')"
+          :label="month < current ? t('Outgoings this month') : t('Expected outgoings this month')"
           :value="money(totals.outflowCents)"
           :hint="
-            t('{recurring} récurrents, {once} ponctuels', {
+            t('{recurring} recurring, {once} one-off', {
               recurring: money(totals.recurringCents),
               once: money(totals.onceCents),
             })
           "
         />
         <Stat
-          :label="t('Coût récurrent moyen par mois')"
+          :label="t('Average recurring cost per month')"
           :value="money(totals.averageCents)"
-          :hint="t('Les frais annuels sont répartis sur douze mois.')"
+          :hint="t('Annual expenses are spread across twelve months.')"
         />
       </Grid>
 
-      <p v-if="!due.length" class="muted">{{ t('Rien à payer ce mois-là.') }}</p>
+      <p v-if="!due.length" class="muted">{{ t('Nothing to pay that month.') }}</p>
       <template v-for="group in groups" :key="group.key">
         <h3 v-if="group.title" class="group">{{ group.title }}</h3>
         <ul class="list-plain">

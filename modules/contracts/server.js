@@ -1,6 +1,6 @@
 /**
- * Un contrat ne change qu'ici : ses montants viennent de la vente ou de son devis, et une fois validé rien n'y bouge. Accepté,
- * il dit à la vente ce qui est dû et quand.
+ * A contract only changes here: its amounts come from the sale or its quote, and once final nothing moves. Once
+ * accepted, it tells the sale what is due and when.
  */
 import { action, core, on, task } from 'decroche';
 
@@ -11,16 +11,16 @@ const contractOf = async (saleId) =>
 const change = ({ id, updatedAt: since }, data, log) =>
   core.data.update({ collection: 'contracts', id, since, data, log });
 
-/** `since` : le updatedAt du brouillon ouvert, null s'il n'y en avait pas. `validate` : le fige. */
+/** `since`: the updatedAt of the draft that was open, null if there was none. `validate`: freezes it. */
 action('save', async ({ saleId, since, validate, quoteId, ...form }) => {
   const contract = await contractOf(saleId);
   if (contract?.finalizedAt || (contract?.updatedAt ?? null) !== since)
     throw new Error(
-      'Le contrat a été modifié ou validé ailleurs. Recharge la page pour le relire.',
+      'The contract was changed or finalized elsewhere. Reload the page to read it again.',
     );
   const sale = await core.sales.get({ id: saleId });
   const quote = sale.quotes.find(({ id }) => id === quoteId);
-  if (quoteId && !quote) throw new Error('Choisis un devis de cette vente.');
+  if (quoteId && !quote) throw new Error('Choose a quote from this sale.');
   const { lines, depositPercent } = quote ? await core.sales.quote({ id: quoteId }) : sale;
   const data = {
     ...cleaned(form, lines),
@@ -33,25 +33,26 @@ action('save', async ({ saleId, since, validate, quoteId, ...form }) => {
     finalizedAt: validate ? new Date().toISOString() : null,
   };
   if (problemOf(data))
-    throw new Error('Il manque quelque chose à ce contrat, ou une date ne va pas.');
+    throw new Error('Something is missing from this contract, or a date is wrong.');
   const log = validate ? 'finalized' : 'saved';
   return contract
     ? change(contract, data, log)
     : core.data.create({ collection: 'contracts', data, log });
 });
 
-/** Il est déjà demain quelque part : le jour de la personne n'est pas celui du serveur */
+/** It is already tomorrow somewhere: the person's day is not the server's */
 const latestDay = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
 action('accept', async ({ saleId, acceptedOn }) => {
   const contract = await contractOf(saleId);
   if (contract?.acceptedOn) return contract;
   const sale = await core.sales.get({ id: saleId });
-  if (!contract?.finalizedAt) throw new Error('Valide le contrat avant de noter son acceptation.');
+  if (!contract?.finalizedAt)
+    throw new Error('Finalize the contract before recording its acceptance.');
   if (sale.status === 'lost')
-    throw new Error('Cette vente est perdue. Rouvre-la avant de noter l’acceptation.');
+    throw new Error('This sale is lost. Reopen it before recording the acceptance.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(acceptedOn ?? '') || acceptedOn > latestDay())
-    throw new Error('Indique le jour où le client a déjà accepté.');
-  // La vente d'abord : si elle refuse, le contrat attend toujours
+    throw new Error('Enter the day the client accepted, not a future one.');
+  // The sale first: if it refuses, the contract is still waiting
   await core.sales.update({
     id: saleId,
     status: sale.status === 'proposed' ? 'sold' : sale.status,
@@ -63,17 +64,18 @@ action('accept', async ({ saleId, acceptedOn }) => {
   return change(contract, { acceptedOn }, 'accepted');
 });
 
-/** Le PDF signé, déjà déposé dans core.files ; il remplace celui d'avant */
+/** The signed PDF, already uploaded to core.files; it replaces the previous one */
 action('signed', async ({ saleId, fileId }) => {
   const contract = await contractOf(saleId);
-  if (!contract?.finalizedAt) throw new Error('Valide le contrat avant d’y joindre le PDF signé.');
+  if (!contract?.finalizedAt)
+    throw new Error('Finalize the contract before adding the signed PDF.');
   const file = (await core.files.list({})).find(({ id }) => id === fileId);
-  if (!file) throw new Error('Ce fichier n’est plus là. Ajoute-le à nouveau.');
+  if (!file) throw new Error('This file is gone. Add it again.');
   await change(contract, { signedFileId: file.id, signedAt: file.addedAt }, 'signed');
   if (contract.signedFileId) await core.files.remove({ id: contract.signedFileId });
 });
 
-/** Un contrat part avec sa vente : son PDF signé aussi. Une heure : le temps qu'un envoi trouve son contrat. */
+/** A contract goes away with its sale, and its signed PDF too. One hour: enough for an upload to find its contract. */
 async function removeOrphans() {
   const before = new Date(Date.now() - 3_600_000).toISOString();
   for (const { id, addedAt } of await core.files.list({}))

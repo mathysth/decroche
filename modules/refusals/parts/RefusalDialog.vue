@@ -1,5 +1,5 @@
 <script setup>
-/** Corriger ce que l'IA a compris d'un refus. La note, elle, ne change pas. */
+/** Correct what the AI understood of a refusal. The note itself does not change. */
 import { reactive } from 'vue';
 import { t } from 'decroche';
 
@@ -14,7 +14,7 @@ const form = reactive({
   quote: props.refusal.quote ?? '',
   reasonIds: [...props.refusal.reasonIds],
 });
-/** Celles que l'IA propose à la fin */
+/** The ones the AI suggests go last */
 const choices = [
   ...props.reasons.filter(({ status }) => status === 'active'),
   ...props.reasons.filter(({ status }) => status !== 'active'),
@@ -35,15 +35,15 @@ async function submit() {
 
 <template>
   <Dialog
-    :title="t('Corriger ce refus')"
-    :submit-label="t('Enregistrer')"
+    :title="t('Fix this refusal')"
+    :submit-label="t('Save')"
     :submit="submit"
     @close="emit('close')"
   >
-    <Field :label="t('Pourquoi il a dit non, en une phrase')">
+    <Field :label="t('Why they said no, in one sentence')">
       <textarea v-model="form.summary" :maxlength="LIMITS.line" rows="2"></textarea>
     </Field>
-    <Field :label="t('Raisons')" group>
+    <Field :label="t('Reasons')" group>
       <div class="chips">
         <button
           v-for="{ id, name } in choices"
@@ -57,7 +57,7 @@ async function submit() {
         </button>
       </div>
     </Field>
-    <Field :label="t('Ses mots, tels qu’il les a dits')">
+    <Field :label="t('Their words, exactly as they said them')">
       <input v-model="form.quote" :maxlength="LIMITS.line" autocomplete="off" />
     </Field>
   </Dialog>

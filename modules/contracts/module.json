@@ -1,58 +1,98 @@
 {
-  "name": "Contrats",
-  "description": "Un contrat de prestation par vente, avec tes clauses, le PDF signé et un échéancier qui dit ce qui est dû. Éteint, tes contrats sont gardés, et une vente redevient due en entier dès qu’elle est conclue.",
+  "name": "Contracts",
+  "description": "One service contract per sale, with your clauses, the signed PDF and a payment schedule that says what is due. When off, your contracts are kept, and a sale is due in full again as soon as it closes.",
   "icon": "signature",
   "category": "sell",
   "adminOnly": true,
   "pages": [
-    { "path": "", "label": "Contrats", "file": "pages/Contracts.vue" },
+    {
+      "path": "",
+      "label": "Contracts",
+      "file": "pages/Contracts.vue"
+    },
     {
       "path": "contract",
-      "label": "Contrat de prestation",
+      "label": "Service contract",
       "file": "pages/Contract.vue",
       "menu": false
     }
   ],
   "sale": {
-    "label": "Contrat",
+    "label": "Contract",
     "file": "Sale.vue",
-    "menu": { "page": "contract", "label": "Ouvrir le contrat", "empty": "Rédiger un contrat" },
+    "menu": {
+      "page": "contract",
+      "label": "Open contract",
+      "empty": "Write a contract"
+    },
     "journal": {
       "actions": {
-        "saved": "Contrat enregistré",
-        "finalized": "Contrat validé",
-        "accepted": "Contrat accepté par le client",
-        "signed": "Contrat signé ajouté"
+        "saved": "Contract saved",
+        "finalized": "Contract finalized",
+        "accepted": "Contract accepted by the client",
+        "signed": "Signed contract added"
       },
       "fields": {
-        "title": { "label": "Titre du contrat" },
-        "startsOn": { "label": "Début du contrat" },
-        "commitmentMonths": { "label": "Engagement en mois" },
-        "firstRecurringOn": { "label": "Première échéance" },
-        "balanceOn": { "label": "Date du solde" },
-        "services": { "label": "Prestations du contrat" },
-        "providerTerms": { "label": "Tes engagements" },
-        "clientTerms": { "label": "Engagements du client" },
-        "endTerms": { "label": "Fin du contrat" },
-        "client": { "label": "Client du contrat" },
-        "lines": { "label": "Montants du contrat", "like": "lines" },
-        "depositPercent": { "label": "Acompte du contrat", "like": "depositPercent" },
-        "finalizedAt": { "label": "Contrat validé" },
-        "acceptedOn": { "label": "Contrat accepté" },
-        "signedAt": { "label": "Contrat signé" }
+        "title": {
+          "label": "Contract title"
+        },
+        "startsOn": {
+          "label": "Contract start"
+        },
+        "commitmentMonths": {
+          "label": "Commitment in months"
+        },
+        "firstRecurringOn": {
+          "label": "First due date"
+        },
+        "balanceOn": {
+          "label": "Balance date"
+        },
+        "services": {
+          "label": "Contract services"
+        },
+        "providerTerms": {
+          "label": "Your commitments"
+        },
+        "clientTerms": {
+          "label": "Client’s commitments"
+        },
+        "endTerms": {
+          "label": "End of contract"
+        },
+        "client": {
+          "label": "Contract client"
+        },
+        "lines": {
+          "label": "Contract amounts",
+          "like": "lines"
+        },
+        "depositPercent": {
+          "label": "Contract deposit",
+          "like": "depositPercent"
+        },
+        "finalizedAt": {
+          "label": "Contract finalized"
+        },
+        "acceptedOn": {
+          "label": "Contract accepted"
+        },
+        "signedAt": {
+          "label": "Contract signed"
+        }
       },
-      "note": "Déjà sous contrat."
+      "note": "Already under contract."
     }
   },
   "permissions": ["clients:read", "sales:read", "sales:write", "ai"],
   "collections": {
     "contracts": {
-      "about": "un contrat par vente, data = { saleId, title, startsOn, commitmentMonths, services et providerTerms, clientTerms, endTerms : ses clauses, client : { name, address, email, siret }, lines et depositPercent : ses montants, finalizedAt : validé, plus rien n’y change, acceptedOn : le client a dit oui ce jour-là, signedAt : son PDF signé est là }",
+      "about": "one contract per sale, data = { saleId, title, language: en or fr, startsOn, commitmentMonths, services and providerTerms, clientTerms, endTerms: its clauses, client: { name, address, email, siret }, lines and depositPercent: its amounts, finalizedAt: final, nothing in it changes any more, acceptedOn: the client said yes that day, signedAt: its signed PDF is there }",
       "update": "server",
       "remove": "server"
     },
     "templates": {
-      "about": "les clauses à reprendre d’un contrat à l’autre, data = { field : services, providerTerms, clientTerms ou endTerms, text }"
+      "about": "the clauses to reuse from one contract to the next, data = { field: services, providerTerms, clientTerms or endTerms, text }"
     }
   }
 }

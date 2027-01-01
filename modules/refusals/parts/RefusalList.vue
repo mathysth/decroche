@@ -1,5 +1,5 @@
 <script setup>
-/** Des refus : qui, quand et ce qu'il a dit */
+/** Refusals: who, when and what they said */
 import { computed, ref } from 'vue';
 import { ago, t } from 'decroche';
 
@@ -10,12 +10,12 @@ import Person from './Person.vue';
 const props = defineProps({ rows: Array });
 
 const HOW = {
-  call: t('au téléphone'),
-  email_reply: t('par e-mail'),
-  manual: t('noté à la main'),
+  call: t('on the phone'),
+  email_reply: t('by email'),
+  manual: t('noted by hand'),
 };
 const FIRST = 5;
-/** Au-delà, chercher va plus vite que lire */
+/** Beyond this, searching is faster than reading */
 const SEARCH_FROM = 12;
 const all = ref(false);
 const query = ref('');
@@ -35,8 +35,8 @@ const shown = computed(() => (all.value ? found.value : found.value.slice(0, FIR
       v-if="rows.length >= SEARCH_FROM"
       v-model="query"
       type="search"
-      :placeholder="t('Chercher un nom, une ville, un mot')"
-      :aria-label="t('Chercher dans ces refus')"
+      :placeholder="t('Search by name, city or word')"
+      :aria-label="t('Search these refusals')"
       autocomplete="off"
     />
     <ul class="list-plain">
@@ -48,17 +48,17 @@ const shown = computed(() => (all.value ? found.value : found.value.slice(0, FIR
       >
         <p>{{ row.summary ?? row.note }}</p>
         <p v-if="row.quote" class="muted">{{ quoted(row.quote) }}</p>
-        <p v-if="isWorking(row)" class="muted small">{{ t('Je cherche la raison…') }}</p>
-        <p v-else-if="row.failure" class="danger-text small">{{ row.failure }}</p>
+        <p v-if="isWorking(row)" class="muted small">{{ t('Looking for the reason…') }}</p>
+        <p v-else-if="row.failure" class="danger-text small">{{ t(row.failure) }}</p>
         <details v-if="row.summary">
-          <summary class="muted small">{{ t('Ta note') }}</summary>
+          <summary class="muted small">{{ t('Your note') }}</summary>
           <RichText :value="row.note" />
         </details>
       </Person>
     </ul>
-    <p v-if="!found.length" class="muted" role="status">{{ t('Aucun refus avec ces mots.') }}</p>
+    <p v-if="!found.length" class="muted" role="status">{{ t('No refusals with these words.') }}</p>
     <button v-if="shown.length < found.length" type="button" class="link" @click="all = true">
-      {{ t('Voir les {count} refus', { count: found.length }) }}
+      {{ t('See all {count} refusals', { count: found.length }) }}
     </button>
   </div>
 </template>

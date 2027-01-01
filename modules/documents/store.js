@@ -1,8 +1,8 @@
-/** Les fichiers et ce qu'on y fait, pour la page comme pour l'onglet d'un client */
+/** The files and what we do with them, for the page as well as for a client's tab */
 import { ref, shallowRef } from 'vue';
 import { core, t, useAsync } from 'decroche';
 
-/** « grid » ou « list », le même choix partout pour cette personne */
+/** “grid” or “list”, the same choice everywhere for this person */
 export const view = ref('grid');
 let kept = null;
 let me = null;
@@ -18,10 +18,10 @@ async function readView() {
   if (kept) view.value = kept.view;
 }
 
-/** Le fichier qu'on est en train de glisser vers un dossier */
+/** The file being dragged to a folder */
 export const dragged = shallowRef(null);
 
-/** `clientId` : seulement les siens. `then(files)` : ce qu'il faut lire avec eux avant de les montrer. */
+/** `clientId`: only theirs. `then(files)`: what must be read along with them before showing them. */
 export function useDocuments(clientId, then) {
   const { data, error, reload } = useAsync(async () => {
     const [files] = await Promise.all([core.files.list({ clientId }), me ? null : readView()]);
@@ -29,10 +29,10 @@ export function useDocuments(clientId, then) {
     return files;
   });
   const busy = ref(false);
-  /** Le nom de celui qui part en ce moment */
+  /** The name of the one being uploaded */
   const sending = ref('');
 
-  /** Un par un : un fichier refusé n'empêche pas les autres d'arriver */
+  /** One by one: a file that is refused does not stop the others */
   async function add(files, folder) {
     if (busy.value || !files.length) return;
     busy.value = true;
@@ -44,7 +44,7 @@ export function useDocuments(clientId, then) {
         count += 1;
       } catch (failure) {
         core.ui.toast({
-          text: t('{name} n’est pas ajouté. {reason}', {
+          text: t('{name} wasn’t added. {reason}', {
             name: file.name,
             reason: failure.message,
           }),
@@ -55,7 +55,7 @@ export function useDocuments(clientId, then) {
     sending.value = '';
     if (count) {
       await reload();
-      core.ui.toast({ text: t('{count} {count:document ajouté|documents ajoutés}', { count }) });
+      core.ui.toast({ text: t('{count} {count:document|documents} added', { count }) });
     }
     busy.value = false;
   }
@@ -78,31 +78,31 @@ export function useDocuments(clientId, then) {
       },
     );
 
-  /** Une erreur se lit dans la fenêtre qui demande le nom */
+  /** An error is read in the window that asks for the name */
   async function rename({ id }, name) {
     await run(() => core.files.update({ id, name }));
-    core.ui.toast({ text: t('Document renommé') });
+    core.ui.toast({ text: t('Document renamed') });
   }
-  /** `to` : un client { id, name }, ou null pour toute l'équipe */
+  /** `to`: a client { id, name }, or null for the whole team */
   async function move(file, to) {
     const next = to?.id ?? null;
     if (busy.value || file.clientId === next) return;
     const place = (id) => attempt(() => core.files.update({ id: file.id, clientId: id }));
     if (!(await place(next))) return;
     const text = to
-      ? t('Rangé chez {name}', { name: to.name })
-      : t('Rangé dans les documents de l’équipe');
+      ? t('Filed under {name}', { name: to.name })
+      : t('Moved to the team’s documents');
     if (await core.ui.toast({ text, undo: true })) await place(file.clientId);
   }
   async function remove({ id, name }) {
     const sure = await core.ui.confirm({
-      title: t('Supprimer « {name} » ?', { name }),
-      text: t('Le fichier est effacé pour de bon.'),
-      yes: t('Supprimer'),
+      title: t('Delete “{name}”?', { name }),
+      text: t('The file is deleted for good.'),
+      yes: t('Delete'),
       danger: true,
     });
     if (sure && (await attempt(() => core.files.remove({ id }))))
-      core.ui.toast({ text: t('Document supprimé') });
+      core.ui.toast({ text: t('Document deleted') });
   }
 
   return {

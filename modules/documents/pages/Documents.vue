@@ -1,5 +1,5 @@
 <script setup>
-/** Tous les documents, rangés comme dans un drive : ceux de l'équipe, et un dossier par client (/m/documents/12) */
+/** Every document, arranged like a drive: the team's, and one folder per client (/m/documents/12) */
 import { computed, reactive, ref, watch } from 'vue';
 import { core, t, usePlace } from 'decroche';
 
@@ -11,10 +11,10 @@ import ListBar from '../parts/ListBar.vue';
 import { useDocuments } from '../store.js';
 
 const place = usePlace();
-/** Le dossier ouvert ; null : ceux de l'équipe, et tous les dossiers */
+/** The open folder; null: the team's documents, and every folder */
 const opened = computed(() => Number(place.value.rest[0]) || null);
 
-/** Le nom de chaque client ; undefined : effacé, ou suivi par quelqu'un d'autre */
+/** The name of each client; undefined: deleted, or followed by someone else */
 const names = reactive(new Map());
 async function readNames(files = []) {
   const wanted = [...files.map(({ clientId }) => clientId), opened.value];
@@ -36,7 +36,7 @@ const missing = computed(() => ready.value && !!opened.value && !folder.value);
 const known = computed(() => new Map([...names].filter(([, name]) => name !== undefined)));
 const folders = computed(() => foldersOf(files.value ?? [], known.value));
 
-/* ---- Chercher : partout à la fois, et le dossier d'un client même s'il est encore vide ---- */
+/* ---- Search: everywhere at once, and a client's folder even if it is still empty --------------------------------- */
 const query = ref('');
 const clients = ref([]);
 let timer = 0;
@@ -67,23 +67,23 @@ const shown = computed(() => {
   };
 });
 
-/* ---- Ajouter ---- */
+/* ---- Add --------------------------------------------------------------------------------------------------------- */
 const area = ref(null);
 const NEW = computed(() => [
   ...(isAdmin()
     ? [
         {
           key: 'files',
-          label: t('Ajouter des fichiers'),
-          hint: t('Pour toute l’équipe'),
+          label: t('Add files'),
+          hint: t('For the whole team'),
           icon: 'upload',
         },
       ]
     : []),
   {
     key: 'folder',
-    label: t('Dossier d’un client'),
-    hint: t('Choisis le client, puis ajoute ses fichiers'),
+    label: t('A client’s folder'),
+    hint: t('Pick the client, then add their files'),
     icon: 'folder',
   },
 ]);
@@ -111,7 +111,7 @@ async function create(key) {
         <Menu
           v-if="!opened"
           :items="NEW"
-          :label="t('Nouveau')"
+          :label="t('New')"
           icon="plus"
           align="end"
           :disabled="busy"
@@ -119,21 +119,21 @@ async function create(key) {
           @select="create"
         />
         <template v-else>
-          <Link class="btn" :to="`/clients/${opened}`">{{ t('Voir le client') }}</Link>
+          <Link class="btn" :to="`/clients/${opened}`">{{ t('View client') }}</Link>
           <button type="button" class="btn primary" :disabled="busy" @click="area.pick()">
-            <Icon name="plus" :size="18" />{{ t('Ajouter des fichiers') }}
+            <Icon name="plus" :size="18" />{{ t('Add files') }}
           </button>
         </template>
       </template>
 
-      <Empty v-if="error && !files" :title="t('Les documents ne s’ouvrent pas')" :text="error">
-        <button type="button" class="btn" @click="reload">{{ t('Réessayer') }}</button>
+      <Empty v-if="error && !files" :title="t('Documents won’t open')" :text="error">
+        <button type="button" class="btn" @click="reload">{{ t('Try again') }}</button>
       </Empty>
       <Spinner v-else-if="!ready" />
       <Empty
         v-else-if="missing"
-        :title="t('Ce dossier n’existe pas')"
-        :text="t('Le client a été effacé, ou il est suivi par quelqu’un d’autre.')"
+        :title="t('This folder doesn’t exist')"
+        :text="t('The client was deleted, or someone else follows them.')"
       />
       <template v-else>
         <ListBar v-if="opened ? shown.files.length : files.length || query">
@@ -142,24 +142,24 @@ async function create(key) {
             <input
               v-model="query"
               type="search"
-              :placeholder="t('Chercher un fichier ou un client')"
-              :aria-label="t('Chercher un fichier ou un client')"
+              :placeholder="t('Search files or clients')"
+              :aria-label="t('Search files or clients')"
             />
           </label>
           <p v-else class="muted">
-            {{ t('{count} {count:fichier|fichiers}', { count: shown.files.length }) }}
+            {{ t('{count} {count:file|files}', { count: shown.files.length }) }}
           </p>
         </ListBar>
         <p v-if="sending" class="notice" role="status">
-          <span class="ellipsis">{{ t('Ajout de {name}…', { name: sending }) }}</span>
+          <span class="ellipsis">{{ t('Adding {name}…', { name: sending }) }}</span>
         </p>
 
         <section v-if="shown.folders.length">
-          <h2 class="section-title">{{ t('Dossiers') }}</h2>
+          <h2 class="section-title">{{ t('Folders') }}</h2>
           <FolderList :folders="shown.folders" :target="target" />
         </section>
         <section v-if="shown.files.length">
-          <h2 v-if="!opened" class="section-title">{{ t('Fichiers') }}</h2>
+          <h2 v-if="!opened" class="section-title">{{ t('Files') }}</h2>
           <FileList
             :files="shown.files"
             :store="store"
@@ -169,26 +169,26 @@ async function create(key) {
         </section>
 
         <p v-if="searching && !shown.folders.length && !shown.files.length" class="muted">
-          {{ t('Rien avec ces mots.') }}
+          {{ t('Nothing with these words.') }}
         </p>
         <Empty
           v-else-if="opened && !shown.files.length"
-          :title="t('Ce dossier est vide')"
+          :title="t('This folder is empty')"
           :text="
             t(
-              'Ajoute ici ce que tu lui envoies : flyer, proposition, plan. Tu le retrouveras aussi sur sa page.',
+              'Add what you send them here: flyer, proposal, plan. You will also find it on their page.',
             )
           "
         />
         <Empty
           v-else-if="!files.length"
-          :title="t('Aucun document pour l’instant')"
+          :title="t('No documents yet')"
           :text="
             isAdmin()
               ? t(
-                  'Ajoute ici tes flyers et tes tableaux. Pour ranger un fichier chez un client, ouvre son dossier avec « Nouveau ».',
+                  'Add your flyers and spreadsheets here. To file something under a client, open their folder with “New”.',
                 )
-              : t('Pour ranger un fichier chez un client, ouvre son dossier avec « Nouveau ».')
+              : t('To file something under a client, open their folder with “New”.')
           "
         />
       </template>

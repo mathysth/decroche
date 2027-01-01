@@ -1,5 +1,5 @@
 <script setup>
-/** Les échéances d'un contrat. `sale` : il est accepté, et la vente dit ce qui est déjà payé. */
+/** The payments of a contract. `sale`: it is accepted, and the sale says what is already paid. */
 import { computed } from 'vue';
 import { date, money, t, today } from 'decroche';
 
@@ -24,10 +24,10 @@ const received = computed(() =>
 
 <template>
   <section v-if="rows.length">
-    <h2 class="section-title">{{ t('Échéancier') }}</h2>
+    <h2 class="section-title">{{ t('Payment schedule') }}</h2>
     <p v-if="plan" class="muted">
       {{
-        t('{received} reçus, {due} dus à ce jour', {
+        t('{received} received, {due} due today', {
           received: money(received) || money(0),
           due: money(sale.dueCents),
         })
@@ -37,10 +37,10 @@ const received = computed(() =>
       <table class="tbl">
         <thead>
           <tr>
-            <th>{{ t('Échéance') }}</th>
-            <th>{{ t('Paiement') }}</th>
-            <th class="right">{{ t('Montant') }}</th>
-            <th v-if="plan" class="right">{{ t('Reste à payer') }}</th>
+            <th>{{ t('Due date') }}</th>
+            <th>{{ t('Payment') }}</th>
+            <th class="right">{{ t('Amount') }}</th>
+            <th v-if="plan" class="right">{{ t('Left to pay') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -53,7 +53,7 @@ const received = computed(() =>
               class="right num"
               :class="{ 'danger-text': row.left && row.dueOn < today() }"
             >
-              {{ row.left ? money(row.left) : t('Réglé') }}
+              {{ row.left ? money(row.left) : t('Paid') }}
             </td>
           </tr>
         </tbody>

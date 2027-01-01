@@ -1,5 +1,5 @@
 <script setup>
-/** Les documents d'un client : ce qu'on lui a envoyé, à retrouver ailleurs que dans ses e-mails */
+/** A client's documents: what we sent them, to find again outside their emails */
 import { ref } from 'vue';
 import { t, useClient } from 'decroche';
 
@@ -16,39 +16,39 @@ const area = ref(null);
 
 <template>
   <DropArea ref="area" :folder="client" :store="store">
-    <Page :title="t('Ses documents')" :text="client.name">
+    <Page :title="t('Their documents')" :text="client.name">
       <template v-if="files?.length" #actions>
         <button type="button" class="btn primary" :disabled="busy" @click="area.pick()">
-          {{ t('Ajouter un document') }}
+          {{ t('Add a document') }}
         </button>
       </template>
 
       <p v-if="sending" class="notice" role="status">
-        <span class="ellipsis">{{ t('Ajout de {name}…', { name: sending }) }}</span>
+        <span class="ellipsis">{{ t('Adding {name}…', { name: sending }) }}</span>
       </p>
-      <Empty v-if="error && !files" :title="t('Les documents ne s’ouvrent pas')" :text="error">
-        <button type="button" class="btn" @click="reload">{{ t('Réessayer') }}</button>
+      <Empty v-if="error && !files" :title="t('Documents won’t open')" :text="error">
+        <button type="button" class="btn" @click="reload">{{ t('Try again') }}</button>
       </Empty>
       <Spinner v-else-if="!files" />
       <template v-else-if="files.length">
         <ListBar>
           <p class="muted">
-            {{ t('{count} {count:fichier|fichiers}', { count: files.length }) }}
+            {{ t('{count} {count:file|files}', { count: files.length }) }}
           </p>
         </ListBar>
         <FileList :files="files" :store="store" />
       </template>
       <Empty
         v-else
-        :title="t('Aucun document pour l’instant')"
+        :title="t('No documents yet')"
         :text="
           t(
-            'Dépose ici les flyers, propositions ou plans que tu lui envoies, pour les retrouver sans chercher dans tes e-mails.',
+            'Drop the flyers, proposals or plans you send them here, to find them without digging through your emails.',
           )
         "
       >
         <button type="button" class="btn primary" :disabled="busy" @click="area.pick()">
-          {{ t('Ajouter un document') }}
+          {{ t('Add a document') }}
         </button>
       </Empty>
     </Page>

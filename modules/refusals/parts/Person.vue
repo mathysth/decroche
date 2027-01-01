@@ -1,5 +1,5 @@
 <script setup>
-/** Une ligne : un client, où et quand, puis ce qu'on en dit */
+/** A row: a client, where and when, then what we say about them */
 defineProps({ client: Object, facts: Array });
 </script>
 

@@ -1,5 +1,5 @@
 <script setup>
-/** Des fichiers en vignettes ou en lignes : un clic les montre en grand, le reste est dans leur menu */
+/** Files as thumbnails or rows: a click shows them full size, the rest is in their menu */
 import { ref } from 'vue';
 import { ago, core, fileSize, t } from 'decroche';
 
@@ -9,29 +9,29 @@ import { dragged, view } from '../store.js';
 const props = defineProps({
   files: { type: Array, required: true },
   store: { type: Object, required: true },
-  /** id → nom : dire chez qui est chacun, dans les résultats d'une recherche */
+  /** id → name: says whose each one is, in search results */
   places: { type: Map, default: null },
-  /** Il y a des dossiers à côté, vers lesquels glisser */
+  /** There are folders next to them to drag onto */
   draggable: Boolean,
 });
 const { busy, isAdmin, rename, move, remove } = props.store;
 
-/** Ceux de l'équipe, seul un administrateur les change */
+/** Only an administrator changes the team's files */
 const mine = ({ clientId }) => clientId !== null || isAdmin();
 const actions = (file) => [
-  { key: 'save', label: t('Télécharger'), icon: 'download' },
+  { key: 'save', label: t('Download'), icon: 'download' },
   ...(mine(file)
     ? [
-        { key: 'rename', label: t('Renommer'), icon: 'edit' },
+        { key: 'rename', label: t('Rename'), icon: 'edit' },
         {
           key: 'move',
-          label: file.clientId ? t('Ranger chez un autre client') : t('Ranger chez un client'),
+          label: file.clientId ? t('File under another client') : t('File under a client'),
           icon: 'folder',
         },
         ...(file.clientId && isAdmin()
-          ? [{ key: 'share', label: t('Ranger pour toute l’équipe'), icon: 'users' }]
+          ? [{ key: 'share', label: t('Share with the whole team'), icon: 'users' }]
           : []),
-        { key: 'remove', label: t('Supprimer'), icon: 'trash', danger: true, separated: true },
+        { key: 'remove', label: t('Delete'), icon: 'trash', danger: true, separated: true },
       ]
     : []),
 ];
@@ -57,13 +57,13 @@ async function save() {
 function drag({ dataTransfer }, file) {
   dragged.value = file;
   dataTransfer.effectAllowed = 'move';
-  // Sans une donnée, Firefox ne commence pas à glisser
+  // Without data, Firefox does not start dragging
   dataTransfer.setData('text/plain', file.name);
 }
 </script>
 
 <template>
-  <ul :class="view" :aria-label="t('Fichiers')">
+  <ul :class="view" :aria-label="t('Files')">
     <li
       v-for="file in files"
       :key="file.id"
@@ -85,7 +85,7 @@ function drag({ dataTransfer }, file) {
         <span class="tools">
           <Menu
             :items="actions(file)"
-            :aria-label="t('Autres actions pour {name}', { name: file.name })"
+            :aria-label="t('More actions for {name}', { name: file.name })"
             :disabled="busy"
             button-class="btn ghost icon"
             icon="more"
@@ -98,10 +98,10 @@ function drag({ dataTransfer }, file) {
       <span class="about">
         <span class="ellipsis">{{
           !places
-            ? t('Ajouté {when}', { when: ago(file.addedAt) })
+            ? t('Added {when}', { when: ago(file.addedAt) })
             : places.has(file.clientId)
-              ? t('Chez {name}', { name: places.get(file.clientId) })
-              : t('Pour toute l’équipe')
+              ? t('With {name}', { name: places.get(file.clientId) })
+              : t('For the whole team')
         }}</span>
         <span class="size num">{{ fileSize(file.size) }}</span>
       </span>
@@ -109,13 +109,13 @@ function drag({ dataTransfer }, file) {
   </ul>
   <Dialog
     v-if="renaming"
-    :title="t('Renommer le document')"
-    :submit-label="t('Renommer')"
+    :title="t('Rename document')"
+    :submit-label="t('Rename')"
     :disabled="!name.trim()"
     :submit="save"
     @close="renaming = null"
   >
-    <Field :label="t('Nom')"><input v-model="name" maxlength="200" /></Field>
+    <Field :label="t('Name')"><input v-model="name" maxlength="200" /></Field>
   </Dialog>
 </template>
 
@@ -148,7 +148,7 @@ li {
   color: var(--muted);
 }
 
-/* Deux lignes : la fin d'un nom distingue souvent deux versions d'un même document */
+/* Two lines: the end of a name often tells two versions of a document apart */
 .name {
   display: -webkit-box;
   flex: 1;
@@ -168,7 +168,7 @@ li {
   -webkit-line-clamp: 2;
 }
 
-/* Tout le bloc ouvre le document */
+/* The whole block opens the document */
 .name::after {
   content: '';
   position: absolute;
@@ -248,7 +248,7 @@ li:has(.name:focus-visible) {
   border-top: 1px solid var(--line-soft);
 }
 
-/* Le menu reste au bout de la ligne, après la date et la taille */
+/* The menu stays at the end of the row, after the date and the size */
 .list .head {
   display: contents;
 }
@@ -287,7 +287,7 @@ li:has(.name:focus-visible) {
     height: 124px;
   }
 
-  /* La vignette dit déjà ce que c'est : la place va au nom */
+  /* The thumbnail already says what it is: the room goes to the name */
   .grid .head > svg,
   .grid .size,
   .list .about > .ellipsis {

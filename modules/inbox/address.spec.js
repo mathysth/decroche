@@ -8,17 +8,17 @@ it.each([
   [['sent', '2', '145'], { view: 'sent', writing: false, box: 2, uid: 145 }],
   [['unsent'], { view: 'unsent', writing: false, box: null, uid: null }],
   [['new'], { view: 'inbox', writing: true, box: null, uid: null }],
-])('lit %j', (rest, expected) => {
+])('reads %j', (rest, expected) => {
   expect(readPlace(rest)).toEqual(expected);
 });
 
-it('retrouve la même adresse', () => {
+it('finds the same address again', () => {
   expect(pathOf('inbox', 2, 145)).toBe('2/145');
   expect(pathOf('sent', 2, 145)).toBe('sent/2/145');
   expect(pathOf('inbox')).toBe('');
 });
 
-it('garde un seul « Re: »', () => {
-  expect(replySubject('RE: re : Devis')).toBe('Re: Devis');
+it('keeps a single “Re:”', () => {
+  expect(replySubject('RE: re : Quote')).toBe('Re: Quote');
   expect(replySubject('')).toBe('Re:');
 });

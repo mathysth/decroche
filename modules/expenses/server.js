@@ -1,4 +1,4 @@
-/** Ce que le reste de Décroche peut demander : l'assistant note une dépense qu'on lui dicte */
+/** What the rest of Décroche can ask for: the assistant adds an expense dictated to it */
 import { action, core } from 'decroche';
 
 import { clean } from './expenses.js';

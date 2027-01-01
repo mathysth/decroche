@@ -1,35 +1,35 @@
 <script setup>
-/** D'où viennent les textes de la fiche : les faits lus sur le web et les pages de son site, à vérifier avant de citer */
+/** Where the texts of the page come from: facts read on the web and pages of its website, to check before quoting */
 import { ago, t } from 'decroche';
 
 import { hostOf } from '../competitors.js';
 
 defineProps({ competitor: Object });
 
-/** « privateaser.com/tarifs » */
+/** “privateaser.com/pricing” */
 const shortUrl = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 </script>
 
 <template>
   <p v-if="competitor.webFailed" class="muted">
-    {{ t('La recherche d’avis sur le web a échoué : seul son site a été lu.') }}
+    {{ t('The web search for reviews failed: only their website was read.') }}
   </p>
   <ul v-if="competitor.signals?.length" class="list-plain">
     <li v-for="signal in competitor.signals" :key="signal.fact">
       {{ signal.fact }}
       <Link :to="signal.url" class="link muted small">{{
-        signal.own ? t('selon son propre site') : hostOf(signal.url)
+        signal.own ? t('according to their own website') : hostOf(signal.url)
       }}</Link>
     </li>
   </ul>
   <p v-else-if="!competitor.webFailed" class="muted">
-    {{ t('Je n’ai trouvé ni avis ni témoignage sur lui.') }}
+    {{ t('I found no reviews or testimonials about them.') }}
   </p>
   <p class="muted small">
-    {{ t('Pages lues {ago} :', { ago: ago(competitor.readAt) }) }}
+    {{ t('Pages read {ago}:', { ago: ago(competitor.readAt) }) }}
     <template v-for="(url, index) in competitor.pages" :key="url"
       >{{ index ? ', ' : '' }}<Link :to="url" class="link">{{ shortUrl(url) }}</Link></template
-    >. {{ t('Vérifie les prix avant de les citer.') }}
+    >. {{ t('Check the prices before you quote them.') }}
   </p>
 </template>
 

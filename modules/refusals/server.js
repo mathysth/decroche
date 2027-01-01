@@ -1,4 +1,6 @@
-/** Ce qui se passe sans la page : chaque refus est lu et rangé, et l'IA écrit synthèses et e-mails quand on le demande */
+/**
+ * What happens without the page: every refusal is read and sorted, and the AI writes summaries and emails on request
+ */
 import { action, core, on } from 'decroche';
 
 import {
@@ -31,13 +33,13 @@ import { callsToRead, isToRead, isWorking, matching, OTHER, sameFilters } from '
 const tell = (clientId = null, data = {}) => core.events.emit({ name: 'changed', clientId, data });
 async function onlyAdmin() {
   if ((await core.team.me())?.role !== 'admin')
-    throw new Error('Seul un administrateur peut faire ça.');
+    throw new Error('Only an administrator can do that.');
 }
 const kindNames = async () =>
   new Map((await core.clients.kinds()).map(({ key, label }) => [key, label]));
 
-/* ---- Ranger un refus ------------------------------------------------------------------------------------------------------ */
-/** L'heure de départ sert de numéro : corrigé ou annulé pendant que l'IA lit, ce qu'elle rend ne vaut plus */
+/* ---- Sort a refusal ---------------------------------------------------------------------------------------------- */
+/** The start time works as a number: corrected or undone while the AI reads, what it returns no longer counts */
 async function read(id) {
   const startedAt = new Date().toISOString();
   const refusal = await change('refusals', id, { startedAt, failure: null });
@@ -62,7 +64,7 @@ async function read(id) {
       clientId,
     });
     if (!(await isMine())) return;
-    // La liste a pu changer pendant la lecture
+    // The list may have changed during the reading
     const { proposed, ...found } = normalizeReading(answer, note, await list('reasons'));
     if (proposed) {
       const { id: reasonId } = await addReason({ ...proposed, status: 'proposed' });
@@ -91,13 +93,13 @@ on('lead.unrefused', async ({ clientId, data: { callId, eventId } }) => {
   await tell(clientId);
 });
 
-/** Un commercial fait lire ce qu'il vient de noter ; relire un refus déjà rangé change ce que l'équipe a sous les yeux */
+/** A salesperson has what they just noted read; reading a sorted refusal again changes what the team is looking at */
 action('read', async ({ id }) => {
   if (!isToRead(await core.data.get({ collection: 'refusals', id }))) await onlyAdmin();
   await read(id);
 });
 
-/** Ceux qui attendent, et ceux des appels passés quand ce module était éteint */
+/** The ones waiting, and the ones from calls made while this module was off */
 action('catchUp', async () => {
   await onlyAdmin();
   const calls = await core.calls.list({ outcome: 'pas_interesse', limit: 5000 });
@@ -110,14 +112,14 @@ action('catchUp', async () => {
   await tell(null, { caughtUp: true });
 });
 
-/* ---- Raisons -------------------------------------------------------------------------------------------------------------- */
-/** Les refus de `from` passent dans `into`, puis `from` disparaît */
+/* ---- Reasons ----------------------------------------------------------------------------------------------------- */
+/** The refusals of `from` move to `into`, then `from` disappears */
 action('merge', async ({ from, into }) => {
   await onlyAdmin();
   const reasons = await list('reasons');
   const source = reasons.find(({ id }) => id === from);
   if (!source || source.slug === OTHER || from === into || !reasons.some(({ id }) => id === into))
-    throw new Error('Choisis une autre raison.');
+    throw new Error('Choose another reason.');
   for (const { id, reasonIds } of await list('refusals'))
     if (reasonIds.includes(from))
       await change('refusals', id, {
@@ -128,8 +130,8 @@ action('merge', async ({ from, into }) => {
   await remove('reasons', from);
 });
 
-/* ---- Synthèse --------------------------------------------------------------------------------------------------------------- */
-/** Une par choix de filtres : la refaire remplace l'ancienne, qui reste là si l'IA échoue */
+/* ---- Summary ----------------------------------------------------------------------------------------------------- */
+/** One per choice of filters: making it again replaces the old one, which stays if the AI fails */
 action('synthesize', async ({ filters }) => {
   await onlyAdmin();
   const startedAt = new Date().toISOString();
@@ -152,7 +154,7 @@ action('synthesize', async ({ filters }) => {
       core.settings.get(),
     ]);
     const { ids, prompt } = synthesisPrompt(matching(rows, filters), reasons, kinds);
-    if (!ids.length) throw new Error('Aucun refus avec ces filtres.');
+    if (!ids.length) throw new Error('No refusals with these filters.');
     const answer = await core.ai.extract({
       system: withInstructions(SYNTHESIS_SYSTEM, settings.synthesis),
       prompt,
@@ -171,8 +173,8 @@ action('synthesize', async ({ filters }) => {
   await tell();
 });
 
-/* ---- Revenir vers quelqu'un -------------------------------------------------------------------------------------------------- */
-/** Un e-mail qui repart de ce qu'il avait dit et annonce ce qui a changé. Il remplace le brouillon d'avant. */
+/* ---- Come back to someone ---------------------------------------------------------------------------------------- */
+/** An email that starts from what they had said and announces what changed. It replaces the previous draft. */
 action('write', async ({ refusalId, reasonId }) => {
   await onlyAdmin();
   const [refusal, reason] = await Promise.all([
@@ -181,9 +183,9 @@ action('write', async ({ refusalId, reasonId }) => {
   ]);
   const { clientId } = refusal;
   if (!reason.solutionAvailable || !reason.solutionText?.trim())
-    throw new Error('Écris d’abord ta réponse à cette raison.');
+    throw new Error('Write your reply to this reason first.');
   const [prospect] = await core.clients.list({ ids: [clientId], prospects: true });
-  if (!prospect) throw new Error('Ce client ne veut plus être contacté.');
+  if (!prospect) throw new Error('This client doesn’t want to be contacted any more.');
   const [client, settings] = await Promise.all([
     core.clients.get({ id: clientId }),
     core.settings.get(),
@@ -205,7 +207,7 @@ action('write', async ({ refusalId, reasonId }) => {
     ? change('recontacts', draft.id, data)
     : core.data.create({ collection: 'recontacts', data });
 });
-/** Il vient de recevoir un e-mail : plus besoin de lui proposer celui qui attendait */
+/** They just received an email: no need to suggest the one that was waiting */
 on('email.sent', async ({ clientId }) => {
   for (const { id, sentAt } of await list('recontacts', { clientId }))
     if (!sentAt) await change('recontacts', id, { sentAt: new Date().toISOString() });

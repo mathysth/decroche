@@ -1,5 +1,5 @@
 <script setup>
-/** Ceux qui ont dit non avant que tu aies ta réponse : un e-mail chacun, qui repart de ce qu'ils avaient dit */
+/** The ones who said no before you had your answer: one email each, starting from what they had said */
 import { ref } from 'vue';
 import { ago, core, t } from 'decroche';
 
@@ -10,9 +10,9 @@ import Person from './Person.vue';
 const props = defineProps({ candidates: Array, reasonId: Number });
 const emit = defineEmits(['changed']);
 
-/** Client pour qui l'IA écrit */
+/** Client the AI is writing for */
 const writing = ref(null);
-/** L'e-mail se relit dans la conversation du client, et part de là */
+/** The email is read over in the client's conversation, and leaves from there */
 const open = ({ clientId, subject, body }) => core.ui.writeEmail({ clientId, subject, body });
 async function write({ id, clientId }) {
   writing.value = clientId;
@@ -27,7 +27,7 @@ async function write({ id, clientId }) {
   emit('changed');
 }
 
-/** Déjà fait autrement, au téléphone par exemple : il quitte la liste */
+/** Already done another way, by phone for example: they leave the list */
 const sent = (on) => ({ sentAt: on ? new Date().toISOString() : null });
 async function done({ id: refusalId, clientId, client, draft }) {
   const { reasonId } = props;
@@ -45,22 +45,22 @@ async function done({ id: refusalId, clientId, client, draft }) {
     }
   });
   emit('changed');
-  const text = t('{name} quitte la liste', { name: client.name });
+  const text = t('{name} leaves the list', { name: client.name });
   if (!ok || !(await core.ui.toast({ text, undo: true }))) return;
   await attempt(undo);
   emit('changed');
 }
 const itemsOf = ({ draft }) => [
-  ...(draft ? [{ key: 'write', label: t('Réécrire l’e-mail'), icon: 'refresh' }] : []),
-  { key: 'done', label: t('C’est déjà fait'), icon: 'check' },
+  ...(draft ? [{ key: 'write', label: t('Rewrite the email'), icon: 'refresh' }] : []),
+  { key: 'done', label: t('Already done'), icon: 'check' },
 ];
 </script>
 
 <template>
   <section>
-    <h3>{{ t('À recontacter') }}</h3>
+    <h3>{{ t('To contact again') }}</h3>
     <p class="muted small">
-      {{ t('Ils ont dit non avant que tu aies cette réponse. J’écris l’e-mail, tu l’envoies.') }}
+      {{ t('They said no before you had this reply. I write the email, you send it.') }}
     </p>
     <ul class="list-plain">
       <Person
@@ -79,16 +79,16 @@ const itemsOf = ({ draft }) => [
           >
             {{
               writing === candidate.clientId
-                ? t('J’écris…')
+                ? t('Writing…')
                 : candidate.draft
-                  ? t('Relire l’e-mail')
-                  : t('Lui écrire')
+                  ? t('Review the email')
+                  : t('Write to them')
             }}
           </button>
           <Menu
             :items="itemsOf(candidate)"
             icon="more"
-            :aria-label="t('Autres actions pour {name}', { name: candidate.client.name })"
+            :aria-label="t('More actions for {name}', { name: candidate.client.name })"
             align="end"
             button-class="btn ghost icon sm"
             :disabled="writing !== null"

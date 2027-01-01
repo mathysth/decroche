@@ -1,4 +1,6 @@
-/** L'adresse d'un message : 2/145, le message 145 de la boîte 2 ; sent/2/145, le même dans les envoyés. Et unsent, new. */
+/**
+ * The address of a message: 2/145, message 145 of mailbox 2; sent/2/145, the same in the sent ones. And unsent, new.
+ */
 export function readPlace(rest) {
   const named = ['sent', 'unsent', 'new'].includes(rest[0]);
   const [box, uid] = (named ? rest.slice(1) : rest).map(Number);
@@ -13,5 +15,5 @@ export function readPlace(rest) {
 export const pathOf = (view, ...rest) =>
   [view === 'inbox' ? '' : view, ...rest].filter(Boolean).join('/');
 
-/** Un seul « Re: », quel que soit le nombre d'allers-retours */
+/** Only one “Re:”, however many replies */
 export const replySubject = (subject) => `Re: ${subject.replace(/^\s*(re\s*:\s*)+/i, '')}`.trim();

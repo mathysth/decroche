@@ -1,5 +1,5 @@
 <script setup>
-/** Quelle vente couvre le contrat : une de celles du client, ou une autre à noter */
+/** Which sale the contract covers: one of the client's, or another one to note */
 import { ref } from 'vue';
 import { t } from 'decroche';
 
@@ -18,7 +18,7 @@ const options = [
     label: lines.map(({ label }) => label).join(', '),
     hint: amountsText(lines),
   })),
-  { value: NEW, label: t('Autre chose : noter une vente') },
+  { value: NEW, label: t('Something else: record a sale') },
 ];
 async function next() {
   if (chosen.value === NEW) emit('other');
@@ -28,14 +28,14 @@ async function next() {
 
 <template>
   <Dialog
-    :title="t('Que couvre le contrat ?')"
+    :title="t('What does the contract cover?')"
     :hint="client.name"
-    :submit-label="t('Continuer')"
+    :submit-label="t('Continue')"
     :submit="next"
     @close="emit('close')"
   >
-    <Field :label="t('Une vente')" group>
-      <Select v-model="chosen" :options="options" :aria-label="t('Une vente')" />
+    <Field :label="t('A sale')" group>
+      <Select v-model="chosen" :options="options" :aria-label="t('A sale')" />
     </Field>
   </Dialog>
 </template>

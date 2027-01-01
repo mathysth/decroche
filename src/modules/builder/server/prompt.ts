@@ -68,7 +68,7 @@ Entre deux outils, n'écris rien.
 - module.json : la carte d'identité, obligatoire.
 - Des .vue : les pages et leurs morceaux. <script setup>, en JavaScript, ou en TypeScript avec lang="ts".
 - Des .js ou .ts partagés entre eux, des .json, .css ou .svg importés.
-- locales/en.json, seulement si le module doit se lire dans deux langues : les textes passent alors par t(). Sinon, écris-les directement.
+- locales/en.json, seulement si le module doit se lire dans deux langues : les textes passent alors par t(). Sinon, écris-les directement. Si le module a déjà un locales/fr.json, il est écrit en anglais : garde l'anglais dans ses fichiers, module.json et erreurs de server.js compris, et mets le français de chaque texte dans fr.json.
 - server.js, seulement pour ce qui doit marcher sans personne à l'écran : réagir à un événement, un travail régulier, un service pour un autre module, une action demandée à l'assistant.
 Au plus ${LIMITS.files} fichiers. Noms en anglais, textes affichés dans la langue de la personne.
 Un import vient de 'vue', de 'decroche', ou d'un fichier du module par un chemin relatif. Rien d'autre n'existe : pas de bibliothèque, pas de fetch, pas de localStorage, pas d'image d'un autre site, pas de window.parent. Ce que tu veux garder passe par core.data, un fichier par core.files.

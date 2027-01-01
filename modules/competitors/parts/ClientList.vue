@@ -1,5 +1,5 @@
 <script setup>
-/** Ceux de tes clients qui sont chez ce concurrent : à appeler un par un, ou à la suite depuis Clients */
+/** Your clients who use this competitor: to call one by one, or in a row from Clients */
 import { computed, ref } from 'vue';
 import { ago, t } from 'decroche';
 
@@ -10,20 +10,20 @@ const FIRST = 10;
 const all = ref(false);
 const shown = computed(() => (all.value ? props.clients : props.clients.slice(0, FIRST)));
 const contactText = ({ lastContactAt }) =>
-  lastContactAt ? t('contacté {ago}', { ago: ago(lastContactAt) }) : t('jamais contacté');
+  lastContactAt ? t('contacted {ago}', { ago: ago(lastContactAt) }) : t('never contacted');
 </script>
 
 <template>
   <section>
     <div class="head">
       <h2 class="section-title">
-        {{ t('Tes clients chez lui') }}
+        {{ t('Your clients with them') }}
         <span class="muted">{{ clients.length || '' }}</span>
       </h2>
-      <button type="button" class="btn sm" @click="emit('add')">{{ t('En ajouter un') }}</button>
+      <button type="button" class="btn sm" @click="emit('add')">{{ t('Add one') }}</button>
     </div>
     <p v-if="!clients.length" class="muted">
-      {{ t('Personne pour l’instant. Tu peux aussi le dire dans les infos d’un client.') }}
+      {{ t('No one yet. You can also say so in a client’s details.') }}
     </p>
     <ul v-else class="list-plain">
       <li v-for="client in shown" :key="client.id">
@@ -38,12 +38,12 @@ const contactText = ({ lastContactAt }) =>
     </ul>
     <p v-if="clients.length" class="row links">
       <button v-if="shown.length < clients.length" type="button" class="link" @click="all = true">
-        {{ t('Voir les {count} clients', { count: clients.length }) }}
+        {{ t('See all {count} clients', { count: clients.length }) }}
       </button>
       <Link
         :to="`/clients?filter=all&competitor=${encodeURIComponent(competitor.name)}`"
         class="link"
-        >{{ t('Les ouvrir dans Clients') }}</Link
+        >{{ t('Open them in Clients') }}</Link
       >
     </p>
   </section>

@@ -1,4 +1,4 @@
-/** Ce que les écrans disent et font à plusieurs endroits */
+/** What the screens say and do in several places */
 import { computed } from 'vue';
 import { core, on, t, useAsync, usePlace } from 'decroche';
 
@@ -13,37 +13,37 @@ import {
   queryOf,
 } from './refusals.js';
 
-/* ---- Textes --------------------------------------------------------------------------------------------------------------- */
-/** Les raisons de départ sont gardées en français, comme l'IA les lit ; une raison renommée garde son nom */
+/* ---- Texts ------------------------------------------------------------------------------------------------------- */
+/** The starting reasons are kept in French, as the AI reads them; a renamed reason keeps its name */
 const STARTING = {
-  'Déjà équipé d’un autre outil': t('Déjà équipé d’un autre outil'),
-  'Ne veut pas de réservation en ligne': t('Ne veut pas de réservation en ligne'),
-  'Paiement en ligne ou commission': t('Paiement en ligne ou commission'),
-  'Prix, budget': t('Prix, budget'),
-  'Trop petit, peu de volume': t('Trop petit, peu de volume'),
-  'Habitudes : téléphone, bouche-à-oreille': t('Habitudes : téléphone, bouche-à-oreille'),
-  'Pas le décideur': t('Pas le décideur'),
-  'Fermeture ou changement d’activité': t('Fermeture ou changement d’activité'),
-  'Pas le moment': t('Pas le moment'),
-  Autre: t('Autre'),
+  'Déjà équipé d’un autre outil': t('Already uses another tool'),
+  'Ne veut pas de réservation en ligne': t('Doesn’t want online booking'),
+  'Paiement en ligne ou commission': t('Online payment or commission'),
+  'Prix, budget': t('Price, budget'),
+  'Trop petit, peu de volume': t('Too small, low volume'),
+  'Habitudes : téléphone, bouche-à-oreille': t('Habits: phone, word of mouth'),
+  'Pas le décideur': t('Not the decision-maker'),
+  'Fermeture ou changement d’activité': t('Closing or changing activity'),
+  'Pas le moment': t('Not the right time'),
+  Autre: t('Other'),
 };
 export const labelOf = ({ label }) => STARTING[label] ?? label;
-export const quoted = (text) => t('« {text} »', { text });
-/** Ses mots exacts, sinon la phrase qui résume ta note */
+export const quoted = (text) => t('“{text}”', { text });
+/** Their exact words, otherwise the sentence that sums up your note */
 export const saidIn = ({ quote, summary, note }) => (quote ? quoted(quote) : (summary ?? note));
-/** Pourquoi il n'y a rien à lire */
+/** Why there is nothing to read */
 export function emptyTitle(filters) {
-  if (isEverything(filters)) return t('Personne ne t’a encore dit non');
+  if (isEverything(filters)) return t('No one has said no yet');
   return filters.activity || filters.city || filters.reasonId
-    ? t('Aucun refus avec ces filtres')
-    : t('Aucun refus sur cette période');
+    ? t('No refusals match these filters')
+    : t('No refusals in this period');
 }
 
-/* ---- Lire et changer --------------------------------------------------------------------------------------------------------- */
+/* ---- Read and change --------------------------------------------------------------------------------------------- */
 export const loadReasons = async () =>
   (await list('reasons')).map((reason) => ({ ...reason, name: labelOf(reason) }));
 
-/** Tout ce qu'une page montre, relu quand l'IA avance. `more` : ce que celle-ci lit en plus. */
+/** Everything a page shows, read again when the AI moves on. `more`: what this page reads on top. */
 export function useRefusals(more) {
   const { data, error, reload } = useAsync(async () => {
     const [refusals, reasons, kinds, calls, others] = await Promise.all([
@@ -70,7 +70,7 @@ export function useRefusals(more) {
   const shown = computed(() => matching(data.value.rows, filters.value));
   return { data, error, reload, filters, setFilters, shown };
 }
-/** « Lyon » et « lyon » : la même */
+/** “Lyon” and “lyon”: the same */
 const citiesOf = (rows) =>
   [
     ...new Map(
@@ -78,7 +78,7 @@ const citiesOf = (rows) =>
     ).values(),
   ].sort((a, b) => a.localeCompare(b));
 
-/** Fait le geste et le dit ; faux s'il a échoué */
+/** Does the action and says so; false if it failed */
 export async function attempt(run, done) {
   try {
     await run();
@@ -89,7 +89,7 @@ export async function attempt(run, done) {
     return false;
   }
 }
-/** Rangé à la main : une lecture en cours ne le remplace plus */
+/** Sorted by hand: a reading in progress no longer replaces it */
 export const correct = (id, data) =>
   change('refusals', id, { ...data, startedAt: null, failure: null, edited: true });
 export const startReading = ({ id }) => core.server.start({ name: 'read', input: { id } });

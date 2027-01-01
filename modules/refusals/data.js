@@ -1,4 +1,4 @@
-/** Ce que les pages et server.js lisent et changent */
+/** What the pages and server.js read and change */
 import { core } from 'decroche';
 
 export const list = (collection, options) =>
@@ -6,12 +6,12 @@ export const list = (collection, options) =>
 export const change = (collection, id, data) => core.data.update({ collection, id, data });
 export const remove = (collection, id) => core.data.remove({ collection, id });
 
-/** Du plus récent au plus ancien */
+/** Newest first */
 export const loadRefusals = (options) =>
   list('refusals', { sort: 'refusedAt', desc: true, ...options });
-/** Sans ceux qu'on a retirés : gardés pour ne pas relire leur appel */
+/** Without the ones we removed: kept so their call is not read again */
 export const counted = (refusals) => refusals.filter(({ removed }) => !removed);
-/** Les mêmes, avec leur client */
+/** The same ones, with their client */
 export async function withClients(refusals) {
   const ids = [...new Set(refusals.map(({ clientId }) => clientId))].slice(0, 2000);
   const clients = ids.length ? await core.clients.list({ ids, limit: 2000 }) : [];

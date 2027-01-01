@@ -6,8 +6,14 @@ const ABOUT =
   'collection : la sorte de donnée (« jobs »). data : JSON, à lire avec json_extract ; les montants y sont en général en centimes (cents), les jours en AAAA-MM-JJ. client_id : le client concerné, ou NULL. Une donnée sur une vente porte son numéro dans saleId.';
 /** La version en ligne, jamais le brouillon : c'est elle qui dit qui a le droit de voir */
 const CARD = `json_extract(v.files, '$."module.json"')`;
+const FRENCH = `json_extract(v.files, '$."locales/fr.json"')`;
+/** Son nom en français, même quand il est écrit dans une autre langue */
+const NAME = `COALESCE(
+      (SELECT t.value FROM json_each(CASE WHEN json_valid(${FRENCH}) THEN ${FRENCH} ELSE '{}' END) t
+        WHERE t.key = json_extract(${CARD}, '$.name')),
+      json_extract(${CARD}, '$.name'), a.id)`;
 const records = (admin: 0 | 1) => `SELECT r.id, r.app_id AS module,
-    COALESCE(json_extract(${CARD}, '$.name'), a.id) AS module_name,
+    ${NAME} AS module_name,
     r.collection, r.lead_id AS client_id, r.data, r.created_at, r.updated_at
   FROM app.builder_records r JOIN app.builder_apps a ON a.id = r.app_id
     JOIN app.builder_versions v ON v.app_id = a.id AND v.version = a.live_version
@@ -29,7 +35,7 @@ const described = (admin: boolean): string => {
 };
 
 const files = (admin: 0 | 1) => `SELECT f.id, f.module_id AS module,
-    COALESCE(json_extract(${CARD}, '$.name'), a.id) AS module_name,
+    ${NAME} AS module_name,
     f.lead_id AS client_id, f.name, f.size, f.added_at
   FROM app.module_files f JOIN app.builder_apps a ON a.id = f.module_id
     JOIN app.builder_versions v ON v.app_id = a.id AND v.version = a.live_version

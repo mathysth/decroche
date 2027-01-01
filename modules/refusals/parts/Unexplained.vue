@@ -1,5 +1,5 @@
 <script setup>
-/** Ceux dont on ne sait pas pourquoi ils ont dit non : choisir la raison, ou l'écrire, sans quitter la page */
+/** The ones who said no for reasons we do not know: choose the reason, or write it, without leaving the page */
 import { computed, ref } from 'vue';
 import { core, t } from 'decroche';
 
@@ -9,7 +9,7 @@ import NoteDialog from './NoteDialog.vue';
 import Person from './Person.vue';
 
 const props = defineProps({
-  /** Refus sans vraie raison, puis clients sans aucune note */
+  /** Refusals without a real reason, then clients without any note */
   vague: Array,
   silent: Array,
   reasons: Array,
@@ -22,8 +22,8 @@ const people = computed(() => [
 ]);
 const WRITE = 'write';
 const itemsOf = ({ row }) => [
-  { key: WRITE, label: t('Écrire ce qu’il a dit'), icon: 'edit' },
-  // Sans note, il n'y a rien à ranger sous une raison : il faut l'écrire
+  { key: WRITE, label: t('Write what they said'), icon: 'edit' },
+  // Without a note, there is nothing to sort under a reason: it has to be written
   ...(row ? props.reasons : []).map(({ id, name: label }, index) => ({
     key: String(id),
     label,
@@ -34,12 +34,12 @@ const itemsOf = ({ row }) => [
 const writing = ref(null);
 async function pick({ client, row }, key) {
   if (key === WRITE) writing.value = client;
-  else if (await attempt(() => correct(row.id, { reasonIds: [Number(key)] }), t('Rangé')))
+  else if (await attempt(() => correct(row.id, { reasonIds: [Number(key)] }), t('Filed')))
     emit('changed');
 }
 function saved() {
   writing.value = null;
-  core.ui.toast({ text: t('C’est noté') });
+  core.ui.toast({ text: t('Noted') });
   emit('changed');
 }
 </script>
@@ -47,21 +47,21 @@ function saved() {
 <template>
   <section v-if="people.length">
     <h2>
-      {{ t('{count} {count:client|clients} sans raison claire', { count: people.length }) }}
+      {{ t('{count} {count:client|clients} without a clear reason', { count: people.length }) }}
     </h2>
-    <p class="muted">{{ t('Choisis la raison et ils rejoignent les autres.') }}</p>
+    <p class="muted">{{ t('Pick the reason and they join the others.') }}</p>
     <ul class="list-plain">
       <Person v-for="person in people" :key="person.client.id" :client="person.client">
-        <p class="muted note">{{ person.row?.note ?? t('Aucune note') }}</p>
+        <p class="muted note">{{ person.row?.note ?? t('No note') }}</p>
         <p v-if="person.row && isWorking(person.row)" class="muted small">
-          {{ t('Je cherche la raison…') }}
+          {{ t('Looking for the reason…') }}
         </p>
-        <p v-else-if="person.row?.failure" class="danger-text small">{{ person.row.failure }}</p>
+        <p v-else-if="person.row?.failure" class="danger-text small">{{ t(person.row.failure) }}</p>
         <template #action>
           <Menu
             :items="itemsOf(person)"
-            :label="t('Dire pourquoi')"
-            :aria-label="t('Dire pourquoi {name} a dit non', { name: person.client.name })"
+            :label="t('Say why')"
+            :aria-label="t('Say why {name} said no', { name: person.client.name })"
             align="end"
             button-class="btn sm"
             @select="pick(person, $event)"

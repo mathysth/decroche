@@ -1,5 +1,5 @@
 <script setup>
-/** Le contrat d'une vente, à l'adresse contract/<numéro de la vente> */
+/** The contract of a sale, at contract/<sale number> */
 import { computed, watch } from 'vue';
 import { core, t, useAsync, usePlace } from 'decroche';
 
@@ -26,7 +26,7 @@ const { data, error, reload } = useAsync(async () => {
 });
 watch(saleId, (id) => id && reload());
 
-/** D'où l'on vient : la fiche du client, les ventes, ou la liste des contrats */
+/** Where we came from: the client's page, the sales, or the list of contracts */
 const back = computed(() => {
   const { from } = place.value.query;
   const clientId = data.value?.sale.clientId;
@@ -36,10 +36,10 @@ const back = computed(() => {
 </script>
 
 <template>
-  <Page v-if="error || !data" :title="t('Contrat de prestation')" :back="back">
+  <Page v-if="error || !data" :title="t('Service contract')" :back="back">
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else />
   </Page>

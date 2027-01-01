@@ -1,12 +1,12 @@
 <script setup>
-/** Ils ont dit non pour l'instant : ceux qu'on a promis de rappeler, puis ceux à qui il manque une date */
+/** They said no for now: the ones we promised to call back, then the ones missing a date */
 import { computed, ref } from 'vue';
 import { core, date, t } from 'decroche';
 
 import Person from './Person.vue';
 
 const props = defineProps({
-  /** Ceux qui ont dit non, et ceux dont le refus porte sur le moment */
+  /** The ones who said no, and the ones whose refusal is about timing */
   clients: Array,
   later: Array,
 });
@@ -37,21 +37,21 @@ async function submit() {
     nextActionAt: new Date(at.value).toISOString(),
   });
   choosing.value = null;
-  core.ui.toast({ text: t('C’est dans ton agenda') });
+  core.ui.toast({ text: t('It’s in your calendar') });
   emit('changed');
 }
 </script>
 
 <template>
   <section v-if="people.length">
-    <h2>{{ t('À retenter plus tard') }}</h2>
-    <p class="muted">{{ t('Leur non portait sur le moment, pas sur toi.') }}</p>
+    <h2>{{ t('To try again later') }}</h2>
+    <p class="muted">{{ t('Their no was about the timing, not about you.') }}</p>
     <ul class="list-plain">
       <Person v-for="{ client, at: day, why } in people" :key="client.id" :client="client">
         <p v-if="why" class="muted">{{ why }}</p>
         <template #action>
           <button type="button" class="btn sm" @click="choose(client)">
-            {{ day ? date(day, 'weekdayShort') : t('Choisir une date') }}
+            {{ day ? date(day, 'weekdayShort') : t('Pick a date') }}
           </button>
         </template>
       </Person>
@@ -59,14 +59,14 @@ async function submit() {
 
     <Dialog
       v-if="choosing"
-      :title="t('Quand retenter {name} ?', { name: choosing.name })"
-      :hint="t('Il revient dans ton agenda ce jour-là.')"
-      :submit-label="t('Choisir')"
+      :title="t('When to try {name} again?', { name: choosing.name })"
+      :hint="t('They come back in your calendar that day.')"
+      :submit-label="t('Choose')"
       :disabled="!at"
       :submit="submit"
       @close="choosing = null"
     >
-      <Field :label="t('Date et heure')">
+      <Field :label="t('Date and time')">
         <input v-model="at" type="datetime-local" required />
       </Field>
     </Dialog>

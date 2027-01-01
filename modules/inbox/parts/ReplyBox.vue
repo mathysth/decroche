@@ -1,5 +1,5 @@
 <script setup>
-/** Répondre, sous le message : dans son fil, et dans la conversation du client si c'en est un */
+/** Reply, under the message: in its thread, and in the client's conversation if it is one */
 import { computed, nextTick, ref } from 'vue';
 import { core, t } from 'decroche';
 
@@ -33,7 +33,7 @@ async function start() {
 }
 
 const to = computed(() => props.mail.replyTo.address);
-/** L'adresse qu'on préfère, sinon celle à laquelle il a écrit */
+/** The address they prefer, otherwise the one they wrote to */
 const received = [...props.mail.to, ...props.mail.cc].map(({ address }) => address);
 const from = ref(
   (
@@ -42,7 +42,7 @@ const from = ref(
     props.addresses[0]
   )?.id ?? null,
 );
-/** Choisi à chaque réponse, allumé d'abord */
+/** Chosen for each reply, on at first */
 const track = ref(true);
 
 const { busy, run } = useAction();
@@ -62,27 +62,25 @@ async function send() {
   body.value = '';
   track.value = true;
   open.value = false;
-  core.ui.toast({ text: t('Envoyé à {address}', { address: done.to }) });
+  core.ui.toast({ text: t('Sent to {address}', { address: done.to }) });
   emit('sent');
 }
 </script>
 
 <template>
   <p v-if="!to" class="muted">
-    {{ t('Ce message n’a pas d’adresse à qui répondre.') }}
+    {{ t('This message has no address to reply to.') }}
   </p>
   <p v-else-if="!addresses.length" class="muted">
-    {{
-      t('Tes adresses sont en pause : remets-en une en service dans les réglages pour répondre.')
-    }}
+    {{ t('Your addresses are paused: turn one back on in the settings to reply.') }}
   </p>
   <button v-else-if="!open" type="button" class="btn primary start" @click="start">
-    <Icon name="undo" :size="18" />{{ t('Répondre') }}
+    <Icon name="undo" :size="18" />{{ t('Reply') }}
   </button>
   <form v-else class="reply" @submit.prevent="send">
     <div class="who">
-      <span class="muted">{{ t('À {address}', { address: to }) }}</span>
-      <Sender v-model="from" :addresses="addresses" align="end" :prefix="t('De')" />
+      <span class="muted">{{ t('To {address}', { address: to }) }}</span>
+      <Sender v-model="from" :addresses="addresses" align="end" :prefix="t('From')" />
     </div>
     <textarea
       ref="field"
@@ -90,18 +88,18 @@ async function send() {
       rows="7"
       maxlength="20000"
       :disabled="busy"
-      :aria-label="t('Ta réponse')"
-      :placeholder="t('Écris ta réponse. Ta signature s’ajoute toute seule.')"
+      :aria-label="t('Your reply')"
+      :placeholder="t('Write your reply. Your signature is added for you.')"
       @keydown.meta.enter.prevent="send"
       @keydown.ctrl.enter.prevent="send"
     ></textarea>
     <div class="end">
-      <Checkbox v-model="track" class="small track" :label="t('Savoir s’il l’ouvre')" />
+      <Checkbox v-model="track" class="small track" :label="t('Know if they open it')" />
       <button type="button" class="btn ghost" :disabled="busy" @click="open = false">
-        {{ t('Fermer') }}
+        {{ t('Close') }}
       </button>
       <button type="submit" class="btn primary" :disabled="!body.trim() || !from || busy">
-        <Spinner v-if="busy" :size="16" />{{ t('Envoyer') }}
+        <Spinner v-if="busy" :size="16" />{{ t('Send') }}
       </button>
     </div>
   </form>

@@ -12,7 +12,8 @@ point that does not exist yet.
 Start with a module in `modules/<id>/`, the format people use in the app: `module.json`, `.vue` pages, `server.js`, everything
 through `core` and the kit from `decroche`. Copy `modules/expenses`, `modules/places` to describe a trade with no code, `modules/competitors` for one that uses AI and the web, or `modules/documents` for one that keeps files, and read [docs/modules/builder.md](docs/modules/builder.md)
 and [docs/modules/core.md](docs/modules/core.md). When the core lacks something any module could use, add the method to
-`src/server/core/`. Its English goes in `locales/en.json`.
+`src/server/core/`. Write it in English, `module.json` and the
+errors of `server.js` included, with `t('…')` around every displayed text and its French in `locales/fr.json`.
 
 Write a code module only when it needs its own tables or a place inside another screen:
 
@@ -61,6 +62,7 @@ Restart `pnpm dev` after creating a module: folders are read at startup.
 - A change to a sale goes through `auditedSale`, so it is written in the journal (`audit_log`) in the same transaction.
 - Never put a secret in `status`, in a log or in an answer. Read environment variables in the module, declare them in `env`.
 - Fetch addresses you did not choose with the SDK's `fetchImage`, which refuses private networks.
-- Code, files and routes are named in English. Displayed texts are in French first, with "tu".
+- Code, files and routes are named in English. Displayed texts of `src/` are in French first, with "tu"; those of `modules/` are in
+  English first. Both languages are always there.
 - Server and shared imports end in `.js`; imports in `ui/` have no extension.
 - Never run against `~/.decroche`, the real database. Use `DATA_DIR=$(mktemp -d) PORT=4399 pnpm start`.

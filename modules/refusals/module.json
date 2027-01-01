@@ -1,70 +1,78 @@
 {
-  "name": "Refus",
-  "description": "Pourquoi ils disent non : l’IA range chaque refus, en fait la synthèse, et t’aide à revenir vers eux quand ça a changé.",
+  "name": "Refusals",
+  "description": "Why they say no: AI sorts every refusal, sums them up, and helps you get back to them when things have changed.",
   "icon": "flag",
   "category": "manage",
   "pages": [
-    { "path": "", "label": "Refus", "file": "pages/Refusals.vue", "adminOnly": true },
+    {
+      "path": "",
+      "label": "Refusals",
+      "file": "pages/Refusals.vue",
+      "adminOnly": true
+    },
     {
       "path": "synthesis",
-      "label": "Synthèse des refus",
+      "label": "Refusal summary",
       "file": "pages/Synthesis.vue",
       "menu": false,
       "adminOnly": true
     }
   ],
-  "client": { "label": "Pourquoi il a dit non", "file": "Client.vue" },
+  "client": {
+    "label": "Why they said no",
+    "file": "Client.vue"
+  },
   "permissions": ["clients:read", "clients:write", "calls:read", "ai"],
   "events": [
     {
       "name": "changed",
-      "about": "L’IA a lu un refus, écrit une synthèse, ou un refus est annulé."
+      "about": "The AI has read a refusal or written a summary, or a refusal was undone."
     }
   ],
   "settings": [
     {
       "key": "reading",
       "type": "longtext",
-      "label": "Comprendre un refus",
-      "help": "Ce que l’IA doit savoir en plus quand elle résume ta note et choisit la raison. Exemple : « Pour une question de prix, garde le montant cité. »",
+      "label": "Understanding a refusal",
+      "help": "What else the AI should know when it sums up your note and picks the reason. Example: “When it’s about the price, keep the amount they mentioned.”",
       "default": ""
     },
     {
       "key": "synthesis",
       "type": "longtext",
-      "label": "Faire la synthèse",
-      "help": "Exemple : « Termine par trois choses à changer. »",
+      "label": "Write the summary",
+      "help": "Example: “End with three things to change.”",
       "default": ""
     },
     {
       "key": "recontact",
       "type": "longtext",
-      "label": "Revenir après un refus",
-      "help": "Pour l’e-mail qui dit ce qui a changé. Exemple : « Commence par ce qui a changé. »",
+      "label": "Coming back after a refusal",
+      "help": "For the email that says what has changed. Example: “Start with what has changed.”",
       "default": ""
     }
   ],
   "collections": {
     "refusals": {
-      "about": "pourquoi un client a dit non, client_id et data = { refusedAt, source : call, email_reply ou manual, note : ce qu’on a noté, summary : la raison en une phrase, quote : ses mots exacts, reasonIds : numéros dans reasons, removed : vrai s’il ne compte plus }",
+      "about": "why a client said no, client_id and data = { refusedAt, source: call, email_reply or manual, note: what we wrote down, summary: the reason in one sentence, quote: their exact words, reasonIds: ids in reasons, removed: true when it no longer counts }",
       "update": "admin",
       "remove": "admin"
     },
     "reasons": {
-      "about": "les raisons de refus, data = { label, description, status : active, ou proposed par l’IA, solutionText : ce qu’on leur répond, solutionAvailable : c’est réglé, solutionAt }",
+      "about": "the reasons for refusing, data = { label, description, status: active, or proposed by the AI, solutionText: what we answer, solutionAvailable: it is solved, solutionAt }",
       "create": "admin",
       "update": "admin",
       "remove": "admin"
     },
     "syntheses": {
-      "about": "les synthèses des refus, data = { filters : period, activity, city, reasonId ; count, madeAt, content : overview, objections, sectorInsights, productIdeas }",
+      "about": "the summaries of the refusals, data = { filters: period, activity, city, reasonId; count, madeAt, content: overview, objections, sectorInsights, productIdeas }",
       "read": "admin",
       "create": "admin",
       "update": "server",
       "remove": "server"
     },
     "recontacts": {
-      "about": "les e-mails écrits pour revenir vers un client, client_id et data = { refusalId, reasonId, subject, body, sentAt : null tant qu’il n’est pas parti }",
+      "about": "the emails written to come back to a client, client_id and data = { refusalId, reasonId, subject, body, sentAt: null until it is sent }",
       "create": "admin",
       "update": "admin",
       "remove": "admin"

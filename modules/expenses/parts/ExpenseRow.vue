@@ -12,9 +12,9 @@ const canStop = computed(() => {
   return frequency !== 'once' && startsOn <= today() && (!endsOn || endsOn > today());
 });
 const actions = computed(() => [
-  { key: 'edit', label: t('Modifier'), icon: 'edit' },
-  ...(canStop.value ? [{ key: 'stop', label: t('Arrêter'), icon: 'stop' }] : []),
-  { key: 'delete', label: t('Supprimer'), icon: 'trash', danger: true },
+  { key: 'edit', label: t('Edit'), icon: 'edit' },
+  ...(canStop.value ? [{ key: 'stop', label: t('Stop'), icon: 'stop' }] : []),
+  { key: 'delete', label: t('Delete'), icon: 'trash', danger: true },
 ]);
 </script>
 
@@ -30,12 +30,12 @@ const actions = computed(() => [
     <Checkbox
       :model-value="expense.included"
       :disabled="disabled"
-      :label="t('Dans les totaux')"
+      :label="t('In totals')"
       @update:model-value="emit('include', $event)"
     />
     <Menu
       :items="actions"
-      :aria-label="t('Autres actions')"
+      :aria-label="t('More actions')"
       :disabled="disabled"
       button-class="btn ghost icon sm"
       icon="more"

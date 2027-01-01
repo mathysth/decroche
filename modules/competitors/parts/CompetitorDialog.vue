@@ -1,5 +1,5 @@
 <script setup>
-/** Un concurrent : son nom, son site, pour qui il est. Avec un site, l'IA commence tout de suite à le lire. */
+/** A competitor: its name, its website, who it is for. With a website, the AI starts reading it right away. */
 import { computed, reactive } from 'vue';
 import { core, t, useAsync } from 'decroche';
 
@@ -14,9 +14,9 @@ const form = reactive({
   kind: props.competitor?.kind ?? null,
 });
 const { data: known } = useAsync(() => core.clients.kinds(), []);
-/** Un seul type de clients : rien à choisir */
+/** Only one kind of client: nothing to choose */
 const kinds = computed(() =>
-  known.value.length > 1 ? [...known.value, { key: 'both', label: t('Tous') }] : [],
+  known.value.length > 1 ? [...known.value, { key: 'both', label: t('All') }] : [],
 );
 
 const submit = async () => emit('saved', await saveCompetitor(props.competitor, form));
@@ -24,25 +24,25 @@ const submit = async () => emit('saved', await saveCompetitor(props.competitor, 
 
 <template>
   <Dialog
-    :title="competitor ? t('Modifier {name}', { name: competitor.name }) : t('Nouveau concurrent')"
+    :title="competitor ? t('Edit {name}', { name: competitor.name }) : t('New competitor')"
     :hint="
-      competitor ? undefined : t('Avec son site, je remplis sa fiche pendant que tu continues.')
+      competitor ? undefined : t('With their website, I fill in their page while you carry on.')
     "
-    :submit-label="competitor ? t('Enregistrer') : t('Ajouter')"
+    :submit-label="competitor ? t('Save') : t('Add')"
     :disabled="!form.name.trim()"
     :submit="submit"
     @close="emit('close')"
   >
-    <Field :label="t('Nom')">
+    <Field :label="t('Name')">
       <input
         v-model="form.name"
         maxlength="80"
         autocomplete="off"
-        :placeholder="t('Par exemple : Privateaser')"
+        :placeholder="t('For example: Privateaser')"
         required
       />
     </Field>
-    <Field :label="t('Son site (facultatif)')">
+    <Field :label="t('Their website (optional)')">
       <input
         v-model="form.website"
         maxlength="500"
@@ -52,8 +52,8 @@ const submit = async () => emit('saved', await saveCompetitor(props.competitor, 
         placeholder="privateaser.com"
       />
     </Field>
-    <Field v-if="kinds.length" :label="t('Pour qui ? (facultatif)')" group>
-      <div class="chips" role="group" :aria-label="t('Pour qui ? (facultatif)')">
+    <Field v-if="kinds.length" :label="t('Who is it for? (optional)')" group>
+      <div class="chips" role="group" :aria-label="t('Who is it for? (optional)')">
         <button
           v-for="{ key, label } in kinds"
           :key="key"

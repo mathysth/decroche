@@ -1,5 +1,8 @@
 <script setup>
-/** Des refus que l'IA n'a pas encore rangés : ceux d'avant ce module, ou ratés. Rien ne part sans un clic. */
+/**
+ * Refusals the AI has not sorted yet: the ones from before this module, or that failed. Nothing leaves without a
+ * click.
+ */
 import { computed, ref } from 'vue';
 import { core, on, t } from 'decroche';
 
@@ -17,9 +20,11 @@ on('refusals.changed', ({ data }) => {
 });
 async function start() {
   const yes = await core.ui.confirm({
-    title: t('Ranger les refus en attente ?'),
-    text: t('Notes à lire : {count}. C’est pris sur le budget IA du mois.', { count: props.count }),
-    yes: t('Les ranger'),
+    title: t('Sort the waiting refusals?'),
+    text: t('Notes to read: {count}. It comes out of this month’s AI budget.', {
+      count: props.count,
+    }),
+    yes: t('Sort them'),
   });
   if (!yes) return;
   started.value = true;
@@ -29,12 +34,12 @@ async function start() {
 
 <template>
   <p v-if="working" class="notice info" role="status">
-    {{ t('Je lis tes notes, il en reste {count}.', { count }) }}
+    {{ t('I’m reading your notes, {count} left.', { count }) }}
   </p>
   <div v-else-if="count" class="notice info">
     <span class="grow">{{
-      t('{count} {count:refus n’est pas encore rangé|refus ne sont pas encore rangés}.', { count })
+      t('{count} {count:refusal isn’t|refusals aren’t} sorted yet.', { count })
     }}</span>
-    <button type="button" class="btn sm" @click="start">{{ t('Les ranger') }}</button>
+    <button type="button" class="btn sm" @click="start">{{ t('Sort them') }}</button>
   </div>
 </template>

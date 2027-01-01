@@ -1,30 +1,40 @@
 <script setup>
-/** Le contrat tel qu'il s'imprime. En français quelle que soit la langue de l'écran : validé, il ne change plus. */
+/**
+ * The contract as it prints, in its own language (`contract.language`), not the one of the screen: once final, it no
+ * longer changes.
+ */
 import { computed, ref } from 'vue';
 
 import { depositOf, endOf, totalsOf } from '../contracts.js';
+import { tagOf, wordsOf } from '../document-words.js';
 
 const props = defineProps({ contract: { type: Object, required: true } });
 const paper = ref(null);
 defineExpose({ print: () => paper.value.print() });
 
-const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-const days = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
-const money = (cents) => euros.format(cents / 100);
-const day = (value) => (value ? days.format(new Date(`${value}T12:00:00Z`)) : '…');
-const PER = { once: '', monthly: ' par mois', yearly: ' par an' };
+const words = computed(() => wordsOf(props.contract));
+const money = (cents) =>
+  new Intl.NumberFormat(tagOf(props.contract), { style: 'currency', currency: 'EUR' }).format(
+    cents / 100,
+  );
+const day = (value) =>
+  value
+    ? new Intl.DateTimeFormat(tagOf(props.contract), { dateStyle: 'long', timeZone: 'UTC' }).format(
+        new Date(`${value}T12:00:00Z`),
+      )
+    : '…';
 
 const parties = computed(() => {
   const { seller, client } = props.contract;
   const siret = (value) => value && `SIRET ${value}`;
   return [
     {
-      title: 'Prestataire',
+      title: words.value.provider,
       name: seller.name,
       lines: [seller.legalForm, seller.address, siret(seller.siret), seller.email, seller.phone],
     },
     {
-      title: 'Client',
+      title: words.value.client,
       name: client.name,
       lines: [client.address, siret(client.siret), client.email],
     },
@@ -37,28 +47,25 @@ const prices = computed(() => {
   const deposit = depositOf(contract);
   const due = day(contract.balanceOn || contract.startsOn);
   const first = day(contract.firstRecurringOn || contract.startsOn);
+  const say = words.value;
   return [
     deposit
-      ? `Acompte de ${money(deposit)} le ${day(contract.startsOn)}. Solde de ${money(onceCents - deposit)} le ${due}.`
-      : onceCents && `Paiement unique de ${money(onceCents)} le ${due}.`,
-    monthlyCents && `${money(monthlyCents)} chaque mois à partir du ${first}.`,
-    yearlyCents && `${money(yearlyCents)} chaque année à partir du ${first}.`,
+      ? `${say.deposit(money(deposit), day(contract.startsOn))} ${say.balance(money(onceCents - deposit), due)}`
+      : onceCents && say.once(money(onceCents), due),
+    monthlyCents && say.monthly(money(monthlyCents), first),
+    yearlyCents && say.yearly(money(yearlyCents), first),
     contract.seller.vatNote,
   ].filter(Boolean);
 });
-const after = [
-  ['providerTerms', 'Conditions du prestataire'],
-  ['clientTerms', 'Conditions du client'],
-  ['endTerms', 'Fin, renouvellement et résiliation'],
-];
+const AFTER = ['providerTerms', 'clientTerms', 'endTerms'];
 </script>
 
 <template>
-  <Paper ref="paper" :title="contract.title || 'Contrat de prestation'">
-    <div class="contract" lang="fr">
+  <Paper ref="paper" :title="contract.title || words.title">
+    <div class="contract" :lang="contract.language ?? 'fr'">
       <header>
         <p>
-          {{ contract.finalizedAt ? 'Contrat de prestation' : 'Contrat de prestation, brouillon' }}
+          {{ contract.finalizedAt ? words.title : words.draft }}
         </p>
         <h1>{{ contract.title }}</h1>
       </header>
@@ -72,41 +79,41 @@ const after = [
         </section>
       </div>
       <section>
-        <h2>Durée</h2>
+        <h2>{{ words.term }}</h2>
         <p>
-          Début le {{ day(contract.startsOn) }}.
+          {{ words.starts(day(contract.startsOn)) }}
           <template v-if="end">
-            Engagement de {{ contract.commitmentMonths }} mois, jusqu’au {{ day(end) }} exclu.
+            {{ words.commitment(contract.commitmentMonths, day(end)) }}
           </template>
         </p>
-        <p v-if="contract.quoteNumber">Devis de référence {{ contract.quoteNumber }}.</p>
+        <p v-if="contract.quoteNumber">{{ words.quote(contract.quoteNumber) }}</p>
       </section>
       <section v-if="contract.services">
-        <h2>Prestations</h2>
+        <h2>{{ words.services }}</h2>
         <RichText :value="contract.services" />
       </section>
       <section>
-        <h2>Prix et échéances</h2>
+        <h2>{{ words.prices }}</h2>
         <ul class="lines">
           <li v-for="(line, at) in contract.lines" :key="at" class="keep">
             <div>
               {{ line.label }}
               <RichText v-if="line.description" :value="line.description" />
             </div>
-            <span>{{ money(line.amountCents) }}{{ PER[line.billing] }}</span>
+            <span>{{ money(line.amountCents) }}{{ words.per[line.billing] }}</span>
           </li>
         </ul>
         <p v-for="price in prices" :key="price">{{ price }}</p>
       </section>
-      <template v-for="[clause, title] in after" :key="clause">
+      <template v-for="clause in AFTER" :key="clause">
         <section v-if="contract[clause]">
-          <h2>{{ title }}</h2>
+          <h2>{{ words[clause] }}</h2>
           <RichText :value="contract[clause]" />
         </section>
       </template>
       <div class="two keep">
-        <div class="sign">Date et signature du prestataire</div>
-        <div class="sign">Date et signature du client</div>
+        <div class="sign">{{ words.providerSigns }}</div>
+        <div class="sign">{{ words.clientSigns }}</div>
       </div>
     </div>
   </Paper>

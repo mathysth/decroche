@@ -1,5 +1,5 @@
 <script setup>
-/** Un contrat validé : le document figé, l'accord du client, le PDF signé, et ce qui reste à payer */
+/** A final contract: the frozen document, the client's agreement, the signed PDF, and what is left to pay */
 import { ref } from 'vue';
 import { core, t, today } from 'decroche';
 
@@ -24,7 +24,7 @@ async function accept() {
     input: { saleId: props.sale.id, acceptedOn: acceptedOn.value },
   });
   accepting.value = false;
-  core.ui.toast({ text: t('Acceptation enregistrée') });
+  core.ui.toast({ text: t('Acceptance recorded') });
   emit('changed');
 }
 async function pay() {
@@ -41,13 +41,13 @@ async function pay() {
     <template #text>{{ sale.clientName }}. {{ statusText(contract) }}</template>
     <template #actions>
       <button type="button" class="btn" @click="paper.print()">
-        {{ t('Imprimer ou enregistrer en PDF') }}
+        {{ t('Print or save as PDF') }}
       </button>
       <button v-if="contract.acceptedOn" type="button" class="btn primary" @click="pay">
-        {{ t('Noter un paiement') }}
+        {{ t('Record a payment') }}
       </button>
       <button v-else type="button" class="btn primary" @click="accepting = true">
-        {{ t('Noter l’acceptation') }}
+        {{ t('Record acceptance') }}
       </button>
     </template>
 
@@ -59,18 +59,18 @@ async function pay() {
 
     <Dialog
       v-if="accepting"
-      :title="t('Le client a accepté ?')"
+      :title="t('Did the client accept?')"
       :hint="
         t(
-          'La vente reprend les montants et l’échéancier du contrat. Si elle était encore proposée, elle devient vendue.',
+          'The sale takes the contract’s amounts and payment schedule. If it was still proposed, it becomes sold.',
         )
       "
-      :submit-label="t('Noter l’acceptation')"
+      :submit-label="t('Record acceptance')"
       :submit="accept"
       :disabled="!acceptedOn"
       @close="accepting = false"
     >
-      <Field :label="t('Accepté le')">
+      <Field :label="t('Accepted on')">
         <input v-model="acceptedOn" type="date" :max="today()" />
       </Field>
     </Dialog>

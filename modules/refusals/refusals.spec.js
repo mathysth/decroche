@@ -33,7 +33,7 @@ const REASONS = [
 ];
 const ALL = filtersOf({ period: 'all' });
 
-it('garde les filtres dans l’adresse, sans ce qui est réglé par défaut', () => {
+it('keeps the filters in the address, without what is set by default', () => {
   const filters = filtersOf({ period: '30d', city: 'Saint-Étienne', reason: '4' });
   expect(queryOf(filters)).toBe('?period=30d&city=Saint-%C3%89tienne&reason=4');
   expect(queryOf(filtersOf({}))).toBe('?');
@@ -47,7 +47,7 @@ it('garde les filtres dans l’adresse, sans ce qui est réglé par défaut', ()
   expect(sameFilters({ ...EVERYTHING, city: 'lyon' }, { ...EVERYTHING, city: 'Lyon' })).toBe(true);
 });
 
-it('filtre par période, ville, type de client et raison', () => {
+it('filters by period, city, kind of client and reason', () => {
   const rows = [said(1, [1]), said(2, [2], 40, { city: 'Paris' }), said(3, [1], 200)];
   const found = (filters) =>
     matching(rows, { ...ALL, ...filters }, NOW).map(({ clientId }) => clientId);
@@ -58,7 +58,7 @@ it('filtre par période, ville, type de client et raison', () => {
   expect(found({ reasonId: 1 })).toEqual([1, 3]);
 });
 
-it('compte des clients, pas des refus, et met « Autre » à part', () => {
+it('counts clients, not refusals, and sets “Other” apart', () => {
   const rows = [said(1, [1]), said(1, [1], 5), said(2, [1, 2]), said(3, [3]), said(4, [])];
   expect(onePerClient(rows)).toHaveLength(4);
   const { voices, people, vague } = voicesOf(REASONS, rows, ALL, NOW);
@@ -71,13 +71,13 @@ it('compte des clients, pas des refus, et met « Autre » à part', () => {
   expect(mainVoice(voices).reason.id).toBe(1);
 });
 
-it('ne désigne personne en tête à égalité, ni pour un seul client', () => {
+it('puts nobody ahead on a tie, nor for a single client', () => {
   const main = (rows) => mainVoice(voicesOf(REASONS, rows, ALL, NOW).voices);
   expect(main([said(1, [1])])).toBeNull();
   expect(main([said(1, [1, 2]), said(2, [1, 2])])).toBeNull();
 });
 
-it('compare aux jours d’avant seulement quand il y en a', () => {
+it('compares with the days before only when there are any', () => {
   const trendOf = (rows) => voicesOf(REASONS, rows, ALL, NOW).voices[0].trend;
   expect(trendOf([said(1, [1])])).toBeNull();
   expect(trendOf([said(1, [1]), said(2, [1]), said(3, [1], 120)])).toEqual({
@@ -87,7 +87,7 @@ it('compare aux jours d’avant seulement quand il y en a', () => {
   });
 });
 
-it('propose de recontacter ceux d’avant la réponse, sauf ceux déjà écrits ou qu’on ne démarche plus', () => {
+it('suggests the ones from before the answer, except those already written to or no longer contacted', () => {
   const rows = [
     said(1, [1], 9),
     said(2, [1], 9),
@@ -97,26 +97,26 @@ it('propose de recontacter ceux d’avant la réponse, sauf ceux déjà écrits 
   ];
   const reason = { id: 1, solutionAvailable: true, solutionAt: daysAgo(3) };
   const mails = [
-    { reasonId: 1, clientId: 1, sentAt: null, subject: 'Prêt' },
+    { reasonId: 1, clientId: 1, sentAt: null, subject: 'Ready' },
     { reasonId: 1, clientId: 2, sentAt: daysAgo(1) },
   ];
   const found = toRecontact(reason, rows, mails, new Set([1, 2, 4, 5]));
-  expect(found.map(({ clientId, draft }) => [clientId, draft?.subject])).toEqual([[1, 'Prêt']]);
+  expect(found.map(({ clientId, draft }) => [clientId, draft?.subject])).toEqual([[1, 'Ready']]);
   expect(toRecontact({ ...reason, solutionAvailable: false }, rows, [], new Set([1]))).toEqual([]);
 });
 
-it('sait ce que l’IA doit encore lire', () => {
+it('knows what the AI still has to read', () => {
   const startedAt = new Date(NOW).toISOString();
   expect(isWorking({ startedAt }, NOW + 60_000)).toBe(true);
   expect(isWorking({ startedAt }, NOW + 11 * 60_000)).toBe(false);
-  expect(isToRead({ failure: 'Budget dépassé' })).toBe(true);
+  expect(isToRead({ failure: 'Over budget' })).toBe(true);
   expect(isToRead({ readAt: startedAt })).toBe(false);
   expect(isToRead({ edited: true })).toBe(false);
   const calls = [
-    { id: 1, note: 'Trop cher', aiMayRead: true },
-    { id: 2, note: 'Privé', aiMayRead: false },
+    { id: 1, note: 'Too expensive', aiMayRead: true },
+    { id: 2, note: 'Private', aiMayRead: false },
     { id: 3, note: ' ', aiMayRead: true },
-    { id: 4, note: 'Déjà équipé', aiMayRead: true },
+    { id: 4, note: 'Already has a tool', aiMayRead: true },
   ];
   expect(callsToRead(calls, [{ callId: 4, removed: true }]).map(({ id: call }) => call)).toEqual([
     1,

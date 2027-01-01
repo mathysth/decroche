@@ -1,5 +1,5 @@
 <script setup>
-/** L'IA propose une clause ; on la fait reprendre autant qu'on veut avant de s'en servir */
+/** The AI suggests a clause; ask for as many changes as you like before using it */
 import { ref } from 'vue';
 import { core, t } from 'decroche';
 
@@ -11,7 +11,7 @@ const props = defineProps({
   current: { type: String, required: true },
   sold: { type: String, required: true },
   clientId: { type: Number, default: null },
-  /** Met le texte dans le contrat ; faux si la personne garde l'ancien */
+  /** Puts the text in the contract; false if the person keeps the old one */
   use: { type: Function, required: true },
 });
 const emit = defineEmits(['close']);
@@ -29,11 +29,11 @@ async function write() {
     ...(props.clientId && { clientId: props.clientId }),
   });
   if (!text.trim() || text.trim().length > CLAUSE_MAX)
-    throw new Error(t('La proposition est vide ou trop longue. Précise ou raccourcis ta demande.'));
+    throw new Error(t('The suggestion is empty or too long. Clarify or shorten your request.'));
   proposal.value = text.trim();
   instructions.value = '';
 }
-/** Une consigne écrite : l'IA reprend le texte ; sinon on le garde */
+/** An instruction is written: the AI reworks the text; otherwise we keep it */
 async function submit() {
   if (instructions.value.trim()) await write();
   else if (await props.use(proposal.value)) emit('close');
@@ -44,11 +44,7 @@ async function submit() {
   <Dialog
     :title="CLAUSE_LABELS[clause]"
     :submit-label="
-      !proposal
-        ? t('Écrire')
-        : instructions.trim()
-          ? t('Reprendre le texte')
-          : t('Utiliser ce texte')
+      !proposal ? t('Write') : instructions.trim() ? t('Rework the text') : t('Use this text')
     "
     :submit="submit"
     :disabled="!proposal && !instructions.trim()"
@@ -56,8 +52,8 @@ async function submit() {
   >
     <RichText v-if="proposal" :value="proposal" class="proposal" />
     <Field
-      :label="proposal ? t('Que faut-il changer ?') : t('Que doit dire cette clause ?')"
-      :hint="proposal ? undefined : t('Relis toujours : l’IA n’est pas juriste.')"
+      :label="proposal ? t('What should change?') : t('What should this clause say?')"
+      :hint="proposal ? undefined : t('Always read it over: AI is not a lawyer.')"
     >
       <textarea v-model="instructions" rows="3" maxlength="4000"></textarea>
     </Field>

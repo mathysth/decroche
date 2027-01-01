@@ -1,5 +1,5 @@
 <script setup>
-/** Les outils que tes clients ont déjà : pour chacun, le prix à citer et combien de tes clients y sont */
+/** The tools your clients already have: for each one, the price to quote and how many of your clients use it */
 import { computed, ref } from 'vue';
 import { core, on, t, useAsync } from 'decroche';
 
@@ -24,7 +24,7 @@ const { data, error, reload } = useAsync(async () => {
 });
 on('competitors.read', reload);
 
-/** Une courte liste se lit d'un coup d'œil : la recherche n'apparaît qu'au-delà */
+/** A short list reads at a glance: search only appears beyond that */
 const SEARCH_FROM = 9;
 const query = ref('');
 const shown = computed(() =>
@@ -35,35 +35,38 @@ const adding = ref(false);
 function added({ id, name, website }) {
   core.ui.toast({
     text: website
-      ? t('{name} est ajouté, je lis son site', { name })
-      : t('{name} est ajouté', { name }),
+      ? t('{name} is added, I’m reading their website', { name })
+      : t('{name} is added', { name }),
   });
   core.ui.go({ to: `sheet/${id}` });
 }
 </script>
 
 <template>
-  <Page :title="t('Concurrents')" :text="t('Ce qu’ils coûtent, et combien de tes clients y sont.')">
+  <Page
+    :title="t('Competitors')"
+    :text="t('What they cost, and how many of your clients use them.')"
+  >
     <template v-if="data?.length" #actions>
-      <button type="button" class="btn primary" @click="adding = true">{{ t('Ajouter') }}</button>
+      <button type="button" class="btn primary" @click="adding = true">{{ t('Add') }}</button>
     </template>
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!data" />
     <Empty
       v-else-if="!data.length"
-      :title="t('Pas encore de concurrent')"
+      :title="t('No competitors yet')"
       :text="
         t(
-          'Un client te dit qu’il est déjà ailleurs ? Ajoute cet outil. Avec son site, je remplis sa fiche : son offre, ses prix, ses faiblesses.',
+          'A client says they already use something else? Add that tool. With its website, I fill in its page: what it offers, its prices, its weaknesses.',
         )
       "
     >
       <button type="button" class="btn primary" @click="adding = true">
-        {{ t('Ajouter un concurrent') }}
+        {{ t('Add a competitor') }}
       </button>
     </Empty>
     <div v-else>
@@ -71,8 +74,8 @@ function added({ id, name, website }) {
         v-if="data.length >= SEARCH_FROM"
         v-model="query"
         type="search"
-        :placeholder="t('Chercher un concurrent')"
-        :aria-label="t('Chercher un concurrent')"
+        :placeholder="t('Search for a competitor')"
+        :aria-label="t('Search for a competitor')"
         autocomplete="off"
         class="search"
       />
@@ -89,16 +92,16 @@ function added({ id, name, website }) {
               <span class="num">{{ competitor.known.price }}</span>
               <span class="muted small">{{ competitor.known.origin }}</span>
             </span>
-            <span v-else class="known muted">{{ t('Prix inconnu') }}</span>
+            <span v-else class="known muted">{{ t('Price unknown') }}</span>
             <span class="count num" :class="{ muted: !competitor.clients }">{{
               competitor.clients
                 ? t('{count} {count:client|clients}', { count: competitor.clients })
-                : t('aucun client')
+                : t('no clients')
             }}</span>
           </Link>
         </li>
       </ul>
-      <p v-if="!shown.length" class="muted" role="status">{{ t('Aucun concurrent de ce nom.') }}</p>
+      <p v-if="!shown.length" class="muted" role="status">{{ t('No competitor by that name.') }}</p>
     </div>
 
     <CompetitorDialog v-if="adding" @saved="added" @close="adding = false" />

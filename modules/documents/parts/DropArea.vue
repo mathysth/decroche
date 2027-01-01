@@ -1,7 +1,7 @@
 <script setup>
 /**
- * La page reçoit ce qu'on y dépose : des fichiers de l'ordinateur, ou un document qu'on range ailleurs. Un élément qui
- * porte `data-folder` (l'id du client) et `data-name` est un dossier où déposer. `pick()` ouvre le choix d'un fichier.
+ * The page receives what is dropped on it: files from the computer, or a document being moved. An element with
+ * `data-folder` (the client's id) and `data-name` is a folder to drop on. `pick()` opens the file chooser.
  */
 import { computed, ref } from 'vue';
 import { t } from 'decroche';
@@ -9,9 +9,9 @@ import { t } from 'decroche';
 import { dragged } from '../store.js';
 
 const props = defineProps({
-  /** Le dossier ouvert, { id, name } ; null : les documents de l'équipe */
+  /** The open folder, { id, name }; null: the team's documents */
   folder: { type: Object, default: null },
-  /** On ne peut rien ajouter dans le dossier ouvert */
+  /** Nothing can be added to the open folder */
   closed: Boolean,
   store: { type: Object, required: true },
 });
@@ -24,7 +24,7 @@ function picked({ target }) {
   props.store.add(files, props.folder?.id);
 }
 
-/** Où ça tomberait en lâchant maintenant ; `inside` : un dossier de la page, pas la page elle-même */
+/** Where it would land if dropped now; `inside`: a folder on the page, not the page itself */
 const place = ref(null);
 function placeOf({ dataTransfer, target }) {
   const file = dragged.value;
@@ -37,7 +37,7 @@ function over(event) {
   place.value = placeOf(event);
   event.dataTransfer.dropEffect = !place.value ? 'none' : dragged.value ? 'move' : 'copy';
 }
-/** Sorti de la page, pas seulement passé d'un élément à l'autre */
+/** Left the page, not just moved from one element to another */
 function leave({ currentTarget, relatedTarget }) {
   if (!currentTarget.contains(relatedTarget)) place.value = null;
 }
@@ -54,8 +54,8 @@ function drop(event) {
 const target = computed(() => (place.value?.inside ? place.value.folder.id : null));
 const hint = computed(() => {
   const name = place.value?.folder?.name;
-  if (!name) return t('Ajouter pour toute l’équipe');
-  return dragged.value ? t('Ranger chez {name}', { name }) : t('Ajouter chez {name}', { name });
+  if (!name) return t('Add for the whole team');
+  return dragged.value ? t('File under {name}', { name }) : t('Add to {name}', { name });
 });
 </script>
 
@@ -78,7 +78,7 @@ const hint = computed(() => {
   min-height: 0;
 }
 
-/* On voit toujours les dossiers dessous : c'est là qu'on vise */
+/* The folders below stay visible: that is what people aim at */
 .outline {
   position: absolute;
   inset: var(--s2);

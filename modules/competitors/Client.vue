@@ -1,5 +1,5 @@
 <script setup>
-/** Les concurrents d'un client dans sa fiche, avec ce qu'il paie chez chacun */
+/** A client's competitors on their page, with what they pay each one */
 import { ref } from 'vue';
 import { core, t, useAsync, useClient } from 'decroche';
 
@@ -48,7 +48,7 @@ const add = (competitorId) =>
     core.data.create({ collection: 'clients', data: { clientId: clientId(), competitorId } }),
   );
 const remove = ({ id }) => run(() => core.data.remove({ collection: 'clients', id }));
-/** Le prix est à toute l'équipe ; qui l'a dit, et sa note, seulement à ceux qui suivent ce client */
+/** The price belongs to the whole team; who said it, and the note, only to those who follow this client */
 const savePrice = (price, note) =>
   run(async () => {
     const { id: priceId, competitorId } = await core.data.create({
@@ -59,7 +59,7 @@ const savePrice = (price, note) =>
       collection: 'paid',
       data: { clientId: clientId(), competitorId, priceId, note },
     });
-    core.ui.toast({ text: t('Prix noté') });
+    core.ui.toast({ text: t('Price recorded') });
   });
 </script>
 

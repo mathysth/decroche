@@ -47,6 +47,45 @@ describe('compile', () => {
     ]);
   });
 
+  it('parle français au serveur quand le module est écrit en anglais', async () => {
+    const { manifest: card, code } = await compile({
+      'module.json': manifest({
+        name: 'Visits',
+        pages: [{ path: 'visits', label: 'Visits', file: 'Main.vue' }],
+        settings: [
+          {
+            key: 'pace',
+            type: 'choice',
+            label: 'Pace',
+            default: 'Slow',
+            choices: [
+              { value: 'Slow', label: 'Slow' },
+              { value: 'fast', label: 'Fast' },
+            ],
+          },
+        ],
+      }),
+      'Main.vue': page(''),
+      'locales/fr.json': JSON.stringify({ Visits: 'Visites', Pace: 'Rythme', Slow: 'Lent' }),
+    });
+    expect(card).toMatchObject({
+      name: 'Visites',
+      pages: [{ path: 'visits', label: 'Visites' }],
+      settings: [
+        {
+          label: 'Rythme',
+          default: 'Slow',
+          choices: [
+            { value: 'Slow', label: 'Lent' },
+            { value: 'fast', label: 'Fast' },
+          ],
+        },
+      ],
+    });
+    expect(code?.texts?.fr).toMatchObject({ Visits: 'Visites' });
+    expect(code?.texts?.en).toMatchObject({ Visites: 'Visits', Lent: 'Slow' });
+  });
+
   it('refuse ce qui n’est pas à lui', async () => {
     for (const from of ['node:fs', 'axios', '../../server/db', 'https://exemple.com/a.js']) {
       const { errors } = await compile({

@@ -1,7 +1,7 @@
 <script setup>
 /**
- * « Est-ce qu'on a assez appelé, et est-ce que ça marche ? » : une phrase, les appels par jour, puis par personne.
- * L'administrateur voit toute l'équipe, un commercial ses appels.
+ * “Have we called enough, and is it working?”: one sentence, the calls per day, then per person. An administrator
+ * sees the whole team, a salesperson their own calls.
  */
 import { computed } from 'vue';
 import { core, date, t } from 'decroche';
@@ -47,7 +47,7 @@ const bars = computed(() =>
 );
 
 const people = computed(() => byPerson(shown.value));
-/** Une colonne ou une ligne par personne n'a de sens qu'à plusieurs */
+/** A column or a row per person only makes sense with several people */
 const team = computed(() => (people.value.length > 1 ? people.value : []));
 const personRows = computed(() => [
   ...people.value.map((person) => ({
@@ -56,7 +56,7 @@ const personRows = computed(() => [
     to: `person/${person.key}${queryOf(period.value)}`,
   })),
   ...(team.value.length
-    ? [{ key: 'total', label: t('Tout le monde'), counts: totals.value, total: true }]
+    ? [{ key: 'total', label: t('Everyone'), counts: totals.value, total: true }]
     : []),
 ]);
 const dayRows = computed(() =>
@@ -67,25 +67,21 @@ const dayRows = computed(() =>
 </script>
 
 <template>
-  <Page :title="totals.total ? headline(period, totals) : t('Appels passés')" :text="text">
-    <Segmented v-model="period" :options="PERIOD_OPTIONS" :label="t('Période')" />
+  <Page :title="totals.total ? headline(period, totals) : t('Past calls')" :text="text">
+    <Segmented v-model="period" :options="PERIOD_OPTIONS" :label="t('Period')" />
 
     <p v-if="error" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!calls" />
     <Empty
       v-else-if="!totals.total"
-      :title="
-        period === 'today' ? t('Aucun appel aujourd’hui') : t('Aucun appel sur cette période')
-      "
-      :text="
-        t('Dis comment s’est passé chaque appel dans la conversation du client : il se compte ici.')
-      "
+      :title="period === 'today' ? t('No calls today') : t('No calls in this period')"
+      :text="t('Say how each call went in the client’s conversation, and it counts here.')"
     >
       <button type="button" class="btn primary" @click="core.ui.go({ to: '/clients' })">
-        {{ t('Voir qui appeler') }}
+        {{ t('See who to call') }}
       </button>
     </Empty>
     <div v-else>
@@ -94,19 +90,19 @@ const dayRows = computed(() =>
         :rows="bars"
         x="day"
         :series="[
-          { key: 'interested', label: t('Intéressé') },
-          { key: 'others', label: t('Les autres appels') },
+          { key: 'interested', label: t('Interested') },
+          { key: 'others', label: t('Other calls') },
         ]"
         stacked
         :height="250"
       />
-      <h2 class="section-title">{{ team.length ? t('Par personne') : t('Ce que ça a donné') }}</h2>
-      <CountsTable :heading="t('Qui')" :rows="personRows" rate />
-      <Fold v-if="dayRows.length > 1" :title="t('Jour par jour')">
-        <CountsTable :heading="t('Jour')" :rows="dayRows" :people="team" />
+      <h2 class="section-title">{{ team.length ? t('By person') : t('How they went') }}</h2>
+      <CountsTable :heading="t('Who')" :rows="personRows" rate />
+      <Fold v-if="dayRows.length > 1" :title="t('Day by day')">
+        <CountsTable :heading="t('Day')" :rows="dayRows" :people="team" />
       </Fold>
       <p class="muted small note">
-        {{ t('Un appel annulé ne compte pas. Les jours sont ceux de Paris.') }}
+        {{ t('A call you undid doesn’t count. Days follow Paris time.') }}
       </p>
     </div>
   </Page>

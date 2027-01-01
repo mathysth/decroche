@@ -1,18 +1,18 @@
-/** Ce que les écrans partagent : les brouillons, le choix des images, et une action à la fois */
+/** What the screens share: the drafts, the choice about images, and one action at a time */
 import { reactive, ref } from 'vue';
 import { core, kept } from 'decroche';
 
-/** Réponses commencées, par « boîte:message » */
+/** Replies that were started, by “mailbox:message” */
 export const replies = kept('replies', {});
-/** Le nouvel e-mail commencé : un seul à la fois */
+/** The new email that was started: only one at a time */
 export const written = kept('written', { to: '', subject: '', body: '' });
 
-/** Changé depuis l'ouverture de la page : vaut aussitôt pour tous les messages affichés de cette personne */
+/** Changed since the page opened: applies at once to every message shown from this person */
 export const imagesChoice = reactive(new Map());
 
 export function useAction() {
   const busy = ref(false);
-  /** Ce que rend le travail ; undefined s'il a échoué, et on l'a dit */
+  /** What the work returns; undefined if it failed, and we said so */
   async function run(work) {
     if (busy.value) return undefined;
     busy.value = true;

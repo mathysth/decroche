@@ -1,5 +1,5 @@
 <script setup>
-/** « Il est chez Privateaser, je réponds quoi ? » : son prix et nos arguments d'abord, tout ce qu'on sait de lui ensuite */
+/** “They use Privateaser, what do I say?”: its price and our arguments first, everything we know about it after */
 import { computed, ref } from 'vue';
 import { ago, core, on, t, useAsync, usePlace } from 'decroche';
 
@@ -31,7 +31,7 @@ const { data, error, reload } = useAsync(async () => {
   const clientOf = (wanted) => clients.find((client) => client.id === wanted);
   return {
     competitor,
-    // Celui qui a dit un prix n'est nommé qu'à ceux qui le suivent
+    // Whoever gave a price is only named to those who follow them
     prices: newestFirst(prices).map((price) => {
       const told = paid.find(({ priceId }) => priceId === price.id);
       return { ...price, told, client: told && clientOf(told.clientId) };
@@ -47,52 +47,50 @@ const competitor = computed(() => data.value?.competitor);
 const reading = computed(() => (isReading(competitor.value) ? competitor.value.reading : null));
 const failure = computed(() =>
   competitor.value.failure === NO_TEXT
-    ? t(
-        'Ce site n’affiche presque aucun texte à une lecture automatique. Remplis la fiche à la main.',
-      )
-    : competitor.value.failure,
+    ? t('This website shows almost no text when read automatically. Fill in the page by hand.')
+    : competitor.value.failure && t(competitor.value.failure),
 );
 const known = computed(() => knownPrice(data.value.prices));
 const kindText = computed(() => {
   const { kinds } = data.value;
   const { kind } = competitor.value;
   if (!kind || kinds.length < 2) return '';
-  if (kind === 'both') return t('Pour tous tes clients');
+  if (kind === 'both') return t('For all your clients');
   const label = kinds.find(({ key }) => key === kind)?.label;
-  return label ? t('Pour les {kinds}', { kinds: label.toLowerCase() }) : '';
+  return label ? t('For {kinds}', { kinds: label.toLowerCase() }) : '';
 });
 
 on('competitors.read', async (event) => {
   if (event.data.id !== id.value) return;
   const mode = reading.value?.mode;
   await reload();
-  // Un échec s'affiche sur la page
+  // A failure shows on the page
   if (!mode || competitor.value.failure) return;
   const count = data.value.prices.filter(({ sourceUrl }) => sourceUrl).length;
   core.ui.toast({
     text:
       mode !== 'prices'
-        ? t('C’est lu, sa fiche est à jour')
+        ? t('All read, their page is up to date')
         : count > 1
-          ? t('{count} prix trouvés sur son site', { count })
+          ? t('{count} prices found on their website', { count })
           : count
-            ? t('Un prix trouvé sur son site')
-            : t('Son site n’affiche aucun prix'),
+            ? t('One price found on their website')
+            : t('Their website shows no prices'),
   });
 });
 
-/** Ce qui sert à préparer un appel plus qu'à répondre pendant */
+/** What helps prepare a call more than answer during one */
 const OFFER = [
   {
     field: 'pricing',
-    title: t('Offre et prix publics'),
-    placeholder: t('Formules, commission, ce qui est affiché sur son site'),
+    title: t('Offer and public prices'),
+    placeholder: t('Plans, commission, what their website shows'),
   },
-  { field: 'features', title: t('Fonctionnalités'), placeholder: t('Ce que fait son outil') },
-  { field: 'strengths', title: t('Ses forces'), placeholder: t('Ce que ses clients aiment') },
+  { field: 'features', title: t('Features'), placeholder: t('What their tool does') },
+  { field: 'strengths', title: t('Their strengths'), placeholder: t('What their clients like') },
 ];
 
-/* ---- Gestes -------------------------------------------------------------------------------------------------------------- */
+/* ---- Actions ----------------------------------------------------------------------------------------------------- */
 const dialog = ref(null);
 const busy = ref(false);
 async function run(change, done) {
@@ -112,7 +110,7 @@ async function saved(text) {
   core.ui.toast({ text });
   await reload();
 }
-const save = (changes, done = t('C’est noté')) =>
+const save = (changes, done = t('Noted')) =>
   run(() => core.data.update({ collection: 'competitors', id: id.value, data: changes }), done);
 
 const read = (mode) => run(() => startReading(competitor.value, mode));
@@ -120,26 +118,24 @@ async function readAll() {
   const sure =
     !isFilled(competitor.value) ||
     (await core.ui.confirm({
-      title: t('Relire son site ?'),
-      text: t('Sa fiche sera réécrite, même ce que tu as corrigé. Tes notes ne changent pas.'),
-      yes: t('Relire son site'),
+      title: t('Read their website again?'),
+      text: t('Their page will be rewritten, even what you corrected. Your notes don’t change.'),
+      yes: t('Read their website again'),
     }));
   if (sure) await read('replace');
 }
 async function remove() {
   const { name } = competitor.value;
   const sure = await core.ui.confirm({
-    title: t('Supprimer {name} ?', { name }),
-    text: t(
-      'Sa fiche et ses prix partent avec. Les clients qui sont chez lui restent dans ta liste.',
-    ),
-    yes: t('Supprimer'),
+    title: t('Delete {name}?', { name }),
+    text: t('Their page and prices go too. The clients who use them stay in your list.'),
+    yes: t('Delete'),
     danger: true,
   });
   if (!sure) return;
   try {
     await core.server.run({ name: 'remove', input: { id: id.value } });
-    core.ui.toast({ text: t('Supprimé') });
+    core.ui.toast({ text: t('Deleted') });
     core.ui.go({ to: './', replace: true });
   } catch (failure) {
     core.ui.toast({ text: failure.message, tone: 'danger' });
@@ -154,17 +150,17 @@ const menu = computed(() => {
       ? [
           {
             key: 'read',
-            label: readAt ? t('Relire son site') : t('Lire son site'),
-            hint: t('Réécrit sa fiche, sauf tes notes'),
+            label: readAt ? t('Read their website again') : t('Read their website'),
+            hint: t('Rewrites their page, except your notes'),
             icon: 'refresh',
             disabled,
           },
-          { key: 'prices', label: t('Lire seulement ses prix'), icon: 'tag', disabled },
+          { key: 'prices', label: t('Only read their prices'), icon: 'tag', disabled },
         ]
       : []),
-    { key: 'edit', label: t('Modifier'), hint: t('Son nom, son site'), icon: 'edit' },
+    { key: 'edit', label: t('Edit'), hint: t('Their name, their website'), icon: 'edit' },
     ...(data.value.me?.role === 'admin'
-      ? [{ key: 'remove', label: t('Supprimer'), icon: 'trash', danger: true, separated: true }]
+      ? [{ key: 'remove', label: t('Delete'), icon: 'trash', danger: true, separated: true }]
       : []),
   ];
 });
@@ -177,7 +173,7 @@ function act(key) {
 </script>
 
 <template>
-  <Page :title="competitor?.name ?? t('Concurrent')" back="">
+  <Page :title="competitor?.name ?? t('Competitor')" back="">
     <template v-if="competitor && (kindText || competitor.website)" #text>
       {{ kindText }}{{ kindText && competitor.website ? ', ' : '' }}
       <Link v-if="competitor.website" :to="competitor.website">{{
@@ -188,7 +184,7 @@ function act(key) {
       <Menu
         :items="menu"
         icon="more"
-        :aria-label="t('Autres actions')"
+        :aria-label="t('More actions')"
         align="end"
         button-class="btn icon"
         @select="act"
@@ -197,71 +193,73 @@ function act(key) {
 
     <p v-if="error && !data" class="notice danger" role="alert">
       <span class="grow">{{ error }}</span>
-      <button type="button" class="link" @click="reload">{{ t('Réessayer') }}</button>
+      <button type="button" class="link" @click="reload">{{ t('Try again') }}</button>
     </p>
     <Spinner v-else-if="!data" />
     <template v-else>
       <p v-if="reading" class="notice info" role="status">
         {{
           reading.mode === 'prices'
-            ? t('Je relève les prix affichés sur son site. Tu peux quitter la page.')
+            ? t('I’m collecting the prices shown on their website. You can leave this page.')
             : t(
-                'Je lis son site et je cherche des avis sur lui. Ça prend quelques minutes, tu peux quitter la page.',
+                'I’m reading their website and looking for reviews. It takes a few minutes, you can leave this page.',
               )
         }}
       </p>
       <p v-else-if="competitor.failure" class="notice" role="status">
         <span class="grow">{{ failure }}</span>
         <button type="button" class="link" :disabled="busy" @click="readAll">
-          {{ t('Réessayer') }}
+          {{ t('Try again') }}
         </button>
       </p>
       <p v-else-if="!competitor.website" class="notice info">
-        <span class="grow">{{ t('Donne-moi l’adresse de son site et je remplis sa fiche.') }}</span>
+        <span class="grow">{{
+          t('Give me their website address and I’ll fill in their page.')
+        }}</span>
         <button type="button" class="link" @click="dialog = 'edit'">
-          {{ t('Ajouter son site') }}
+          {{ t('Add their website') }}
         </button>
       </p>
       <p v-else-if="!competitor.readAt" class="notice info">
-        <span class="grow">{{ t('Je n’ai pas encore lu son site.') }}</span>
+        <span class="grow">{{ t('I haven’t read their website yet.') }}</span>
         <button type="button" class="link" :disabled="busy" @click="readAll">
-          {{ t('Le lire') }}
+          {{ t('Read it') }}
         </button>
       </p>
 
       <div class="card">
         <div class="card-head">
           <div>
-            <p class="price">{{ known?.price ?? t('On ne connaît pas son prix') }}</p>
+            <p class="price">{{ known?.price ?? t('We don’t know their price') }}</p>
             <p class="muted">
               <template v-if="known">
                 {{ known.origin }}
-                {{ known.site ? t('(son site affiche {price})', { price: known.site }) : '' }}
+                {{ known.site ? t('(their website shows {price})', { price: known.site }) : '' }}
               </template>
-              <template v-else>{{ t('Demande-le au prochain appel.') }}</template>
+              <template v-else>{{ t('Ask on your next call.') }}</template>
             </p>
           </div>
           <button type="button" class="btn primary" @click="dialog = 'price'">
-            {{ t('Noter un prix') }}
+            {{ t('Record a price') }}
           </button>
         </div>
         <EditableText
-          :title="t('Pourquoi passer chez toi')"
-          :placeholder="t('Les arguments qui marchent face à eux')"
+          :title="t('Why switch to you')"
+          :placeholder="t('The arguments that work against them')"
           :value="competitor.pitch"
           @save="save({ pitch: $event })"
         />
       </div>
       <Grid :columns="2" :min="240">
         <EditableText
-          :title="t('Pourquoi ils l’ont choisi')"
-          :placeholder="t('Ce qui décide leurs clients, et ce qui les retient')"
+          :title="t('Why their clients chose them')"
+          :placeholder="t('What wins their clients over, and what keeps them')"
           :value="competitor.reasons"
           @save="save({ reasons: $event })"
         />
         <EditableText
-          :title="t('Ses faiblesses')"
-          :placeholder="t('Ce dont ses clients se plaignent')"
+          :title="t('Their weaknesses')"
+          :placeholder="t('What their clients complain about')"
           :value="competitor.weaknesses"
           @save="save({ weaknesses: $event })"
         />
@@ -270,14 +268,14 @@ function act(key) {
       <PriceList v-if="data.prices.length" :prices="data.prices" :me="data.me" @changed="reload" />
 
       <EditableText
-        :title="t('Mes notes')"
-        :placeholder="t('Ce que tu apprends au fil des appels')"
+        :title="t('My notes')"
+        :placeholder="t('What you learn from your calls')"
         :value="competitor.notes"
         @save="save({ notes: $event })"
       />
 
       <div>
-        <Fold :title="t('Son offre en détail')">
+        <Fold :title="t('Their offer in detail')">
           <div class="stack offer">
             <EditableText
               v-for="{ field, title, placeholder } in OFFER"
@@ -290,7 +288,7 @@ function act(key) {
             />
           </div>
         </Fold>
-        <Fold v-if="competitor.readAt" :title="t('Ce que j’ai lu sur lui')">
+        <Fold v-if="competitor.readAt" :title="t('What I read about them')">
           <ReadingReport :competitor="competitor" />
         </Fold>
       </div>
@@ -303,25 +301,25 @@ function act(key) {
       />
       <ClientList :clients="data.clients" :competitor="competitor" @add="dialog = 'client'" />
       <p class="muted small">
-        {{ t('Fiche modifiée {ago}.', { ago: ago(competitor.updatedAt) }) }}
+        {{ t('Page updated {ago}.', { ago: ago(competitor.updatedAt) }) }}
       </p>
 
       <CompetitorDialog
         v-if="dialog === 'edit'"
         :competitor="competitor"
-        @saved="saved(t('C’est noté'))"
+        @saved="saved(t('Noted'))"
         @close="dialog = null"
       />
       <PriceDialog
         v-if="dialog === 'price'"
         :competitor="competitor"
-        @saved="saved(t('Prix noté'))"
+        @saved="saved(t('Price recorded'))"
         @close="dialog = null"
       />
       <ClientDialog
         v-if="dialog === 'client'"
         :competitor="competitor"
-        @saved="saved(t('{name} est ajouté', { name: $event }))"
+        @saved="saved(t('{name} is added', { name: $event }))"
         @close="dialog = null"
       />
     </template>

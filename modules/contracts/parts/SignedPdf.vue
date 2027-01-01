@@ -1,5 +1,5 @@
 <script setup>
-/** Le PDF que le client a signé : le lire, l'ajouter, le remplacer */
+/** The PDF the client signed: read it, add it, replace it */
 import { ref } from 'vue';
 import { core, t } from 'decroche';
 
@@ -23,29 +23,29 @@ const add = (event) =>
     const file = event.target.files[0];
     event.target.value = '';
     if (!file) return;
-    // Un PDF se reconnaît à ses premiers signes, pas à son nom
-    if ((await file.slice(0, 5).text()) !== '%PDF-') throw new Error(t('Choisis un fichier PDF.'));
+    // A PDF is recognised by its first characters, not by its name
+    if ((await file.slice(0, 5).text()) !== '%PDF-') throw new Error(t('Choose a PDF file.'));
     const { saleId } = props.contract;
     const { id } = await core.files.upload({ file, name: `contrat-${saleId}-signe.pdf` });
     await core.server.run({ name: 'signed', input: { saleId, fileId: id } });
-    core.ui.toast({ text: t('PDF signé ajouté') });
+    core.ui.toast({ text: t('Signed PDF added') });
     emit('changed');
   });
 const view = () =>
   run(async () => {
     const files = await core.files.list();
     const file = files.find(({ id }) => id === props.contract.signedFileId);
-    if (!file) throw new Error(t('Ce fichier n’est plus là. Ajoute-le à nouveau.'));
+    if (!file) throw new Error(t('This file is gone. Add it again.'));
     await core.ui.viewFile({ id: file.id, name: file.name, size: file.size });
   });
 </script>
 
 <template>
   <button v-if="contract.signedAt" type="button" class="btn sm" :disabled="busy" @click="view">
-    {{ t('Voir le PDF signé') }}
+    {{ t('View the signed PDF') }}
   </button>
   <button type="button" class="btn sm" :disabled="busy" @click="input.click()">
-    {{ contract.signedAt ? t('Remplacer le PDF signé') : t('Ajouter le PDF signé') }}
+    {{ contract.signedAt ? t('Replace the signed PDF') : t('Add the signed PDF') }}
   </button>
   <input ref="input" type="file" accept="application/pdf" hidden @change="add" />
 </template>

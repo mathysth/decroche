@@ -1,11 +1,11 @@
-/** Les appels, lus une fois pour les deux pages, et ce qu'on en dit */
+/** The calls, read once for both pages, and what we say about them */
 import { computed, ref } from 'vue';
 import { core, on, t, useAsync, usePlace } from 'decroche';
 
 import { before, PERIODS } from './stats.js';
 
 const MOST = 5000;
-/** Tout l'historique : il faut la période d'avant pour comparer */
+/** The whole history: the previous period is needed to compare */
 async function readAll() {
   const calls = [];
   for (;;) {
@@ -13,11 +13,11 @@ async function readAll() {
     calls.push(...page);
     if (page.length < MOST) break;
   }
-  // Un commercial compte les siens, pas ceux qu'un autre a passés à ses clients
+  // Salespeople count their own calls, not the ones someone else made to their clients
   const me = await core.team.me();
   return me && me.role !== 'admin' ? calls.filter(({ userId }) => userId === me.id) : calls;
 }
-/** Gardés d'une page à l'autre */
+/** Kept from one page to the next */
 let known = null;
 
 export function useCalls() {
@@ -31,14 +31,14 @@ export function useCalls() {
 }
 
 const PERIOD_LABELS = {
-  today: t('Aujourd’hui'),
-  '7d': t('7 jours'),
-  '30d': t('30 jours'),
-  all: t('Tout'),
+  today: t('Today'),
+  '7d': t('7 days'),
+  '30d': t('30 days'),
+  all: t('All'),
 };
 export const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: PERIOD_LABELS[value] }));
 
-/** La période reste dans l'adresse, d'une page à l'autre */
+/** The period stays in the address, from one page to the next */
 export const queryOf = (period) => (period === '7d' ? '' : `?period=${period}`);
 export function usePeriod() {
   const place = usePlace();
@@ -48,40 +48,40 @@ export function usePeriod() {
   });
 }
 
-/** À Paris, pas là où est l'ordinateur : c'est le jour des appels */
+/** In Paris, not wherever the computer is: that is the day calls are counted on */
 export const parisToday = ref(
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()),
 );
 
 const WHEN = {
-  today: t('aujourd’hui'),
-  '7d': t('en 7 jours'),
-  '30d': t('en 30 jours'),
-  all: t('depuis le début'),
+  today: t('today'),
+  '7d': t('in 7 days'),
+  '30d': t('in 30 days'),
+  all: t('since the start'),
 };
-export const callsText = (count) => t('{count} {count:appel|appels}', { count });
+export const callsText = (count) => t('{count} {count:call|calls}', { count });
 export const clientsText = (count) =>
-  t('{count} {count:client différent|clients différents}', { count });
+  t('{count} {count:different client|different clients}', { count });
 
-/** Assez appelé, et est-ce que ça marche ? */
+/** Enough calls, and is it working? */
 export function headline(period, { total, byOutcome }) {
   const count = byOutcome.interesse;
   const facts = { calls: callsText(total), when: WHEN[period], count };
-  if (!count) return t('{calls} {when}, et personne d’intéressé.', facts);
-  if (count === 1) return t('{calls} {when}, et un client intéressé.', facts);
-  return t('{calls} {when}, et {count} fois un client intéressé.', facts);
+  if (!count) return t('{calls} {when}, and no one interested.', facts);
+  if (count === 1) return t('{calls} {when}, and one interested client.', facts);
+  return t('{calls} {when}, and {count} ended with an interested client.', facts);
 }
 
 export function beforeText(calls, period, day) {
   const total = before(calls, period, day);
   if (!total) return '';
   return period === 'today'
-    ? t('Hier, c’était {calls}.', { calls: callsText(total) })
-    : t('Les {days} jours d’avant, c’était {calls}.', {
+    ? t('Yesterday it was {calls}.', { calls: callsText(total) })
+    : t('In the {days} days before, it was {calls}.', {
         days: period === '7d' ? 7 : 30,
         calls: callsText(total),
       });
 }
 
 export const nameOf = ({ key, name }) =>
-  name ?? (key === 'none' ? t('Sans compte') : t('Compte supprimé'));
+  name ?? (key === 'none' ? t('No account') : t('Deleted account'));

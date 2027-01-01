@@ -1,4 +1,6 @@
-/** Pour chaque message, la place du premier de son fil : même numéro, même fil. L'objet n'y change rien. */
+/**
+ * For each message, the place of the first one of its thread: same number, same thread. The subject changes nothing.
+ */
 export function threadsOf(mails) {
   const parent = mails.map((_, index) => index);
   const rootOf = (index) => {

@@ -127,9 +127,9 @@ export async function readDraft(id: string): Promise<AppDraft> {
 /** Pour lancer le brouillon : ses propres droits, jamais ceux de la version en ligne */
 export async function draftCode(id: string): Promise<Runnable> {
   const app = getApp(id);
-  const { manifest, server } = await compiledDraft(app);
+  const { manifest, server, code } = await compiledDraft(app);
   if (!manifest) throw new AppError('module.json n’est pas valable.');
-  return { id, manifest, server, granted: app.granted, draft: true };
+  return { id, manifest, server, granted: app.granted, draft: true, texts: code?.texts };
 }
 
 export function checkFiles(files: AppFiles): AppFiles {
