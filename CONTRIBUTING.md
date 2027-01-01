@@ -29,13 +29,6 @@ pnpm test
 
 If someone could do without it, it is a module. The core must make sense for any trade. [What a module is](./docs/modules/index.md) explains the difference, and [the rules](./docs/modules/rules.md) say what a module may do.
 
-## Language
-
-- Everything is written in English: code, comments, file names, addresses, displayed texts and server messages.
-- French is a translation. In `modules/`, texts go in `t('…')` and their French in `locales/fr.json`. In `src/`, texts go in `tr('…')` and their French in `src/ui/locales/fr/`, or in the `ui/locales/fr.ts` of their module.
-- `pnpm i18n:check` lists what is missing. If you do not write French, put your English text in both places and say so in the pull request.
-- [The technical reference](./docs/reference.md) explains how each feature works.
-
 ## Licence
 
 What you contribute is published under the [AGPL v3 or later](./LICENSE.md), like the rest.
