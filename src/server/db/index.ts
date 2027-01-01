@@ -2,8 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { drizzle, type NodeSQLiteDatabase } from 'drizzle-orm/node-sqlite';
+import { migrate as applyGenerated } from 'drizzle-orm/node-sqlite/migrator';
+
 import { simplifyText } from '../../shared/normalize.js';
-import { config } from '../config.js';
+import { config, PACKAGE_ROOT } from '../config.js';
 import { migrateModules } from '../modules/migrations.js';
 import { dropEventsSince, eventMark } from '../modules/queue.js';
 import { APP_MARKER, LEGACY_APP_MARKER, MIGRATIONS } from './migrations.js';
@@ -14,12 +17,37 @@ export function dbPath(): string {
   return join(config.dataDir, DB_FILE_NAME);
 }
 
-let current: DatabaseSync | null = null;
+/** Queries are written with Drizzle, never in SQL; `$client` is the connection, for what is not a query (backup, pragma) */
+export type Database = NodeSQLiteDatabase & { $client: DatabaseSync };
 
-/** Open database (a single synchronous connection: the tool has only one user) */
-export function db(): DatabaseSync {
-  if (!current) current = openDatabase(dbPath());
+let current: Database | null = null;
+
+/** Open database (a single synchronous connection) */
+export function db(): Database {
+  if (!current) current = withDrizzle(openDatabase(dbPath()));
   return current;
+}
+
+/**
+ * Drizzle on a connection. It asks SQLite for BigInt values, which JSON cannot carry: what it computes (`count`, a
+ * sum…) must stay an ordinary number.
+ */
+export function withDrizzle(client: DatabaseSync): Database {
+  const prepare = (query: string) => {
+    const statement = client.prepare(query);
+    statement.setReadBigInts = () => undefined;
+    return statement;
+  };
+  const database = drizzle({
+    client: new Proxy(client, {
+      get: (target, key) => {
+        if (key === 'prepare') return prepare;
+        const value: unknown = Reflect.get(target, key, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }),
+  });
+  return Object.assign(database, { $client: client });
 }
 
 export function openDatabase(path: string): DatabaseSync {
@@ -32,18 +60,24 @@ export function openDatabase(path: string): DatabaseSync {
   );
   migrate(database);
   migrateModules(database);
+  // Written by `pnpm db:generate` from the tables in schema/. To change a column, SQLite copies the table and drops the
+  // old one: with foreign keys on, that would erase everything attached to it.
+  database.exec('PRAGMA foreign_keys = OFF;');
+  applyGenerated(withDrizzle(database), { migrationsFolder: join(PACKAGE_ROOT, 'drizzle') });
+  database.exec('PRAGMA foreign_keys = ON;');
   return database;
 }
 
 /** Closes the database (before a restore); the next use reopens it */
 export function closeDatabase(): void {
   if (current) {
-    current.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-    current.close();
+    current.$client.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    current.$client.close();
     current = null;
   }
 }
 
+/** Steps from before Drizzle: they build the tables the first generated migration starts from. Never add one here. */
 export function migrate(database: DatabaseSync): void {
   database.exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)',
@@ -95,7 +129,7 @@ let transactionDepth = 0;
  * savepoint: SQLite refuses a nested BEGIN.
  */
 export function transaction<T>(fn: () => T): T {
-  const database = db();
+  const database = db().$client;
   const savepoint = transactionDepth > 0 ? `sp_${transactionDepth}` : null;
   database.exec(savepoint ? `SAVEPOINT ${savepoint}` : 'BEGIN');
   transactionDepth += 1;

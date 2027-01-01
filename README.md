@@ -121,7 +121,7 @@ To put it online, place an HTTPS proxy such as Caddy in front of port 4310, and 
 
 ### On your computer
 
-You need Node 22.13 or later and pnpm.
+You need Node 22.16 or later and pnpm.
 
 ```bash
 pnpm install

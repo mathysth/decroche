@@ -4,7 +4,7 @@ Thank you for helping. For anything bigger than a fix, open an issue first so th
 
 ## Run it
 
-You need Node 22.13 or later and pnpm.
+You need Node 22.16 or later and pnpm.
 
 ```bash
 pnpm install

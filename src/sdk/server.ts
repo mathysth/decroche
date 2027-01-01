@@ -88,7 +88,8 @@ export { AppError } from '../server/lib/errors.js';
 
 /* ---- Database -------------------------------------------------------------------------------------------------------- */
 
-export { db, dbPath, nowIso, transaction } from '../server/db/index.js';
+/** Written with Drizzle; the tables and the functions are in `sdk/database.ts` */
+export { db, dbPath, nowIso, transaction, type Database } from '../server/db/index.js';
 export { readSetting, writeSetting } from '../server/db/settings.js';
 /** Values of the settings declared in your manifest */
 export { moduleSettings } from '../server/modules/settings.js';
