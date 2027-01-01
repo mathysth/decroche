@@ -1,7 +1,7 @@
 /**
  * The statuses of clients are now named in English (src/server/db/english-values.ts). The modules written here quote
- * them in their code: it follows. Ours, as long as nobody changed them, will be replaced by their new version, which
- * recognises the old one by its files (shipped.ts): they are left alone.
+ * them in their code: it follows, in every version kept. Ours are then replaced by their new version, unless somebody
+ * changed them (shipped.ts).
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -24,45 +24,49 @@ const RENAMED_REASONS: Readonly<Record<string, string>> = {
   Autre: 'Other',
 };
 
-/** Between quotes, which a code kept in JSON writes \" */
-const QUOTED = new RegExp(
-  String.raw`(\\"|['"\x60])(${Object.keys(RENAMED_STATUSES).join('|')})\1`,
-  'g',
-);
-export const renameStatuses = (code: string): string =>
-  code.replace(
-    QUOTED,
-    (_, quote: string, name: keyof typeof RENAMED_STATUSES) =>
-      `${quote}${RENAMED_STATUSES[name]}${quote}`,
-  );
+const NAMES = Object.keys(RENAMED_STATUSES).join('|');
+/** Between quotes, which a code kept in JSON writes \\" */
+const QUOTED = new RegExp(String.raw`(\\"|['"\x60])(${NAMES})\1`, 'g');
+/** `{ interested: 1 }` and `counts.interested`: a code that sorts by status uses them as names too */
+const KEY = new RegExp(String.raw`((?:[{,]|\\n|\n)\s*)(${NAMES})(?=\s*:)`, 'g');
+const PROPERTY = new RegExp(String.raw`(?<=[\w)\]]\??\.)(${NAMES})\b`, 'g');
+const englishOf = (name: string) => RENAMED_STATUSES[name as keyof typeof RENAMED_STATUSES];
 
-interface FilesRow {
-  files: string;
-  shippedHash: string | null;
-}
+export const renameStatuses = (code: string): string =>
+  code
+    .replace(QUOTED, (_, quote: string, name: string) => `${quote}${englishOf(name)}${quote}`)
+    .replace(KEY, (_, before: string, name: string) => before + englishOf(name))
+    .replace(PROPERTY, englishOf);
+
+const hashOfJson = (files: string) => hashOf(JSON.parse(files) as AppFiles);
 
 export function statusesToEnglish(database: DatabaseSync): void {
-  const ours = ({ files, shippedHash }: FilesRow) =>
-    shippedHash !== null && hashOf(JSON.parse(files) as AppFiles) === shippedHash;
-
-  const saveApp = database.prepare('UPDATE builder_apps SET files = ? WHERE id = ?');
   const apps = database
     .prepare('SELECT id, files, shipped_hash AS shippedHash FROM builder_apps')
-    .all() as unknown as (FilesRow & { id: string })[];
-  for (const row of apps) if (!ours(row)) saveApp.run(renameStatuses(row.files), row.id);
-
+    .all() as { id: string; files: string; shippedHash: string | null }[];
+  const versionsOf = database.prepare(
+    'SELECT version, files, built FROM builder_versions WHERE app_id = ?',
+  );
+  const saveApp = database.prepare(
+    'UPDATE builder_apps SET files = ?, shipped_hash = ? WHERE id = ?',
+  );
   const saveVersion = database.prepare(
     'UPDATE builder_versions SET files = ?, built = ? WHERE app_id = ? AND version = ?',
   );
-  const versions = database
-    .prepare(
-      `SELECT v.app_id AS appId, v.version, v.files, v.built, a.shipped_hash AS shippedHash
-       FROM builder_versions v JOIN builder_apps a ON a.id = v.app_id`,
-    )
-    .all() as unknown as (FilesRow & { appId: string; version: number; built: string })[];
-  for (const row of versions)
-    if (!ours(row))
-      saveVersion.run(renameStatuses(row.files), renameStatuses(row.built), row.appId, row.version);
+  for (const { id, files, shippedHash } of apps) {
+    const versions = versionsOf.all(id) as { version: number; files: string; built: string }[];
+    // Ours is still recognised as unchanged once renamed
+    const original = [files, ...versions.map((version) => version.files)].find(
+      (one) => shippedHash !== null && hashOfJson(one) === shippedHash,
+    );
+    saveApp.run(
+      renameStatuses(files),
+      original ? hashOfJson(renameStatuses(original)) : shippedHash,
+      id,
+    );
+    for (const { version, files: written, built } of versions)
+      saveVersion.run(renameStatuses(written), renameStatuses(built), id, version);
+  }
 
   const saveTurn = database.prepare('UPDATE builder_turns SET before = ? WHERE id = ?');
   const turns = database.prepare('SELECT id, before FROM builder_turns').all() as {

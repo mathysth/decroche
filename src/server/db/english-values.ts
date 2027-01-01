@@ -98,13 +98,22 @@ export function toEnglishValues(database: DatabaseSync): void {
     const update = database.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`);
     for (const [before, after] of Object.entries(names)) update.run(after, before);
   };
-  /** In a JSON text, between its quotes */
-  const renameInside = (table: string, column: string, names: Readonly<Record<string, string>>) => {
+  /** In a JSON text, between its quotes; `quote`: \\" for a JSON text kept inside another */
+  const renameInside = (
+    table: string,
+    column: string,
+    names: Readonly<Record<string, string>>,
+    quote = '"',
+  ) => {
     const update = database.prepare(
       `UPDATE ${table} SET ${column} = replace(${column}, ?, ?) WHERE instr(${column}, ?) > 0`,
     );
     for (const [before, after] of Object.entries(names))
-      update.run(`"${before}"`, `"${after}"`, `"${before}"`);
+      update.run(
+        `${quote}${before}${quote}`,
+        `${quote}${after}${quote}`,
+        `${quote}${before}${quote}`,
+      );
   };
 
   rename('lead_statuses', 'key', RENAMED_STATUSES);
@@ -115,6 +124,7 @@ export function toEnglishValues(database: DatabaseSync): void {
   renameInside('leads', 'also_statuses', RENAMED_STATUSES);
   renameInside('leads', 'converted_from', RENAMED_STATUSES);
   renameInside('lead_undo', 'snapshot_json', RENAMED_STATUSES);
+  renameInside('lead_undo', 'snapshot_json', RENAMED_STATUSES, '\\"');
   rename('call_logs', 'outcome', { ...RENAMED_STATUSES, autre: 'other' });
   rename('lead_views', 'name', RENAMED_LABELS);
   renameInside('lead_views', 'filters_json', { ...RENAMED_STATUSES, manuel: 'manual' });
