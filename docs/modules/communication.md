@@ -49,7 +49,7 @@ Declare the event in the manifest, then call `emit`.
 
 ```ts
 // manifest
-events: ([{ name: 'visits.added', about: 'Une visite vient d’être notée.' }],
+events: ([{ name: 'visits.added', about: 'A visit was just logged.' }],
   // server
   transaction(() => {
     saveVisit(leadId, visitedAt);
@@ -123,11 +123,11 @@ A hook passes a value through each module that wants to complete it.
 
 ```ts
 // visits builds a value and lets others complete it
-const lines = runHook('visits.lines', ['Sonner au 2e étage'], { leadId });
+const lines = runHook('visits.lines', ['Ring on the 2nd floor'], { leadId });
 
 // parking completes it
 hooks: {
-  'visits.lines': (lines, { leadId }) => [...lines, `Parking : ${parkingOf(leadId)}`],
+  'visits.lines': (lines, { leadId }) => [...lines, `Parking: ${parkingOf(leadId)}`],
 },
 ```
 

@@ -124,7 +124,7 @@ export interface LeadBlocksResponse {
 export interface AssistantTable {
   /** Lowercase and underscores */
   name: string;
-  /** For the AI: `ma_table(client_id, prix) : ce que ça contient` */
+  /** For the AI: `my_table(client_id, price): what it holds` */
   about: string;
   /**
    * Query on the real database, under the name `app`. A column that refers to a client goes through `$MINE(colonne)` in

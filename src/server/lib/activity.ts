@@ -2,7 +2,7 @@
  * Work in progress, across all services. Restoring a backup while a job is running would mix two databases: it read the
  * old one and would write into the new one, where the same number means another client.
  *
- * Names are shown to the admin: in lowercase, to be translated in ui/locales/en-server.ts.
+ * Names are shown to the admin: in lowercase, to be translated in ui/locales/fr-server.ts.
  */
 const running = new Map<string, number>();
 const watchers = new Map<string, () => boolean>();

@@ -28,7 +28,7 @@ import { currentMonth, quotaUsed } from './store.js';
 
 /**
  * Candidate found by AI web search (see the header): no open record, or a discovery note written by web search
- * (candidates from open sources have a “Données ouvertes : …” note, merge.ts discoveryNoteOf). Same rule as the
+ * (candidates from open sources have a “Open data: …” note, merge.ts discoveryNoteOf). Same rule as the
  * interface (ui/components/search/attribution.ts webFound).
  */
 const WEB_FOUND_SQL = `(origins_json IS NULL OR origins_json = '' OR origins_json = '[]'

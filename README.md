@@ -33,7 +33,7 @@ Lead databases and CRMs are usually two subscriptions, billed per person, and th
   “Bakeries in Nantes with an old website.” It works out the criteria, looks in Sirene (the French company register), OpenStreetMap, Overture Maps, Foursquare and on the web, then removes duplicates and people you already know.
 
 - **Add your own sources**  
-  Paste the address of any API, try it out, then click on the fields that matter: it becomes a source like the others. A service you wrote can supply leads too, and a CSV file works as well.
+  Paste the address of any API, try it out, then click on the fields that matter: it becomes a source like the others. A service you wrote can supply leads too, and a CSV file works as well. [How to add a source](./docs/modules/sources.md).
 
 - **Checked, with evidence**  
   Each lead gets a score and the reasons behind it. A phone number or an email address comes with the page it was read on.
@@ -171,18 +171,6 @@ flowchart LR
 | `scripts`         | Checks run before each change, and the made-up clients                                                           |
 
 For example, when you log a call: a screen in `src/ui` sends it to a route in `src/server/routes`, a service applies the rules and writes it to SQLite, then the modules that listen for calls are told.
-
-### What it is built with, and why there is no big framework
-
-TypeScript everywhere. [Express](https://expressjs.com) answers requests, [Vue](https://vuejs.org) draws the screens, [Zod](https://zod.dev) checks what comes in, SQLite is the one included in Node, and DuckDB reads the open databases. Emails, PDFs and the code editor rely on known libraries too: the list is in [package.json](./package.json).
-
-There is no NestJS, Nuxt or ORM, on purpose:
-
-- **It is one small program.** One process, one database file, no queue server, no second service. NestJS helps large teams keep many services in order; here it would mostly add layers to read before reaching the code that does the work.
-- **Modules come first, and no framework has them.** They are switched on without a restart, some are written by AI, and each must be kept away from what it was not given. That part, the core, had to be written for Décroche.
-- **Less to install, less to update.** You host it yourself, so it has to start with one command and keep working for years.
-
-What we wrote ourselves is the core, the module system, the database migrations and the translations. [How a module works](./docs/modules/anatomy.md) and [the technical reference](./docs/reference.md) explain them.
 
 ## Contributing
 

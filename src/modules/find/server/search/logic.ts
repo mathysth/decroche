@@ -35,7 +35,7 @@ export const defaultEnrichments = (): readonly DiscoveryEnrichment[] => [
     .map(({ key, label, description }) => ({ key, label, description })),
   {
     key: 'google_reviews',
-    label: 'Avis Google',
+    label: 'Google reviews',
     description:
       'Rating and number of Google reviews (“4.7 / 5, 132 reviews”), with the date of the latest if visible.',
   },

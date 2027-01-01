@@ -79,7 +79,7 @@ const undo = (gesture: () => Promise<unknown>) => ({
     }),
 });
 
-/** Il a eu lieu : ce qu'on en a retenu rejoint la conversation */
+/** It took place: what we kept from it joins the conversation */
 export async function meetingHeld(lead: LeadSummary, meeting: Meeting): Promise<void> {
   const summary = await ask({
     title: tr('How did the meeting go?'),

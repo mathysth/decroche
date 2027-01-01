@@ -114,7 +114,7 @@ export function byAttention<T extends SearchLike>(searches: readonly T[]): T[] {
   return [...searches].sort((a, b) => rank(a) - rank(b));
 }
 
-/** “Tour 2 : vérification 3 / 12” → [3, 12] */
+/** “Round 2: verification 3 / 12” → [3, 12] */
 function checked(progress: string | null): [number, number] | null {
   const [, done, total] = /: verification (\d+) \/ (\d+)$/.exec(progress ?? '') ?? [];
   return total ? [Number(done), Number(total)] : null;

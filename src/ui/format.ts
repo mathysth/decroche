@@ -84,7 +84,7 @@ export function displayPhone(value: string | null | undefined): string {
   return value ? formatPhone(value) : '';
 }
 
-/** Calendar day “AAAA-MM-JJ” → “lun. 22 déc.” */
+/** Calendar day “YYYY-MM-DD” → “lun. 22 déc.” */
 export function formatDay(day: string): string {
   return fmt.date(`${day}T12:00:00Z`, 'weekdayShort', { timeZone: 'UTC' });
 }

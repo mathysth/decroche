@@ -15,6 +15,8 @@ The quickest way to make one is to [describe it in the app](./builder.md): AI wr
 plain list with fields, [a form is enough](./no-code.md). To write one yourself, or have a coding assistant do it, start with
 [how a module works](./anatomy.md).
 
+To look for clients somewhere new, you may not need a module: see [data sources](./sources.md).
+
 ## Three forms
 
 |            | Made in the app                                       | Code module                                      | Remote module                                       |

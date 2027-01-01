@@ -194,7 +194,7 @@ export interface LeadRecord {
   studioPhotoUrls: string[];
   /** Fields added by modules: `<module>.<champ>` */
   custom?: Record<string, RecordFieldValue>;
-  /** 0 à 1 */
+  /** 0 to 1 */
   confidence: number;
   /** Missing or uncertain data */
   notes: string[];

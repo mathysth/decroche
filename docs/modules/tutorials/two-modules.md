@@ -16,10 +16,10 @@ import type { ModuleManifest } from '../../../sdk/shared.js';
 
 export const manifest: ModuleManifest = {
   id: 'visits',
-  name: 'Visites',
-  description: 'Compte les visites faites chez chaque client.',
+  name: 'Visits',
+  description: 'Counts the visits made to each client.',
   version: '1.0.0',
-  events: [{ name: 'visits.added', about: 'Une visite vient d’être notée.' }],
+  events: [{ name: 'visits.added', about: 'A visit was just logged.' }],
 };
 ```
 
@@ -75,9 +75,9 @@ export default defineServerModule({
     blocks: (leadId) => [
       {
         id: 'visits',
-        title: 'Visites',
-        items: [{ type: 'field', label: 'Déjà faites', value: String(count(leadId)) }],
-        actions: [{ id: 'add', label: 'Noter une visite' }],
+        title: 'Visits',
+        items: [{ type: 'field', label: 'Done so far', value: String(count(leadId)) }],
+        actions: [{ id: 'add', label: 'Log a visit' }],
       },
     ],
     runAction: (leadId, actionId) => {
@@ -98,14 +98,14 @@ import type { ModuleManifest } from '../../../sdk/shared.js';
 
 export const manifest: ModuleManifest = {
   id: 'loyalty',
-  name: 'Fidélité',
-  description: 'Repère les habitués.',
+  name: 'Loyalty',
+  description: 'Marks the regulars.',
   version: '1.0.0',
   uses: ['visits'],
   settings: [
     {
       key: 'regularAfter',
-      label: 'Visites pour être un habitué',
+      label: 'Visits to become a regular',
       type: 'number',
       default: 3,
       min: 1,
@@ -162,8 +162,8 @@ export default defineServerModule({
         ? [
             {
               id: 'loyalty',
-              title: 'Fidélité',
-              items: [{ type: 'badge', text: 'Habitué', tone: 'ok' }],
+              title: 'Loyalty',
+              items: [{ type: 'badge', text: 'Regular', tone: 'ok' }],
             },
           ]
         : [],
@@ -173,7 +173,7 @@ export default defineServerModule({
 
 ## Try it
 
-Restart, switch both on, open a client and press **Noter une visite** three times. Reload the page: the badge is there.
+Restart, switch both on, open a client and press **Log a visit** three times. Reload the page: the badge is there.
 
 Now switch `visits` off. Its block goes, the badge stays, and nothing breaks. Switch it back on: the count is still 3.
 

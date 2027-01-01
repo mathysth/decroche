@@ -2,11 +2,13 @@
 export default {
   modules: [
     'index',
+    'anatomy',
     'builder',
     'core',
     'no-code',
     'quick-start',
     'entry-points',
+    'sources',
     {
       type: 'category',
       label: 'Build',

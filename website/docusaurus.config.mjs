@@ -1,12 +1,12 @@
 /**
- * Le guide des modules. Les pages sont dans ../docs/modules, lues aussi telles quelles par les assistants de code ; les
- * couleurs et la police viennent de l'application (../src/ui/styles/tokens.css) : une seule charte.
+ * The module guide. Its pages are in ../docs/modules, which coding assistants also read as they are; the colours and the
+ * font come from the app (../src/ui/styles/tokens.css), so there is only one design to keep up.
  */
 /** @type {import('@docusaurus/types').Config} */
 export default {
   title: 'Décroche',
   tagline: 'Plug in what you need.',
-  // À remplacer par la vraie adresse avant une mise en ligne
+  // To replace with the real address before putting it online
   url: 'http://localhost:4391',
   baseUrl: '/',
   favicon: 'favicon.svg',
@@ -40,6 +40,7 @@ export default {
         { to: '/docs/quick-start', label: 'Your first module', position: 'left' },
         { to: '/docs/entry-points', label: 'Entry points', position: 'left' },
         { to: '/docs/communication', label: 'Modules together', position: 'left' },
+        { to: '/docs/sources', label: 'Data sources', position: 'left' },
       ],
     },
     docs: { sidebar: { hideable: false } },

@@ -25,8 +25,8 @@ Declare them in the manifest. The app draws the form in Settings → Modules, ch
 
 ```ts
 settings: [
-  { key: 'days', label: 'Jours affichés', type: 'number', default: 3, min: 1, max: 7 },
-  { key: 'unit', label: 'Unité', type: 'choice', default: 'c', choices: [
+  { key: 'days', label: 'Days shown', type: 'number', default: 3, min: 1, max: 7 },
+  { key: 'unit', label: 'Unit', type: 'choice', default: 'c', choices: [
     { value: 'c', label: 'Celsius' },
     { value: 'f', label: 'Fahrenheit' },
   ] },
@@ -53,13 +53,13 @@ lead: {
   blocks: (leadId) => [
     {
       id: 'visits',
-      title: 'Visites',
+      title: 'Visits',
       items: [
-        { type: 'field', label: 'Déjà faites', value: String(countVisits(leadId)) },
-        { type: 'badge', text: 'À jour', tone: 'ok' },
-        { type: 'link', label: 'Voir le plan', url: 'https://example.com' },
+        { type: 'field', label: 'Done so far', value: String(countVisits(leadId)) },
+        { type: 'badge', text: 'Up to date', tone: 'ok' },
+        { type: 'link', label: 'See the map', url: 'https://example.com' },
       ],
-      actions: [{ id: 'add', label: 'Noter une visite' }],
+      actions: [{ id: 'add', label: 'Log a visit' }],
     },
   ],
   runAction: (leadId, actionId) => {

@@ -100,7 +100,7 @@ The types are `LeadSupplyQuery` and `SuppliedLead` in `src/shared/modules.ts`.
 :::tip No module needed
 
 If a service already answers in JSON, an administrator can plug it in from **Settings → Sources → Add a source**, without
-code: its address, its key, and a click on each field.
+code: its address, its key, and a click on each field. [Data sources](./sources.md) shows how.
 
 :::
 

@@ -50,6 +50,47 @@ const RENAMED_PURPOSES = {
   'concurrent : signaux sur le web': 'competitor: signals on the web',
 } as const;
 
+/** Labels of the criteria checked for every candidate, recognised by their start; the area follows the last one */
+const RENAMED_CRITERIA = {
+  'Établissement en activité': 'Business is operating',
+  'Propose la location de salles ou des réservations au public':
+    'Offers room hire or bookings to the public',
+  'Correspond à la zone demandée': 'Matches the requested area',
+} as const;
+
+/** Sentences the screens read again, to say them in their own words. The others stay as they were written. */
+const RENAMED_SENTENCES = [
+  ['discovery_items', 'discovery_note', { 'Données ouvertes : ': 'Open data: ' }],
+  [
+    'discovery_items',
+    'status_reason',
+    {
+      'Même établissement que « ': 'Same business as “',
+      ' » dans cette recherche': '” in this search',
+    },
+  ],
+  [
+    'discovery_searches',
+    'progress',
+    {
+      'Objectif non atteint : ': 'Target not reached: ',
+      ' sur ': ' of ',
+      '(plus de nouveaux candidats). Essaie « Trouver d’autres prospects » ou élargis la zone.':
+        '(no new candidates left). Try “Find more” or widen the area.',
+    },
+  ],
+  [
+    'discovery_searches',
+    'error',
+    {
+      'Plafond de la recherche atteint (': 'Search cap reached (',
+      ' dépensés sur ': ' spent out of ',
+      'Relève le plafond de cette recherche sur sa page, puis relance-la.':
+        'Raise this search’s cap on its page, then restart it.',
+    },
+  ],
+] as const;
+
 const SOURCE = 'recherche : ';
 
 export function toEnglishValues(database: DatabaseSync): void {
@@ -81,6 +122,27 @@ export function toEnglishValues(database: DatabaseSync): void {
   // The column every search fills, asked for in the plan and answered for each company
   for (const table of ['discovery_searches', 'discovery_items'])
     renameInside(table, 'enrichments_json', { avis_google: 'google_reviews' });
+
+  const criterion = database.prepare(
+    'UPDATE discovery_items SET mandatory_json = replace(mandatory_json, ?, ?) WHERE mandatory_json IS NOT NULL',
+  );
+  for (const [before, after] of Object.entries(RENAMED_CRITERIA))
+    criterion.run(`"criterion":"${before}`, `"criterion":"${after}`);
+  // Only in a text that starts like the sentence: what people and the AI wrote is left alone
+  for (const [table, column, parts] of RENAMED_SENTENCES) {
+    const [start] = Object.keys(parts) as [string];
+    const rows = database
+      .prepare(
+        `SELECT rowid AS id, ${column} AS text FROM ${table} WHERE substr(${column}, 1, ?) = ?`,
+      )
+      .all(start.length, start) as { id: number; text: string }[];
+    const update = database.prepare(`UPDATE ${table} SET ${column} = ? WHERE rowid = ?`);
+    for (const { id, text } of rows)
+      update.run(
+        Object.entries(parts).reduce((said, [before, after]) => said.replace(before, after), text),
+        id,
+      );
+  }
 
   // Where a client comes from: “search: <what was asked>”, also in the filters of views
   for (const before of [SOURCE, SOURCE.replace(' :', ':')]) {

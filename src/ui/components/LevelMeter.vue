@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 const props = withDefaults(
   defineProps<{
-    /** 0 à 1 */
+    /** 0 to 1 */
     value: number;
     mode?: 'budget' | 'neutral';
     label?: string;

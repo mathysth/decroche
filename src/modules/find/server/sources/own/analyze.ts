@@ -62,6 +62,8 @@ const NAMES: Record<OwnField, readonly string[]> = {
     'businessname',
     'companyname',
     'nomcommercial',
+    'nomentreprise',
+    'nomsociete',
     'enseigne',
     'name',
     'nom',

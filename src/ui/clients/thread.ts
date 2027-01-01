@@ -63,7 +63,7 @@ const STOPPED: Partial<Record<StopReason, string>> = {
 
 type Said = Pick<ThreadEntry, 'title'> & Partial<ThreadEntry>;
 
-/** The server keeps its details in French, joined by periods; each piece is translated on its own */
+/** The server keeps its details in English, joined by dots; each piece is translated on its own */
 const partsOf = (detail: string | null) => (detail ?? '').split(' · ').filter(Boolean);
 
 function sayEvent(event: LeadEvent): Said | null {

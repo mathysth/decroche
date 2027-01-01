@@ -1,4 +1,4 @@
-/** Une petite application où l'on branche des modules : ce qu'ils ajoutent apparaît, et le sien se pose où l'on veut */
+/** A tiny app where you switch modules on: what they add appears, and yours goes where you want */
 import { useState } from 'react';
 
 import styles from './Switchboard.module.css';
