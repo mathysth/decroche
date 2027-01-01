@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * La coquille de Décroche : le menu, à gauche sur ordinateur et en bas sur téléphone.
- * Tout le reste se passe dedans. ⌘K mène partout sans lâcher le clavier ; un module peut ajouter
- * son panneau à droite de la page, avec son raccourci.
+ * Décroche's shell: the menu, on the left on desktop and at the bottom on phone. Everything else happens inside. ⌘K
+ * leads everywhere without leaving the keyboard; a module can add its panel to the right of the page, with its
+ * shortcut.
  */
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -33,7 +33,7 @@ import { loadTags } from './tags';
 const route = useRoute();
 
 const isOn = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
-/** La conversation ouverte montre déjà l'appel en cours */
+/** The open conversation already shows the call in progress */
 const inConversation = computed(
   () =>
     !!route.params.id &&
@@ -41,12 +41,12 @@ const inConversation = computed(
     (route.params.page === 'discussion' || (!route.params.page && route.query.write !== undefined)),
 );
 
-/** Sites en cours de lecture ou en attente */
+/** Websites being read or waiting */
 const reading = computed(() =>
   summary.value ? summary.value.jobs.running + summary.value.jobs.queued : 0,
 );
 
-/** Ce qui empêche de travailler, et rien d'autre. Seul un administrateur peut y faire quelque chose. */
+/** What prevents working, and nothing else. Only an administrator can do something about it. */
 const notices = computed<ModuleNotice[]>(() => {
   if (!summary.value || route.meta.bare) return [];
   const { budget, claudeConfigured } = summary.value;
@@ -64,12 +64,12 @@ const notices = computed<ModuleNotice[]>(() => {
       link: tr('Ajouter la clé'),
       to: '/settings/models#keys',
     });
-  // Un commercial n'y peut rien : il l'apprend là où ça compte pour lui
+  // A salesperson can do nothing about it: they learn it where it matters to them
   return isAdmin.value ? [...list, ...moduleNotices.value] : list;
 });
 
-/* ---- Raccourcis ------------------------------------------------------------------------------------------------------ */
-/** Un panneau dont la page est ouverte y est déjà en grand */
+/* ---- Shortcuts ------------------------------------------------------------------------------------------------------- */
+/** A panel whose page is open is already there at full size */
 const panels = computed(() => sidePanels.value.filter(({ page }) => !page || !isOn(page)));
 const beside = computed(() =>
   route.meta.bare ? undefined : panels.value.find(({ id }) => id === openedPanel.value),
@@ -90,14 +90,14 @@ function onKey(event: KeyboardEvent): void {
       togglePanel(panel!.id);
     return;
   }
-  // Une autre fenêtre attend une réponse : rien ne s'ouvre par-dessus
+  // Another dialog is waiting for an answer: nothing opens on top of it
   if (paletteOpen.value || !document.querySelector('[aria-modal="true"], dialog[open]'))
     paletteOpen.value = !paletteOpen.value;
 }
-/* ---- Où on est ---- */
+/* ---- Where we are --- */
 watch(() => route.path, visit, { immediate: true });
 startSeen();
-// Retour du navigateur ou du téléphone : ce qui était ouvert par-dessus la page se ferme avec elle
+// Browser or phone back: what was open on top of the page closes with it
 watch(
   () => route.path,
   () => {
@@ -107,12 +107,12 @@ watch(
   },
 );
 
-/* ---- Données partagées : au démarrage, puis tenues à jour ------------------------------------------------------------- */
+/* ---- Shared data: at startup, then kept up to date -------------------------------------------------------------------- */
 let timer = 0;
 function tick(): void {
   if (document.hidden) return;
   void refreshSummary();
-  // Pendant une lecture de site, l'état de chaque client change vite
+  // While a website is being read, each client's state changes quickly
   void refreshLeads(reading.value ? 9 : 120);
   refreshModules();
 }
@@ -164,7 +164,7 @@ onUnmounted(() => {
           }}</template></span
         >
       </div>
-      <!-- viewKey : garder la même page montée d'un client à l'autre, d'une page de réglages à l'autre -->
+      <!-- viewKey: keep the same page mounted from one client to another, from one settings page to another -->
       <RouterView v-slot="{ Component, route: current }">
         <component :is="Component" :key="String(current.meta.viewKey ?? current.path)" />
       </RouterView>
@@ -175,7 +175,7 @@ onUnmounted(() => {
     <CommandPalette v-if="paletteOpen" @close="paletteOpen = false" />
     <AddClientDialog v-if="addingClient" @close="addingClient = false" />
     <MeetingDialog v-if="meetingDialog" v-bind="meetingDialog" @close="meetingDialog = null" />
-    <!-- Montée quand on pose la question : elle passe devant la fenêtre qui la pose -->
+    <!-- Mounted when the question is asked: it goes in front of the dialog asking it -->
     <ConfirmDialog v-if="dialog.open" :key="dialog.id" />
   </div>
 </template>
@@ -186,16 +186,16 @@ onUnmounted(() => {
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
-  /* clip, pas hidden : un conteneur « hidden » peut encore défiler par programme */
+  /* clip, not hidden: a “hidden” container can still be scrolled programmatically */
   overflow: clip;
 }
 
-/* La charte prend tout l'écran */
+/* The style guide takes the whole screen */
 .shell.bare {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Le panneau d'un module à côté de la page ; plus étroit, il passe par-dessus */
+/* A module's panel beside the page; when narrower, it goes on top */
 @media (min-width: 1241px) {
   .shell.beside {
     grid-template-columns: auto minmax(0, 1fr) minmax(360px, 30vw);
@@ -209,7 +209,7 @@ onUnmounted(() => {
   min-height: 0;
 }
 
-/* Comme sur un téléphone : on retourne à l'appel par le haut de l'écran */
+/* Like on a phone: you return to the call from the top of the screen */
 .call {
   flex: none;
   align-self: center;
@@ -223,7 +223,7 @@ onUnmounted(() => {
   padding: 10px 20px;
 }
 
-/* Téléphone : la navigation passe en bas et s'efface quand une conversation est ouverte */
+/* Phone: navigation moves to the bottom and disappears when a conversation is open */
 @media (max-width: 860px) {
   .shell {
     display: flex;

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Un appel pas encore noté attend pendant qu'on regarde autre chose (un autre client, le calculateur) : un geste y ramène. */
+/**
+ * A call not yet logged waits while you look at something else (another client, the calculator): one action brings you
+ * back.
+ */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -8,7 +11,7 @@ import { leadName, leads } from '../leads';
 import { toNote } from './call';
 
 const props = defineProps<{
-  /** Client dont la conversation est ouverte : son appel est déjà sous les yeux */
+  /** Client whose conversation is open: their call is already in view */
   except?: number;
 }>();
 

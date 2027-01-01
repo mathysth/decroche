@@ -1,6 +1,6 @@
 /**
- * Branche les modules en ligne dans le registre, au même titre que ceux de src/modules : menu, réglages, événements,
- * services. Tout ce qu'ils font passe par le core, avec leurs droits et ceux de la personne connectée.
+ * Plugs the live modules into the registry, on the same footing as those in src/modules: menu, settings, events,
+ * services. All they do goes through the core, with their permissions and those of the signed-in person.
  */
 import {
   AppError,
@@ -43,15 +43,15 @@ export interface Running {
   original: boolean;
 }
 let running = new Map<string, Running>();
-/** `adminOnly` : comme s'il n'existait pas pour un commercial. Un travail sans personne connectée passe. */
+/** `adminOnly`: as if it did not exist for a salesperson. A job with no signed-in person goes through. */
 const isOpen = ({ adminOnly }: AppManifest): boolean => !adminOnly || salesScope() === null;
-/** Éteint, ou pas pour cette personne : null */
+/** Off, or not for this person: null */
 export function runningApp(id: string): Running | null {
   const app = isModuleActive(id) ? running.get(id) : undefined;
   return app && isOpen(app.built.manifest) ? app : null;
 }
 
-/** Un module qui se répond à lui-même en boucle s'arrête : au plus tant de travaux emboîtés */
+/** A module that answers itself in a loop stops: at most this many nested jobs */
 const MAX_DEPTH = 8;
 
 export interface Runnable {
@@ -62,12 +62,15 @@ export interface Runnable {
   draft: boolean;
   texts?: LocaleTexts;
 }
-/** Les travaux lancés sans être attendus : on ne redémarre pas au milieu */
+/** Jobs started without being awaited: we don't restart in the middle */
 const working = new Set<Promise<unknown>>();
 const MAX_WORKING = 10;
 export const isWorking = (): boolean => working.size > 0;
 
-/** Droits demandés ET acceptés. Dans l'éditeur, lire suffit d'être demandé : c'est l'administrateur qui regarde. */
+/**
+ * Permissions requested AND accepted. In the editor, being requested is enough for reading: it is the administrator
+ * looking.
+ */
 export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCaller {
   const { id, manifest, granted, draft } = app;
   return {
@@ -75,7 +78,7 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
     manifest,
     draft,
     fromServer,
-    // Comme `collections` : ce fichier vérifie lui-même ce qu'il fait
+    // Like `collections`: this file checks what it does itself
     fileRules: fromServer ? undefined : manifest.files,
     hosts: granted.hosts,
     can: (permission) =>
@@ -89,7 +92,7 @@ export function callerOf(app: Runnable, depth = 0, fromServer = false): AppCalle
       if (working.size >= MAX_WORKING)
         throw new AppError('Trop de travaux tournent déjà. Réessaie dans un moment.', 409);
       const work = run(app, { kind: 'action', name, input, long: true }, depth + 1)
-        // L'erreur est déjà dans son journal
+        // The error is already in its log
         .catch(() => undefined)
         .finally(() => working.delete(work));
       working.add(work);
@@ -118,7 +121,7 @@ export async function run(app: Runnable, job: Job, depth = 0): Promise<unknown> 
     return await runJob(app.server, job, host);
   } catch (error) {
     const said = error instanceof Error ? error.message : String(error);
-    // Le serveur parle français, même quand le module est écrit dans une autre langue
+    // The server speaks French, even when the module is written in another language
     const message = app.texts?.fr?.[said] ?? said;
     writeLog(app.id, 'error', `${job.kind} « ${job.name} » : ${message}`);
     if (error instanceof AppError) throw error;
@@ -136,7 +139,7 @@ export const codeOf = ({ id, built, granted }: Running): Runnable => ({
   texts: built.code.texts,
 });
 
-/** Un événement tel que les modules le lisent */
+/** An event as modules read it */
 export interface AppEventMessage {
   name: string;
   clientId: number | null;
@@ -150,7 +153,7 @@ export const toMessage = ({ name, leadId, at, data }: ModuleEvent): AppEventMess
   data,
 });
 
-/** Ce qu'il garde sur une vente : s'il y a quelque chose, et ce que le journal compare avant et après un geste */
+/** What it keeps on a sale: whether there is something, and what the log compares before and after an action */
 const saleHooks = (id: string, journal: AppJournal | undefined): ServerModule['sale'] => ({
   detail: (saleId) => (saleData(id, saleId).length ? true : null),
   audited: (saleId) => {
@@ -188,7 +191,7 @@ function toModule(app: Running): ServerModule {
       description: manifest.description,
       version: String(version),
       category: manifest.category,
-      // Mis en ligne ou livré avec nous : allumé tant que personne ne l'éteint
+      // Published or shipped with us: on as long as nobody turns it off
       enabledByDefault: manifest.enabledByDefault ?? true,
       ...tradeManifest(manifest.trade),
       requires: ['builder'],
@@ -210,7 +213,7 @@ function toModule(app: Running): ServerModule {
       value: (leadId) => clientValues(id, [{ key, label, ...field }], leadId)[key]!.join(', '),
     })),
     ai: {
-      // Une version mise en ligne avant que l'assistant sache agir n'en dit rien
+      // A version published before the assistant could act says nothing about it
       actions: (manifest.assistant ?? []).map((offered) => ({
         ...offered,
         adminOnly: offered.adminOnly || manifest.adminOnly,
@@ -233,7 +236,7 @@ function toModule(app: Running): ServerModule {
         async (event: ModuleEvent) => {
           const wanted = eventPermission(name);
           if (wanted && !callerOf(code).can(wanted)) return;
-          // L'erreur est déjà dans son journal
+          // The error is already in its log
           await runAsTool(() => run(code, { kind: 'on', name, input: toMessage(event) })).catch(
             () => undefined,
           );
@@ -243,7 +246,7 @@ function toModule(app: Running): ServerModule {
   };
 }
 
-/** À appeler au démarrage, après une restauration et après chaque mise en ligne */
+/** To call at startup, after a restore and after each publishing */
 export function refreshApps(): void {
   const next = new Map<string, Running>();
   for (const { id, liveVersion, granted } of listApps()) {
@@ -282,7 +285,7 @@ export const liveApps = (): LiveApp[] =>
       clientFields: manifest.clientFields,
     }));
 
-/** Ce que les modules allumés disent de leurs données : celles de tout le monde, ou celles des administrateurs */
+/** What the enabled modules say about their data: everyone's, or the administrators' */
 export const runningCollections = (adminOnly: boolean) =>
   [...running.values()]
     .filter(({ id }) => isModuleActive(id))
@@ -293,7 +296,7 @@ export const runningCollections = (adminOnly: boolean) =>
           : [],
       ),
     );
-/** Et de leurs fichiers */
+/** And about their files */
 export const runningFiles = (adminOnly: boolean) =>
   [...running.values()]
     .filter(({ id, built }) => isModuleActive(id) && !!built.manifest.adminOnly === adminOnly)
@@ -301,7 +304,7 @@ export const runningFiles = (adminOnly: boolean) =>
       built.manifest.files?.about ? [{ module: id, about: built.manifest.files.about }] : [],
     );
 
-/** Le passé d'un module éteint reste lisible */
+/** The past of a disabled module stays readable */
 export const journals = (): Record<string, AppJournal> =>
   Object.fromEntries(
     [...running.values()].flatMap(({ id, built }) => {
@@ -337,7 +340,7 @@ const tradeTexts = ({
   ...exclude.map(({ reason }) => reason),
 ];
 
-/** Ce que l'application affiche d'un module sans ouvrir sa page : le reste de ses traductions part avec son code */
+/** What the application shows of a module without opening its page: the rest of its translations ships with its code */
 export function cardTexts(): LocaleTexts {
   const texts: Record<'fr' | 'en', Record<string, string>> = { fr: {}, en: {} };
   for (const { built } of running.values()) {
@@ -375,10 +378,10 @@ export function cardTexts(): LocaleTexts {
   return texts;
 }
 
-/* ---- Travaux réguliers ------------------------------------------------------------------------------------------------ */
+/* ---- Scheduled jobs --------------------------------------------------------------------------------------------------- */
 
 const EVERY = { hour: 3_600_000, day: 86_400_000 };
-/** Dernier passage de chaque travail, en mémoire : au redémarrage, on attend un tour plutôt que d'en jouer deux */
+/** Last run of each job, in memory: on restart, we wait one round rather than run two */
 const lastRun = new Map<string, number>();
 let clock: NodeJS.Timeout | null = null;
 export function startClock(): void {
@@ -397,7 +400,7 @@ export function startClock(): void {
   clock.unref();
 }
 
-/* ---- Ce qui se passe, jusqu'aux pages ouvertes --------------------------------------------------------------------------- */
+/* ---- What is happening, out to the open pages ---------------------------------------------------------------------------- */
 
 interface Listener {
   user: CurrentUser;
@@ -412,10 +415,10 @@ export function listen(send: Listener['send']): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-/** Un commercial n'apprend rien d'un client qu'il ne suit pas */
+/** A salesperson learns nothing about a client they don't follow */
 export function broadcast(event: ModuleEvent): void {
   const message = toMessage(event);
-  /** « expenses.added » : ce qu'annonce un module réservé aux administrateurs ne sort pas de chez eux */
+  /** “expenses.added”: what an administrator-only module announces does not leave the administrators */
   const from = running.get(event.name.split('.')[0]!)?.built.manifest;
   for (const { user, send } of listeners)
     runAsUser(user, () => {

@@ -1,8 +1,8 @@
-/** Claude ou OpenAI ? Lequel trouve un lieu qui convient pour le moins cher */
+/** Claude or OpenAI? Which one finds a suitable place for the least money */
 import { formatMoney, providerName, tr } from '../../../../../sdk/ui';
 import type { DiscoveryBenchmarkGroup, DiscoveryBenchmarkResponse } from '../../../shared/types';
 
-/** La réponse en une phrase */
+/** The answer in one sentence */
 export function answer({ groups }: DiscoveryBenchmarkResponse): string {
   if (!groups.length) return tr('Rien à comparer : aucune recherche n’est terminée.');
   if (groups.length === 1) return tr('Un seul modèle a cherché pour l’instant.');
@@ -16,14 +16,14 @@ export function answer({ groups }: DiscoveryBenchmarkResponse): string {
   });
 }
 
-/** « Claude (claude-sonnet-5) » */
+/** “Claude (claude-sonnet-5)” */
 export const modelText = ({
   provider,
   model,
 }: Pick<DiscoveryBenchmarkGroup, 'provider' | 'model'>): string =>
   `${providerName(provider)} (${model})`;
 
-/** « 3 min », « 1 h 05 » */
+/** “3 min”, “1 h 05” */
 export function durationText(ms: number): string {
   const minutes = Math.round(ms / 60_000);
   if (minutes < 1) return tr('{count} s', { count: Math.max(1, Math.round(ms / 1000)) });

@@ -1,13 +1,13 @@
 /**
- * Un client qui paie devient « Client converti ». Le paiement retiré (une erreur, « Annuler »), il retrouve ses statuts
- * d'avant, sauf si on lui en a donné un autre entre-temps.
+ * A client who pays becomes “Converted client”. When the payment is removed (a mistake, “Undo”), they get their
+ * previous statuses back, unless they were given another one in the meantime.
  */
 import { allStatuses, getLeadRow, statusFields, updateLead } from '../../db/leads.js';
 import { hasPaid } from '../../db/sales.js';
 import { isStatusKey, roleOf, statusFor } from '../../db/statuses.js';
 import { stopOpenSequence } from '../outbox/sequences.js';
 
-/** `leadId` null : client supprimé, sa vente reste. À appeler dans la transaction du paiement. */
+/** `leadId` null: client deleted, their sale stays. To be called within the payment's transaction. */
 export function convertPayer(leadId: number | null): void {
   if (leadId === null) return;
   const lead = getLeadRow(leadId);

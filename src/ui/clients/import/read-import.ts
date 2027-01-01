@@ -1,7 +1,6 @@
 /**
- * Ce qu'on reconnaît dans un fichier ou un texte collé, avant de l'importer : une liste d'adresses, ou un tableau
- * avec ses colonnes. La lecture est celle du serveur (shared/csv.ts), pour annoncer ce qu'il fera
- * vraiment. Pur, testé dans read-import.spec.ts.
+ * What is recognized in a file or pasted text before importing it: a list of addresses, or a table with its columns.
+ * The reading is the server's (shared/csv.ts), to announce what it will really do. Pure, tested in read-import.spec.ts.
  */
 import {
   csvToImportRows,
@@ -14,10 +13,10 @@ import type { ImportRow } from '../../../shared/types';
 
 export interface ImportReading {
   kind: 'addresses' | 'table';
-  /** Texte à envoyer ; un tableau copié depuis un tableur a été réécrit en CSV */
+  /** Text to send; a table copied from a spreadsheet has been rewritten as CSV */
   text: string;
   rows: ImportRow[];
-  /** Colonnes reconnues, dans l'ordre du fichier (tableau seulement) */
+  /** Recognized columns, in file order (table only) */
   fields: ImportField[];
 }
 
@@ -27,22 +26,22 @@ const linesOf = (text: string) =>
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith('#'));
 
-/** Une adresse de site seule sur sa ligne : « chateau-alma.fr », « https://… » */
+/** A website address alone on its line: “chateau-alma.fr”, “https://…” */
 const isAddress = (line: string) =>
   /^(?:https?:\/\/)?[^\s,;@]+\.[a-z]{2,}(?:[/?#][^\s;]*)?$/i.test(line);
 
-/** Copié depuis un tableur : des tabulations entre les colonnes, que le serveur ne lit pas */
+/** Copied from a spreadsheet: tabs between columns, which the server doesn't read */
 const fromTabs = (text: string) =>
   parseCsv(text, '\t' as CsvSeparator)
     .map((cells) => cells.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(';'))
     .join('\n');
 
-/** Un client se reconnaît à l'un de ces champs ; une ville ou une note seule ne suffit pas (server/routes/imports.ts) */
+/** A client is recognized by one of these fields; a city or a note alone isn't enough (server/routes/imports.ts) */
 const IDENTIFYING: readonly ImportField[] = ['name', 'website', 'email', 'phone'];
 export const isUsable = ({ fields }: ImportReading): boolean =>
   fields.some((field) => IDENTIFYING.includes(field));
 
-/** Texte d'un fichier ; Excel enregistre souvent en Windows-1252. null : ce n'est pas du texte (classeur, PDF) */
+/** A file's text; Excel often saves in Windows-1252. null: it isn't text (workbook, PDF) */
 export function decodeFile(bytes: ArrayBuffer): string | null {
   if (new Uint8Array(bytes).includes(0)) return null;
   try {
@@ -52,7 +51,7 @@ export function decodeFile(bytes: ArrayBuffer): string | null {
   }
 }
 
-/** null : rien à lire */
+/** null: nothing to read */
 export function readImport(raw: string): ImportReading | null {
   const lines = linesOf(raw);
   if (!lines.length) return null;

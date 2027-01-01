@@ -1,7 +1,6 @@
 /**
- * Logique pure autour des sources : sources d'une recherche, clés d'identité des candidats et prospects
- * existants, prompt de vérification enrichi et conservation des données ouvertes après la vérification par Claude.
- * Testé dans logic.spec.ts.
+ * Pure logic around sources: sources of a search, identity keys of candidates and existing leads, enriched verification
+ * prompt and preservation of open data after verification by Claude. Tested in logic.spec.ts.
  */
 import { normalizeSiret, simplifyText } from '../../../../sdk/server.js';
 import {
@@ -13,7 +12,7 @@ import {
 } from '../../shared/types.js';
 import { candidateKeys } from '../search/logic.js';
 
-/** Sources d'une recherche : celles enregistrées pour elle, sinon les sources cochées par défaut. Les retirées disparaissent. */
+/** Sources of a search: those saved for it, otherwise the sources ticked by default. Removed ones disappear. */
 export function resolveSelection(
   stored: Partial<SearchSourcesSelection> | null,
   config: SourcesConfig,
@@ -28,7 +27,7 @@ export function resolveSelection(
   return { sources, areaQuery };
 }
 
-/** Clés d'un candidat ou d'un prospect existant (site:, phone:, name:nom|ville, siret:) */
+/** Keys of a candidate or an existing lead (site:, phone:, name:name|city, siret:) */
 export function identityKeys(input: {
   name: string | null;
   website: string | null;
@@ -51,7 +50,7 @@ export function identityKeys(input: {
   return keys;
 }
 
-/** Clés d'un prospect (colonnes déjà normalisées : site_key, phone_key) */
+/** Keys of a lead (columns already normalized: site_key, phone_key) */
 export function leadKeys(row: {
   name: string | null;
   city: string | null;
@@ -69,7 +68,7 @@ export function leadKeys(row: {
   return keys;
 }
 
-/** Fusionne deux listes de fiches (sans doublon) */
+/** Merges two lists of records (without duplicates) */
 export function unionOrigins(
   a: readonly DiscoveryOrigin[],
   b: readonly DiscoveryOrigin[],
@@ -78,7 +77,7 @@ export function unionOrigins(
   return [...a, ...b.filter((origin) => !seen.has(`${origin.source}:${origin.externalId}`))];
 }
 
-/** Lignes ajoutées au prompt de vérification : ce que les sources ouvertes disent déjà du candidat */
+/** Lines added to the verification prompt: what the open sources already say about the candidate */
 export function openDataPrompt(
   item: Pick<DiscoveryItem, 'origins' | 'phone' | 'email' | 'address' | 'siret' | 'fieldSources'>,
 ): string {
@@ -105,9 +104,9 @@ const KEPT_FIELDS = ['website', 'phone', 'email', 'siret'] as const;
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /**
- * Après la vérification par Claude : une donnée que Claude n'a pas pu sourcer (null) mais qu'une source ouverte donnait
- * est gardée, avec la page de la fiche comme source. Les données trouvées par Claude passent en « claude ».
- * Pur : renvoie les champs à écrire en plus de la mise à jour de la vérification.
+ * After verification by Claude: a piece of data Claude could not source (null) but that an open source gave is kept,
+ * with the record's page as the source. Data found by Claude becomes “claude”. Pure: returns the fields to write on top
+ * of the verification update.
  */
 export function keepOpenData(
   item: Pick<DiscoveryItem, 'origins' | 'fieldSources' | KeptField>,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** La fiche, dans l'ordre où on en parle au téléphone. Tout ce qu'on change s'enregistre d'un coup, en bas. */
+/** The record, in the order things come up on the phone. Everything changed is saved at once, at the bottom. */
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -23,7 +23,7 @@ const { lead } = useLead();
 const root = ref<HTMLElement | null>(null);
 const { draft, typed, dirty, problem, reading, saving, show, save, cancel } = useRecord(root);
 
-/** La barre s'en va avec ses boutons : au clavier, on reste sur la fiche */
+/** The bar leaves with its buttons: with the keyboard, you stay on the record */
 const stay = (): void => root.value?.focus({ preventScroll: true });
 async function onSave(): Promise<void> {
   if (await save()) stay();
@@ -32,7 +32,7 @@ function onCancel(): void {
   cancel();
   stay();
 }
-/** Un module a besoin de la fiche à jour : on enregistre, puis on y va */
+/** A module needs the record up to date: we save, then go there */
 async function leave(to: string): Promise<void> {
   if (await save()) await router.push(to);
 }

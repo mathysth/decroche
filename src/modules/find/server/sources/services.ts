@@ -1,4 +1,4 @@
-/** Modules distants qui apportent des clients (`leads:supply`) : chacun est une source, tant qu'il est allumé */
+/** Remote modules that bring in clients (`leads:supply`): each one is a source, as long as it is enabled */
 import {
   askSupplier,
   leadSuppliers,
@@ -10,7 +10,7 @@ import { toRecord } from './own/values.js';
 import { OK, OWN_RANK, registerSourceProvider } from './registry.js';
 import type { SourceQuery, SourceRecord } from './types.js';
 
-/** Autant que le contrat en accepte (server/modules/remote-schema) */
+/** As many as the contract accepts (server/modules/remote-schema) */
 const LIMIT = 500;
 export const serviceSourceId = (moduleId: string): string => `service-${moduleId}`;
 

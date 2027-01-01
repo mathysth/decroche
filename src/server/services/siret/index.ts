@@ -1,6 +1,6 @@
 /**
- * Vérification d'un SIRET/SIREN avec l'API publique « Recherche d'entreprises » (recherche-entreprises.api.gouv.fr,
- * gratuite, sans clé) : raison sociale officielle, adresse, code NAF, établissement actif ou fermé.
+ * Check of a SIRET/SIREN with the public API “Recherche d'entreprises” (recherche-entreprises.api.gouv.fr, free, no
+ * key): official company name, address, NAF code, establishment active or closed.
  */
 import { FetchError } from '../scraper/fetcher.js';
 import { z } from 'zod';
@@ -18,7 +18,7 @@ const EtablissementSchema = z
     activite_principale: z.string().nullish(),
     etat_administratif: z.string().nullish(),
     libelle_commune: z.string().nullish(),
-    /** Enseignes (noms commerciaux) de l'établissement */
+    /** Trade names of the establishment */
     liste_enseignes: z.array(z.string()).nullish(),
   })
   .passthrough();
@@ -39,7 +39,7 @@ const ResponseSchema = z.object({ results: z.array(ResultSchema) }).passthrough(
 
 type Result = z.infer<typeof ResultSchema>;
 
-/** Établissement correspondant au SIRET cherché (ou le siège pour un SIREN) */
+/** Establishment matching the SIRET searched for (or the head office for a SIREN) */
 function pickEtablissement(result: Result, query: string) {
   if (query.length === 14) {
     const match = [
@@ -55,7 +55,7 @@ function statusOf(
   result: Result,
   etablissement: z.infer<typeof EtablissementSchema> | null,
 ): SiretCheck['status'] {
-  // Unité légale : A active, C cessée ; établissement : A actif, F fermé
+  // Legal unit: A active, C ceased; establishment: A active, F closed
   if (result.etat_administratif === 'C' || etablissement?.etat_administratif === 'F')
     return 'closed';
   if (result.etat_administratif === 'A' || etablissement?.etat_administratif === 'A')
@@ -63,7 +63,7 @@ function statusOf(
   return 'unknown';
 }
 
-/** Écarts entre la fiche et le registre (nom, ville) ; pur, testé dans siret.spec.ts */
+/** Differences between the record and the register (name, city); pure, tested in siret.spec.ts */
 export function siretMismatches(
   check: Pick<SiretCheck, 'officialName' | 'address' | 'status'>,
   record: Pick<LeadRecord, 'name' | 'legalName' | 'city'>,
@@ -139,9 +139,9 @@ export async function checkSiret(
   return { ...check, mismatches: siretMismatches(check, record) };
 }
 
-// --- Recherche par nom et ville : contrôle d'entreprise d'un candidat sans SIRET ------------------------------
+// --- Search by name and city: company check of a candidate without a SIRET ------------------------------------
 
-/** Mots significatifs d'un nom (3 lettres au moins, sans les mots de forme juridique ou trop génériques) */
+/** Significant words of a name (at least 3 letters, without legal form words or overly generic ones) */
 const GENERIC_WORDS = new Set([
   'sarl',
   'sas',
@@ -175,9 +175,9 @@ export interface NameCityMatch {
 }
 
 /**
- * Correspondance sûre entre un candidat (nom commercial + ville) et un résultat du registre : la commune de
- * l'établissement est la ville du candidat, et le nom officiel (ou complet) contient le nom du candidat, ou partage tous
- * ses mots significatifs. Sinon null : mieux vaut « introuvable » qu'une mauvaise entreprise. Pur, testé dans siret.spec.ts.
+ * Reliable match between a candidate (trade name + city) and a register result: the establishment's town is the
+ * candidate's city, and the official (or full) name contains the candidate's name, or shares all its significant words.
+ * Otherwise null: better “not found” than the wrong company. Pure, tested in siret.spec.ts.
  */
 export function pickNameCityMatch(
   results: readonly Result[],
@@ -189,8 +189,8 @@ export function pickNameCityMatch(
   const wantedWords = significantWords(name);
   if (!wantedCity || !wantedName) return null;
   const cityWords = new Set(wantedCity.split(' '));
-  // Commune exacte, ou adresse qui finit par « code postal + ville » (arrondissement accepté) : « Montreuil » ne
-  // correspond pas à « Montreuil-sur-Ille »
+  // Exact town, or an address ending with “postcode + city” (arrondissement accepted): “Montreuil” does not match
+  // “Montreuil-sur-Ille”
   const cityAtEnd = new RegExp(`(^| )\\d{5} ${wantedCity}( \\d{1,2})?$`);
   const inCity = (e: z.infer<typeof EtablissementSchema>) =>
     simplifyText(e.libelle_commune) === wantedCity || cityAtEnd.test(simplifyText(e.adresse));
@@ -202,7 +202,7 @@ export function pickNameCityMatch(
     if (wantedWords.size === 0) return false;
     const words = significantWords(official);
     if (![...wantedWords].every((word) => words.has(word))) return false;
-    // Un seul mot significatif (« La Maroquinerie ») : le nom officiel ne doit rien dire d'autre, hors ville
+    // A single significant word (“La Maroquinerie”): the official name must say nothing else, apart from the city
     if (wantedWords.size === 1)
       return [...words].every((word) => wantedWords.has(word) || cityWords.has(word));
     return true;
@@ -214,19 +214,19 @@ export function pickNameCityMatch(
       ...(result.siege ? [result.siege] : []),
     ].filter(inCity);
     if (etablissements.length === 0) continue;
-    // Nom officiel ou complet de l'entreprise, sinon l'enseigne d'un établissement de la ville
+    // Official or full name of the company, otherwise the trade name of an establishment in the city
     const legalOk = [result.nom_complet, result.nom_raison_sociale].some(nameMatches);
     const byEnseigne = etablissements.find((e) => (e.liste_enseignes ?? []).some(nameMatches));
     if (legalOk) matches.push({ result, etablissement: byEnseigne ?? etablissements[0]! });
     else if (byEnseigne) matches.push({ result, etablissement: byEnseigne });
   }
-  // Une entreprise active passe avant une homonyme fermée
+  // An active company comes before a closed one with the same name
   return (
     matches.find((m) => statusOf(m.result, m.etablissement) === 'active') ?? matches[0] ?? null
   );
 }
 
-/** Statut au registre d'un résultat (unité légale + établissement retenu) */
+/** Register status of a result (legal unit + selected establishment) */
 export function registryStatus(
   result: Result,
   etablissement: z.infer<typeof EtablissementSchema> | null,
@@ -234,7 +234,7 @@ export function registryStatus(
   return statusOf(result, etablissement);
 }
 
-/** Recherche par nom et ville ; null si aucune correspondance sûre, lève une erreur si l'API ne répond pas */
+/** Search by name and city; null if no reliable match, throws an error if the API does not respond */
 export async function searchCompanyByName(
   name: string,
   city: string | null | undefined,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * L'agenda : ce qui est à faire aujourd'hui, puis les jours suivants. Rendez-vous, appels et e-mails ensemble. Rien ne
- * vient d'un autre calendrier : ce qu'on rentre ici fait foi.
+ * The agenda: what is to do today, then the following days. Appointments, calls and emails together. Nothing comes from
+ * another calendar: what is entered here is authoritative.
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -53,7 +53,7 @@ const meetings = computed(() => {
   );
 });
 const waiting = computed(() => forgotten(leads.value, now.value));
-/** Depuis quand on ne s'est plus parlé */
+/** Since when we last spoke */
 const lastTouch = (lead: LeadSummary) =>
   [lead.lastCallAt, lead.linkSentAt]
     .filter((at) => !!at)
@@ -178,7 +178,7 @@ ul {
   list-style: none;
 }
 
-/* Sur téléphone, les choix défilent sans élargir la page */
+/* On phone, the choices scroll without widening the page */
 .filters {
   overflow-x: auto;
   scrollbar-width: none;

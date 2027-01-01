@@ -4,7 +4,7 @@ import { draftOf } from './draft';
 import { groupsOf, movePhoto, placedPhotos, placesFor } from './photo-places';
 import { record, room } from './record-fixture';
 
-/** « b » sert à l'établissement et à la salle */
+/** “b” is used for the business and the room */
 const before = record({
   studioPhotoUrls: ['a', 'b', 'd'],
   rooms: [room({ photoUrls: ['b', 'c'] })],

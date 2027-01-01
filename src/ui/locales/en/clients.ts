@@ -1,4 +1,4 @@
-/** Clients : boîte, conversation, appels, e-mails, fiche */
+/** Clients: inbox, conversation, calls, emails, record */
 export const clients: Record<string, string> = {
   '{name} est ajouté, je lis son site': '{name} is added, I’m reading their website',
   '{name} est ajouté': '{name} is added',
@@ -609,7 +609,7 @@ export const clients: Record<string, string> = {
   'Copier pour son site': 'Copy for their website',
   'À {address}': 'To {address}',
 
-  // Rendez-vous, agenda, lien envoyé, à qui est chaque numéro
+  // Appointments, calendar, link sent, whose number is whose
   'Rendez-vous': 'Meeting',
   'Rendez-vous prévu': 'Meeting planned',
   'Lien pas encore envoyé': 'Link not sent yet',

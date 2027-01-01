@@ -1,7 +1,7 @@
-/** Une source que tu ajoutes : l'adresse d'un service, ce qu'on lui demande, et où lire chaque chose dans sa réponse */
+/** A source you add: a service's address, what to ask it, and where to read each thing in its response */
 import type { DiscoverySourceId } from './types.js';
 
-/** Ce qu'on sait lire d'un client trouvé, dans l'ordre d'affichage. Seul le nom est obligatoire. */
+/** What we can read about a found client, in display order. Only the name is required. */
 export const OWN_FIELDS = [
   'name',
   'website',
@@ -20,11 +20,11 @@ export const OWN_FIELDS = [
 ] as const;
 export type OwnField = (typeof OWN_FIELDS)[number];
 
-/** Chemin dans la réponse, une clé par étage : ['contact', 'phones', '0'] */
+/** Path in the response, one key per level: ['contact', 'phones', '0'] */
 export type FieldPath = string[];
 export type FieldMapping = Partial<Record<OwnField, FieldPath>>;
 
-/** Remplacées dans l'adresse et dans le contenu envoyé */
+/** Replaced in the address and in the content sent */
 export const VARIABLES = [
   'query',
   'city',
@@ -43,19 +43,19 @@ export const KEY_PLACES = ['none', 'header', 'bearer', 'query'] as const;
 export type KeyPlace = (typeof KEY_PLACES)[number];
 
 export interface OwnSourceConfig {
-  /** « https://api.exemple.fr/search?q={query}&near={city} » */
+  /** “https://api.exemple.fr/search?q={query}&near={city}” */
   url: string;
   method: 'GET' | 'POST';
-  /** Du JSON, pour POST ; vide sinon */
+  /** JSON, for POST; empty otherwise */
   body: string;
-  /** Où va la clé ; `name` : le nom de l'en-tête ou du paramètre */
+  /** Where the key goes; `name`: the name of the header or parameter */
   auth: { place: KeyPlace; name: string };
-  /** Où est la liste ; vide : la réponse est la liste */
+  /** Where the list is; empty: the response is the list */
   listPath: FieldPath;
   mapping: FieldMapping;
-  /** Certaines comptent les pages à partir de 0 */
+  /** Some count pages from 0 */
   firstPage: 0 | 1;
-  /** Vaut pour {limit} */
+  /** Value used for {limit} */
   pageSize: number;
   maxPages: number;
 }
@@ -66,37 +66,37 @@ export interface OwnSource {
   id: DiscoverySourceId;
   name: string;
   config: OwnSourceConfig;
-  /** Une clé est gardée ; jamais la clé elle-même */
+  /** A key is stored; never the key itself */
   hasKey: boolean;
-  /** Ses derniers caractères, si elle est assez longue */
+  /** Its last characters, if it is long enough */
   keyHint: string;
-  /** La clé n'est plus lisible : il faut la retaper */
+  /** The key can no longer be read: it has to be typed again */
   keyLost: boolean;
 }
 
 export interface OwnSourceInput {
   name: string;
   config: OwnSourceConfig;
-  /** Absente : on garde celle d'avant. Null : on l'enlève. */
+  /** Absent: keep the previous one. Null: remove it. */
   key?: string | null;
 }
 
-/** Un essai, avant d'enregistrer */
+/** A test run, before saving */
 export interface OwnSourceTestInput {
   config: Pick<OwnSourceConfig, 'url' | 'method' | 'body' | 'auth' | 'firstPage' | 'pageSize'>;
   key?: string | null;
-  /** La source qu'on modifie : sa clé sert si aucune n'est tapée */
+  /** The source being edited: its key is used if none is typed */
   id?: DiscoverySourceId;
   query: string;
   city: string;
 }
-/** Une liste vue dans la réponse, la plus probable d'abord */
+/** A list seen in the response, most likely first */
 export interface FoundList {
   path: FieldPath;
   count: number;
-  /** Ce que contiennent les premières fiches : une valeur par fiche, null si elle ne l'a pas */
+  /** What the first records contain: one value per record, null if it doesn't have it */
   fields: { path: FieldPath; values: (string | null)[] }[];
-  /** Ce qu'on a cru reconnaître */
+  /** What we think we recognised */
   mapping: FieldMapping;
 }
 export interface OwnSourceTest {
@@ -104,11 +104,11 @@ export interface OwnSourceTest {
 }
 
 export const pathKey = (path: FieldPath): string => JSON.stringify(path);
-/** « contact, phones, 1 » : un rang se dit à partir de 1 */
+/** “contact, phones, 1”: positions are stated starting from 1 */
 export const pathText = (path: FieldPath): string =>
   path.map((step) => (/^\d+$/.test(step) ? String(Number(step) + 1) : step)).join(' › ');
 
-/** Variables écrites dans un texte, connues ou non */
+/** Variables written in a text, known or not */
 export const variablesIn = (text: string): string[] => [
   ...new Set([...text.matchAll(/\{([a-z_]{1,30})\}/gi)].map(([, name]) => name!)),
 ];

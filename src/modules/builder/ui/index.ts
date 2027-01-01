@@ -23,7 +23,7 @@ import NewListPage from './NewListPage.vue';
 import OwnApps from './OwnApps.vue';
 import ShippedActions from './ShippedActions.vue';
 
-/** Le même composant d'une fois sur l'autre : un autre ferait redessiner la page du client */
+/** The same component from one time to the next: another one would redraw the client's page */
 const views = new Map<string, Component>();
 function clientView(id: string, tab: boolean): Component {
   const key = `${id}:${tab}`;
@@ -37,7 +37,7 @@ function clientView(id: string, tab: boolean): Component {
 
 export default defineUiModule({
   id: 'builder',
-  /** Relu à chaque changement : un module mis en ligne entre dans le menu tout de suite */
+  /** Read again on every change: a published module enters the menu right away */
   get navPages() {
     return liveApps.value.flatMap(({ id, name, icon, category, pages }) =>
       pages
@@ -90,7 +90,7 @@ export default defineUiModule({
   saleLinks: (sale) =>
     liveApps.value.flatMap(({ id, icon, pages, sale: place }) => {
       const menu = place?.menu;
-      // Sa page peut être réservée aux administrateurs
+      // Its page may be reserved for administrators
       if (!menu || !pages.some(({ path }) => path === menu.page)) return [];
       const label = sale.modules?.[id] ? menu.label : (menu.empty ?? menu.label);
       const to = pageOf(id, [menu.page, sale.id].filter(Boolean).join('/'));
@@ -133,7 +133,7 @@ export default defineUiModule({
     {
       path: '/m/:module([a-z0-9-]+)/:rest(.*)*',
       component: AppPage,
-      // D'une page à l'autre d'un module, son cadre reste : rien ne se recharge
+      // From one page of a module to another, its frame stays: nothing reloads
       meta: { title: tr('Modules'), viewKey: 'module' },
     },
   ],

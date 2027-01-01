@@ -51,7 +51,7 @@ it('lit une réponse qui est la liste, et une position en GeoJSON', () => {
 it('ne prend pas un champ qui n’en a que le nom', () => {
   const [list] = analyze([{ name: 'Garage', phone: 'non renseigné', lat: 45.7 }]);
   expect(list!.mapping.phone).toBeUndefined();
-  // Une position à moitié lue ne sert à rien
+  // A half-read position is useless
   expect(list!.mapping.latitude).toBeUndefined();
 });
 

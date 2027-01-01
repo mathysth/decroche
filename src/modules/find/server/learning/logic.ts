@@ -1,10 +1,11 @@
 /**
- * Écarts expliqués et consignes apprises, partie pure (testée dans logic.spec.ts) :
+ * Explained rejections and learned instructions, pure part (tested in logic.spec.ts):
  *
- * - le bloc « Consignes apprises » ajouté à la fin des prompts système du plan, de la découverte et de la vérification
- *   (stable : il ne change que si les consignes changent, le cache des prompts reste valable) ;
- * - l'empreinte des consignes figées sur une recherche ;
- * - le message envoyé à l'IA pour reformuler les écarts en consignes, et la remise en ordre de sa proposition.
+ * - the “Consignes apprises” block added at the end of the system prompts of the plan, the discovery and the
+ *   verification
+ *   (stable: it only changes if the instructions change, the prompt cache stays valid);
+ * - the fingerprint of the instructions frozen on a search;
+ * - the message sent to the AI to reword rejections into instructions, and the tidying of its proposal.
  */
 import { createHash } from 'node:crypto';
 
@@ -24,27 +25,27 @@ import {
 } from '../../shared/types.js';
 import { SEARCH_RULES } from '../search/prompts.js';
 
-/** Longueur maximale d'une consigne */
+/** Maximum length of an instruction */
 export const RULE_MAX_LENGTH = 300;
-/** Consignes enregistrées au plus (ajouts à la main compris) */
+/** Saved instructions at most (manual additions included) */
 export const MAX_STORED_RULES = 30;
-/** Écarts envoyés au plus par mise à jour (les plus récents) */
+/** Rejections sent at most per update (the most recent) */
 export const MAX_FEEDBACK_PER_UPDATE = 150;
-/** Bandeau de suggestion tous les N écarts expliqués non traités */
+/** Suggestion banner every N unprocessed explained rejections */
 export const SUGGESTION_STEP = 10;
 
 export const REJECT_REASON_LABELS = Object.fromEntries(
   REJECT_REASONS.map((reason) => [reason.code, reason.label]),
 ) as Record<RejectReasonCode, string>;
 
-/** Titre du bloc dans les prompts : repris tel quel pour que le modèle le reconnaisse d'un appel à l'autre */
+/** Title of the block in the prompts: reused as is so the model recognizes it from one call to the next */
 export const RULES_HEADING = 'Consignes apprises des écarts précédents (à respecter) :';
 
 export function cleanRuleText(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, RULE_MAX_LENGTH);
 }
 
-/** Consignes dans un ordre stable (par identifiant), textes nettoyés, vides retirés */
+/** Instructions in a stable order (by identifier), texts cleaned, empty ones removed */
 export function stableRules(rules: readonly LearnedRuleSnapshot[]): LearnedRuleSnapshot[] {
   return rules
     .map((rule) => ({ id: rule.id, text: cleanRuleText(rule.text) }))
@@ -52,7 +53,7 @@ export function stableRules(rules: readonly LearnedRuleSnapshot[]): LearnedRuleS
     .sort((a, b) => a.id - b.id);
 }
 
-/** Bloc ajouté aux prompts système ; chaîne vide sans consigne (le prompt reste identique à avant) */
+/** Block added to the system prompts; empty string without instructions (the prompt stays identical to before) */
 export function rulesBlock(rules: readonly LearnedRuleSnapshot[]): string {
   const list = stableRules(rules);
   if (list.length === 0) return '';
@@ -66,13 +67,16 @@ export function rulesBlock(rules: readonly LearnedRuleSnapshot[]): string {
   ].join('\n');
 }
 
-/** Prompt système avec les consignes en dernier : tout ce qui précède reste un préfixe commun aux recherches */
+/** System prompt with the instructions last: everything before remains a prefix common to all searches */
 export function withLearnedRules(system: string, rules: readonly LearnedRuleSnapshot[]): string {
   const block = rulesBlock(rules);
   return block ? `${system}\n\n${block}` : system;
 }
 
-/** Empreinte courte des consignes (identifiants et textes) : deux recherches au même hash ont eu les mêmes consignes */
+/**
+ * Short fingerprint of the instructions (identifiers and texts): two searches with the same hash had the same
+ * instructions
+ */
 export function rulesHash(rules: readonly LearnedRuleSnapshot[]): string {
   return createHash('sha256')
     .update(JSON.stringify(stableRules(rules).map((rule) => [rule.id, rule.text])))
@@ -80,7 +84,7 @@ export function rulesHash(rules: readonly LearnedRuleSnapshot[]): string {
     .slice(0, 16);
 }
 
-/** Lecture tolérante du JSON figé sur la recherche ; null (recherche d'avant) = aucune consigne */
+/** Tolerant reading of the JSON frozen on the search; null (search from before) = no instructions */
 export function parseRulesSnapshot(json: string | null): LearnedRuleSnapshot[] {
   if (!json) return [];
   try {
@@ -100,7 +104,7 @@ export function parseRulesSnapshot(json: string | null): LearnedRuleSnapshot[] {
   }
 }
 
-/** Candidat tel qu'il est au moment de l'écart (gardé dans l'historique même si la recherche est supprimée) */
+/** Candidate as it is at the time of the rejection (kept in the history even if the search is deleted) */
 export function candidateSnapshot(item: DiscoveryItem): RejectCandidateSnapshot {
   return {
     name: item.name,
@@ -114,19 +118,19 @@ export function candidateSnapshot(item: DiscoveryItem): RejectCandidateSnapshot 
 }
 
 /**
- * Bandeau « N nouveaux écarts » : affiché à chaque palier de SUGGESTION_STEP écarts expliqués non traités, tant que ce
- * palier n'a pas été masqué. `dismissedAt` est le palier masqué (0 au départ).
+ * Banner “N new rejections”: shown at every tier of SUGGESTION_STEP unprocessed explained rejections, as long as that
+ * tier has not been dismissed. `dismissedAt` is the dismissed tier (0 at the start).
  */
 export function suggestionCount(unprocessed: number, dismissedAt: number): number | null {
   const milestone = Math.floor(unprocessed / SUGGESTION_STEP) * SUGGESTION_STEP;
   return milestone >= SUGGESTION_STEP && milestone > dismissedAt ? unprocessed : null;
 }
 
-// --- Appel à l'IA -----------------------------------------------------------------------------------------------------
+// --- AI call -----------------------------------------------------------------------------------------------------
 
 /**
- * Sortie structurée de la reformulation. Volontairement simple (un seul champ nullable, pas de bornes numériques) pour
- * rester dans ce que les sorties strictes de Claude et d'OpenAI acceptent ; tout est revérifié par normalizeProposal.
+ * Structured output of the rewording. Deliberately simple (a single nullable field, no numeric bounds) to stay within
+ * what Claude's and OpenAI's strict outputs accept; everything is checked again by normalizeProposal.
  */
 export const RuleProposalOutputSchema = z.object({
   summary: z.string(),
@@ -178,7 +182,7 @@ function candidateLine(candidate: RejectCandidateSnapshot): string {
   return parts.join(' ');
 }
 
-/** Message utilisateur de la reformulation */
+/** User message for the rewording */
 export function learningPrompt(
   feedback: readonly RejectFeedback[],
   rules: readonly Pick<LearnedRule, 'id' | 'text' | 'enabled'>[],
@@ -205,8 +209,8 @@ export function learningPrompt(
 }
 
 /**
- * Proposition de l'IA → liste de changements fiable : identifiants inconnus corrigés, textes nettoyés, écarts limités à
- * ceux envoyés, consignes oubliées par l'IA gardées telles quelles. Ordre : consignes existantes (par id), puis nouvelles.
+ * AI proposal → reliable list of changes: unknown identifiers fixed, texts cleaned, rejections limited to those sent,
+ * instructions forgotten by the AI kept as is. Order: existing instructions (by id), then new ones.
  */
 export function normalizeProposal(
   output: RuleProposalOutput,
@@ -243,7 +247,7 @@ export function normalizeProposal(
       });
       continue;
     }
-    // Consigne inconnue : seule une nouvelle consigne avec un texte a un sens
+    // Unknown instruction: only a new instruction with a text makes sense
     if (entry.action === 'remove' || entry.action === 'keep' || !text) continue;
     if (added.some((change) => change.text.toLowerCase() === text.toLowerCase())) continue;
     added.push({
@@ -273,8 +277,8 @@ export function normalizeProposal(
 }
 
 /**
- * Coût estimé d'une mise à jour des consignes : jetons d'entrée ≈ caractères / 3,5 (prompt système compris, sans cache),
- * sortie ≈ 60 jetons par consigne rendue plus le résumé. Fourchette haute : mieux vaut annoncer un peu plus.
+ * Estimated cost of an instruction update: input tokens ≈ characters / 3.5 (system prompt included, without cache),
+ * output ≈ 60 tokens per returned instruction plus the summary. High end of the range: better to announce a bit more.
  */
 export function estimateLearningUsd(input: {
   model: string;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le secret d'un module distant : montré une seule fois, il signe tout ce qu'on lui envoie */
+/** A remote module's secret: shown only once, it signs everything sent to it */
 import { tr } from '../../../shared/i18n';
 import FormDialog from '../../components/FormDialog.vue';
 import CopyLine from '../shared/CopyLine.vue';

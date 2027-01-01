@@ -1,19 +1,19 @@
-/** Modules chargés, dans l'ordre où ils dépendent les uns des autres. Lu par la base et par le registre. */
+/** Loaded modules, in the order they depend on each other. Read by the database and by the registry. */
 import { orderModules } from './order.js';
 import type { ServerModule } from './types.js';
 
-/** Ceux de src/modules, trouvés au démarrage */
+/** Those from src/modules, found at startup */
 let shipped: readonly ServerModule[] = [];
-/** Ceux écrits dans l'application : ils changent pendant qu'elle tourne */
+/** Those written in the application: they change while it is running */
 let built: readonly ServerModule[] = [];
 let delivered: ReadonlySet<string> = new Set();
 let modules: readonly ServerModule[] = [];
-/** Dossiers trouvés mais impossibles à charger : l'application démarre sans eux et le dit dans Réglages → Modules */
+/** Folders found but impossible to load: the application starts without them and says so in Settings → Modules */
 const failures = new Map<string, string>();
 
 const join = () => {
   const taken = new Set(shipped.map(({ manifest }) => manifest.id));
-  // Un module de src/modules peut s'appuyer sur un module écrit dans l'application, qui n'arrive qu'ensuite
+  // A module from src/modules can rely on a module written in the application, which only arrives afterwards
   modules = orderModules([
     ...shipped,
     ...built.filter(({ manifest }) => !taken.has(manifest.id)),
@@ -21,7 +21,7 @@ const join = () => {
 };
 
 export const registeredModules = (): readonly ServerModule[] => modules;
-/** Fait par l'équipe ; ceux qu'on livre dans le même format (`modules/`) n'en sont pas */
+/** Made by the team; those we ship in the same format (`modules/`) are not */
 export const isBuiltModule = (id: string): boolean =>
   !delivered.has(id) && built.some(({ manifest }) => manifest.id === id);
 export const moduleFailures = (): ReadonlyMap<string, string> => failures;
@@ -30,7 +30,7 @@ export function setRegisteredModules(next: readonly ServerModule[]): void {
   shipped = next;
   join();
 }
-/** Remplace tous les modules écrits dans l'application */
+/** Replaces all the modules written in the application */
 export function setBuiltModules(
   next: readonly ServerModule[],
   ours: ReadonlySet<string> = new Set(),

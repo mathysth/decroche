@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Pas encore de fiche : je lis son site et je la remplis, ou on la remplit à la main */
+/** No record yet: I read their site and fill it in, or it is filled in by hand */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -23,7 +23,7 @@ const text = computed(() => {
     : tr('Donne-moi son site : je le lis et je la remplis. Tu n’auras plus qu’à relire.');
 });
 
-/** Vide tant qu'on ne corrige pas l'adresse qu'on connaît : elle n'est alors pas renvoyée */
+/** Empty as long as the known address isn't corrected: it is then not sent back */
 const typed = ref<string | null>(null);
 const site = computed({
   get: () => typed.value ?? lead.value.website ?? '',
@@ -40,7 +40,7 @@ async function read(): Promise<void> {
 }
 async function fill(): Promise<void> {
   const path = `/leads/${lead.value.id}/record/blank`;
-  // La fiche vide s'ouvre, prête à écrire
+  // The empty record opens, ready to write
   if (await act('blank', () => api.post<LeadDetail>(path)))
     await router.replace({ query: { field: 'name' } });
 }

@@ -1,6 +1,6 @@
 /**
- * Tags des prospects : créés à la volée depuis une fiche par n'importe quel compte, renommés, recolorés et
- * supprimés par l'admin. Les vues qui filtraient un tag supprimé le perdent.
+ * Lead tags: created on the fly from a record by any account, renamed, recolored and deleted by the admin. Views that
+ * filtered on a deleted tag lose it.
  */
 import type { LeadTag } from '../../shared/tags.js';
 import { ViewFiltersSchema } from '../../shared/views.js';
@@ -16,7 +16,7 @@ interface TagRow {
   count: number;
 }
 
-/** Tous les tags, avec le nombre de prospects (`scope` : ceux d'un commercial seulement) */
+/** All tags, with the number of leads (`scope`: only those of one salesperson) */
 export function listTags(scope: number | null = null): LeadTag[] {
   const join =
     scope === null
@@ -45,7 +45,7 @@ function mustFind(id: number): TagRow {
   return tag;
 }
 
-/** Même nom, sans tenir compte des majuscules ni des accents en capitales (SQLite ne replie que l'ASCII) */
+/** Same name, ignoring case and accents on capitals (SQLite only folds ASCII) */
 function byLabel(label: string): TagRow | null {
   const wanted = label.trim().toLowerCase();
   const rows = db()
@@ -54,7 +54,7 @@ function byLabel(label: string): TagRow | null {
   return rows.find((row) => row.label.trim().toLowerCase() === wanted) ?? null;
 }
 
-/** Crée un tag, ou renvoie celui qui porte déjà ce nom (sans tenir compte des majuscules) */
+/** Creates a tag, or returns the one that already has this name (ignoring case) */
 export function createTag(input: { label: string; color: string; background: string }): number {
   const existing = byLabel(input.label);
   if (existing) return existing.id;
@@ -88,7 +88,7 @@ export function updateTag(
     .run(...fields.map(([, value]) => value), id);
 }
 
-/** Supprime un tag : il quitte les prospects et les filtres des vues */
+/** Deletes a tag: it is removed from leads and view filters */
 export function deleteTag(id: number): void {
   mustFind(id);
   transaction(() => {
@@ -116,7 +116,7 @@ export function deleteTag(id: number): void {
   });
 }
 
-/** Remplace les tags d'un prospect (les identifiants inconnus sont ignorés) */
+/** Replaces a lead's tags (unknown identifiers are ignored) */
 export function setLeadTags(leadId: number, tagIds: number[]): void {
   transaction(() => {
     db().prepare('DELETE FROM lead_tag_links WHERE lead_id = ?').run(leadId);

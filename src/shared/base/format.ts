@@ -1,11 +1,11 @@
 import { DEFAULT_CURRENCY, type Currency } from './countries.js';
 import { DEFAULT_LOCALE, LOCALE_TAGS, type Locale } from './locales.js';
 
-/** Formatage selon la langue : dates, heures, montants, nombres, listes et pluriels simples. */
+/** Language-aware formatting: dates, times, amounts, numbers, lists and simple plurals. */
 
 export type DateInput = Date | string | number;
 
-/** Formats de date courants : français, puis anglais */
+/** Common date formats: French, then English */
 export const DATE_STYLES = {
   /** 2 déc. 2026 · 2 Dec 2026 */
   short: { day: 'numeric', month: 'short', year: 'numeric' },
@@ -22,27 +22,25 @@ export const DATE_STYLES = {
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 export type DateStyle = keyof typeof DATE_STYLES;
 
-/** Heure : 14:30 (24 h dans les deux langues) */
+/** Time: 14:30 (24 h in both languages) */
 export const TIME_FORMAT = {
   hour: '2-digit',
   minute: '2-digit',
 } as const satisfies Intl.DateTimeFormatOptions;
 
 export interface TimeZoneOption {
-  /** Fuseau IANA (celui du studio pour ses créneaux) ; absent : fuseau du navigateur ou du serveur */
+  /** IANA time zone (the studio's for its slots); missing: time zone of the browser or server */
   timeZone?: string;
 }
 
 export interface CentsOptions extends Omit<Intl.NumberFormatOptions, 'style' | 'currency'> {
-  /** Montant rond sans décimales (12 €), sinon avec (12,50 €) */
+  /** Round amount without decimals (12 €), otherwise with them (12,50 €) */
   trimZeroCents?: boolean;
-  /**
-   * Devise du montant, l'euro par défaut (« 12,50 € », « €12.50 ») ; « 12,50 CHF » · “CHF 12.50”
-   */
+  /** Currency of the amount, euro by default (“12,50 €”, “€12.50”); “12,50 CHF” · “CHF 12.50” */
   currency?: Currency;
 }
 
-/** Formes d'un pluriel simple ; `{count}` est remplacé par le nombre formaté. `zero` sert pour 0 s'il est fourni. */
+/** Forms of a simple plural; `{count}` is replaced by the formatted number. `zero` is used for 0 if provided. */
 export interface PluralForms {
   zero?: string;
   one: string;
@@ -51,44 +49,44 @@ export interface PluralForms {
 
 export interface Formatter {
   readonly locale: Locale;
-  /** Balise BCP 47 de la langue (« fr-FR ») */
+  /** BCP 47 tag of the language (“fr-FR”) */
   readonly tag: string;
-  /** Date selon un format courant (`DATE_STYLES`, « short » par défaut) ou des options Intl quelconques */
+  /** Date in a common format (`DATE_STYLES`, “short” by default) or any Intl options */
   date(
     value: DateInput,
     style?: DateStyle | Intl.DateTimeFormatOptions,
     options?: TimeZoneOption,
   ): string;
-  /** Heure (14:30) */
+  /** Time (14:30) */
   time(value: DateInput, options?: TimeZoneOption): string;
-  /** Plage horaire (14:00 – 16:30) */
+  /** Time range (14:00 – 16:30) */
   timeRange(
     start: DateInput,
     end: DateInput,
     options?: TimeZoneOption & { separator?: string },
   ): string;
-  /** Montant en centimes → texte dans sa devise, l'euro par défaut (1250 → « 12,50 € », « €12.50 ») */
+  /** Amount in cents → text in its currency, euro by default (1250 → “12,50 €”, “€12.50”) */
   cents(amountCents: number, options?: CentsOptions): string;
   /**
-   * Symbole d'une devise dans la langue, l'euro par défaut, pour un champ de saisie ou un libellé (« € », « CHF »,
-   * « $CA », « $US » · “€”, “CHF”, “CA$”, “US$”)
+   * Symbol of a currency in the language, euro by default, for an input field or a label (“€”, “CHF”, “$CA”, “$US” ·
+   * “€”, “CHF”, “CA$”, “US$”)
    */
   currencySymbol(currency?: Currency): string;
   number(value: number, options?: Intl.NumberFormatOptions): string;
-  /** « a, b et c » · « a, b and c » */
+  /** “a, b et c” · “a, b and c” */
   list(items: readonly string[], options?: Intl.ListFormatOptions): string;
-  /** Forme du pluriel selon le nombre (règles de la langue : 0 et 1 au singulier en français) */
+  /** Plural form depending on the number (rules of the language: 0 and 1 are singular in French) */
   plural(count: number, forms: PluralForms): string;
-  /** Jour de la semaine, 0 = dimanche (convention de l'API) : « lundi » · « Monday » */
+  /** Day of the week, 0 = Sunday (API convention): “lundi” · “Monday” */
   weekday(index: number, width?: 'long' | 'short'): string;
-  /** Nom d'un pays (code ISO 3166, « DE ») : « Allemagne » · « Germany » ; le code s'il est inconnu */
+  /** Name of a country (ISO 3166 code, “DE”): “Allemagne” · “Germany”; the code if unknown */
   regionName(code: string): string;
-  /** Formateurs Intl de la langue, mis en cache (formatToParts, cas particuliers) */
+  /** Intl formatters of the language, cached (formatToParts, special cases) */
   dateTimeFormat(options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat;
   numberFormat(options?: Intl.NumberFormatOptions): Intl.NumberFormat;
 }
 
-/* Construire un formateur Intl coûte cher : un par langue et par jeu d'options */
+/* Building an Intl formatter is expensive: one per language and per set of options */
 const intlCache = new Map<string, unknown>();
 
 function cachedIntl<T>(kind: string, tag: string, options: object | undefined, make: () => T): T {
@@ -109,7 +107,7 @@ function toDate(value: DateInput): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
-/** Dimanche 29 novembre 2026 (UTC) : jour de référence pour nommer les jours de la semaine */
+/** Sunday 29 November 2026 (UTC): reference day for naming the days of the week */
 const A_SUNDAY = Date.UTC(2026, 10, 29);
 
 function createFormatter(locale: Locale): Formatter {
@@ -188,7 +186,7 @@ function createFormatter(locale: Locale): Formatter {
 
 const formatters = new Map<Locale, Formatter>();
 
-/** Formateur d'une langue (français par défaut), mis en cache */
+/** Formatter of a language (French by default), cached */
 export function formatter(locale: Locale = DEFAULT_LOCALE): Formatter {
   let value = formatters.get(locale);
   if (!value) {

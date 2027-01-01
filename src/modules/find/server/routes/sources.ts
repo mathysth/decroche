@@ -1,15 +1,15 @@
 /**
- * Sources de données gratuites, décrites dans le README (« Sources de données ») :
+ * Free data sources, described in the README (“Data sources”):
  *
- * - GET  /sources/overview            → SourcesOverviewResponse (page « Sources » : état, apports, limites)
- * - GET  /sources/settings            → SourcesSettingsResponse (réglages, valeurs par défaut, disponibilité, quota Google)
- * - PUT  /sources/settings            { config: SourcesConfig | null } (null : valeurs par défaut)
- * - GET  /sources/searches/:id        → SearchSourcesResponse (sources choisies, statistiques, disponibilité)
- * - PUT  /sources/searches/:id        { sources, areaQuery } : refusé pendant que la recherche tourne
- * - POST /sources/searches/:id/area   géocode la zone (Nominatim) → SearchSourceStats
- * - POST /sources/searches/:id/open-data  interroge les sources ouvertes cochées et remplit la réserve, sans vérifier
- *                                      (gratuit) → { summary: OpenDataSummary, sources: SearchSourcesResponse }
- * - GET  /sources/places?q=…          suggestions de zone pendant la saisie (Photon) → { items }
+ * - GET  /sources/overview            → SourcesOverviewResponse (“Sources” page: status, contributions, limits)
+ * - GET  /sources/settings            → SourcesSettingsResponse (settings, default values, availability, Google quota)
+ * - PUT  /sources/settings            { config: SourcesConfig | null } (null: default values)
+ * - GET  /sources/searches/:id        → SearchSourcesResponse (chosen sources, statistics, availability)
+ * - PUT  /sources/searches/:id        { sources, areaQuery }: refused while the search is running
+ * - POST /sources/searches/:id/area   geocodes the area (Nominatim) → SearchSourceStats
+ * - POST /sources/searches/:id/open-data  queries the ticked open sources and fills the pool, without verifying
+ *                                      (free) → { summary: OpenDataSummary, sources: SearchSourcesResponse }
+ * - GET  /sources/places?q=…          area suggestions while typing (Photon) → { items }
  */
 import { z } from 'zod';
 
@@ -45,7 +45,7 @@ sourcesRouter.get('/places', async (req, res) => {
   try {
     res.json({ items: await suggestPlaces(q) });
   } catch {
-    // Les suggestions sont un confort : en cas d'échec, la saisie libre et « Vérifier la zone » restent possibles
+    // Suggestions are a convenience: if they fail, free typing and “Check the area” still work
     res.json({ items: [] });
   }
 });

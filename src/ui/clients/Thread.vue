@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le fil d'un client : ce qui s'est passé, du plus ancien au plus récent, comme dans une messagerie. */
+/** A client's thread: what happened, from oldest to newest, as in a messaging app. */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -38,7 +38,7 @@ const days = computed(() =>
     .filter(({ entries }) => entries.length),
 );
 
-/** On s'est déjà parlé ou écrit : le reste (sa page créée, qui le suit) ne compte pas */
+/** We have already talked or written: the rest (page created, who follows them) doesn't count */
 const met = computed(
   () =>
     lead.value.events.some(({ kind }) => kind === 'meeting_held') ||
@@ -53,7 +53,7 @@ const photos = computed(() => {
 });
 const viewed = ref<number | null>(null);
 
-/* ---- Un long e-mail ne prend pas toute la conversation ---- */
+/* ---- A long e-mail doesn't take over the whole conversation --- */
 const LONG = 420;
 const unfolded = ref(new Set<string>());
 const isLong = ({ text }: ThreadEntry) => (text?.length ?? 0) > LONG;
@@ -64,12 +64,12 @@ function toggle(key: string): void {
   unfolded.value = next;
 }
 
-/** Vient d'arriver : la bulle entre dans le fil */
+/** Just arrived: the bubble enters the thread */
 const isNew = ({ at }: ThreadEntry) => Date.now() - Date.parse(at) < 3000;
-/** Quelques mots se lisent centrés, une vraie note se lit à gauche */
+/** A few words read centered, a real note reads on the left */
 const isParagraph = (text: string) => text.length > 90 || text.includes('\n');
 
-/** « Annuler » la remet à sa place dans le fil */
+/** “Undo” puts it back in its place in the thread */
 async function removeNote(entry: ThreadEntry): Promise<void> {
   const { eventId, text, at, includeInAi = true } = entry;
   const notes = `/leads/${ctx.id.value}/notes`;
@@ -350,7 +350,7 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
   text-align: center;
 }
 
-/* Ce qu'on a fait ensemble se voit, le reste s'efface */
+/* What we did together stands out, the rest fades */
 .call .name,
 .note .name {
   font-weight: 600;
@@ -371,7 +371,7 @@ async function removeNote(entry: ThreadEntry): Promise<void> {
   text-underline-offset: 3px;
 }
 
-/* Ce qu'on a écrit se lit d'abord : encre sur fond, les repères autour restent gris */
+/* What was written reads first: ink on background, the markers around stay gray */
 .words {
   max-width: 100%;
   padding: 11px 16px;

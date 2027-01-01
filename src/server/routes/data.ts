@@ -1,6 +1,4 @@
-/**
- * Exports (base SQLite, CSV), sauvegardes et restauration.
- */
+/** Exports (SQLite database, CSV), backups and restore. */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -159,24 +157,24 @@ dataRouter.post('/restore', express.raw({ type: '*/*', limit: '500mb' }), async 
     const file = join(dir, 'upload.sqlite');
     writeFileSync(file, req.body);
     const safety = restoreFrom(file);
-    // La pause était dans la base remplacée : sans elle, une copie ancienne renvoie des e-mails déjà partis
+    // The pause was in the replaced database: without it, an old copy resends emails already sent
     if (req.query.pause === '1') saveSendingSettings({ ...sendingSettings(), paused: true });
-    // Une sauvegarde d'avant les comptes n'en a aucun ; le premier admin est recréé depuis les secrets
+    // A backup from before accounts has none; the first admin is recreated from the secrets
     const accounts = await bootstrapAccounts(config, log);
     if (!accounts.ok) {
-      // Sans compte, plus personne n'entre et le serveur ne redémarrerait pas
+      // Without an account, nobody gets in anymore and the server would not restart
       putBack(safety);
       throw new ConflictError(
         `Rien n’a changé : cette sauvegarde n’a aucun compte. ${accounts.message}`,
       );
     }
     resumeInterruptedWork(log);
-    // Les sessions sont fermées : l'interface se recharge et demande de se reconnecter
+    // Sessions are closed: the interface reloads and asks to sign in again
     res.append('Set-Cookie', clearSessionCookie(config.secureCookies));
     res.json({
       ok: true,
       safetyBackup: safety,
-      // Une copie ancienne rouvre des comptes désactivés depuis : l'admin doit pouvoir les revoir
+      // An old copy reopens accounts deactivated since: the admin must be able to see them again
       activeAccounts: listAccounts()
         .filter((account) => account.active)
         .map(({ name, email, role }) => ({ name, email, role })),

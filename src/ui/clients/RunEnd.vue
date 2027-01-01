@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Fin d'une série d'appels : ce qu'elle a donné, et ceux qu'il reste à appeler. */
+/** End of a call run: what it produced, and those still to call. */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -24,7 +24,7 @@ const title = computed(() => {
 const found = (ids: number[]) =>
   ids.flatMap((id) => leads.value.find((lead) => lead.id === id) ?? []);
 const rows = computed(() => tally.value.map((item) => ({ ...item, leads: found(item.ids) })));
-/** Passés, ou jamais atteints quand on s'est arrêté avant la fin */
+/** Skipped, or never reached when we stopped before the end */
 const left = computed(() =>
   found(
     (run.value?.steps ?? [])

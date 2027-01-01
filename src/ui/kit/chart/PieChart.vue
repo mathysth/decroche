@@ -1,5 +1,7 @@
 <script setup lang="ts">
-/** Des parts d'un tout, la plus grande d'abord. Chaque part est nommée et chiffrée à côté : la couleur ne dit rien seule. */
+/**
+ * Shares of a whole, the largest first. Each share is named and quantified next to it: color says nothing on its own.
+ */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';

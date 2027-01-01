@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un modèle sorti trop récemment pour être dans la liste : on tape son nom exact */
+/** A model released too recently to be in the list: type its exact name */
 import { reactive } from 'vue';
 
 import type { AiProvider, ModelChoice } from '../../../shared/types';

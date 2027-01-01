@@ -1,14 +1,13 @@
 <script setup lang="ts" generic="T extends string | number">
 /**
- * Liste déroulante, à la place du <select> natif. Bouton + liste `role="listbox"` rendue dans <body>. Le bouton
- * est un `combobox` : un lecteur d'écran dit son libellé puis sa valeur.
+ * Dropdown list, in place of the native <select>. Button + `role="listbox"` list rendered in <body>. The button is a
+ * `combobox`: a screen reader says its label then its value.
  *
- * Clavier : Entrée, Espace ou ↓ ouvre ; ↑ ↓ Début Fin pour se déplacer ; Entrée ou Espace choisit ; Échap ferme ; taper
- * des lettres saute à l'option qui commence ainsi. Au-delà de huit options (ou `searchable`), un champ de recherche filtre
- * la liste ; les accents et majuscules ne comptent pas. Sur un écran tactile il attend un appui : le clavier cacherait la
- * liste.
+ * Keyboard: Enter, Space or ↓ opens; ↑ ↓ Home End to move; Enter or Space chooses; Escape closes; typing letters jumps
+ * to the option starting that way. Beyond eight options (or `searchable`), a search field filters the list; accents and
+ * capitals don't count. On a touch screen it waits for a tap: the keyboard would hide the list.
  *
- * Slots : `value` (contenu du bouton), `option` (rendu d'une option) pour les listes plus riches (statut coloré…).
+ * Slots: `value` (button content), `option` (rendering of an option) for richer lists (colored status…).
  */
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -31,16 +30,16 @@ const props = withDefaults(
     modelValue: T | null;
     options: SelectOption<T>[];
     placeholder?: string;
-    /** `auto` : recherche au-delà de huit options */
+    /** `auto`: search beyond eight options */
     searchable?: boolean | 'auto';
     size?: 'sm' | 'md';
-    /** `field` : champ de formulaire ; `pill` : pastille de barre d'outils ; `bare` : sans cadre (le parent habille) */
+    /** `field`: form field; `pill`: toolbar pill; `bare`: no frame (the parent dresses it) */
     variant?: 'field' | 'pill' | 'bare';
     ariaLabel?: string;
     id?: string;
     disabled?: boolean;
     align?: 'start' | 'end';
-    /** Libellé devant la valeur dans une pastille : « Trier par : Score » */
+    /** Label before the value in a pill: “Sort by: Score” */
     prefix?: string;
   }>(),
   { searchable: 'auto', size: 'md', variant: 'field', placeholder: tr('Choisir…'), align: 'start' },
@@ -132,7 +131,7 @@ function onTriggerKey(event: KeyboardEvent): void {
 }
 
 function onListKey(event: KeyboardEvent): void {
-  // Les raccourcis de la page (J / K, « / ») ne doivent pas réagir pendant la saisie dans la liste
+  // The page shortcuts (J / K, “/”) must not react while typing in the list
   event.stopPropagation();
   const last = visible.value.length - 1;
   const inSearch = event.target === searchInput.value;
@@ -160,7 +159,7 @@ function onListKey(event: KeyboardEvent): void {
       hide();
       break;
     case 'Tab':
-      // Le bouton reprend le focus, puis Tab passe au champ suivant
+      // The button takes focus back, then Tab moves to the next field
       hide();
       return;
     default:

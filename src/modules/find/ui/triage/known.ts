@@ -1,26 +1,26 @@
 /**
- * Pourquoi un lieu trouvé ou une ligne importée n'est pas à trier : déjà client, déjà écarté, à ne plus
- * contacter. Le serveur l'écrit avec un numéro ; on le redit comme on parle, et le numéro sert à y mener. Pur, testé dans
- * known.spec.ts.
+ * Why a found place or an imported line isn't up for sorting: already a client, already rejected, not to be contacted.
+ * The server writes it with a number; we restate it in plain speech, and the number is used to link to it. Pure, tested
+ * in known.spec.ts.
  */
 import { blockedBy, quoted, tr, trServer } from '../../../../sdk/ui';
 import type { DiscoveryItem } from '../../shared/types';
 
 export interface Known {
-  /** Sans point final */
+  /** Without a final period */
   text: string;
-  /** Le client qu'on a déjà, s'il fait partie des tiens */
+  /** The client we already have, if it is one of yours */
   clientId: number | null;
 }
 
-/** À quoi le serveur l'a reconnu : « même site (alma.fr) » */
+/** How the server recognised it: “same site (alma.fr)” */
 const SAME: Record<string, string> = {
   site: tr('On l’a déjà parmi nos clients, avec le même site'),
   'e-mail': tr('On l’a déjà parmi nos clients, avec le même e-mail'),
   téléphone: tr('On l’a déjà parmi nos clients, avec le même numéro'),
 };
 
-/** `clients` : les tiens. Le serveur donne aussi le numéro d'un client suivi par quelqu'un d'autre, qui ne s'ouvre pas. */
+/** `clients`: yours. The server also gives the number of a client followed by someone else, which doesn't open. */
 export function knownAs(
   { status, statusReason }: Pick<DiscoveryItem, 'status' | 'statusReason'>,
   clients: readonly { id: number }[] = [],

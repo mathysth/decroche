@@ -1,4 +1,4 @@
-/** Prix d'un modèle, toujours en dollars comme chez les fournisseurs : « 0,125 $ » */
+/** Price of a model, always in dollars as providers do: “0,125 $” */
 import { formatter } from '../../../shared/base';
 
 import type { ModelCatalogEntry } from '../../../shared/types';

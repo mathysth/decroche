@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ajouter un client à la main : on colle ce qu'on a, chaque chose se range dans sa case. S'il est déjà connu, on ouvre sa
- * conversation au lieu de créer un doublon.
+ * Add a client by hand: paste what you have, each thing goes into its slot. If they are already known, their
+ * conversation opens instead of creating a duplicate.
  */
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -30,7 +30,7 @@ const router = useRouter();
 const form = reactive({ name: '', website: '', email: '', phone: '', city: '', ...props.start });
 const journey = ref<Journey>('call_first');
 const pasted = ref('');
-/** Une case déjà remplie à la main n'est jamais remplacée */
+/** A field already filled in by hand is never replaced */
 const touched = reactive(new Set(Object.keys(props.start ?? {}) as (keyof typeof form)[]));
 function onPaste(): void {
   const found = readPasted(pasted.value);

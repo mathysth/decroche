@@ -1,5 +1,7 @@
 <script setup lang="ts">
-/** Une liste et un contenu, dans la page isolée : sa largeur et le bouton qui la replie sont à l'application autour */
+/**
+ * A list and content, in the isolated page: its width and the button that collapses it belong to the application around
+ */
 import { onScopeDispose, ref, watch } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -10,10 +12,10 @@ import { context, go, kitHost, splits } from './host';
 
 const props = defineProps<{
   label: string;
-  /** Le contenu est ouvert : sur téléphone, il prend la place de la liste */
+  /** The content is open: on phones, it takes the list's place */
   open: boolean;
   title?: string;
-  /** Page du module où revenir : « » pour la première */
+  /** Module page to go back to: “” for the first one */
   back?: string;
 }>();
 

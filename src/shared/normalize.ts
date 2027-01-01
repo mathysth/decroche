@@ -1,11 +1,11 @@
 /**
- * Normalisation des identifiants d'un prospect (site, e-mail, téléphone, SIRET) pour dédoublonner et appliquer la
- * liste « ne plus contacter ». Fonctions pures, testées dans normalize.spec.ts.
+ * Normalisation of a lead's identifiers (website, email, phone, SIRET) to deduplicate and apply the “do not contact”
+ * list. Pure functions, tested in normalize.spec.ts.
  */
 import { isCountryCode, toE164, type CountryCode } from './base/index.js';
 
 /**
- * Hébergeurs partagés : le domaine seul ne désigne pas un établissement, on garde le premier segment du chemin
+ * Shared hosts: the domain alone doesn't identify an establishment, we keep the first path segment
  * (facebook.com/monstudio).
  */
 const SHARED_HOSTS = new Set([
@@ -26,7 +26,7 @@ const SHARED_HOSTS = new Set([
   'soundcloud.com',
 ]);
 
-/** URL saisie (avec ou sans schéma) → URL http(s) normalisée, ou null si ce n'est pas une adresse web */
+/** Entered URL (with or without scheme) → normalised http(s) URL, or null if it isn't a web address */
 export function normalizeUrl(raw: string | null | undefined): string | null {
   const value = (raw ?? '').trim();
   if (!value || /\s/.test(value)) return null;
@@ -43,7 +43,7 @@ export function normalizeUrl(raw: string | null | undefined): string | null {
   return url.toString();
 }
 
-/** Nom d'hôte sans « www. », en minuscules */
+/** Host name without “www.”, in lowercase */
 export function hostOf(raw: string | null | undefined): string | null {
   const url = normalizeUrl(raw);
   if (!url) return null;
@@ -54,8 +54,8 @@ export function hostOf(raw: string | null | undefined): string | null {
 }
 
 /**
- * Clé d'un site pour dédoublonner : le domaine (sans www), suivi du premier segment du chemin pour les hébergeurs
- * partagés (facebook.com/monstudio). null si ce n'est pas une adresse web.
+ * Key of a website for deduplication: the domain (without www), followed by the first path segment for shared hosts
+ * (facebook.com/monstudio). null if it isn't a web address.
  */
 export function siteKey(raw: string | null | undefined): string | null {
   const url = normalizeUrl(raw);
@@ -66,7 +66,7 @@ export function siteKey(raw: string | null | undefined): string | null {
   return segment ? `${host}/${segment.toLowerCase()}` : host;
 }
 
-/** E-mail en minuscules, sans espaces ni « mailto: » ; null s'il n'a pas la forme d'une adresse */
+/** Email in lowercase, without spaces or “mailto:”; null if it doesn't have the shape of an address */
 export function normalizeEmail(raw: string | null | undefined): string | null {
   const value = (raw ?? '')
     .trim()
@@ -77,23 +77,23 @@ export function normalizeEmail(raw: string | null | undefined): string | null {
   return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(value) ? value : null;
 }
 
-/** Domaine d'une adresse e-mail */
+/** Domain of an email address */
 export function emailDomain(email: string | null | undefined): string | null {
   const normalized = normalizeEmail(email);
   return normalized ? normalized.slice(normalized.indexOf('@') + 1) : null;
 }
 
 /**
- * Retire le 0 national écrit après l'indicatif (« +33 06… », « +33 (0)6… », « 0033 0 6… ») : il ne se compose pas
- * depuis l'étranger. Seulement pour la France, la Belgique, la Suisse et le Luxembourg (l'Italie, elle, le garde).
+ * Removes the national 0 written after the dialling code (“+33 06…”, “+33 (0)6…”, “0033 0 6…”): it isn't dialled from
+ * abroad. Only for France, Belgium, Switzerland and Luxembourg (Italy keeps it).
  */
 export function dropTrunkZero(raw: string): string {
   return raw.replace(/^\s*(\+|00)\s*(33|32|41|352)[\s.-]*(\(0\)|0)/, '$1$2');
 }
 
 /**
- * Téléphone comparable : E.164 quand on sait le lire (pays du prospect, France par défaut), sinon les chiffres seuls
- * (au moins 6). null si ce n'est pas un numéro.
+ * Comparable phone number: E.164 when we can read it (lead's country, France by default), otherwise the digits alone
+ * (at least 6). null if it isn't a number.
  */
 export function normalizePhone(
   raw: string | null | undefined,
@@ -108,13 +108,13 @@ export function normalizePhone(
   return digits.length >= 6 && digits.length <= 15 ? digits : null;
 }
 
-/** SIRET (14 chiffres) ou SIREN (9 chiffres), espaces retirés ; null sinon */
+/** SIRET (14 digits) or SIREN (9 digits), spaces removed; null otherwise */
 export function normalizeSiret(raw: string | null | undefined): string | null {
   const digits = (raw ?? '').replace(/[\s.-]/g, '');
   return /^\d{14}$/.test(digits) || /^\d{9}$/.test(digits) ? digits : null;
 }
 
-/** Clé de Luhn (SIREN et SIRET), sauf La Poste dont les SIRET ne la respectent pas */
+/** Luhn check digit (SIREN and SIRET), except La Poste, whose SIRETs don't follow it */
 export function isLuhnValid(digits: string): boolean {
   if (!/^\d+$/.test(digits)) return false;
   if (digits.startsWith('356000000')) return true;
@@ -130,7 +130,7 @@ export function isLuhnValid(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-/** Texte comparable : minuscules, sans accents ni ponctuation */
+/** Comparable text: lowercase, without accents or punctuation */
 export function simplifyText(value: string | null | undefined): string {
   return (value ?? '')
     .normalize('NFD')
@@ -141,9 +141,9 @@ export function simplifyText(value: string | null | undefined): string {
 }
 
 /**
- * Version en grand d'une image d'hébergeur qui sert des vignettes retaillées. Wix :
- * `static.wixstatic.com/media/<id>~mv2.jpg/v1/fill/w_147,h_184,…,blur_2,enc_avif,…/<nom>` est une vignette floutée,
- * souvent en AVIF ; on demande la photo entière, limitée à 1920 px, sans forcer de format. Autres adresses : inchangées.
+ * Large version of an image from a host that serves resized thumbnails. Wix:
+ * `static.wixstatic.com/media/<id>~mv2.jpg/v1/fill/w_147,h_184,…,blur_2,enc_avif,…/<nom>` is a blurred thumbnail, often
+ * in AVIF; we request the whole photo, limited to 1920 px, without forcing a format. Other addresses: unchanged.
  */
 export function fullSizeImageUrl(raw: string): string {
   let url: URL;

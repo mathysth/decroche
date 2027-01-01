@@ -1,6 +1,6 @@
 /**
- * Doublons et liste « ne plus contacter » : comparaison des identifiants normalisés d'un prospect. Fonctions pures,
- * testées dans matching.spec.ts.
+ * Duplicates and “do not contact” list: comparison of a lead's normalized identifiers. Pure functions, tested in
+ * matching.spec.ts.
  */
 import type { DncKind } from '../../shared/types.js';
 import {
@@ -12,7 +12,7 @@ import {
   siteKey,
 } from '../../shared/normalize.js';
 
-/** Identifiants normalisés d'un prospect */
+/** A lead's normalized identifiers */
 export interface Identifiers {
   siteKeys: string[];
   domains: string[];
@@ -50,7 +50,7 @@ export interface DncRule {
   reason?: string | null;
 }
 
-/** Valeur normalisée d'une entrée « ne plus contacter » saisie à la main ; null si elle n'est pas lisible */
+/** Normalized value of a “do not contact” entry typed by hand; null if it is not readable */
 export function normalizeDncValue(kind: DncKind, raw: string): string | null {
   switch (kind) {
     case 'email':
@@ -66,7 +66,7 @@ export function normalizeDncValue(kind: DncKind, raw: string): string | null {
   }
 }
 
-/** Le domaine ou l'un de ses parents est dans la liste (studio.fr bloque aussi contact.studio.fr) */
+/** The domain or one of its parents is in the list (studio.fr also blocks contact.studio.fr) */
 function domainBlocked(domain: string, blocked: ReadonlySet<string>): string | null {
   const parts = domain.split('.');
   for (let i = 0; i < parts.length - 1; i += 1) {
@@ -77,8 +77,8 @@ function domainBlocked(domain: string, blocked: ReadonlySet<string>): string | n
 }
 
 /**
- * Règles « ne plus contacter » qui touchent ce prospect. Un SIRET bloqué bloque aussi les autres établissements du
- * même SIREN, et un SIREN bloqué tous ses SIRET.
+ * “Do not contact” rules that affect this lead. A blocked SIRET also blocks the other establishments of the same SIREN,
+ * and a blocked SIREN all its SIRET.
  */
 export function matchDoNotContact(ids: Identifiers, rules: readonly DncRule[]): DncRule[] {
   const byKind = (kind: DncKind) => rules.filter((rule) => rule.kind === kind);
@@ -107,7 +107,7 @@ export function matchDoNotContact(ids: Identifiers, rules: readonly DncRule[]): 
   return matches;
 }
 
-/** Libellé d'une règle pour l'interface */
+/** Label of a rule for the interface */
 export function describeRule(rule: DncRule): string {
   const label = { email: 'e-mail', domain: 'domaine', phone: 'téléphone', siret: 'SIRET' }[
     rule.kind
@@ -123,7 +123,7 @@ export interface KnownLead {
   phoneKey: string | null;
 }
 
-/** Prospect déjà connu avec le même site, e-mail ou téléphone ; null sinon */
+/** Already known lead with the same website, email or phone number; null otherwise */
 export function findDuplicate(
   ids: Identifiers,
   known: readonly KnownLead[],

@@ -1,7 +1,7 @@
 /**
- * Consignes de rédaction : script d'appel structuré et trois propositions pour chaque e-mail. Ces textes
- * marchent pour n'importe quelle activité : ce que tu vends vient de « Mon activité », et un module peut les remplacer.
- * Modifiables depuis « Instructions de l'IA ». Fonctions pures, testées dans writer.spec.ts.
+ * Writing instructions: structured call script and three suggestions for each email. These texts work for any business:
+ * what you sell comes from “My business”, and a module can replace them. Editable from “AI instructions”. Pure
+ * functions, tested in writer.spec.ts.
  */
 import { z } from 'zod';
 
@@ -17,14 +17,14 @@ import {
 import { sectionFacts } from '../extractor/sections.js';
 import { finishEmail, moduleEmailBrief, moduleRecordFacts } from '../../modules/registry.js';
 
-/** Règles communes à tout ce que l'IA écrit pour un client */
+/** Rules common to everything the AI writes for a client */
 export const WRITING_RULES = `Style :
 - Naturel, direct, chaleureux, sans jargon marketing, sans emoji, sans points d'exclamation à répétition. Phrases courtes. Vouvoiement en français.
 - Ce qu'on vend, son nom et ses avantages viennent seulement du bloc « Activité de l'utilisateur ». S'il manque, reste général et n'invente ni produit, ni fonction, ni promesse. Ne cite aucun prix.
 - Mentionne un détail concret tiré de la fiche du client pour montrer qu'on a regardé son site. N'invente aucun détail absent de la fiche.
 - Écris dans la langue demandée (fr ou en), avec le même ton et le même contenu.`;
 
-/** Script d'appel : une raison claire, des questions courtes, une seule réponse par objection, un petit pas à la fin */
+/** Call script: one clear reason, short questions, a single answer per objection, a small step at the end */
 export const CALL_SCRIPT_PROMPT = `Tu écris le script d'un appel de prospection à froid. L'utilisateur le lit à voix haute, au téléphone, en direct : chaque ligne doit pouvoir se dire telle quelle, d'une traite.
 
 ${WRITING_RULES}
@@ -50,8 +50,8 @@ Forme :
 - close : 2 à 4 phrases, au « vous » : le petit pas proposé et la demande de son adresse e-mail.`;
 
 /**
- * Longueur maximale du corps, en mots, liens et signature non compris. Les prospects lisent en diagonale :
- * au-delà, le message n'est pas lu.
+ * Maximum length of the body, in words, links and signature not included. Leads skim: beyond that, the message isn't
+ * read.
  */
 export const EMAIL_MAX_WORDS: Record<EmailKind, number> = {
   email_after_call: 60,
@@ -60,7 +60,7 @@ export const EMAIL_MAX_WORDS: Record<EmailKind, number> = {
   last_message: 35,
 };
 
-/** Rôle de chaque e-mail dans la séquence */
+/** Role of each email in the sequence */
 export const EMAIL_BRIEFS: Record<EmailKind, string> = {
   email_after_call:
     'E-mail envoyé juste après un appel où le client a accepté de recevoir un message. Un merci de quelques mots, ce qu’on propose en une phrase, et le petit pas suivant.',
@@ -79,7 +79,7 @@ const CONTACT_FORM =
 const EMAIL_REQUESTED =
   'Au téléphone, le client a demandé qu’on lui écrive. Rappelle-le en quelques mots, sans dire qu’il a accepté quoi que ce soit, puis dis en une ou deux phrases ce que tu proposes.';
 
-/** Rôle de l'e-mail selon ce qui s'est déjà passé avec ce client */
+/** Role of the email depending on what has already happened with this client */
 export function emailBrief(kind: EmailKind, context: EmailContext): string {
   const first = kind === 'email_after_call';
   if (context === 'after_call') return EMAIL_BRIEFS[kind];
@@ -88,7 +88,7 @@ export function emailBrief(kind: EmailKind, context: EmailContext): string {
   return first ? situation : `${EMAIL_BRIEFS[kind]} ${situation}`;
 }
 
-/** Ton de chaque proposition */
+/** Tone of each suggestion */
 export const VARIANT_BRIEFS: Record<EmailVariant, string> = {
   short:
     'Courte et directe : la plus courte des trois, environ la moitié du maximum. Le fait, la demande, rien d’autre.',
@@ -96,7 +96,7 @@ export const VARIANT_BRIEFS: Record<EmailVariant, string> = {
   benefit: 'Centrée sur ce que l’offre change pour CE client, tiré de sa fiche, dit en une phrase.',
 };
 
-/** Trois e-mails lus en dix secondes */
+/** Three emails read in ten seconds */
 export const EMAIL_VARIANTS_PROMPT = `Tu écris trois propositions différentes d'un même e-mail de prospection, pour que l'utilisateur choisisse :
 ${EMAIL_VARIANTS.map((variant) => `- ${variant} : ${VARIANT_BRIEFS[variant]}`).join('\n')}
 
@@ -122,7 +122,7 @@ const Variant = z.object({
   body: z.string().describe('Corps en texte brut'),
 });
 
-/** Sortie stricte : six chaînes simples (aucun champ facultatif ni union) */
+/** Strict output: six plain strings (no optional field or union) */
 export const EmailVariantsSchema = z.object({
   short: Variant,
   warm: Variant,
@@ -132,7 +132,7 @@ export type EmailVariantsOutput = z.infer<typeof EmailVariantsSchema>;
 
 const Lines = (description: string) => z.array(z.string()).describe(description);
 
-/** Sortie stricte du script d'appel : des listes de chaînes, aucun champ facultatif ni union */
+/** Strict output of the call script: lists of strings, no optional field or union */
 export const CallScriptSchema = z.object({
   opener: Lines('Deux variantes d’ouverture, 3 à 5 secondes chacune'),
   reason: Lines('Raison de l’appel, une phrase par élément'),
@@ -147,7 +147,7 @@ export const CallScriptSchema = z.object({
   close: Lines('Conclusion : le petit pas proposé, une phrase par élément'),
 });
 
-/** Message de l'utilisateur pour le script d'appel */
+/** User message for the call script */
 export function callScriptUserMessage(input: {
   record: LeadRecord;
   language: TextLanguage;
@@ -165,7 +165,7 @@ export function callScriptUserMessage(input: {
     .join('\n\n');
 }
 
-/** Faits de la fiche transmis au modèle ; les modules y ajoutent ce qu'ils savent (salles, tarifs…) */
+/** Record facts passed to the model; modules add what they know (rooms, pricing…) */
 export function recordFacts(record: LeadRecord): Record<string, unknown> {
   return {
     nom: record.name,
@@ -179,17 +179,17 @@ export function recordFacts(record: LeadRecord): Record<string, unknown> {
   };
 }
 
-/** Message de l'utilisateur pour les propositions d'un e-mail */
+/** User message for the suggestions for an email */
 export function emailVariantsUserMessage(input: {
   kind: EmailKind;
   record: LeadRecord;
   language: TextLanguage;
   callNotes: string[];
-  /** E-mails déjà partis, pour ne pas se répéter */
+  /** Emails already sent, to avoid repeating ourselves */
   previous: { kind: EmailKind; subject: string | null }[];
-  /** Après un appel, e-mail demandé au téléphone, premier contact ou formulaire du site */
+  /** After a call, email requested on the phone, first contact or website form */
   context: EmailContext;
-  /** Consigne de l'utilisateur pour cet e-mail */
+  /** User's instruction for this email */
   instruction?: string | null;
 }): string {
   return [
@@ -206,7 +206,8 @@ export function emailVariantsUserMessage(input: {
           .map((item) => `- ${TEXT_KIND_LABELS[item.kind]} : « ${item.subject ?? ''} »`)
           .join('\n')}`
       : '',
-    // La consigne passe avant les règles du parcours (ex. « ne te présente pas » l'emporte sur « présente-toi »)
+    // The instruction takes priority over the journey rules (e.g. “don't introduce yourself” overrides “introduce
+    // yourself”)
     input.instruction
       ? `Consigne de l'utilisateur pour cet e-mail. Elle prime sur tout ce qui précède (rôle de l'e-mail, parcours, ton) et s'applique aux trois propositions ; seules restent l'interdiction d'inventer un fait absent de la fiche, les repères entre doubles accolades et le format :\n<consigne>\n${input.instruction}\n</consigne>`
       : '',
@@ -215,7 +216,7 @@ export function emailVariantsUserMessage(input: {
     .join('\n\n');
 }
 
-/** Nettoie les propositions reçues : objet sur une ligne, dernière retouche des modules */
+/** Cleans up the suggestions received: subject on one line, final touch from the modules */
 export function finalizeVariants(
   output: EmailVariantsOutput,
 ): Record<EmailVariant, { subject: string; body: string }> {

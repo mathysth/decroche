@@ -1,6 +1,6 @@
 /**
- * Statuts gérés par l'admin, chargés une fois pour toute l'interface : nom, couleurs, comportement.
- * Les 8 statuts d'origine servent tant que la liste n'est pas chargée (même clés, mêmes noms, mêmes couleurs).
+ * Statuses managed by the admin, loaded once for the whole interface: name, colors, behavior. The 8 original statuses
+ * are used while the list is not loaded (same keys, same names, same colors).
  */
 import { computed, ref } from 'vue';
 
@@ -21,7 +21,7 @@ const FALLBACK: StatusDef[] = LEAD_STATUSES.map((key, position) => ({
 }));
 
 const loaded = ref<StatusDef[] | null>(null);
-/** Nombre de clients par statut (page Statuts) */
+/** Number of clients per status (Statuses page) */
 export const statusCounts = ref<Record<string, number>>({});
 
 export const statuses = computed<StatusDef[]>(() => loaded.value ?? FALLBACK);
@@ -45,22 +45,22 @@ export function statusDef(key: string): StatusDef | null {
 }
 
 export function statusLabel(key: string): string {
-  // Nom d'origine traduit, nom choisi par l'admin tel quel
+  // Original name translated, admin-chosen name as is
   return trServer(statusDef(key)?.label ?? key);
 }
 
-/** Rôle d'un statut : statut de base ou `libre` (une clé inconnue se comporte comme « À appeler ») */
+/** Role of a status: base status or `libre` (an unknown key behaves like “To call”) */
 export function roleOfKey(key: string): StatusRole {
   return statusDef(key)?.role ?? 'a_appeler';
 }
 
-/** Couleur du point d'un statut */
+/** Color of a status dot */
 export function statusDot(key: string): string {
   const status = statusDef(key);
   return status ? dotOf(status) : 'var(--muted)';
 }
 
-/** Statut automatique d'un comportement : celui que l'application pose d'elle-même */
+/** Automatic status of a behavior: the one the app sets on its own */
 export function statusFor(role: LeadStatus): string {
   return statuses.value.find((status) => status.role === role && status.automatic)?.key ?? role;
 }

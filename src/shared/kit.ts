@@ -1,10 +1,10 @@
 /**
- * Ce qu'un module importe de « decroche ». La même liste sert au compilateur (un nom absent est refusé avec sa ligne), à
- * l'éditeur et à l'IA. `ui/frame/kit.ts` donne chaque nom ; TypeScript y refuse un oubli.
+ * What a module imports from “decroche”. The same list serves the compiler (a missing name is refused with its line),
+ * the editor and the AI. `ui/frame/kit.ts` provides each name; TypeScript there refuses an omission.
  */
 export interface KitEntry {
   name: string;
-  /** Écrit comme on s'en sert */
+  /** Written the way you use it */
   use: string;
   about: string;
 }
@@ -281,7 +281,7 @@ export const KIT_NAMES: readonly KitName[] = [
   ...KIT_FUNCTIONS.map(({ name }) => name),
 ];
 
-/** Dans `server.js` : pas d'écran, donc le core et ce qui répond */
+/** In `server.js`: no screen, so the core and what responds */
 export const SERVER_FUNCTIONS = [
   {
     name: 'core',
@@ -312,7 +312,7 @@ export const SERVER_FUNCTIONS = [
 ] as const satisfies readonly KitEntry[];
 export const SERVER_NAMES = SERVER_FUNCTIONS.map(({ name }) => name);
 
-/** Icônes de l'application, pour `icon` et <Icon>. L'interface vérifie qu'elles existent. */
+/** Icons of the app, for `icon` and <Icon>. The interface checks that they exist. */
 export const ICONS = [
   'search',
   'phone',

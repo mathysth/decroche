@@ -1,6 +1,6 @@
 /**
- * Comment une recherche se raconte : « 12 lieux à trier », « Je cherche, 8 trouvés ». Elle parle comme quelqu'un
- * à qui on a demandé de chercher. Fonctions pures, testées dans words.spec.ts.
+ * How a search is told: “12 places to sort”, “I'm searching, 8 found”. It speaks like someone who has been asked to
+ * search. Pure functions, tested in words.spec.ts.
  */
 
 import {
@@ -29,23 +29,24 @@ type SearchLike = Pick<DiscoverySearchSummary, 'status' | 'counts' | 'progress'>
 export const isActive = (status: DiscoverySearchStatus): boolean =>
   status === 'queued' || status === 'running';
 
-/** Coupée avant la fin : elle peut reprendre */
+/** Cut off before the end: it can resume */
 export const isHalted = (status: DiscoverySearchStatus): boolean =>
   ['stopped', 'stopped_budget', 'interrupted', 'error'].includes(status);
 
-/** Le serveur s'est arrêté à la dépense fixée pour cette recherche, pas au budget du mois */
+/** The server stopped at the spend set for this search, not at the month's budget */
 export const hitItsCap = (search: Pick<DiscoverySearchSummary, 'status' | 'error'>): boolean =>
   search.status === 'stopped_budget' && !!search.error?.startsWith('Plafond de la recherche');
 
-/** Prix estimé pour vérifier `count` lieux de plus, au tarif annoncé pour la recherche */
+/** Estimated price to verify `count` more places, at the rate announced for the search */
 export const checkingCost = (
   { highUsd, candidates }: Pick<DiscoveryCostEstimate, 'highUsd' | 'candidates'>,
   count: number,
 ): number => (highUsd / Math.max(1, candidates)) * count;
 
 /**
- * Sa dépense maximum est atteinte : la reprendre l'arrêterait aussitôt. Le serveur s'arrête un peu avant, dès que l'appel
- * suivant ne rentre plus : tant qu'on n'a pas remis de quoi en payer un (au plus le prix de trois lieux), elle l'est encore.
+ * Its maximum spend is reached: resuming it would stop it immediately. The server stops a little earlier, as soon as
+ * the next call no longer fits: until there is enough again to pay for one (at most the price of three places), it
+ * still is.
  */
 export const isSpent = (
   search: Pick<DiscoverySearchDetail, 'status' | 'error' | 'costUsd' | 'estimate'>,
@@ -53,14 +54,14 @@ export const isSpent = (
   search.costUsd + (hitItsCap(search) ? checkingCost(search.estimate, 3) : 0) >=
   search.estimate.capUsd;
 
-/** Il ne cherche rien de nouveau : il relit des lieux déjà trouvés */
+/** It searches for nothing new: it rereads places already found */
 const isRechecking = (progress: string | null) => !!progress?.startsWith('Revérification');
 
-/** Lieux à trier un par un : ceux qui ne conviennent pas et ceux qu'il vérifie encore n'y sont pas */
+/** Places to sort one by one: those that don't suit and those it is still verifying aren't included */
 export const toSort = (counts: Counts): number =>
   Math.max(0, counts.pending - counts.notQualified - counts.verifying);
 
-/** Les nombres suivent ce qui vient d'être décidé à l'écran, sans attendre le serveur */
+/** The numbers follow what has just been decided on screen, without waiting for the server */
 export function countsAfter(counts: Counts, items: readonly DiscoveryItem[]): Counts {
   const pending = items.filter((item) => item.status === 'pending');
   const verdict = (status: string) =>
@@ -83,11 +84,11 @@ export function countsAfter(counts: Counts, items: readonly DiscoveryItem[]): Co
 
 export interface SearchState {
   text: string;
-  /** Un geste est attendu : relire le plan, trier */
+  /** An action is expected: review the plan, sort */
   waiting: boolean;
 }
 
-/** Ce qu'il fait en ce moment, en trois mots */
+/** What it is doing right now, in three words */
 function doing({ status, counts, progress }: SearchLike): string {
   if (status === 'queued') return tr('Je m’y mets bientôt');
   if (isRechecking(progress)) return tr('Je revérifie');
@@ -107,21 +108,21 @@ export function stateOf(search: SearchLike): SearchState {
   return { text: counts.total ? tr('Rien gardé') : tr('Rien trouvé'), waiting: false };
 }
 
-/** Ce qui attend un geste d'abord, puis ce qui tourne, puis le reste, du plus récent au plus ancien */
+/** What is waiting for an action first, then what is running, then the rest, from most recent to oldest */
 export function byAttention<T extends SearchLike>(searches: readonly T[]): T[] {
   const rank = (search: T) => (stateOf(search).waiting ? 0 : isActive(search.status) ? 1 : 2);
   return [...searches].sort((a, b) => rank(a) - rank(b));
 }
 
-/** « Tour 2 : vérification 3 / 12 » → [3, 12] */
+/** “Tour 2 : vérification 3 / 12” → [3, 12] */
 function checked(progress: string | null): [number, number] | null {
   const [, done, total] = /: vérification (\d+) \/ (\d+)$/.exec(progress ?? '') ?? [];
   return total ? [Number(done), Number(total)] : null;
 }
 
 /**
- * Où il en est, de 0 à 1 : ce qui correspond sur ce qui est demandé. Il peut finir avant 1, quand il ne trouve plus rien
- * de nouveau. S'il ne fait que relire, ce sont les lieux relus.
+ * Where it stands, from 0 to 1: how much matches out of what was asked. It can finish before 1, when it no longer finds
+ * anything new. If it is only rereading, it's the places reread.
  */
 export function progressShare({
   counts,
@@ -135,7 +136,7 @@ export function progressShare({
   return Math.min(1, done / Math.max(1, total));
 }
 
-/** Ce que le serveur note pendant qu'il cherche, dit à la première personne ; `stopping` : on lui a demandé d'arrêter */
+/** What the server notes while it searches, said in the first person; `stopping`: it has been asked to stop */
 export function progressText(
   { status, progress }: Pick<DiscoverySearchSummary, 'status' | 'progress'>,
   stopping: boolean,
@@ -145,7 +146,7 @@ export function progressText(
     return waiting
       ? tr('D’accord, je ne m’y mets pas.')
       : tr('Je finis ce que je lis et je m’arrête.');
-  // Une recherche à la fois, tous comptes confondus : ça peut durer
+  // One search at a time, across all accounts: it can take a while
   if (waiting) return tr('Je m’y mets dès que j’ai les mains libres.');
   const reading = checked(progress);
   if (reading) {
@@ -159,7 +160,7 @@ export function progressText(
     : tr('Je cherche des lieux qui correspondent.');
 }
 
-/** Ce qu'il dit quand il a fini, ou pourquoi il s'est arrêté ; null s'il n'y a rien à ajouter au nombre trouvé */
+/** What it says when it has finished, or why it stopped; null if there is nothing to add to the number found */
 export function outcomeText(
   search: Pick<DiscoverySearchSummary, 'status' | 'error' | 'progress'>,
 ): string | null {
@@ -184,7 +185,7 @@ export function outcomeText(
   return null;
 }
 
-/** Ce qu'il rapporte : « J'ai regardé 40 lieux, 23 correspondent. » Ceux qu'il n'a pas pu lire ne comptent pas. */
+/** What it brings back: “I looked at 40 places, 23 match.” Those it couldn't read don't count. */
 export function foundText(items: readonly Pick<DiscoveryItem, 'status' | 'qualification'>[]) {
   if (!items.length) return tr('Je n’ai rien trouvé. Élargis la zone, ou enlève un critère.');
   const unknown = items.filter(({ status }) => status !== 'duplicate' && status !== 'blocked');
@@ -213,7 +214,7 @@ export function foundText(items: readonly Pick<DiscoveryItem, 'status' | 'qualif
       );
 }
 
-/** Combien il en cherche : « 25 lieux » */
+/** How many it is looking for: “25 places” */
 export function howMany(count: number, kind: DiscoveryPlan['entityType']): string {
   const kinds = kind === EVERY_KIND ? kindChoices() : [leadKind(kind)];
   const names = (key: 'label' | 'plural') =>

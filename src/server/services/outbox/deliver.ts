@@ -1,6 +1,6 @@
 /**
- * Départ d'un e-mail d'une boîte : avec son image de suivi chez le client, sans elle dans « Messages envoyés », pour que
- * relire son propre message ne compte pas comme une ouverture.
+ * Sending an e-mail from a mailbox: with its tracking image for the client, without it in “Sent messages”, so that
+ * rereading your own message does not count as an open.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -25,7 +25,7 @@ import { forgetTracked, markTrackedSent, pixelUrl, threadIds, trackEmail } from 
 
 const log = (message: string) => console.log(`[decroche] envoi : ${message}`);
 
-/** Google range lui-même ce qui part en SMTP ; ailleurs, c'est à l'expéditeur de déposer sa copie */
+/** Google itself files what goes out over SMTP; elsewhere, it is up to the sender to drop their copy */
 async function keepCopy(account: SmtpAccount, email: OutgoingEmail): Promise<void> {
   if (MAILBOX_PROVIDERS[account.provider].keepsSent) return;
   try {
@@ -49,7 +49,7 @@ export async function deliver(
     ...email,
     html: email.html && pixel ? withPixel(email.html, pixel) : email.html,
   });
-  // Parti : la copie se range à côté, sans faire attendre ni échouer l'envoi
+  // Sent: the copy is filed alongside, without making the sending wait or fail
   if (result.mode === 'sent') void trackActivity('copie d’un e-mail', keepCopy(account, email));
   return result;
 }
@@ -59,22 +59,22 @@ const leaving = new Set<number>();
 export interface DirectEmail {
   leadId: number;
   mailboxId: number;
-  /** Un des quatre messages de la suite, ou null pour un message libre */
+  /** One of the four messages of the sequence, or null for a free-form message */
   kind: EmailKind | null;
   to: string;
   subject: string;
   body: string;
   language: TextLanguage;
-  /** Savoir s'il l'ouvre */
+  /** Know whether they open it */
   track: boolean;
-  /** `Message-ID` du fil auquel on répond ; sans eux, une réponse suit le dernier échange avec lui */
+  /** `Message-ID` of the thread being replied to; without them, a reply follows the last exchange with them */
   thread?: readonly string[];
 }
 
-/** Envoi au clic, tout de suite et pour de vrai : le mode essai ne concerne que les envois automatiques */
+/** Sending on click, right away and for real: test mode only concerns automatic sendings */
 export async function sendNow(
   { leadId, mailboxId, kind, to, subject, body, language, track, thread }: DirectEmail,
-  /** Écrit l'e-mail dans la conversation et renvoie sa ligne */
+  /** Writes the e-mail into the conversation and returns its row */
   record: (mailbox: MailboxRow, sentAt: string) => number,
 ): Promise<void> {
   assertContactable(leadIdentifiers(getLeadRow(leadId)));

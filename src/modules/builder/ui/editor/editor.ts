@@ -1,6 +1,6 @@
 /**
- * Le module ouvert dans l'éditeur : son brouillon, ce qu'on y tape, et ce que l'IA écrit. Une écriture à la fois ; ce qui
- * est tapé entre-temps part juste après.
+ * The module open in the editor: its draft, what is typed in it, and what the AI writes. One write at a time; what is
+ * typed in the meantime goes right after.
  */
 import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 
@@ -25,10 +25,10 @@ export function useEditor(id: string) {
   const draft = shallowRef<AppDraft | null>(null);
   const turns = ref<AppTurn[]>([]);
   const error = ref('');
-  /** Ce qui est à l'écran ; le brouillon du serveur suit de peu */
+  /** What is on screen; the server's draft follows shortly after */
   const files = shallowRef<AppFiles>({});
   const saving = ref(false);
-  /** Tapé, pas encore envoyé */
+  /** Typed, not sent yet */
   const pending = ref(false);
 
   function take(next: AppDraft, keepTyped = false): void {
@@ -46,7 +46,7 @@ export function useEditor(id: string) {
     }
   }
 
-  /* ---- Écrire soi-même ---- */
+  /* ---- Write it yourself --- */
   let timer = 0;
   let writing: Promise<void> | null = null;
   function change(next: AppFiles): void {
@@ -55,7 +55,7 @@ export function useEditor(id: string) {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => void flush(), SAVE_AFTER);
   }
-  /** Tout ce qui est tapé est sur le serveur ; lance une erreur sinon */
+  /** Everything typed is on the server; throws an error otherwise */
   async function flush(): Promise<void> {
     window.clearTimeout(timer);
     if (writing) await writing;
@@ -68,7 +68,7 @@ export function useEditor(id: string) {
       .then((next) => take(next, files.value !== sent))
       .catch(async (failure: unknown) => {
         toast(errorMessage(failure), 'danger');
-        // Quelqu'un d'autre a écrit : on repart de sa version. Réseau coupé : on garde ce qui est tapé.
+        // Someone else has written: we start again from their version. Network down: we keep what is typed.
         if (failure instanceof ApiError && failure.status === 409) await load();
         else pending.value = true;
       })
@@ -80,7 +80,7 @@ export function useEditor(id: string) {
   }
   onScopeDispose(() => void flush());
 
-  /** Une demande qui rend le nouveau brouillon */
+  /** A request that returns the new draft */
   async function send(run: (revision: number) => Promise<AppDraft>): Promise<boolean> {
     try {
       await flush();
@@ -92,8 +92,8 @@ export function useEditor(id: string) {
     }
   }
 
-  /* ---- L'IA ---- */
-  /** La demande en cours : ce qu'elle a déjà dit et fait */
+  /* ---- The AI --- */
+  /** The current request: what it has already said and done */
   const live = ref<{
     request: string;
     repair: boolean;
@@ -186,7 +186,7 @@ export function useEditor(id: string) {
     }
     stopFile();
     checking.value = null;
-    // Arrêtée ou coupée : ce qui est écrit est déjà sur le serveur, le temps qu'elle finisse
+    // Stopped or cut off: what is written is already on the server, give it time to finish
     if (!ended) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       await load();
@@ -208,7 +208,7 @@ export function useEditor(id: string) {
     const done = await send((revision) =>
       api.post<AppDraft>(`${path}/publish`, { revision, note, accept }),
     );
-    // Il entre dans le menu tout de suite
+    // It enters the menu right away
     if (done) await loadEnabledModules();
     return done;
   }
@@ -224,7 +224,7 @@ export function useEditor(id: string) {
     load,
     change,
     flush,
-    /** « Enregistré », ou pas encore */
+    /** “Saved”, or not yet */
     dirty: computed(() => pending.value || saving.value),
     live,
     codeFirst,
@@ -243,7 +243,7 @@ export function useEditor(id: string) {
 }
 export type Editor = ReturnType<typeof useEditor>;
 
-/** Ce que fait l'IA, en mots : « write:pages/Main.vue » ne parle à personne */
+/** What the AI is doing, in words: “write:pages/Main.vue” means nothing to anyone */
 export function stepText(step: string): string {
   const [kind = '', detail = ''] = step.split(/:(.*)/s);
   if (kind === 'write') {
@@ -256,5 +256,5 @@ export function stepText(step: string): string {
   if (kind === 'read') return tr('Regarde tes données');
   return kind === 'check' ? tr('Vérifie que tout marche') : step;
 }
-/** Le dernier de chaque sorte, sans se répéter */
+/** The last of each kind, without repeating */
 export const stepTexts = (steps: readonly string[]): string[] => [...new Set(steps.map(stepText))];

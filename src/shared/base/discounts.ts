@@ -1,11 +1,11 @@
-/** Remises d'un devis ou d'une vente, en centimes. */
+/** Discounts on a quote or sale, in cents. */
 
 export interface DiscountRule {
   type: 'percent' | 'amount';
   value: number;
 }
 
-/** Montant d'une remise sur `baseCents` : un pourcentage arrondi au centime, un montant tel quel. Jamais borné. */
+/** Amount of a discount on `baseCents`: a percentage rounded to the cent, an amount as is. Never capped. */
 export function quoteDiscountCents(
   baseCents: number,
   rule: DiscountRule | null | undefined,
@@ -16,9 +16,9 @@ export function quoteDiscountCents(
 }
 
 /**
- * Répartition d'une remise en euros sur des bases (centimes), au prorata, arrondie au centime inférieur. Les centimes
- * d'arrondi vont à la dernière base non nulle, puis, si elle n'a plus de place, aux précédentes en remontant : une part
- * ne dépasse jamais sa base. La somme des parts vaut la remise, ou la somme des bases si la remise la dépasse.
+ * Splitting a discount in euros across bases (cents), pro rata, rounded down to the cent. The rounding cents go to the
+ * last non-zero base, then, if it has no room left, to the previous ones going back up: a share never exceeds its base.
+ * The sum of the shares equals the discount, or the sum of the bases if the discount exceeds it.
  */
 export function quoteDiscountSharesCents(bases: readonly number[], amountCents: number): number[] {
   const room = bases.map((base) => Math.max(0, base));

@@ -1,6 +1,6 @@
 /**
- * Comment on parle d'un client et du temps dans la boîte : « Lyon, lieu de 300 places », « Demain », « 2 j de
- * retard ». Des mots de tous les jours, jamais « 23/12/2026 10:00 ».
+ * How we talk about a client and about time in the inbox: “Lyon, 300-seat venue”, “Tomorrow”, “2 days late”. Everyday
+ * words, never “23/12/2026 10:00”.
  */
 import { formatter } from '../../shared/base';
 
@@ -19,7 +19,7 @@ import { now, type DueKind } from './inbox';
 
 const fmt = formatter(currentLocale());
 
-/** « Lyon, lieu de 300 places » ; sans fiche, ce qu'on a pour le reconnaître */
+/** “Lyon, 300-seat venue”; without a record, whatever we have to recognize them */
 export function factsOf(
   lead: Pick<LeadSummary, 'activity' | 'capacity' | 'city' | 'website' | 'email' | 'phone'>,
 ): string {
@@ -34,13 +34,13 @@ export function factsOf(
   );
 }
 
-/** « Anne, 06 12 34 56 78 » quand on sait à qui est ce numéro ou cette adresse */
+/** “Anne, 06 12 34 56 78” when we know whose number or address this is */
 export function withName(lead: Pick<LeadSummary, 'contactNames'>, contact: string): string {
   const name = contactNameOf(lead, contact);
   return name ? tr('{name}, {contact}', { name, contact }) : contact;
 }
 
-/** Ses coordonnées, à coller ailleurs : une par ligne */
+/** Their contact details, to paste elsewhere: one per line */
 export const contactsText = (lead: LeadDetail): string =>
   [
     leadName(lead),
@@ -54,13 +54,16 @@ export const contactsText = (lead: LeadDetail): string =>
     .filter(Boolean)
     .join('\n');
 
-/** « Camille » pour « Camille Durand » ; « M. Durand » reste entier ; rien si on ne sait pas à qui on parle */
+/** “Camille” for “Camille Durand”; “M. Durand” stays whole; nothing if we don't know who we're talking to */
 export function firstName(lead: Pick<LeadSummary, 'contactName'>): string {
   const name = lead.contactName?.trim() ?? '';
   return /^(?:mr?s?|mme|mlle|dr|me)\b\.?/i.test(name) ? name : (name.split(/\s+/)[0] ?? '');
 }
 
-/** Première phrase à dire au téléphone : celle de son script, sinon une phrase simple selon où on en est */
+/**
+ * First sentence to say on the phone: the one from their script, otherwise a simple sentence based on where things
+ * stand
+ */
 export function opening(lead: LeadDetail): string {
   const script = lead.texts.find((text) => text.kind === 'call_script');
   const opener = script && parseCallScript(script.body)?.find(({ id }) => id === 'opener');
@@ -83,11 +86,11 @@ export function opening(lead: LeadDetail): string {
   });
 }
 
-/* ---- Jours --------------------------------------------------------------------------------------------------------- */
-/** Jours entre aujourd'hui et cette date : 0 aujourd'hui, -1 hier */
+/* ---- Days ---------------------------------------------------------------------------------------------------------- */
+/** Days between today and this date: 0 today, -1 yesterday */
 export const dayDiff = (iso: string, from = now.value): number => daysBetween(from, new Date(iso));
 
-/** « 1er janvier » en français, et le jour ne quitte jamais son mois en fin de ligne */
+/** “1er janvier” in French, and the day never gets separated from its month at a line end */
 function dateText(iso: string, options: Intl.DateTimeFormatOptions): string {
   const text = fmt.date(iso, options);
   return currentLocale() === 'fr'
@@ -95,7 +98,7 @@ function dateText(iso: string, options: Intl.DateTimeFormatOptions): string {
     : text;
 }
 
-/** « 10 h », « 14 h 30 », rien à minuit pile (jour sans heure) */
+/** “10 h”, “14 h 30”, nothing at exactly midnight (day without a time) */
 export function hourOf(iso: string): string {
   const date = new Date(iso);
   const [hours, minutes] = [date.getHours(), date.getMinutes()];
@@ -110,29 +113,29 @@ const NEAR: Record<number, string> = {
   1: tr('demain'),
 };
 
-/** Dans une phrase : « demain », « lundi 28 décembre » */
+/** Inside a sentence: “tomorrow”, “Monday 28 December” */
 export function dayInText(iso: string): string {
   const near = NEAR[dayDiff(iso)];
   if (near) return near;
   const sameYear = new Date(iso).getFullYear() === now.value.getFullYear();
   return dateText(
     iso,
-    // Loin dans le passé : l'année compte plus que le jour de la semaine
+    // Far in the past: the year matters more than the day of the week
     sameYear || Math.abs(dayDiff(iso)) < 60
       ? { weekday: 'long', day: 'numeric', month: 'long' }
       : { day: 'numeric', month: 'long', year: 'numeric' },
   );
 }
-/** Seul, en tête de groupe ou de bulle : « Demain », « Lundi 28 décembre » */
+/** On its own, at the head of a group or bubble: “Tomorrow”, “Monday 28 December” */
 export const dayTitle = (iso: string): string => capitalize(dayInText(iso));
 
-/** « demain à 10 h » */
+/** “tomorrow at 10 h” */
 export function momentInText(iso: string): string {
   const hour = hourOf(iso);
   return hour ? tr('{day} à {hour}', { day: dayInText(iso), hour }) : dayInText(iso);
 }
 
-/** « il y a 3 jours », « hier », « ce matin » */
+/** “3 days ago”, “yesterday”, “this morning” */
 export function ago(iso: string): string {
   const days = -dayDiff(iso);
   if (days <= 0) return new Date(iso).getHours() < 12 ? tr('ce matin') : tr('aujourd’hui');
@@ -142,19 +145,19 @@ export function ago(iso: string): string {
   return tr('il y a {months} mois', { months: Math.round(days / 30) });
 }
 
-/* ---- Ce qui attend ------------------------------------------------------------------------------------------------- */
+/* ---- What's waiting ------------------------------------------------------------------------------------------------ */
 export interface NextUp {
   todo: Todo;
-  /** Autre chose à faire ensuite : le rappeler et lui écrire vont souvent ensemble */
+  /** Something else to do next: calling them back and writing to them often go together */
   also: Todo | null;
 }
-/** Groupe où la ligne se trouve : son titre dit déjà le geste ou le jour */
+/** Group the line is in: its title already says the action or the day */
 export type RowGroup = DueKind | 'new';
 
-/** La première chose à faire avec lui, et la suivante s'il y en a une ; dans un groupe, ce qui l'y a mis passe devant */
+/** The first thing to do with them, and the next one if there is one; in a group, what put them there goes first */
 export function nextUp(lead: LeadSummary, group?: RowGroup): NextUp | null {
   const todos = todosOf(lead, now.value);
-  // Sans numéro, on ne peut que lui écrire
+  // Without a number, we can only write to them
   const doable = lead.phone ? todos : todos.filter(({ kind }) => kind !== 'call');
   const first = group === 'approve' ? 'email' : group;
   const [todo, also] = (doable.length ? doable : todos).sort(
@@ -167,14 +170,14 @@ export function nextUp(lead: LeadSummary, group?: RowGroup): NextUp | null {
 }
 
 export const isLate = (todo: Todo): boolean => !!todo.at && dayDiff(todo.at) < 0;
-/** L'heure est passée : un rendez-vous commencé, ou déjà fini */
+/** The time has passed: an appointment already started, or already over */
 export const isPast = (at: string): boolean => Date.parse(at) <= now.value.getTime();
 
-/** « Hier », « 27 déc. » : un jour passé, au plus court */
+/** “Yesterday”, “27 Dec.”: a past day, as short as possible */
 export const shortDay = (iso: string): string =>
   capitalize(NEAR[dayDiff(iso)] ?? dateText(iso, { day: 'numeric', month: 'short' }));
 
-/** Colonne de droite d'une ligne : « 10 h », « Lundi », « 2 j de retard » */
+/** Right column of a line: “10 h”, “Monday”, “2 days late” */
 export function shortWhen({ at }: Todo): string {
   if (!at) return '';
   const diff = dayDiff(at);
@@ -186,7 +189,7 @@ export function shortWhen({ at }: Todo): string {
   );
 }
 
-/** « Demain, 10 h », « Mercredi, 10 h », « 2 j de retard » */
+/** “Tomorrow, 10 h”, “Wednesday, 10 h”, “2 days late” */
 export function dayAndHour(todo: Todo): string {
   if (!todo.at) return capitalize(tr('dès que possible'));
   const diff = dayDiff(todo.at);
@@ -195,8 +198,8 @@ export function dayAndHour(todo: Todo): string {
 }
 
 /**
- * L'appel et l'e-mail prévus avec lui, chacun avec sa date, celui de l'onglet ouvert d'abord. Vide si rien n'est daté :
- * la phrase suffit.
+ * The call and the email planned with them, each with its date, the one for the open tab first. Empty if nothing is
+ * dated: the sentence is enough.
  */
 export function datesOf(lead: LeadSummary, group?: RowGroup): Todo[] {
   const todos = todosOf(lead, now.value).filter(({ kind }) => kind !== 'reply');
@@ -207,7 +210,7 @@ export function datesOf(lead: LeadSummary, group?: RowGroup): Todo[] {
   );
 }
 
-/** « Rappeler », « Lui écrire », « Lui répondre » */
+/** “Call back”, “Write to them”, “Reply to them” */
 export function verbOf(todo: Todo, lead: Pick<LeadSummary, 'role' | 'phone'>): string {
   if (todo.kind === 'meeting')
     return isPast(todo.at) ? tr('Dire comment s’est passé le rendez-vous') : tr('Rendez-vous');
@@ -219,8 +222,8 @@ export function verbOf(todo: Todo, lead: Pick<LeadSummary, 'role' | 'phone'>): s
 }
 
 /**
- * Deuxième ligne d'un client dans une liste : ses mots s'il a écrit, sinon ce qu'il faut faire ou se rappeler. `dated` :
- * l'appel et l'e-mail prévus sont écrits juste en dessous.
+ * Second line of a client in a list: their words if they wrote, otherwise what to do or remember. `dated`: the planned
+ * call and email are written just below.
  */
 export function lineOf(
   lead: LeadSummary,
@@ -229,7 +232,7 @@ export function lineOf(
 ): { text: string; said: boolean } {
   if (lead.jobState === 'queued' || lead.jobState === 'running')
     return { text: tr('Lecture de son site…'), said: false };
-  // « Rappeler » se lit déjà dans le titre « À appeler »
+  // “Call back” can already be read in the “To call” title
   const withVerb = !group;
   const next = nextUp(lead, group);
   if (next?.todo.kind === 'reply')
@@ -238,7 +241,7 @@ export function lineOf(
   if (!next || dated || (!withVerb && !next.also && next.todo.kind !== 'silent'))
     return { text: about, said: false };
   const verb = verbOf(next.todo, lead);
-  // « Rappeler après son conseil » se passe d'un deuxième « Rappeler »
+  // “Call back after their board meeting” doesn't need a second “Call back”
   if (!next.also && about.toLowerCase().startsWith(verb.toLowerCase()))
     return { text: about, said: false };
   const what = next.also
@@ -247,13 +250,13 @@ export function lineOf(
   return { text: about ? `${what}. ${about}` : what, said: false };
 }
 
-/* ---- Dates proposées pour un rappel ou un e-mail --------------------------------------------------------------------- */
+/* ---- Suggested dates for a callback or an email ---------------------------------------------------------------------- */
 export interface Slot {
   label: string;
-  /** Valeur d'un champ `datetime-local` */
+  /** Value of a `datetime-local` field */
   at: string;
 }
-/** Quatre dates dites comme au téléphone, jamais un week-end : « Demain », « Mercredi », « Dans une semaine » */
+/** Four dates said as on the phone, never a weekend: “Tomorrow”, “Wednesday”, “In a week” */
 export function slots(from = new Date()): Slot[] {
   const name = (at: string) =>
     dayDiff(at, from) === 1 ? tr('Demain') : capitalize(dateText(at, { weekday: 'long' }));
@@ -266,5 +269,5 @@ export function slots(from = new Date()): Slot[] {
   ];
 }
 
-/** Case sous une note, quand aucun module ne dit ce que l'IA en fait */
+/** Checkbox under a note, when no module says what the AI does with it */
 export const AI_MAY_READ = tr('L’IA peut lire cette note');

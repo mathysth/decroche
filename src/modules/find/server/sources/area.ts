@@ -1,6 +1,6 @@
 /**
- * Géocodage de la zone d'une recherche avec Nominatim (OpenStreetMap), selon sa politique d'usage : 1 requête par
- * seconde au plus, User-Agent qui identifie l'outil (sans donnée personnelle), résultats gardés 90 jours en base.
+ * Geocoding of a search area with Nominatim (OpenStreetMap), following its usage policy: 1 request per second at most,
+ * a User-Agent that identifies the tool (with no personal data), results kept 90 days in the database.
  * https://operations.osmfoundation.org/policies/nominatim/
  */
 import { fetchJson, throttled } from '../../../../sdk/server.js';
@@ -12,7 +12,7 @@ const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
 export class AreaError extends Error {}
 
-/** Zone (ville, département, région, pays…) → boîte englobante et départements ; lève AreaError si introuvable */
+/** Area (city, department, region, country…) → bounding box and departments; throws AreaError if not found */
 export async function resolveArea(
   rawQuery: string,
   countries: readonly string[],
@@ -45,7 +45,7 @@ export async function resolveArea(
   return area;
 }
 
-/** Suggestion de zone pendant la saisie */
+/** Area suggestion while typing */
 export interface PlaceSuggestion {
   label: string;
   kind: string;
@@ -54,9 +54,9 @@ export interface PlaceSuggestion {
 const suggestionCache = new Map<string, { at: number; items: PlaceSuggestion[] }>();
 
 /**
- * Suggestions de villes, départements, régions ou pays pendant la saisie de la zone. Nominatim interdit
- * l'autocomplétion : on passe par Photon (komoot, données OpenStreetMap, conçu pour ça), espacé et mis en cache.
- * Le libellé choisi est ensuite géocodé par resolveArea comme une saisie libre.
+ * Suggestions of cities, departments, regions or countries while typing the area. Nominatim forbids autocomplete: we
+ * use Photon (komoot, OpenStreetMap data, designed for this), throttled and cached. The chosen label is then geocoded
+ * by resolveArea like free input.
  */
 export async function suggestPlaces(query: string): Promise<PlaceSuggestion[]> {
   const q = query.trim().replace(/\s+/g, ' ');

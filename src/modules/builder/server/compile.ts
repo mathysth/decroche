@@ -1,6 +1,6 @@
 /**
- * Des fichiers au code exécuté. Vue et esbuild ne voient que les fichiers du module : aucun import n'atteint le disque ni le
- * réseau. Deux sorties : l'interface, pour la page isolée, et `server.js` (ou `server.ts`), pour le bac à sable du serveur.
+ * From files to executed code. Vue and esbuild see only the module's files: no import reaches the disk or the network.
+ * Two outputs: the UI, for the isolated page, and `server.js` (or `server.ts`), for the server sandbox.
  */
 import { createHash } from 'node:crypto';
 
@@ -30,10 +30,10 @@ export interface Compiled {
 const ENTRY = 'decroche:entry';
 const SERVER_FILES = ['server.ts', 'server.js'];
 const EXTENSIONS = ['', '.ts', '.js', '.vue', '.json', '/index.ts', '/index.js'];
-/** Balises du kit écrites dans un modèle sans être importées : elles existent partout */
+/** Kit tags written in a template without being imported: they exist everywhere */
 const KNOWN = new Set<string>(KIT_NAMES);
 
-/** « ../lib/a » vu de « pages/Main.vue » → « lib/a » ; null au-dessus du module */
+/** “../lib/a” seen from “pages/Main.vue” → “lib/a”; null above the module */
 function joined(from: string, target: string): string | null {
   const parts = target.startsWith('/') ? [] : from.split('/').slice(0, -1);
   for (const part of target.split('/')) {
@@ -62,7 +62,7 @@ const firstLine = (error: unknown): string =>
     .replace(/^\[(?:@?vue\/compiler-sfc|vue\/.*?)\]\s*/, '')
     .split('\n')[0]!;
 
-/** Un fichier .vue → un module JavaScript, et ses styles à part */
+/** A .vue file → a JavaScript module, and its styles apart */
 function compileVue(path: string, source: string): { js: string; css: string } {
   const { descriptor, errors } = parse(source, { filename: path, sourceMap: false });
   if (errors.length) throw new SourceError(firstLine(errors[0]), lineOf(errors[0]));
@@ -73,7 +73,7 @@ function compileVue(path: string, source: string): { js: string; css: string } {
   const typed = (scriptSetup ?? script)?.lang === 'ts';
   let js: string;
   if (scriptSetup || script) {
-    // En TypeScript ou non, esbuild finit le travail
+    // TypeScript or not, esbuild finishes the job
     const compiled = compileScript(descriptor, {
       id,
       isProd: true,
@@ -107,7 +107,7 @@ function compileVue(path: string, source: string): { js: string; css: string } {
       );
     js += `\n${compiled.code.replace('export function render', 'function __render')}\n__view.render = __render;`;
   }
-  // En production, Vue ne dit rien d'une balise inconnue : elle ne s'afficherait pas, sans un mot
+  // In production, Vue says nothing about an unknown tag: it would just not show, without a word
   const [, unknown] = [...js.matchAll(/_resolveComponent\("([^"]+)"/g)].find(
     ([, name]) => !KNOWN.has(pascal(name!)),
   ) ?? [null, null];
@@ -153,7 +153,7 @@ const LOADERS: Record<string, Loader> = {
   md: 'text',
 };
 
-/** `side` : ce qu'on peut importer, et d'où ça vient */
+/** `side`: what can be imported, and where it comes from */
 function moduleFiles(files: AppFiles, side: 'ui' | 'server', entry: string): Plugin {
   const names = side === 'ui' ? KIT_NAMES : SERVER_NAMES;
   const styles = new Map<string, string>();
@@ -195,7 +195,7 @@ function moduleFiles(files: AppFiles, side: 'ui' | 'server', entry: string): Plu
         contents: entry,
         loader: 'js',
       }));
-      // Chaque nom est écrit : un nom qui n'existe pas se voit à la compilation, avec sa ligne
+      // Every name is written out: a name that does not exist shows at compile time, with its line
       compiler.onLoad({ filter: /.*/, namespace: 'kit' }, () => ({
         contents: `const kit = globalThis.__decroche;\n${names.map((name) => `export const ${name} = kit.${name};`).join('\n')}`,
         loader: 'js',
@@ -265,7 +265,7 @@ async function bundle(
       legalComments: 'none',
       define: { 'process.env.NODE_ENV': '"production"' },
       plugins: [moduleFiles(files, side, entry)],
-      // Un tsconfig du disque n'a rien à dire ici
+      // A tsconfig from the disk has no say here
       tsconfigRaw: {
         compilerOptions: { verbatimModuleSyntax: false, useDefineForClassFields: true },
       },
@@ -280,7 +280,7 @@ async function bundle(
   }
 }
 
-/** Écouter sans le droit de lire ne ferait rien, sans un mot : c'est dit ici, avec la ligne */
+/** Listening without the permission to read would do nothing, without a word: it is said here, with the line */
 const LISTENS = /(?<![\w.$])on\(\s*(['"`])([\w.-]+)\1/g;
 const deafTo = (files: AppFiles, { permissions }: AppManifest): CodeError[] =>
   Object.entries(files)
@@ -297,7 +297,7 @@ const deafTo = (files: AppFiles, { permissions }: AppManifest): CodeError[] =>
       }),
     );
 
-/** Une clé écrite dans une page serait refusée à l'usage : autant le dire tout de suite */
+/** A key written in a page would be refused at use: better to say it right away */
 const secretsOnPages = (files: AppFiles, { secrets }: AppManifest): CodeError[] =>
   Object.entries(files)
     .filter(([path]) => path.endsWith('.vue'))
@@ -311,7 +311,7 @@ const secretsOnPages = (files: AppFiles, { secrets }: AppManifest): CodeError[] 
         })),
     );
 
-/** `locales/fr.json`, `locales/en.json` : { "le texte écrit dans le module": "sa traduction" } */
+/** `locales/fr.json`, `locales/en.json`: { "le texte écrit dans le module": "sa traduction" } */
 function readTexts(files: AppFiles): { texts: LocaleTexts; errors: CodeError[] } {
   const texts: LocaleTexts = {};
   const errors: CodeError[] = [];
@@ -338,7 +338,7 @@ function readTexts(files: AppFiles): { texts: LocaleTexts; errors: CodeError[] }
   return { texts: texts.fr ? { ...texts, en: backFromFrench(texts) } : texts, errors };
 }
 
-/** Trop de fichiers, trop lourd : la raison, ou null */
+/** Too many files, too heavy: the reason, or null */
 export function filesProblem(files: AppFiles): string | null {
   const sizes = Object.values(files).map((text) => Buffer.byteLength(text));
   if (sizes.length > LIMITS.files) return `Un module a ${LIMITS.files} fichiers au plus.`;

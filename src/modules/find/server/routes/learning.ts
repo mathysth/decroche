@@ -1,6 +1,6 @@
 /**
- * Page « Apprentissages » : historique des écarts expliqués et consignes apprises injectées dans les prompts
- * de la recherche de prospects. Seul POST /propose appelle l'IA (payant, budget du mois vérifié avant).
+ * “Learnings” page: history of explained discards and learned instructions injected into the lead search prompts. Only
+ * POST /propose calls the AI (paid, monthly budget checked first).
  */
 import { z } from 'zod';
 
@@ -31,19 +31,19 @@ learningRouter.get('/', (_req, res) => {
   res.json(learningOverview());
 });
 
-/** Demande à l'IA une nouvelle liste de consignes à partir des écarts pas encore traités ; rien n'est appliqué */
+/** Asks the AI for a new list of instructions from the discards not yet processed; nothing is applied */
 learningRouter.post('/propose', async (_req, res) => {
   await proposeRules();
   res.json(learningOverview());
 });
 
-/** Abandonne la proposition en cours (les écarts restent à traiter) */
+/** Drops the current proposal (the discards remain to be processed) */
 learningRouter.delete('/proposal', (_req, res) => {
   discardProposal();
   res.json(learningOverview());
 });
 
-/** Enregistre les changements retenus de la proposition et marque ses écarts comme traités */
+/** Saves the proposal's accepted changes and marks its discards as processed */
 learningRouter.post('/apply', (req, res) => {
   const body = parseBody(
     z.object({
@@ -85,7 +85,7 @@ learningRouter.delete('/rules/:id', (req, res) => {
   res.json(learningOverview());
 });
 
-/** Masque le bandeau « N nouveaux écarts » jusqu'au prochain palier de 10 */
+/** Hides the “N new discards” banner until the next step of 10 */
 learningRouter.post('/suggestion/dismiss', (_req, res) => {
   dismissSuggestion();
   res.json(learningOverview());

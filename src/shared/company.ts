@@ -1,8 +1,8 @@
-/** Entreprise d'un concurrent ou d'un prospect : registre et comptes publiés */
+/** Company of a competitor or a lead: register and published accounts */
 
-/** Comptes annuels déposés, en euros ; null : confidentiel ou absent */
+/** Filed annual accounts, in euros; null: confidential or missing */
 export interface CompanyAccounts {
-  /** Clôture de l'exercice, AAAA-MM-JJ */
+  /** End of the financial year, YYYY-MM-DD */
   closedOn: string;
   revenue: number | null;
   netIncome: number | null;
@@ -10,7 +10,7 @@ export interface CompanyAccounts {
 
 export interface CompanyInfo {
   siren: string;
-  /** SIRET du siège */
+  /** SIRET of the head office */
   siret: string | null;
   name: string;
   legalForm: string | null;
@@ -20,12 +20,12 @@ export interface CompanyInfo {
   headcount: string | null;
   headcountYear: string | null;
   openSites: number | null;
-  /** Le plus récent d'abord */
+  /** Most recent first */
   accounts: CompanyAccounts[];
   fetchedAt: string;
 }
 
-/** Entreprise proposée quand on n'est pas sûr */
+/** Company suggested when we're not sure */
 export interface CompanyCandidate {
   siren: string;
   name: string;
@@ -33,11 +33,11 @@ export interface CompanyCandidate {
   createdOn: string | null;
   headcount: string | null;
   closed: boolean;
-  /** Son SIREN est écrit sur son site */
+  /** Its SIREN is written on its website */
   onSite: boolean;
 }
 
-/** Fiche (concurrent ou prospect) après la recherche. `candidates` vide avec une entreprise : trouvée et reliée */
+/** Record (competitor or lead) after the search. `candidates` empty with a company: found and linked */
 export interface CompanySearch<T> {
   detail: T;
   candidates: CompanyCandidate[];

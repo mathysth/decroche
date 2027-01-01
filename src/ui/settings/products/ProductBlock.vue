@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Un produit et ses champs à remplir client par client : pour chaque champ, combien de clients l'ont, combien
- * l'attendent, et la liste des uns et des autres.
+ * A product and its fields to fill in client by client: for each field, how many clients have it, how many are waiting
+ * for it, and the list of each.
  */
 import { computed } from 'vue';
 
@@ -135,7 +135,7 @@ h2 {
   font-weight: 650;
 }
 
-/* Tout l'en-tête ouvre la fiche ; le lien et le menu restent au-dessus */
+/* The whole header opens the record; the link and the menu stay on top */
 .open {
   padding: 0;
   border: 0;
@@ -221,7 +221,7 @@ h2 {
     align-items: center;
   }
 
-  /* Le nom et son menu, puis les nombres dessous */
+  /* The name and its menu, then the numbers below */
   .field-row {
     flex-wrap: wrap;
     row-gap: 0;

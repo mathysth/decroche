@@ -1,4 +1,4 @@
-/** Le menu en espaces, par de vraies requêtes : qui peut le changer, ce qui est refusé, et le menu d'avant */
+/** The menu in workspaces, through real requests: who can change it, what is refused, and the old menu */
 
 import { beforeAll, expect, it } from 'vitest';
 

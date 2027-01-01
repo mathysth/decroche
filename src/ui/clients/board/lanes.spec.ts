@@ -22,7 +22,7 @@ describe('colonnes des étapes', () => {
 
   it('met le client déplacé en tête de l’étape choisie sans attendre le serveur', () => {
     expect(idsBy({ id: 3, to: 'interested' })).toMatchObject({ new: [1, 4], interested: [3, 2] });
-    // Le serveur a répondu : son statut décide, il reste en tête
+    // The server replied: its status decides, it stays on top
     expect(idsBy({ id: 3, to: null })).toMatchObject({ new: [3, 1, 4], interested: [2] });
   });
 });

@@ -6,11 +6,11 @@ import { z } from 'zod';
 
 import { storedEncryptionKey } from './services/secrets/encryption-key.js';
 
-/** Racine du projet (src/server/config.ts ou dist/server/config.js → ../..) */
+/** Project root (src/server/config.ts or dist/server/config.js → ../..) */
 export const PACKAGE_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 /**
- * Dossier des données hors du repo : la même base quelle que soit la copie lancée (main ou branche). Sa config
- * `.env` y est lue aussi (scripts `dev:server` et `start`).
+ * Data folder outside the repo: the same database whichever copy is run (main or branch). Its `.env` config is read
+ * there too (`dev:server` and `start` scripts).
  */
 export const DEFAULT_DATA_DIR = resolve(homedir(), '.decroche');
 
@@ -19,7 +19,7 @@ const optionalString = z
   .optional()
   .transform((value) => (value && value.trim() !== '' ? value.trim() : undefined));
 
-/** Nombre facultatif écrit dans le .env (vide → undefined) */
+/** Optional number written in the .env (empty → undefined) */
 const optionalNumber = (check: (value: number) => boolean) =>
   optionalString
     .refine(
@@ -31,16 +31,16 @@ const optionalNumber = (check: (value: number) => boolean) =>
     .transform((value) => (value === undefined ? undefined : Number(value)));
 
 const EnvSchema = z.object({
-  /** Premier compte administrateur, créé au démarrage si la base n'a aucun compte */
+  /** First administrator account, created at startup if the database has no account */
   ADMIN_EMAIL: optionalString,
   ADMIN_PASSWORD: optionalString,
   ADMIN_NAME: optionalString,
-  /** Derrière Caddy : X-Forwarded-For porte l'IP réelle du visiteur (limite des essais de mot de passe) */
+  /** Behind Caddy: X-Forwarded-For carries the visitor's real IP (limit on password attempts) */
   TRUST_PROXY: optionalString,
-  /** Nom affiché comme expéditeur dans l'aperçu des e-mails */
+  /** Name shown as sender in the email preview */
   SENDER_NAME: optionalString,
   MONTHLY_BUDGET_USD: optionalNumber((n) => n > 0),
-  /** Ancien nom, en euros : converti avec USD_TO_EUR si MONTHLY_BUDGET_USD est absent */
+  /** Old name, in euros: converted with USD_TO_EUR if MONTHLY_BUDGET_USD is missing */
   MONTHLY_BUDGET_EUR: optionalNumber((n) => n > 0),
   USD_TO_EUR: optionalNumber((n) => n > 0),
   DATA_DIR: optionalString,
@@ -52,16 +52,16 @@ const EnvSchema = z.object({
   DISCOVERY_MODEL: optionalString,
   DISCOVERY_VERIFY_MODEL: optionalString,
   DISCOVERY_MAX_USD_PER_SEARCH: optionalNumber((n) => n > 0),
-  /** Ancien nom, en euros : converti avec USD_TO_EUR si DISCOVERY_MAX_USD_PER_SEARCH est absent */
+  /** Old name, in euros: converted with USD_TO_EUR if DISCOVERY_MAX_USD_PER_SEARCH is missing */
   DISCOVERY_MAX_EUR_PER_SEARCH: optionalNumber((n) => n > 0),
   NODE_ENV: optionalString,
-  /** Chromium ou Chrome à utiliser pour les PDF et les images, si celui de Playwright n'est pas installé */
+  /** Chromium or Chrome to use for PDFs and images, if Playwright's is not installed */
   CHROMIUM_PATH: optionalString,
-  /** Clé AES-256 (64 caractères hexadécimaux) qui chiffre les mots de passe des boîtes d'envoi */
+  /** AES-256 key (64 hexadecimal characters) that encrypts the passwords of sending mailboxes */
   ENCRYPTION_KEY: optionalString,
-  /** Ancien nom de ENCRYPTION_KEY */
+  /** Old name of ENCRYPTION_KEY */
   MAILBOX_ENCRYPTION_KEY: optionalString,
-  /** Où va le contenu des fichiers déposés ; sans elles, dans un dossier à côté de la base (services/files) */
+  /** Where the contents of uploaded files go; without them, in a folder next to the database (services/files) */
   DOCUMENTS_S3_ENDPOINT: optionalString,
   DOCUMENTS_S3_REGION: optionalString,
   DOCUMENTS_S3_BUCKET: optionalString,
@@ -71,43 +71,43 @@ const EnvSchema = z.object({
 });
 
 export interface AppConfig {
-  /** Premier administrateur créé au démarrage quand la base n'a aucun compte */
+  /** First administrator created at startup when the database has no account */
   bootstrapAdmin: {
     email: string | undefined;
     password: string | undefined;
     name: string | undefined;
   };
   trustProxy: boolean;
-  /** Cookie de session marqué Secure : derrière Caddy (HTTPS) ou en production */
+  /** Session cookie marked Secure: behind Caddy (HTTPS) or in production */
   secureCookies: boolean;
-  /** Expéditeur affiché dans l'aperçu des e-mails */
+  /** Sender shown in the email preview */
   senderName: string | undefined;
-  /** Valeur initiale du budget Claude du mois, en dollars */
+  /** Initial value of the month's Claude budget, in dollars */
   monthlyBudgetUsd: number;
   usdToEur: number;
   dataDir: string;
   port: number;
   host: string;
-  /** Valeurs acceptées pour l'en-tête Host (protection contre le DNS rebinding) */
+  /** Accepted values for the Host header (protection against DNS rebinding) */
   allowedHosts: string[];
   extractionModel: string;
   writingModel: string;
-  /** Recherche de prospects : planification et découverte avec la recherche web */
+  /** Lead search: planning and discovery with web search */
   discoveryModel: string;
-  /** Vérification des critères et enrichissement de chaque candidat */
+  /** Checking the criteria and enriching each candidate */
   discoveryVerifyModel: string;
-  /** Plafond par défaut des dépenses d'une recherche (jetons et recherches web), en dollars */
+  /** Default cap on a search's spending (tokens and web searches), in dollars */
   discoveryMaxUsdPerSearch: number;
   production: boolean;
-  /** Exécutable Chromium imposé */
+  /** Forced Chromium executable */
   chromiumPath: string | undefined;
-  /** Clé de chiffrement des secrets gardés dans la base ; sans variable, celle créée à côté de la base */
+  /** Encryption key for secrets kept in the database; without a variable, the one created next to the database */
   mailboxEncryptionKey: string | undefined;
-  /** Le S3 des fichiers déposés ; undefined : ils sont dans `dataDir` */
+  /** The S3 for uploaded files; undefined: they are in `dataDir` */
   filesS3: S3Config | undefined;
 }
 export interface S3Config {
-  /** Vide : AWS */
+  /** Empty: AWS */
   endpoint: string | undefined;
   region: string;
   bucket: string;
@@ -171,13 +171,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 const loaded = loadConfig();
 export const config: AppConfig = {
   ...loaded,
-  // Lue seulement quand on en a besoin : importer ce fichier n'écrit rien sur le disque
+  // Read only when needed: importing this file writes nothing to disk
   get mailboxEncryptionKey() {
     return loaded.mailboxEncryptionKey ?? storedEncryptionKey(loaded.dataDir);
   },
 };
 
-/** Outil joignable d'ailleurs que de cette machine (production, ou serveur hors de 127.0.0.1) : comptes obligatoires */
+/**
+ * Tool reachable from somewhere other than this machine (production, or server outside 127.0.0.1): accounts required
+ */
 export function isExposed(appConfig: Pick<AppConfig, 'production' | 'host'>): boolean {
   return appConfig.production || !['127.0.0.1', 'localhost', '::1'].includes(appConfig.host);
 }

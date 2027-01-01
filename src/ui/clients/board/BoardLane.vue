@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une étape et ses clients. Repliée, elle n'est plus qu'un nom, mais on peut encore y déposer une carte. */
+/** A stage and its clients. Collapsed, it is only a name, but a card can still be dropped on it. */
 import { ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -13,9 +13,9 @@ const props = defineProps<{
   step: Step;
   count: number;
   narrow: boolean;
-  /** Son nom la replie et la rouvre */
+  /** Its name collapses and reopens it */
   foldable: boolean;
-  /** Une carte est au-dessus : la lâcher la déplace ici */
+  /** A card is over it: releasing moves it here */
   aimed: boolean;
 }>();
 const emit = defineEmits<{ fold: [] }>();
@@ -112,7 +112,7 @@ button.name {
   font-weight: 400;
 }
 
-/* Replier : toujours visible pour les perdus, au survol pour les autres */
+/* Collapse: always visible for the lost ones, on hover for the others */
 .name svg {
   flex: none;
   margin-left: auto;
@@ -132,11 +132,11 @@ button.name {
   margin: 0;
   padding: 0 6px 16px;
   list-style: none;
-  /* Le geste de côté passe d'une colonne à l'autre */
+  /* The sideways swipe moves from one column to another */
   overscroll-behavior-x: auto;
 }
 
-/* Sous la barre des clients choisis */
+/* Under the selected-clients bar */
 .selecting {
   padding-bottom: 90px;
 }
@@ -167,7 +167,7 @@ button.name {
   }
 }
 
-/* ---- Repliée : son nom debout, sur toute la hauteur ---- */
+/* ---- Collapsed: its name upright, over the full height --- */
 .narrow {
   flex: 0 0 44px;
 }
@@ -204,7 +204,7 @@ button.name:hover {
     scroll-snap-align: start;
   }
 
-  /* Les noms sont au-dessus, tous sur une ligne */
+  /* The names are above, all on one line */
   h2 {
     position: absolute;
     width: 1px;

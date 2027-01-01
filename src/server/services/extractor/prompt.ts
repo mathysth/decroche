@@ -1,4 +1,4 @@
-/** Lecture d'un site pour remplir une fiche, quel que soit le métier. Un module peut remplacer ce texte. */
+/** Reading a site to fill in a record, whatever the trade. A module can replace this text. */
 export const EXTRACTION_SYSTEM = `Tu extrais la fiche d'une entreprise à partir du texte de son site web, pour préparer un premier contact commercial.
 
 Règles :

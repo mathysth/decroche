@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Sans clé de chiffrement, aucun mot de passe de boîte ne peut être gardé : comment la créer, une fois pour toutes */
+/** Without an encryption key, no mailbox password can be stored: how to create it, once and for all */
 import { tr } from '../../../shared/i18n';
 import CopyLine from '../shared/CopyLine.vue';
 import { WHERE_KEYS_GO } from '../shared/server-keys';

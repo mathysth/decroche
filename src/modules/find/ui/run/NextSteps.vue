@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Plus rien à trier : combien de gardés, les appeler, et ce qui est resté de côté */
+/** Nothing left to sort: how many kept, call them, and what was left aside */
 import { computed } from 'vue';
 
 import { formatMoney, isAdmin, plural, tr, whereNext } from '../../../../sdk/ui';

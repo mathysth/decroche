@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string">
 /**
- * Contrôle segmenté en pilule (.seg) : deux à quatre choix exclusifs toujours visibles (Tableau /
- * Colonnes, une durée). `role="radiogroup"`, flèches gauche et droite.
+ * Pill-shaped segmented control (.seg): two to four exclusive choices always visible (Table / Columns, a duration).
+ * `role="radiogroup"`, left and right arrows.
  */
 import { computed, ref } from 'vue';
 
@@ -12,13 +12,13 @@ const props = defineProps<{
   options: { value: T; label: string; icon?: IconName; count?: number | null }[];
   label: string;
   size?: 'sm' | 'md';
-  /** Les icônes seules ; le libellé se lit au survol et à voix haute */
+  /** Icons only; the label is read on hover and aloud */
   iconOnly?: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 const root = ref<HTMLElement | null>(null);
 
-/** Celui que Tab atteint : le choix en cours, ou le premier tant que rien n'est choisi */
+/** The one Tab reaches: the current choice, or the first as long as nothing is chosen */
 const reached = computed(() =>
   Math.max(
     0,

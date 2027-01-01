@@ -1,6 +1,7 @@
 /**
- * Adresses de Décroche : /clients, /agenda, /sales, /settings, /all pour tous les modules, /menu pour ranger, et /brand pour la charte. Chaque endroit déclare ses
- * pages dans son dossier, chaque module les siennes (modules/routes.ts). Les adresses d'avant mènent toujours au bon endroit (liens gardés, favoris, e-mails).
+ * Décroche addresses: /clients, /agenda, /sales, /settings, /all for all modules, /menu for organizing, and /brand for
+ * the style guide. Each area declares its pages in its folder, each module its own (modules/routes.ts). Old addresses
+ * still lead to the right place (saved links, bookmarks, e-mails).
  */
 import { nextTick } from 'vue';
 import {
@@ -25,8 +26,8 @@ import { settingsRoutes } from './settings/routes';
 
 const HOME = '/clients';
 
-/* ---- Anciennes adresses ---------------------------------------------------------------------------------------------- */
-/** Onglets de l'ancienne fiche : les textes et le journal sont dans la conversation */
+/* ---- Old addresses --------------------------------------------------------------------------------------------------- */
+/** Tabs of the old record: texts and the log are in the conversation */
 const LEAD_PAGES: Record<string, string> = {
   record: '/record',
   fiche: '/record',
@@ -37,7 +38,7 @@ const LEAD_PAGES: Record<string, string> = {
 function leadPath(id: unknown, tab: unknown): string {
   return `/clients/${String(id)}${typeof tab === 'string' ? (LEAD_PAGES[tab] ?? '') : ''}`;
 }
-/** Parties de l'ancienne page « Données & budget » */
+/** Parts of the old “Data & budget” page */
 const DATA_PAGES: Record<string, string> = {
   '#modeles': '/settings/models',
   '#envoi': '/settings/mailboxes',
@@ -54,7 +55,7 @@ const oldRoutes: RouteRecordRaw[] = [
   moved('/a-appeler', HOME),
   moved('/session', ({ query }) => ({ path: HOME, query: { ...query, run: '1' } })),
   moved('/prospects', ({ query }) =>
-    // `client` : aperçu ouvert dans la liste
+    // `client`: preview opened in the list
     Number(query.client) > 0
       ? { path: leadPath(query.client, null), query: {} }
       : { path: HOME, query: query.segment ? query : { filter: 'all', ...query } },
@@ -69,7 +70,7 @@ const oldRoutes: RouteRecordRaw[] = [
   moved(
     '/recherche/:id(\\d+)/:review(review)?',
     ({ params, query: { item, candidat, view, filter } }) => {
-      // La revue en liste et ses filtres sont devenus le tableau ; « À valider » est ce qu'on trie en arrivant
+      // The list review and its filters became the board; “To approve” is what gets sorted on arrival
       const inTable = view === 'list' || (filter && filter !== 'review');
       return {
         path: `/find/${String(params.id)}`,
@@ -101,7 +102,7 @@ const oldRoutes: RouteRecordRaw[] = [
   moved('/documents/:client(\\d+)?', ({ params }) => ({
     path: ['/m/documents', params.client].filter(Boolean).join('/'),
   })),
-  // Un message garde son lien : /inbox/2/145, /inbox/sent/2/145
+  // A message keeps its link: /inbox/2/145, /inbox/sent/2/145
   moved('/inbox/:rest(.*)*', ({ params }) => ({
     path: ['/m/inbox', params.rest ?? []].flat().join('/'),
   })),
@@ -109,7 +110,7 @@ const oldRoutes: RouteRecordRaw[] = [
   moved('/statuses', '/settings/statuses'),
   moved('/products', '/settings/products'),
   moved('/tags', '/settings/tags'),
-  // Leurs fiches ont changé de numéro
+  // Their records have changed numbers
   ...['/competitors', '/competitors/:id', '/sales/competitors', '/sales/competitors/:id'].map(
     (path) => moved(path, '/m/competitors'),
   ),
@@ -118,9 +119,9 @@ const oldRoutes: RouteRecordRaw[] = [
 ];
 
 export const router = createRouter({
-  // Sans fenêtre (les tests), les adresses restent en mémoire
+  // Without a window (tests), addresses stay in memory
   history: typeof window === 'undefined' ? createMemoryHistory() : createWebHistory(),
-  // Chaque zone défile toute seule, jamais la fenêtre
+  // Each area scrolls on its own, never the window
   scrollBehavior: () => false,
   routes: [
     { path: '/', redirect: HOME },
@@ -135,20 +136,20 @@ export const router = createRouter({
   ],
 });
 
-/** Pages réservées aux administrateurs : le serveur refuse aussi leurs appels */
+/** Pages reserved for administrators: the server also refuses their calls */
 router.beforeEach((to) => (to.meta.adminOnly && !isAdmin.value ? HOME : true));
 
-/** Plus ancienne adresse encore, `?prospect=<id>&onglet=…` : vers sa conversation */
+/** Even older address, `?prospect=<id>&onglet=…`: to their conversation */
 router.beforeEach((to) => {
   const id = Number(to.query.prospect);
   if (!Number.isInteger(id) || id <= 0) return true;
   return { path: leadPath(id, to.query.onglet), replace: true };
 });
 
-/** Un fichier qui ne charge pas, dit par Chrome et Firefox, par Safari (les deux suivants), et par Vite pour le CSS */
+/** A file that fails to load, as reported by Chrome and Firefox, by Safari (the next two), and by Vite for CSS */
 const NOT_LOADED =
   /dynamically imported module|importing a module script|JavaScript MIME type|preload CSS/i;
-/** Page chargée à la demande (la charte) : hors ligne, ou l'application a changé depuis qu'elle est ouverte */
+/** Page loaded on demand (the style guide): offline, or the app changed since it was opened */
 router.onError((error: unknown, to) => {
   if (!NOT_LOADED.test(String(error))) return;
   toast(
@@ -159,12 +160,12 @@ router.onError((error: unknown, to) => {
   );
 });
 
-/** Titre de l'onglet : « Clients | Décroche » */
+/** Tab title: “Clients | Décroche” */
 export function setPageTitle(title: string): void {
   document.title = tr('{title} | Décroche', { title });
 }
 
-/** La section visée (/settings/models#keys) peut n'apparaître qu'une fois les données lues : deux secondes au plus */
+/** The targeted section (/settings/models#keys) may only appear once the data is read: two seconds at most */
 function scrollToHash(hash: string, deadline = performance.now() + 2000): void {
   const target = document.getElementById(hash.slice(1));
   if (target) revealInScrollArea(target);
@@ -173,7 +174,7 @@ function scrollToHash(hash: string, deadline = performance.now() + 2000): void {
 
 router.afterEach((to, from, failure) => {
   if (failure) return;
-  // Même page, autres paramètres : elle a pu se donner un titre plus précis (le nom du client)
+  // Same page, other parameters: it may have given itself a more precise title (the client's name)
   if (to.path !== from.path) setPageTitle(String(to.meta.title));
   if (to.hash) void nextTick(() => scrollToHash(to.hash));
 });

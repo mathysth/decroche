@@ -1,4 +1,4 @@
-/** Les douze couleurs des statuts et des étiquettes, avec un nom : une couleur seule ne se lit pas à voix haute */
+/** The twelve colors of statuses and tags, with a name: a color alone cannot be read aloud */
 import { STATUS_PALETTE } from '../../../shared/statuses';
 import { tr } from '../../../shared/i18n';
 
@@ -23,7 +23,7 @@ const NAMES = [
 ];
 export const PALETTE = STATUS_PALETTE.map((color, index) => ({ ...color, name: NAMES[index]! }));
 
-/** Couleur du point : un texte blanc sur fond plein se reconnaît à son fond */
+/** Dot color: white text on a solid fill is recognized by its background */
 export const dotOf = ({ color, background }: Color): string =>
   color.toLowerCase() === '#ffffff' ? background : color;
 export const sameColor = (a: Color, b: Color): boolean =>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Tout ce qui est allumé, par sujet : d'ici on ouvre une page, et on choisit ses espaces */
+/** Everything that is enabled, by topic: from here you open a page, and choose your spaces */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -41,7 +41,7 @@ const found = computed(() => {
     return words.every((word) => text.includes(word));
   });
 });
-/** Une page de deux sujets est sous le premier : ici, chacune n'est qu'une fois */
+/** A page with two topics is under the first: here, each appears only once */
 const groups = computed(() =>
   [
     ...SPACE_CATEGORIES.map((id) => ({
@@ -64,7 +64,7 @@ function choose(page: MenuPage, key: string): void {
 }
 
 const field = ref<HTMLInputElement | null>(null);
-// Au doigt, le clavier cacherait la moitié de la page
+// With touch, the keyboard would hide half the page
 onMounted(() => !phone.value && field.value?.focus());
 </script>
 
@@ -172,7 +172,7 @@ onMounted(() => !phone.value && field.value?.focus());
       </p>
 
       <ul v-if="phone && !query.trim()" class="list-plain links">
-        <!-- Ceux qui n'ont pas la place en bas de l'écran -->
+        <!-- Those that don't have room at the bottom of the screen -->
         <li v-for="space in spaces.slice(PHONE_SPACES)" :key="space.id">
           <RouterLink :to="doorOf(space)" @click="chooseSpace(space.id)"
             ><Icon :name="space.glyph" :size="19" />{{
@@ -347,7 +347,7 @@ h2 {
   text-align: left;
 }
 
-/* Pas de survol au doigt : le bouton se voit toujours */
+/* No hover with touch: the button is always visible */
 @media (hover: none), (max-width: 860px) {
   .more {
     width: 44px;

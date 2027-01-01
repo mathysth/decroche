@@ -1,6 +1,6 @@
 /**
- * Erreur dont le statut HTTP est choisi par celui qui la lève : un module n'a pas à s'inscrire dans la liste du noyau.
- * Son message s'affiche tel quel à l'utilisateur.
+ * Error whose HTTP status is chosen by whoever throws it: a module doesn't have to register in the core's list. Its
+ * message is shown as is to the user.
  */
 export class AppError extends Error {
   constructor(

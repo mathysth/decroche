@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Tout sélectionner » : en tête du tableau, et à côté de la recherche sur téléphone, où le tableau n'a pas de tête */
+/** “Select all”: at the head of the table, and next to the search on a phone, where the table has no head */
 import { UiCheckbox } from '../../../../sdk/components';
 import { tr } from '../../../../sdk/ui';
 import type { Table } from './table';

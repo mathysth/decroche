@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Avec l'IA » : ce qu'on a demandé, ce qu'elle a fait, et de quoi demander la suite */
+/** “With AI”: what was asked, what it did, and a way to ask for more */
 import { computed, nextTick, ref, watch } from 'vue';
 
 import { Icon, Spinner } from '../../../../sdk/components';
@@ -31,7 +31,7 @@ function onEnter(event: KeyboardEvent): void {
   void send();
 }
 
-/** On suit ce qui s'écrit, sauf si on est remonté lire */
+/** We follow what is being written, unless the reader has scrolled up */
 let following = true;
 const onScroll = () => {
   const el = list.value!;
@@ -45,7 +45,7 @@ watch(
   },
   { deep: true, immediate: true, flush: 'post' },
 );
-/** Revenir avant une demande ancienne jetterait aussi les suivantes : on ne le propose que sur la dernière */
+/** Going back before an old request would also throw away the later ones: it is only offered on the last one */
 const last = computed(() => turns.value.at(-1)?.id);
 </script>
 

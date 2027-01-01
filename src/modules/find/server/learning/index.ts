@@ -1,12 +1,12 @@
 /**
- * Écarts expliqués et consignes apprises :
+ * Explained rejections and learned instructions:
  *
- * 1. en écartant un candidat, tu dis pourquoi (raison rapide et note) : l'écart va dans l'historique ;
- * 2. « Mettre à jour les consignes » envoie à l'IA (tâche « learning ») les écarts pas encore traités et les consignes
- *    actuelles ; elle propose une liste complète (garder, reformuler, ajouter, retirer), que tu acceptes ou ajustes ;
- *    rien n'est appliqué sans toi ;
- * 3. les consignes actives sont figées sur chaque nouvelle recherche et ajoutées aux prompts système du plan, de la
- *    découverte et de la vérification (logic.ts, withLearnedRules).
+ * 1. when rejecting a candidate, you say why (quick reason and note): the rejection goes into the history;
+ * 2. “Update the instructions” sends the AI (task “learning”) the rejections not yet processed and the current
+ *    instructions; it proposes a complete list (keep, reword, add, remove), which you accept or adjust;
+ *    nothing is applied without you;
+ * 3. the active instructions are frozen on each new search and added to the system prompts of the plan, the
+ *    discovery and the verification (logic.ts, withLearnedRules).
  */
 import {
   modelFor,
@@ -55,9 +55,10 @@ import {
   suggestionCount,
 } from './logic.js';
 
-// --- Écarts -----------------------------------------------------------------------------------------------------------
+// --- Rejections
+// -----------------------------------------------------------------------------------------------------------
 
-/** Enregistre l'écart d'un candidat (raison et note, ou « Passer » : code null) */
+/** Records a candidate's rejection (reason and note, or “Skip”: code null) */
 export function recordRejection(
   item: DiscoveryItem,
   searchPrompt: string,
@@ -75,31 +76,31 @@ export function recordRejection(
 
 export { withdrawFeedback };
 
-/** Bandeau « N nouveaux écarts : mettre à jour les consignes ? » ; null quand il n'y a rien à proposer */
+/** Banner “N new rejections: update the instructions?”; null when there is nothing to propose */
 export function learningSuggestion(): number | null {
   return suggestionCount(unprocessedCount(), suggestionDismissedAt());
 }
 
-/** Masque le bandeau jusqu'au prochain palier de 10 écarts */
+/** Hides the banner until the next tier of 10 rejections */
 export function dismissSuggestion(): void {
   const count = unprocessedCount();
   setSuggestionDismissedAt(Math.floor(count / SUGGESTION_STEP) * SUGGESTION_STEP);
 }
 
-// --- Consignes figées sur une recherche -------------------------------------------------------------------------------
+// --- Instructions frozen on a search -------------------------------------------------------------------------------
 
-/** Consignes à figer sur une nouvelle recherche, avec leur empreinte */
+/** Instructions to freeze on a new search, with their fingerprint */
 export function rulesSnapshot(): { json: string; hash: string } {
   const rules = activeRules();
   return { json: JSON.stringify(rules), hash: rulesHash(rules) };
 }
 
-/** Vrai si les consignes actives ne sont plus celles figées sur la recherche */
+/** True if the active instructions are no longer those frozen on the search */
 export function rulesOutdated(snapshot: readonly LearnedRuleSnapshot[]): boolean {
   return rulesHash(snapshot) !== rulesHash(activeRules());
 }
 
-// --- Page « Apprentissages » ------------------------------------------------------------------------------------------
+// --- “Learnings” page ------------------------------------------------------------------------------------------
 
 function pendingPrompt() {
   const feedback = unprocessedFeedback(MAX_FEEDBACK_PER_UPDATE);
@@ -128,8 +129,8 @@ export function learningOverview(): LearningResponse {
 }
 
 /**
- * « Mettre à jour les consignes » : un appel à l'IA (payant, budget du mois vérifié avant). La proposition est gardée
- * jusqu'à ce que tu l'acceptes ou l'abandonnes ; rien n'est appliqué ici.
+ * “Update the instructions”: an AI call (paid, month's budget checked first). The proposal is kept until you accept or
+ * drop it; nothing is applied here.
  */
 export async function proposeRules(): Promise<RuleProposal> {
   const { feedback, rules, prompt } = pendingPrompt();
@@ -167,8 +168,8 @@ export function discardProposal(): void {
 }
 
 /**
- * Applique les changements retenus (update, new, remove ; keep n'a rien à faire) et marque comme traités les écarts
- * envoyés à l'IA. Une consigne reformulée garde son état (active ou non) et cumule ses écarts.
+ * Applies the selected changes (update, new, remove; keep has nothing to do) and marks the rejections sent to the AI as
+ * processed. A reworded instruction keeps its state (active or not) and accumulates its rejections.
  */
 export function applyRuleChanges(
   changes: readonly Pick<RuleChange, 'action' | 'ruleId' | 'text' | 'feedbackIds'>[],

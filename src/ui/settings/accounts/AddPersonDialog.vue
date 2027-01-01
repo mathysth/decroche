@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ajouter quelqu'un à l'équipe : sans mot de passe choisi, le serveur en crée un, montré une seule fois */
+/** Add someone to the team: without a chosen password, the server creates one, shown only once */
 import { reactive } from 'vue';
 
 import type { AccountPasswordResult, UserRole } from '../../../shared/accounts';

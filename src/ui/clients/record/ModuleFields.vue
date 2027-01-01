@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Champs ajoutés à la fiche par les modules : un bloc par module, sans qu'il ait à écrire un écran */
+/** Fields added to the record by modules: one block per module, without it having to write a screen */
 import { trServer } from '../../../shared/i18n';
 import {
   recordFieldKey,
@@ -17,7 +17,7 @@ const draft = defineModel<RecordDraft>({ required: true });
 
 const valueOf = (key: string): RecordFieldValue => draft.value.custom[key] ?? null;
 const textOf = (key: string): string => String(valueOf(key) ?? '');
-/** Vide : on ne sait pas, et la fiche redevient comme avant */
+/** Empty: we don't know, and the record goes back to how it was */
 function set(key: string, value: RecordFieldValue): void {
   if (value === null || value === '') delete draft.value.custom[key];
   else draft.value.custom[key] = value;

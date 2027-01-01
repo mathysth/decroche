@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Chargement et erreur d'une page de réglages. Une relecture ratée le dit sans effacer ce qui est déjà affiché. */
+/** Loading and error state of a settings page. A failed reread says so without erasing what is already displayed. */
 import Icon from '../../components/Icon.vue';
 import { tr } from '../../../shared/i18n';
 

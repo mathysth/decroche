@@ -1,6 +1,7 @@
 /**
- * La page isolée d'un module (server/module-frame.ts). Elle attend le code, prépare la langue, puis montre la vue
- * demandée. Tout ce que le module veut du reste de l'application part en message ; ModuleFrame.vue répond.
+ * The isolated page of a module (server/module-frame.ts). It waits for the code, prepares the language, then shows the
+ * requested view. Everything the module wants from the rest of the application goes out as a message; ModuleFrame.vue
+ * answers.
  */
 import type { FromFrame, ToFrame } from '../../shared/module-frame';
 import { setupLocale } from '../i18n';
@@ -8,7 +9,7 @@ import '../styles/tokens.css';
 import '../styles/app.css';
 import './frame.css';
 
-/** La seule page qui peut encadrer celle-ci est la nôtre (frame-ancestors) ; ouverte seule, elle ne fait rien */
+/** The only page that can frame this one is ours (frame-ancestors); opened on its own, it does nothing */
 export const send = (message: FromFrame): void => window.parent.postMessage(message, '*');
 
 type Start = Extract<ToFrame, { type: 'start' }>;
@@ -23,7 +24,7 @@ window.addEventListener('message', (event: MessageEvent<ToFrame>) => {
 
 async function start(message: Start): Promise<void> {
   try {
-    // Le kit lit ses libellés en se chargeant : la langue passe avant
+    // The kit reads its labels as it loads: the language comes first
     await setupLocale(message.context.locale);
     const { show } = await import('./show');
     show(message);

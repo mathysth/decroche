@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce que coûte chaque modèle, pour qui veut comparer avant de choisir */
+/** What each model costs, for anyone who wants to compare before choosing */
 import type { ModelSettingsResponse } from '../../../shared/types';
 import { tr, trServer } from '../../../shared/i18n';
 import Fold from '../../components/Fold.vue';

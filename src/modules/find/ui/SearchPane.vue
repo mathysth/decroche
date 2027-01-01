@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Une recherche, racontée comme une conversation : la demande, le plan, ce qu'il rapporte. On trie un lieu à la
- * fois ; « Tout voir » montre les mêmes lieux dans un tableau, dont chaque ligne ouvre la même carte.
+ * A search, told as a conversation: the request, the plan, what it brings back. You sort one place at a time; “See all”
+ * shows the same places in a table, where each row opens the same card.
  */
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -45,7 +45,7 @@ const props = defineProps<{ id: number }>();
 const route = useRoute();
 const router = useRouter();
 
-/* ---- La recherche, avec ce qui vient d'être décidé ici ---------------------------------------------------------------- */
+/* ---- The search, with what has just been decided here ----------------------------------------------------------------- */
 const opened = useSearch(props.id);
 const { detail, error, missing, busy, active, load, update, replaceItem } = opened;
 const decisions = useDecisions(async () => {
@@ -69,20 +69,20 @@ const actions = useActions(props.id, opened, async () => {
   return saved;
 });
 
-/** La ligne de la liste dit déjà où elle en est, avant que le détail arrive */
+/** The list row already says where it stands, before the detail arrives */
 const row = computed(
   () => search.value ?? (missing.value ? null : searches.value.find(({ id }) => id === props.id)),
 );
 watch(search, (now) => now && showSearch(now));
 onUnmounted(closeSearch);
-// Chaque navigation remet le titre de l'onglet à « Trouver »
+// Each navigation resets the tab title to “Find”
 watch(
   [() => row.value?.title || row.value?.prompt, () => route.fullPath],
   ([prompt]) => prompt && setPageTitle(prompt),
   { flush: 'post', immediate: true },
 );
 
-/* ---- Trier un par un, ou tout voir ------------------------------------------------------------------------------------- */
+/* ---- Sort one by one, or see everything -------------------------------------------------------------------------------- */
 const table = useTable(items, active);
 const { picked, pickedItems } = table;
 const { inTable, current, exit, show, decide, undo, step, place } = useTriage(
@@ -153,7 +153,7 @@ useKeys((key) => {
   return true;
 });
 
-/* ---- Le lieu à trier en haut de l'écran, la conversation juste au-dessus ----------------------------------------------- */
+/* ---- The place to sort at the top of the screen, the conversation just above ------------------------------------------- */
 const scroller = ref<HTMLElement | null>(null);
 const slot = ref<HTMLElement | null>(null);
 function toCard(): void {
@@ -162,7 +162,7 @@ function toCard(): void {
 }
 watch(scroller, toCard, { flush: 'post' });
 
-/** Un lieu en remplace un autre. Le tout premier trouvé, lui, ne fait rien bouger : on lit peut-être encore le plan */
+/** One place replaces another. The very first one found moves nothing: the plan may still be being read */
 let replaced = false;
 watch(
   () => current.value?.id,
@@ -173,7 +173,7 @@ watch(
 );
 const onEnter = () => replaced && toCard();
 
-/** « En trouver d'autres » sans attendre d'avoir tout trié */
+/** “Find more” without waiting until everything is sorted */
 const request = ref<HTMLElement | null>(null);
 const asking = ref(false);
 async function askMore(): Promise<void> {
@@ -188,11 +188,11 @@ async function more(count: number, wish: string): Promise<void> {
   if (await actions.more(count, wish)) asking.value = false;
 }
 
-/** Elle vient de finir sous nos yeux : le bandeau le dit, sauf si la conversation le raconte déjà */
+/** It has just finished before our eyes: the banner says so, unless the conversation already does */
 const justEnded = ref(false);
 watch(active, (now, before) => (justEnded.value = before && !now));
 
-/** Un seul bouton principal : garder, sinon appeler, sinon reprendre ou chercher encore */
+/** A single main button: keep, otherwise call, otherwise resume or search again */
 const tableResults = computed(() => inTable.value && !current.value && items.value.length > 0);
 const nothingElse = computed(() => !current.value && !search.value?.counts.accepted);
 const halted = computed(() => !!search.value && isHalted(search.value.status));
@@ -482,7 +482,7 @@ const bar = computed(() => {
   margin-top: var(--s2);
 }
 
-/* ---- La carte part du côté de la décision, la suivante prend sa place ---- */
+/* ---- The card leaves toward the side of the decision, the next one takes its place --- */
 .pushed {
   touch-action: pan-y;
   transition: transform var(--t-mid) var(--ease);

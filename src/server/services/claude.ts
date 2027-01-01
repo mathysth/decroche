@@ -1,6 +1,6 @@
 /**
- * Appels à Claude avec sortie structurée (schéma zod), budget mensuel et suivi du coût de chaque appel.
- * Le prompt système, stable, est mis en cache (cache_control) : les appels suivants le paient au dixième du prix.
+ * Claude calls with structured output (zod schema), monthly budget and cost tracking of each call. The system prompt,
+ * which is stable, is cached (cache_control): later calls pay for it at a tenth of the price.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -13,7 +13,7 @@ let client: { key: string; anthropic: Anthropic } | null = null;
 
 export function anthropic(): Anthropic {
   const key = apiKey('ANTHROPIC_API_KEY');
-  // Jamais d'autres identifiants trouvés sur le serveur : chacun paie avec sa clé
+  // Never any other credentials found on the server: everyone pays with their own key
   if (!key)
     throw new ClaudeError('Il manque ta clé Claude : ajoute-la dans Réglages, Modèles et budget.');
   if (client?.key !== key) client = { key, anthropic: new Anthropic({ apiKey: key }) };
@@ -33,13 +33,13 @@ export interface StructuredCall<S extends z.ZodType> {
   user: string;
   schema: S;
   leadId: number | null;
-  /** Recherche de prospects concernée : le coût s'ajoute à celui de la recherche */
+  /** Lead search concerned: the cost is added to the search's cost */
   searchId?: number | null;
   purpose: string;
   maxTokens?: number;
 }
 
-/** Erreur du SDK → message français (les autres erreurs passent telles quelles) */
+/** SDK error → French message (other errors pass through as is) */
 export function toClaudeError(error: unknown): unknown {
   if (error instanceof Anthropic.AuthenticationError)
     return new ClaudeError('Clé Claude refusée : change-la dans Réglages, Modèles et budget.');
@@ -47,7 +47,7 @@ export function toClaudeError(error: unknown): unknown {
     return new ClaudeError('Limite de débit Claude atteinte : réessaie dans une minute.');
   if (error instanceof Anthropic.APIError)
     return new ClaudeError(`Erreur de l'API Claude (${error.status ?? '?'}) : ${error.message}`);
-  // Réponse coupée en plein JSON (souvent max_tokens trop bas pour la réflexion du modèle)
+  // Response cut off in the middle of the JSON (often max_tokens too low for the model's reasoning)
   if (
     error instanceof Anthropic.AnthropicError &&
     error.message.includes('Failed to parse structured output')

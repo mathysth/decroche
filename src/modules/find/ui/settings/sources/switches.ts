@@ -1,4 +1,4 @@
-/** Quelles sources serviront à la prochaine recherche, et lesquelles ne peuvent pas changer */
+/** Which sources will be used for the next search, and which ones can't change */
 import type {
   DiscoverySourceId,
   SourceInfo,
@@ -10,14 +10,14 @@ import { problemOf } from './words';
 export interface SourceSwitch {
   source: DiscoverySourceId;
   type: SourceInfo['type'];
-  /** Google complète les lieux trouvés par les autres. Seul, il ne trouve rien. */
+  /** Google fills in the places found by the others. On its own, it finds nothing. */
   finds: boolean;
-  /** Ce qui empêche de s'en servir ; l'interrupteur ne bouge pas */
+  /** What prevents using it; the switch doesn't move */
   problem: string | null;
-  /** On comptait dessus : ce problème-là se voit */
+  /** We were counting on it: that problem shows */
   broken: boolean;
   on: boolean;
-  /** Il faut toujours une source qui cherche : la dernière en service ne se coupe pas */
+  /** There must always be a source that searches: the last one in service can't be turned off */
   last: boolean;
 }
 
@@ -44,6 +44,6 @@ export function switchesOf(
   return rows.map((row) => ({ ...row, last: finders.length === 1 && row === finders[0] }));
 }
 
-/** Plus aucune ne cherche : une clé retirée, ou un réglage ancien */
+/** None is searching anymore: a removed key, or an old setting */
 export const findsNothing = (rows: readonly SourceSwitch[]): boolean =>
   !!rows.length && !rows.some(searches);

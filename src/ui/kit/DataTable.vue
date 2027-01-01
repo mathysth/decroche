@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un tableau trié, cherché et paginé. Les données restent dans la page : tout répond tout de suite. */
+/** A table that is sorted, searched and paginated. The data stays in the page: everything responds right away. */
 import { computed, ref, watch } from 'vue';
 
 import { plural, tr } from './words';
@@ -14,7 +14,7 @@ interface Column {
   format?: ValueFormat;
   align?: 'left' | 'right';
   width?: number;
-  /** Faux : cette colonne ne se trie pas */
+  /** False: this column can't be sorted */
   sort?: boolean;
 }
 const props = withDefaults(
@@ -61,7 +61,7 @@ const shown = computed(() =>
 );
 watch([typed, order], () => (page.value = 0));
 
-/** Un nombre se lit d'abord du plus grand, un nom de A à Z ; un second clic retourne */
+/** A number reads from largest first, a name from A to Z; a second click reverses */
 function sortBy(column: Column): void {
   const same = order.value?.key === column.key;
   order.value = { key: column.key, desc: same ? !order.value!.desc : isNumeric(column.format) };
@@ -69,7 +69,7 @@ function sortBy(column: Column): void {
 const ariaSort = (key: string) =>
   order.value?.key !== key ? undefined : order.value.desc ? 'descending' : 'ascending';
 
-/* ---- Cocher ------------------------------------------------------------------------------------------------------- */
+/* ---- Check -------------------------------------------------------------------------------------------------------- */
 const chosen = computed(() => new Set(props.selected));
 const everyone = computed(() => sorted.value.map((row, index) => idOf(row, index)));
 const allChosen = computed(
@@ -83,7 +83,7 @@ function choose(id: number | string, on: boolean): void {
 }
 const chooseAll = (on: boolean) => emit('update:selected', on ? [...everyone.value] : []);
 
-/** Un clic sur un bouton ou un lien de la ligne n'ouvre pas la ligne */
+/** A click on a button or link in the row doesn't open the row */
 function open(event: Event, row: Row): void {
   if (!props.onOpen || (event.target as Element).closest('a, button, input, label, select')) return;
   if (window.getSelection()?.toString()) return;

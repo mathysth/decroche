@@ -1,51 +1,51 @@
 /**
- * Statuts des prospects gérés par l'admin.
+ * Prospect statuses managed by the admin.
  *
- * Deux sortes de statuts :
- * - les 8 statuts de base (`LeadStatus`), qui portent la logique de l'appli (étapes, session d'appels, arrêt des
- *   e-mails) et que l'appli pose elle-même (appel noté, e-mail parti, compte repris…). On les renomme et on les colore,
- *   on ne les supprime pas ;
- * - les statuts libres créés par l'admin : un nom et une couleur, sans aucun effet. Leur `role` vaut `libre`.
+ * Two kinds of statuses:
+ * - the 8 base statuses (`LeadStatus`), which carry the app's logic (stages, call session, stopping
+ *   emails) and which the app sets itself (call logged, email sent, account claimed…). They can be renamed and colored,
+ *   not deleted;
+ * - custom statuses created by the admin: a name and a color, with no effect. Their `role` is `libre`.
  */
 import { LEAD_STATUSES, type LeadStatus } from './types.js';
 
 export interface StatusDef {
   key: string;
   label: string;
-  /** Couleur du texte et du point */
+  /** Text and dot color */
   color: string;
-  /** Fond de la pastille */
+  /** Pill background */
   background: string;
-  /** Le statut de base lui-même, ou `libre` pour un statut créé par l'admin */
+  /** The base status itself, or `libre` for a status created by the admin */
   role: StatusRole;
   automatic: boolean;
   isDefault: boolean;
   position: number;
 }
 
-/** Rôle d'un statut libre : il ne déclenche rien */
+/** Role of a custom status: it triggers nothing */
 export const FREE_ROLE = 'libre';
 export type StatusRole = LeadStatus | typeof FREE_ROLE;
 
-/** Un des 8 statuts de base, non supprimable */
+/** One of the 8 base statuses, cannot be deleted */
 export function isBaseStatus(key: string): key is LeadStatus {
   return (LEAD_STATUSES as readonly string[]).includes(key);
 }
 
-/** Prospect qui avance : intéressé, ou contacté par e-mail. Le lien envoyé est à part (`linkSentAt`). */
+/** Prospect moving forward: interested, or contacted by email. The link sent is tracked separately (`linkSentAt`). */
 export function isEngaged(role: StatusRole): boolean {
   return role === 'interesse' || role === 'lien_envoye';
 }
 
 /**
- * « Rappeler » et « Pas de réponse » ne remplacent pas le statut d'un prospect qui avance. Il reste
- * intéressé, seule la date de son rappel change.
+ * “Call back” and “No answer” do not replace the status of a prospect moving forward. They stay interested, only their
+ * callback date changes.
  */
 export function keepsStatus(current: StatusRole, next: StatusRole): boolean {
   return isEngaged(current) && (next === 'rappeler' || next === 'pas_de_reponse');
 }
 
-/** Ce qu'il pense de l'offre : un seul avis à la fois */
+/** What they think of the offer: only one opinion at a time */
 const OPINIONS: readonly StatusRole[] = [
   'converti',
   'ne_plus_contacter',
@@ -53,8 +53,8 @@ const OPINIONS: readonly StatusRole[] = [
   'interesse',
 ];
 /**
- * Un client porte autant de statuts qu'il faut : « Pas intéressé » ET « Contacté par e-mail ». Le premier de cet ordre
- * est le principal, celui qui décide de la suite (étape, appels, relances). Les autres sont affichés et filtrables.
+ * A client carries as many statuses as needed: “Not interested” AND “Contacted by email”. The first in this order is
+ * the main one, which decides what comes next (stage, calls, follow-ups). The others are shown and filterable.
  */
 const STRENGTH: readonly StatusRole[] = [
   ...OPINIONS,
@@ -67,12 +67,15 @@ const STRENGTH: readonly StatusRole[] = [
 type RoleOf = (key: string) => StatusRole;
 const strengthOf = (key: string, roleOf: RoleOf) => STRENGTH.indexOf(roleOf(key));
 
-/** Tous ses statuts, le principal d'abord */
+/** All their statuses, the main one first */
 export function statusesOf(lead: { status: string; alsoStatuses: readonly string[] }): string[] {
   return [lead.status, ...lead.alsoStatuses];
 }
 
-/** Coche un statut de plus. Un avis remplace l'autre ; « À appeler » s'efface devant tout le reste, et repart de zéro. */
+/**
+ * Ticks one more status. An opinion replaces the other; “To call” gives way to everything else, and starts from
+ * scratch.
+ */
 export function addStatus(current: readonly string[], key: string, roleOf: RoleOf): string[] {
   const role = roleOf(key);
   if (role === 'a_appeler') return [key];
@@ -85,15 +88,15 @@ export function addStatus(current: readonly string[], key: string, roleOf: RoleO
   return [...kept, key].sort((a, b) => strengthOf(a, roleOf) - strengthOf(b, roleOf));
 }
 
-/** Décoche un statut ; `fallback` quand il n'en reste aucun */
+/** Unticks a status; `fallback` when none is left */
 export function removeStatus(current: readonly string[], key: string, fallback: string): string[] {
   const left = current.filter((other) => other !== key);
   return left.length ? left : [fallback];
 }
 
 /**
- * Le principal passe à `next` (appel noté, carte déplacée) : ce qui reste vrai à côté. Ce qui passerait avant lui s'en va,
- * sinon « Intéressé » reviendrait après un retour en arrière voulu.
+ * The main one moves to `next` (call logged, card moved): what stays true alongside. Whatever would come before it goes
+ * away, otherwise “Interested” would come back after a deliberate step back.
  */
 export function keptBeside(current: readonly string[], next: string, roleOf: RoleOf): string[] {
   if (roleOf(next) === 'a_appeler') return [];
@@ -102,7 +105,7 @@ export function keptBeside(current: readonly string[], next: string, roleOf: Rol
   );
 }
 
-/** Couleurs proposées pour un statut (texte, fond) */
+/** Colors offered for a status (text, background) */
 export const STATUS_PALETTE: { color: string; background: string }[] = [
   { color: '#2a628f', background: '#e4eff9' },
   { color: '#0d6b74', background: '#ddf1f2' },
@@ -120,7 +123,10 @@ export const STATUS_PALETTE: { color: string; background: string }[] = [
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-/** Couleurs posées à la création de la base. Tant que l'admin n'y a pas touché, l'interface prend celles de la charte. */
+/**
+ * Colors set when the database is created. As long as the admin has not touched them, the interface uses those of the
+ * style guide.
+ */
 export const ORIGINAL_COLORS: Record<LeadStatus, [string, string]> = {
   a_appeler: ['#2a628f', '#e4eff9'],
   pas_de_reponse: ['#56636f', '#eceff2'],
@@ -132,7 +138,7 @@ export const ORIGINAL_COLORS: Record<LeadStatus, [string, string]> = {
   ne_plus_contacter: ['#a12626', '#fbe7e7'],
 };
 
-/** Couleur d'origine d'un statut de base, et le point que la charte lui donne à la place */
+/** Original color of a base status, and the dot the style guide gives it instead */
 export function originalColor(
   key: string,
 ): { color: string; background: string; dot: string } | null {
@@ -141,7 +147,7 @@ export function originalColor(
   return { color, background, dot: `var(--st-${key})` };
 }
 
-/** Couleur du point (un statut en texte blanc sur fond plein prend la couleur de son fond) */
+/** Dot color (a status with white text on a solid background takes the color of its background) */
 export function dotOf({ key, color, background }: StatusDef): string {
   const original = originalColor(key);
   if (color === original?.color && background === original.background) return original.dot;

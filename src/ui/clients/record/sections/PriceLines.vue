@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les tarifs d'une salle : une ligne chacun, et Entrée passe à la suivante sans lâcher le clavier */
+/** A room's rates: one line each, and Enter moves to the next without letting go of the keyboard */
 import { computed, nextTick, ref } from 'vue';
 
 import { formatter } from '../../../../shared/base';
@@ -27,12 +27,12 @@ const currency = computed(() =>
   formatter(currentLocale()).currencySymbol(currencyOf(props.country)),
 );
 
-/** La ligne où l'on écrit : son prix n'est pas encore oublié, il arrive */
+/** The line being typed in: its price isn't forgotten yet, it's coming */
 const current = ref<number | null>(null);
 const isWrong = (price: PriceDraft): boolean =>
   price.key !== current.value && !isBlank(price) && Number.isNaN(readAmount(price.amount));
 
-/** Dit comme on l'a compris : « 1h30 » devient « 1 h 30 » */
+/** Said as understood: “1h30” becomes “1 h 30” */
 function tidy(price: PriceDraft): void {
   const [minutes, cents] = [readDuration(price.duration), readAmount(price.amount)];
   if (minutes) price.duration = durationText(minutes);
@@ -139,7 +139,7 @@ ul {
 }
 
 @media (max-width: 860px) {
-  /* Le nom sur toute la largeur, sa durée et son prix dessous */
+  /* The name on the full width, its duration and price below */
   li {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control-h);
   }

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Le signe : le titre est la commande, le combiné se pose, sonne et se lève. Puis ses règles, et de quoi l'emporter. */
+/**
+ * The sign: the title is the control, the handset is put down, rings and lifts. Then its rules, and a way to take it
+ * with you.
+ */
 import { onUnmounted, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -33,7 +36,7 @@ const GROUNDS = [
 ];
 const ground = ref(GROUNDS[0]!);
 
-/** Copies sans animation, pour l'export */
+/** Copies without animation, for export */
 const files = ref<HTMLElement>();
 const save = (selector: string, name: string) =>
   downloadSvg(files.value?.querySelector<SVGSVGElement>(selector), name);

@@ -1,4 +1,4 @@
-/** Envoi au clic, réponses et ouvertures, sur une vraie base jetable ; seuls le SMTP et l'IMAP sont simulés */
+/** Sending on click, replies and opens, on a real throwaway database; only SMTP and IMAP are simulated */
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 

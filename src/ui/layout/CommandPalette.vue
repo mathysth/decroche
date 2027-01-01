@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Recherche partout (⌘K) : un client, une page, une action. Avant de taper, les derniers clients ouverts et de quoi aller
- * vite. ↑ ↓ pour se déplacer, Entrée pour ouvrir, Échap pour fermer.
+ * Search everywhere (⌘K): a client, a page, an action. Before typing, the last clients opened and quick shortcuts. ↑ ↓
+ * to move, Enter to open, Escape to close.
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
@@ -40,7 +40,7 @@ interface Entry {
   hint?: string;
   icon?: IconName;
   lead?: LeadSummary;
-  /** Autres mots qui mènent ici, dans la langue de l'interface */
+  /** Other words that lead here, in the interface language */
   words?: string;
   to?: RouteLocationRaw;
   run?: () => void;
@@ -49,7 +49,7 @@ interface Group {
   title: string;
   entries: Entry[];
 }
-/** Au-delà, la page Clients montre mieux */
+/** Beyond that, the Clients page shows it better */
 const MAX = 6;
 
 const query = ref('');
@@ -79,7 +79,7 @@ const recent = computed(() =>
   recentIds.value.flatMap((id) => leads.value.find((lead) => lead.id === id) ?? []).slice(0, 4),
 );
 
-/* ---- Pages et actions ------------------------------------------------------------------------------------------------- */
+/* ---- Pages and actions ------------------------------------------------------------------------------------------------ */
 const ACTIONS = computed<Entry[]>(() => [
   {
     key: 'run',
@@ -122,7 +122,7 @@ const ACTIONS = computed<Entry[]>(() => [
   },
 ]);
 const PAGES = computed<Entry[]>(() => [
-  // Même celles qui ne sont dans aucun espace. Leur nom de départ y mène aussi.
+  // Even those in no space. Their original name leads there too.
   ...menuPages.value.map(({ to, label, icon, words, original, key }) => ({
     key: to,
     label,
@@ -178,11 +178,11 @@ const groups = computed<Group[]>(() => {
   const actions = { title: tr('Actions'), entries: withWords(ACTIONS.value) };
   if (!typed.value)
     return [{ title: tr('Derniers ouverts'), entries: recent.value.map(leadEntry) }, actions];
-  // Toujours en dernier : Entrée ouvre d'abord un client ou une page
+  // Always last: Enter opens a client or a page first
   const more = moduleCommands(typed.value);
   const people = { title: tr('Clients'), entries: found.value };
   const pages = { title: tr('Pages'), entries: withWords(PAGES.value).slice(0, MAX) };
-  // « équipe » : la page passe devant les clients dont la fiche parle d'équipe
+  // “équipe”: the page goes ahead of clients whose record mentions a team
   const isPlace = [...actions.entries, ...pages.entries].some(({ label }) =>
     fold(label).startsWith(said.value),
   );
@@ -194,8 +194,8 @@ const groups = computed<Group[]>(() => {
 const shown = computed(() => groups.value.filter((group) => group.entries.length));
 const flat = computed(() => shown.value.flatMap((group) => group.entries));
 
-/* ---- Choisir ------------------------------------------------------------------------------------------------------------ */
-/** Retenu par sa clé : une réponse du serveur ajoute des lignes sans déplacer le choix */
+/* ---- Choose ------------------------------------------------------------------------------------------------------------- */
+/** Remembered by its key: a server response adds lines without moving the choice */
 const chosen = ref('');
 const current = computed(() => flat.value.find(({ key }) => key === chosen.value) ?? flat.value[0]);
 watch(typed, () => (chosen.value = ''));
@@ -265,7 +265,7 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
             {{ tr('Fermer') }}
           </button>
         </div>
-        <!-- Au doigt, faire défiler range le clavier : il cache la moitié de la liste -->
+        <!-- With touch, scrolling puts the keyboard away: it hides half the list -->
         <div
           v-show="flat.length"
           id="palette-list"
@@ -442,7 +442,7 @@ useModal(root, { close: () => emit('close'), first: () => field.value });
     min-height: 56px;
   }
 
-  /* Sous le nom : à côté, les deux seraient coupés */
+  /* Under the name: side by side, both would be cut off */
   .hint {
     display: block;
     margin-left: 0;

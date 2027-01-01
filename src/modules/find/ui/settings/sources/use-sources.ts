@@ -1,6 +1,6 @@
 /**
- * Les sources et leurs réglages. Le serveur garde les réglages en un seul bloc : chaque geste attend le précédent et part
- * des dernières valeurs, sinon deux interrupteurs touchés coup sur coup n'en changeraient qu'un.
+ * The sources and their settings. The server keeps the settings as a single block: each action waits for the previous
+ * one and starts from the latest values, otherwise two switches flipped in quick succession would only change one.
  */
 import { computed } from 'vue';
 
@@ -13,7 +13,7 @@ import type {
 } from '../../../shared/types';
 import { switchesOf } from './switches';
 
-/** Ce qui change, à partir des dernières valeurs ; `null` remet les réglages de départ */
+/** What changes, based on the latest values; `null` restores the initial settings */
 export type SourcesChange = (config: SourcesConfig) => Partial<SourcesConfig> | null;
 
 export function useSources() {

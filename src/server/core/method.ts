@@ -1,18 +1,18 @@
-/** Une méthode du core : son nom, le droit qu'elle demande, ce qu'elle vérifie à l'entrée, ce qu'elle rend */
+/** A core method: its name, the permission it requires, what it checks on input, what it returns */
 import { z } from 'zod';
 
 import type { CoreMethodInfo, CorePermission } from '../../shared/core.js';
 import type { FileRules } from '../../shared/files.js';
 import { AppError } from '../lib/errors.js';
 
-/** Celui qui appelle. Les droits de la personne connectée s'ajoutent toujours : ils sont dans le compte en cours. */
+/** The caller. The signed-in person's permissions always apply too: they are in the current account. */
 export interface CoreCaller {
-  /** Le module, pour dire qui a agi et compter ce qu'il dépense */
+  /** The module, to say who acted and count what it spends */
   moduleId: string;
   can: (permission: CorePermission) => boolean;
-  /** L'appel vient de son `server.js`, pas d'une page où quelqu'un vient de cliquer */
+  /** The call comes from its `server.js`, not from a page where someone just clicked */
   fromServer?: boolean;
-  /** Ce que le module réserve de ses fichiers, quand c'est une page qui appelle */
+  /** What the module reserves of its files, when a page is calling */
   fileRules?: FileRules;
 }
 
@@ -23,15 +23,15 @@ export interface CoreMethod<C extends CoreCaller = CoreCaller> {
   name: string;
   about: string;
   permission: CorePermission | null;
-  /** Il lui faut la personne devant l'écran : refusée à `server.js` */
+  /** It needs the person in front of the screen: refused to `server.js` */
   pageOnly?: true;
   input: z.ZodType;
-  /** Écrit comme en TypeScript */
+  /** Written as in TypeScript */
   returns: string;
   run: (input: never, caller: C) => unknown;
 }
 
-/** Garde le type de l'entrée : `run` reçoit ce que `input` a vérifié */
+/** Keeps the input type: `run` receives what `input` checked */
 export const defineMethod = <S extends z.ZodType, C extends CoreCaller = CoreCaller>(
   method: Omit<CoreMethod<C>, 'input' | 'run'> & {
     input: S;
@@ -39,7 +39,7 @@ export const defineMethod = <S extends z.ZodType, C extends CoreCaller = CoreCal
   },
 ): CoreMethod<C> => method as unknown as CoreMethod<C>;
 
-/** Appelle une méthode. Une erreur attendue se lit telle quelle par la personne comme par l'auteur du module. */
+/** Calls a method. An expected error reads as is, both for the person and for the module's author. */
 export async function callMethod<C extends CoreCaller>(
   methods: ReadonlyMap<string, CoreMethod<C>>,
   name: string,
@@ -67,7 +67,7 @@ export async function callMethod<C extends CoreCaller>(
   return method.run(parsed.data as never, caller);
 }
 
-/* ---- La description, tirée du schéma : elle ne peut pas mentir ------------------------------------------------------ */
+/* ---- The description, drawn from the schema: it cannot lie ---------------------------------------------------------- */
 
 interface JsonSchema {
   type?: string | string[];

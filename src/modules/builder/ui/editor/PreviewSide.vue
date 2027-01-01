@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** L'aperçu : le vrai module, avec les vraies données, avant que l'équipe le voie */
+/** The preview: the real module, with real data, before the team sees it */
 import { computed, onUnmounted, ref, watch } from 'vue';
 
 import { EmptyState, Icon, PickClientDialog, UiSelect } from '../../../../sdk/components';
@@ -15,19 +15,19 @@ const props = defineProps<{ editor: Editor }>();
 const { id, draft, live, turns, ask, address, grant, checking, seen, codeFirst } = props.editor;
 
 const manifest = computed(() => draft.value?.manifest ?? null);
-/** Pendant une erreur de frappe, on garde le dernier qui marchait */
+/** During a typing error, we keep the last one that worked */
 const code = ref(draft.value?.code ?? null);
 watch(draft, (next) => {
   if (next?.code && JSON.stringify(next.code) !== JSON.stringify(code.value))
     code.value = next.code;
 });
 
-/* ---- Ce qu'on regarde ---- */
+/* ---- What we are looking at --- */
 const CLIENT = 'client';
-/** « detail/12 », comme dans l'adresse ; `client` : le bloc chez un client */
+/** “detail/12”, as in the address; `client`: the block on a client */
 const place = ref(manifest.value?.pages.length === 0 && manifest.value.client ? CLIENT : '');
 const views = computed(() => [
-  // Une page qui s'ouvre depuis une autre n'a rien à montrer toute seule
+  // A page that opens from another one has nothing to show on its own
   ...(manifest.value?.pages ?? [])
     .filter(({ menu }) => menu !== false)
     .map(({ path, label }) => ({ value: path, label })),
@@ -37,7 +37,7 @@ const found = computed(() =>
   findPage(manifest.value?.pages ?? [], place.value.split('?')[0]!.split('/').filter(Boolean)),
 );
 const onClient = computed(() => place.value === CLIENT && !!manifest.value?.client);
-/** Un onglet entier a la place d'une page */
+/** A whole tab has the room of a page */
 const onTab = computed(() => onClient.value && !!manifest.value?.client?.tab);
 const shownView = computed(() => (onClient.value ? CLIENT : (found.value?.page.path ?? '')));
 
@@ -64,14 +64,14 @@ const missing = computed(() => draft.value?.missing ?? null);
 const wanted = computed(() =>
   missing.value
     ? [
-        // Lire marche déjà dans l'aperçu : c'est un administrateur qui regarde
+        // Reading already works in the preview: it is an administrator looking
         ...missing.value.permissions.filter((right) => !isReadOnly(right)).map(permissionText),
         ...missing.value.hosts.map((host) => tr('Parler au site {host}', { host })),
       ]
     : [],
 );
 
-/* ---- Une erreur en marche ---- */
+/* ---- A runtime error --------- */
 const problem = ref<FrameProblem | null>(null);
 /** The page is drawn and has finished asking for its data */
 const settled = ref(false);
@@ -108,16 +108,16 @@ watch(
   },
   { flush: 'post' },
 );
-/** L'IA corrige toute seule ce qu'elle vient d'écrire, deux fois au plus : au-delà, c'est à toi de dire */
+/** The AI fixes on its own what it has just written, twice at most: beyond that, it's up to you to say */
 const MAX_REPAIRS = 2;
 const repairable = computed(() => aiReady.value && !live.value && !wanted.value.length);
 const repair = () => ask(problemText.value!, true);
-/** Écrit pendant que cette page est ouverte : on ne dépense rien pour un module qu'on vient juste d'ouvrir */
+/** Written while this page is open: we spend nothing on a module that has just been opened */
 let wrote = false;
 watch(live, (now, before) => {
   if (before && !now) wrote = true;
 });
-/** Tout ce qui casse dans les quelques secondes après l'écriture vient d'elle */
+/** Anything that breaks within a few seconds after writing comes from it */
 let timer = 0;
 watch([problem, live], ([found]) => {
   window.clearTimeout(timer);
@@ -135,7 +135,7 @@ watch([problem, live], ([found]) => {
 });
 onUnmounted(() => window.clearTimeout(timer));
 
-/** Un module peut n'être qu'un métier : des types de clients, sans rien à montrer ici */
+/** A module may be only a trade: client types, with nothing to show here */
 const tradeOnly = computed(() => !views.value.length && !!manifest.value?.trade);
 const emptySecrets = computed(() => (draft.value?.secrets ?? []).filter(({ set }) => !set));
 const asking = ref(false);
@@ -259,7 +259,7 @@ header {
   min-height: 0;
 }
 
-/* La largeur d'un bloc sur la page d'un client */
+/* The width of a block on a client's page */
 .screen.card {
   flex: none;
   width: min(620px, calc(100% - 2 * var(--s4)));

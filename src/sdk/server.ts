@@ -1,6 +1,6 @@
 /**
- * Ce qu'un module peut importer du noyau côté serveur. C'est la seule porte : un module n'importe jamais un autre
- * fichier de src/server. Ajoute ici ce qui manque plutôt que de contourner.
+ * What a module can import from the core on the server side. It is the only door: a module never imports another file
+ * from src/server. Add what is missing here rather than working around it.
  */
 import { Router } from 'express';
 
@@ -11,7 +11,7 @@ import { apiKey } from '../server/services/secrets/index.js';
 export { z } from 'zod';
 export * from './shared.js';
 export { defineServerModule } from '../server/modules/types.js';
-/** Une migration : garde allumé un module qui ne l'est plus d'office, là où l'on s'en sert déjà */
+/** A migration: keeps on a module that is no longer on by default, where it is already in use */
 export { keepEnabled } from '../server/modules/migrations.js';
 export type {
   AiStep,
@@ -22,11 +22,11 @@ export type {
   ServerModule,
 } from '../server/modules/types.js';
 
-/* ---- Adresses HTTP --------------------------------------------------------------------------------------------------- */
+/* ---- HTTP addresses -------------------------------------------------------------------------------------------------- */
 
-/** Sous /api/modules/<id> */
+/** Under /api/modules/<id> */
 export const createRouter = (): Router => Router();
-/** Sous /api/leads/:id/modules/<id> : `idParam(req)` donne le client, déjà vérifié pour ce compte */
+/** Under /api/leads/:id/modules/<id>: `idParam(req)` gives the client, already checked for this account */
 export const createLeadRouter = (): Router => Router({ mergeParams: true });
 export {
   BadRequestError,
@@ -41,21 +41,21 @@ export {
   requireAdmin,
 } from '../server/services/accounts/access.js';
 export { accountOptions } from '../server/services/accounts/store.js';
-/** Le compte qui fait la demande ; null hors d'une demande */
+/** The account making the request; null outside a request */
 export { currentUser } from '../server/services/accounts/context.js';
-/** Compte dont on ne voit que les clients ; null pour un administrateur */
+/** Account whose clients are the only ones visible; null for an administrator */
 export { salesScope } from '../server/services/accounts/context.js';
-/** Client complet, à renvoyer après une action pour que l'écran se mette à jour */
+/** Full client, to return after an action so the screen updates */
 export { leadDetail } from '../server/routes/leads.js';
 
-/* ---- Parler aux autres modules ----------------------------------------------------------------------- */
+/* ---- Talking to other modules ------------------------------------------------------------------------ */
 
 export { emit, runHook, service } from '../server/modules/links.js';
-/** Modules distants allumés qui apportent de nouveaux clients, et ce qu'ils répondent, déjà vérifié */
+/** Remote modules that are on and bring new clients, and what they answer, already checked */
 export { askSupplier, leadSuppliers } from '../server/modules/remote.js';
 
-/* ---- Le core -------------------------------------------------------------------------------------------------------- */
-/** Tout ce que l'application sait faire, méthode par méthode : `callCore('clients.list', { … }, caller)` */
+/* ---- The core ------------------------------------------------------------------------------------------------------- */
+/** Everything the app can do, method by method: `callCore('clients.list', { … }, caller)` */
 export {
   callCore,
   callMethod,
@@ -67,9 +67,9 @@ export {
   type CoreCaller,
   type CoreMethod,
 } from '../server/core/index.js';
-/** Ce qu'un module qui cherche de nouveaux clients fournit au core */
+/** What a module that searches for new clients provides to the core */
 export type { SearchEngine } from '../server/core/search.js';
-/** Les fichiers des modules : ce que `core.files` ne porte pas, leur contenu et leur effacement avec le module */
+/** Module files: what `core.files` doesn't carry, their content and their deletion along with the module */
 export {
   addFile,
   assertMayAdd,
@@ -77,18 +77,18 @@ export {
   eraseFilesOfModule,
   readFile,
 } from '../server/services/files/index.js';
-/** Pour le module qui en fait naître d'autres : ils entrent dans le registre comme ceux de src/modules */
+/** For the module that creates others: they go into the registry like those in src/modules */
 export { setBuiltModules } from '../server/modules/registered.js';
 export { isModuleIdFree, setModuleEnabled } from '../server/modules/manage.js';
 export { forgetModule } from '../server/modules/state.js';
 export { runAsTool, runAsUser } from '../server/services/accounts/context.js';
 export { AppError } from '../server/lib/errors.js';
 
-/* ---- Base ------------------------------------------------------------------------------------------------------------ */
+/* ---- Database -------------------------------------------------------------------------------------------------------- */
 
 export { db, dbPath, nowIso, transaction } from '../server/db/index.js';
 export { readSetting, writeSetting } from '../server/db/settings.js';
-/** Valeurs des réglages déclarés dans ton manifeste */
+/** Values of the settings declared in your manifest */
 export { moduleSettings } from '../server/modules/settings.js';
 export { isModuleActive } from '../server/modules/registry.js';
 
@@ -111,36 +111,36 @@ export { assertContactable } from '../server/db/dnc.js';
 export { listStatuses, statusFor, statusLabel } from '../server/db/statuses.js';
 export { listTags } from '../server/db/tags.js';
 export { listProducts } from '../server/db/products.js';
-/** Listes gardées de la page Clients, propres à chaque compte */
+/** Saved lists of the Clients page, specific to each account */
 export { createView, listViews } from '../server/db/views.js';
-/** Ce qui s'est dit avec lui, une ligne par échange */
+/** What has been said with them, one line per exchange */
 export { leadHistory } from '../server/services/leads/history.js';
-/** Un e-mail est déjà parti, ou une séquence est prête ou en cours */
+/** An email has already been sent, or a sequence is ready or running */
 export { hasRealSends, openSequence } from '../server/services/outbox/store.js';
 
 export { readAttachment } from '../server/core/mail.js';
-/** Boîtes de la personne connectée, et d'elle seule */
+/** Mailboxes of the signed-in person, and theirs only */
 export { ownMailboxes } from '../server/services/outbox/own-mail.js';
 
-/* ---- Erreurs dites à l'utilisateur telles quelles --------------------------------------------------------------------- */
+/* ---- Errors told to the user as they are ------------------------------------------------------------------------------ */
 
 export { ConflictError, NotFoundError } from '../server/lib/errors.js';
 export { EmailNotReadyError } from '../server/services/senders/compose.js';
 
-/* ---- Remettre au propre un texte lu sur un site ----------------------------------------------------------------------- */
+/* ---- Tidy up a text read on a site ------------------------------------------------------------------------------------ */
 
 export { clip, uniqueStrings } from '../server/lib/text.js';
-/** Minuscules, sans accent ni ponctuation : pour comparer des noms */
+/** Lowercase, without accents or punctuation: to compare names */
 export { simplifyText } from '../shared/normalize.js';
 
-/* ---- Outils ---------------------------------------------------------------------------------------------------------- */
+/* ---- Tools ----------------------------------------------------------------------------------------------------------- */
 
-/** Télécharge une image ou une page publique ; refuse les adresses internes */
+/** Downloads a public image or page; refuses internal addresses */
 export { fetchImage, readLimited, USER_AGENT } from '../server/services/scraper/fetcher.js';
-/** Lit une réponse JSON à une adresse tapée par quelqu'un ; la clé ne part jamais vers un autre site */
+/** Reads a JSON response from an address typed by someone; the key is never sent to another site */
 export { fetchPublicJson, type JsonRequest } from '../server/services/scraper/json.js';
 export { checkUrlShape } from '../server/services/scraper/url-safety.js';
-/** Un travail en arrière-plan se signale : on ne restaure pas une sauvegarde pendant qu'il tourne */
+/** A background job makes itself known: a backup isn't restored while it is running */
 export { beginActivity, watchActivity } from '../server/lib/activity.js';
 export { TaskQueue } from '../server/services/jobs/queue.js';
 export {
@@ -148,30 +148,30 @@ export {
   BrowserMissingError,
   launchBrowser,
 } from '../server/services/browser/index.js';
-/** Le module qui décrit les données que l'assistant peut lire : `ai.tables` */
+/** The module that describes the data the assistant can read: `ai.tables` */
 export { activeTrade, assistantTables, moduleActions } from '../server/modules/registry.js';
-/** « Mon activité », à ajouter à une consigne donnée à l'IA */
+/** “My activity”, to add to an instruction given to the AI */
 export { businessProfile } from '../server/services/ai-instructions/business.js';
 export { businessBlock } from '../shared/business-profile.js';
-/** Client Claude, pour une conversation avec outils. Vérifie le budget avant chaque appel et note ce qu'il a coûté. */
+/** Claude client, for a conversation with tools. Checks the budget before each call and records what it cost. */
 export { anthropic, ClaudeError, toClaudeError } from '../server/services/claude.js';
 export { assertBudgetAvailable, recordUsage } from '../server/services/budget/index.js';
 /**
- * Clé d'API de ton module, relue à chaque usage : celle tapée dans l'application, sinon celle du serveur. Déclare-la dans
- * `env`, avec `inApp: true` pour qu'elle se tape dans Réglages.
+ * Your module's API key, reread on each use: the one typed in the app, otherwise the server's. Declare it in `env`,
+ * with `inApp: true` so it can be typed in Settings.
  */
 export { apiKey };
-/** Pour un secret que ton module garde dans ses propres tables ; `openSecret` rend null s'il faut le retaper */
+/** For a secret your module keeps in its own tables; `openSecret` returns null if it has to be typed again */
 export { openSecret, sealSecret, secretHint } from '../server/services/secrets/index.js';
-/** La clé de Claude est en place. Jamais la clé. */
+/** Claude's key is in place. Never the key. */
 export const claudeConfigured = (): boolean => Boolean(apiKey('ANTHROPIC_API_KEY'));
-/** Dossier des données, pour ce qui se garde à côté de la base */
+/** Data folder, for what is kept next to the database */
 export const dataDir = (): string => config.dataDir;
 export const claudeWritingModel = (): string => config.writingModel;
-/** Pour une réponse à format imposé, avec le modèle choisi dans les réglages ; budget compris */
+/** For a response with an enforced format, with the model chosen in the settings; budget included */
 export { modelFor, structuredCall } from '../server/services/ai/index.js';
 export { MAX_RULES } from '../shared/ai-instructions.js';
-/** Plus rien ne s'en sert ici : un module privé d'avant l'importe encore, et ne démarrerait plus sans lui */
+/** Nothing here uses it anymore: an older private module still imports it, and would no longer start without it */
 export { OTHER_THEME_SLUG } from '../server/db/refusal-themes.js';
 export { StateError } from '../server/lib/errors.js';
 export { insertLead } from '../server/db/leads.js';
@@ -206,10 +206,10 @@ export { emailToWrite } from '../server/services/senders/compose.js';
 export { roleOf } from '../server/db/statuses.js';
 export { costUsd } from '../server/services/budget/pricing.js';
 
-/* ---- Ventes et documents ------------------------------------------------------------------------------------------------ */
+/* ---- Sales and documents ------------------------------------------------------------------------------------------------ */
 
 export { getSale } from '../server/db/sales.js';
-/** Fait un geste sur une vente et l'écrit dans le journal, ensemble ou pas du tout */
+/** Performs an action on a sale and writes it to the audit log, both or neither */
 export { auditedSale } from '../server/services/sales/audited.js';
 export { Day, today } from '../server/routes/sale-fields.js';
 export { escapeHtml } from '../server/services/outbox/message.js';

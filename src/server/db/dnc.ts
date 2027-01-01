@@ -1,6 +1,4 @@
-/**
- * Liste « ne plus contacter » : e-mails, domaines, téléphones et SIRET, avec la raison et la date.
- */
+/** “Do not contact” list: emails, domains, phone numbers and SIRET, with the reason and the date. */
 import type { DncEntry, DncKind } from '../../shared/types.js';
 import {
   describeRule,
@@ -37,7 +35,7 @@ export function dncRules(): DncRule[] {
   ).map((row) => ({ ...row }));
 }
 
-/** Ajoute une entrée (valeur déjà normalisée) ; sans effet si elle existe */
+/** Adds an entry (value already normalized); no effect if it exists */
 export function addDnc(kind: DncKind, value: string, reason: string | null): void {
   db()
     .prepare(
@@ -50,7 +48,7 @@ export function removeDnc(id: number): void {
   db().prepare('DELETE FROM do_not_contact WHERE id = ?').run(id);
 }
 
-/** Raisons de « ne plus contacter » qui touchent ces identifiants (vide : on peut contacter) */
+/** “Do not contact” reasons that affect these identifiers (empty: contact is allowed) */
 export function blockingReasons(ids: Identifiers): string[] {
   return matchDoNotContact(ids, dncRules()).map(describeRule);
 }

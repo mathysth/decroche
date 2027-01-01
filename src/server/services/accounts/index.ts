@@ -1,6 +1,4 @@
-/**
- * Comptes de l'outil : connexion, sessions, gestion des comptes par l'admin, amorçage du premier admin.
- */
+/** The tool's accounts: sign-in, sessions, account management by the admin, bootstrapping the first admin. */
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { z } from 'zod';
@@ -36,24 +34,27 @@ import {
   updateUser,
 } from './store.js';
 
-/** Essais tolérés pour un même e-mail, toutes adresses IP confondues, avant de ralentir les suivants */
+/** Attempts tolerated for the same e-mail, across all IP addresses, before slowing down the next ones */
 export const EMAIL_SLOWDOWN_AFTER = 50;
 export const EMAIL_SLOWDOWN_MS = 2_000;
 
 const ipAttempts = new AttemptLimiter();
-/** Ne bloque jamais, ralentit : sinon n'importe qui fermerait la porte à un admin en se trompant à sa place */
+/** Never blocks, slows down: otherwise anyone could lock an admin out by getting it wrong in their place */
 const emailAttempts = new AttemptLimiter({ max: EMAIL_SLOWDOWN_AFTER });
-/** Mot de passe actuel faux en le changeant : même limite, par compte */
+/** Wrong current password when changing it: same limit, per account */
 const ownPasswordAttempts = new AttemptLimiter();
-/** Calculs scrypt simultanés : deux des quatre fils de Node, pour laisser les fichiers et le DNS avancer */
+/** Simultaneous scrypt computations: two of Node's four threads, to let files and DNS make progress */
 const passwordChecks = new Slots(2, 100);
 
-/** Limiteurs remis à zéro (specs) */
+/** Limiters reset (specs) */
 export function resetLoginLimits(): void {
   for (const limiter of [ipAttempts, emailAttempts, ownPasswordAttempts]) limiter.clear();
 }
 
-/** Compte un essai puis compare le mot de passe ; sans calcul possible (serveur débordé), l'essai est rendu */
+/**
+ * Counts an attempt then compares the password; if no computation is possible (server overwhelmed), the attempt is
+ * given back
+ */
 async function checkPassword(
   limiter: AttemptLimiter,
   key: string,
@@ -78,7 +79,7 @@ function assertPassword(password: string): void {
 
 export interface OpenedSession {
   user: CurrentUser;
-  /** Jeton à poser dans le cookie ; seule son empreinte est en base */
+  /** Token to set in the cookie; only its hash is in the database */
   token: string;
 }
 
@@ -95,9 +96,9 @@ function openSession(userId: number, meta: { ip: string; userAgent: string | nul
 }
 
 /**
- * Connexion par e-mail et mot de passe. 10 échecs en 15 minutes bloquent l'adresse IP, donc aussi le couple e-mail + IP ;
- * au-delà de 50 pour un même e-mail (même inconnu), chaque essai attend. Même message et même temps de calcul pour un
- * e-mail inconnu, un compte désactivé ou un mauvais mot de passe.
+ * Sign-in with e-mail and password. 10 failures in 15 minutes block the IP address, and therefore the e-mail + IP pair
+ * too; beyond 50 for the same e-mail (even an unknown one), every attempt waits. Same message and same computation time
+ * for an unknown e-mail, a disabled account or a wrong password.
  */
 export async function login(
   email: string,
@@ -110,7 +111,7 @@ export async function login(
     verifyPassword(password, row?.password_hash ?? (await decoyPasswordHash())),
   );
   if (emailAttempts.take(emailKey) > 0) await delay(EMAIL_SLOWDOWN_MS);
-  // Relu : le compte a pu changer pendant le calcul (désactivé, mot de passe réinitialisé, base restaurée)
+  // Read again: the account may have changed during the computation (disabled, password reset, database restored)
   const account = findUserByEmail(emailKey);
   if (
     !ok ||
@@ -130,9 +131,12 @@ export function logout(token: string | null): void {
   if (token) deleteSession(sessionTokenHash(token));
 }
 
-// ---- Premier administrateur --------------------------------------------------------------------------------------
+// ---- First administrator --------------------------------------------------------------------------------------
 
-/** Crée le premier admin si la base n'a aucun compte (vérifié dans la même transaction) et lui attribue l'existant */
+/**
+ * Creates the first admin if the database has no account (checked in the same transaction) and assigns the existing
+ * data to them
+ */
 async function createFirstAdmin(input: {
   name: string;
   email: string;
@@ -155,10 +159,9 @@ async function createFirstAdmin(input: {
 const EmailSchema = z.string().trim().toLowerCase().email().max(254);
 
 /**
- * Au démarrage (et après une restauration) : sans aucun compte, crée le premier admin depuis les secrets
- * ADMIN_EMAIL + ADMIN_PASSWORD. Jamais de compte par défaut codé en dur.
- * Exposé sans compte ni secret : refus (le serveur ne démarre pas). En local : la page de connexion propose de créer
- * le premier admin.
+ * On startup (and after a restore): with no account at all, creates the first admin from the ADMIN_EMAIL +
+ * ADMIN_PASSWORD secrets. Never a hardcoded default account. Exposed with no account or secret: refused (the server
+ * does not start). Locally: the sign-in page offers to create the first admin.
  */
 export async function bootstrapAccounts(
   appConfig: Pick<AppConfig, 'bootstrapAdmin' | 'production' | 'host'>,
@@ -197,7 +200,7 @@ export async function bootstrapAccounts(
   return { ok: true };
 }
 
-/** Création du premier admin depuis la page de connexion : seulement en local et tant qu'aucun compte n'existe */
+/** Creating the first admin from the sign-in page: only locally and as long as no account exists */
 export function setupAllowed(appConfig: Pick<AppConfig, 'production' | 'host'>): boolean {
   return !isExposed(appConfig) && countUsers() === 0;
 }
@@ -214,7 +217,7 @@ export async function setupFirstAdmin(
   return { user: toCurrentUser(getUserRow(id)), token: openSession(id, meta) };
 }
 
-// ---- Gestion des comptes (admin) ---------------------------------------------------------------------------------
+// ---- Account management (admin) ---------------------------------------------------------------------------------
 
 export async function createAccount(input: {
   name: string;
@@ -234,7 +237,7 @@ export async function createAccount(input: {
   return { account: accountView(id), generatedPassword: generated };
 }
 
-/** Nouveau mot de passe choisi par l'admin (ou généré) : toutes les sessions du compte sont fermées */
+/** New password chosen by the admin (or generated): all of the account's sessions are closed */
 export async function resetPassword(
   id: number,
   password: string | null,
@@ -248,7 +251,7 @@ export async function resetPassword(
   return { account: accountView(id), generatedPassword: generated };
 }
 
-/** Rôle, nom, activation ; le dernier admin actif ne peut être ni rétrogradé ni désactivé */
+/** Role, name, activation; the last active admin can be neither demoted nor disabled */
 export function updateAccount(
   id: number,
   fields: { name?: string; role?: UserRole; active?: boolean },
@@ -268,7 +271,7 @@ export function updateAccount(
   if (fields.active === false) deleteUserSessions(id);
 }
 
-/** Chaque compte change son propre mot de passe ; ses autres sessions sont fermées */
+/** Each account changes its own password; its other sessions are closed */
 export async function changeOwnPassword(
   userId: number,
   currentPassword: string,
@@ -284,14 +287,14 @@ export async function changeOwnPassword(
   ownPasswordAttempts.reset(key);
   assertPassword(nextPassword);
   const nextHash = await hashPassword(nextPassword);
-  // Réinitialisé par un admin pendant le calcul : son choix reste
+  // Reset by an admin during the computation: the admin's choice stands
   if (getUserRow(userId).password_hash !== currentHash)
     throw new BadRequestError('Mot de passe actuel incorrect.');
   updateUser(userId, { password_hash: nextHash });
   deleteUserSessions(userId, keepTokenHash);
 }
 
-/** Compte actif qui peut recevoir des prospects */
+/** Active account that can receive leads */
 export function assertAssignableUser(id: number): void {
   const row = db().prepare('SELECT active FROM users WHERE id = ?').get(id) as
     { active: number } | undefined;

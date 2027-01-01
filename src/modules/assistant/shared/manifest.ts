@@ -41,7 +41,7 @@ export const manifest: ModuleManifest = {
   ],
 };
 
-/** Valeurs des réglages ci-dessus */
+/** Values of the settings above */
 export interface AssistantSettings {
   instructions: string;
   maxCost: number;

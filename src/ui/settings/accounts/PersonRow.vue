@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une personne de l'équipe : son nom se change sur place, son rôle à droite, le reste dans le menu */
+/** A person on the team: their name is changed in place, their role on the right, the rest in the menu */
 import { computed } from 'vue';
 
 import {
@@ -26,7 +26,7 @@ const emit = defineEmits<{
 }>();
 
 const isMe = computed(() => props.person.id === me.value?.id);
-/** Dernier administrateur : ce qui n'est pas permis se voit, avec la raison */
+/** Last administrator: what is not allowed is visible, with the reason */
 const locked = computed(() =>
   props.lastAdmin
     ? { disabled: true, hint: tr('Il faut toujours un administrateur actif.') }

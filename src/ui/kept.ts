@@ -1,6 +1,6 @@
 /**
- * Ce qu'on n'a pas fini : un appel à noter, un message, une note, une série d'appels. Gardé dans ce navigateur pour
- * ce compte, jusqu'à la déconnexion : fermer l'onglet par erreur ne fait rien perdre. Deux onglets voient la même chose.
+ * What isn't finished: a call to note, a message, a note, a series of calls. Kept in this browser for this account,
+ * until sign-out: closing the tab by mistake loses nothing. Two tabs see the same thing.
  */
 import { ref, watch, type Ref } from 'vue';
 
@@ -15,13 +15,13 @@ function parse(text: string | null): unknown {
 }
 
 /**
- * `read` reçoit ce qui était gardé, d'une version d'avant peut-être : il n'en reprend que ce qui a encore un sens. Il ne sert
- * qu'à l'ouverture : ce qu'un autre onglet vient d'écrire est en cours, on le prend tel quel.
+ * `read` receives what was kept, possibly from an earlier version: it takes back only what still makes sense. It is
+ * used only on opening: what another tab has just written is in progress, we take it as is.
  */
 export function kept<T>(name: string, read: (value: unknown) => T): Ref<T> {
   const value = ref(read(null)) as Ref<T>;
   let key = '';
-  /** Vient d'un autre onglet : le réécrire effacerait ce qu'on y tape pendant ce temps */
+  /** Comes from another tab: rewriting it would erase what is being typed there meanwhile */
   let received: string | null = null;
   watch(
     () => me.value?.id,
@@ -41,12 +41,12 @@ export function kept<T>(name: string, read: (value: unknown) => T): Ref<T> {
       try {
         localStorage.setItem(key, text);
       } catch {
-        // Navigateur sans stockage : il reste l'onglet ouvert
+        // Browser without storage: the open tab remains
       }
     },
     { deep: true },
   );
-  // Hors du navigateur (les tests), il n'y a pas d'autre onglet
+  // Outside the browser (the tests), there is no other tab
   globalThis.window?.addEventListener('storage', (event) => {
     if (event.key !== key || event.newValue === null) return;
     received = event.newValue;
@@ -55,7 +55,7 @@ export function kept<T>(name: string, read: (value: unknown) => T): Ref<T> {
   return value;
 }
 
-/** Un texte commencé par client ; une fois vidé, il n'existe plus */
+/** A text started per client; once emptied, it no longer exists */
 export const keptTexts = (name: string): Ref<Record<string, string>> =>
   kept(name, (value) =>
     Object.fromEntries(

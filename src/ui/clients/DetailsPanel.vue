@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce qu'on sait d'un client, à côté de la conversation : ses coordonnées, ce qu'on veut lui vendre, où il est
- * déjà. Tout se change sur place et s'enregistre en quittant le champ. Le reste s'ouvre d'un clic.
+ * What we know about a client, beside the conversation: their contact details, what we want to sell them, where they
+ * already are. Everything is changed in place and saved on leaving the field. The rest opens with a click.
  */
 import { formatter } from '../../shared/base';
 import { computed, ref, watch } from 'vue';
@@ -43,16 +43,16 @@ const path = computed(() => `/leads/${lead.value.id}`);
 const locked = computed(() => busy.value !== null);
 const count = (value: number) => formatter(currentLocale()).number(value);
 
-/** Fiche renvoyée par un composant qui parle lui-même au serveur */
+/** Record returned by a component that talks to the server itself */
 function apply(detail: unknown): void {
   void act('details', async () => detail as LeadDetail);
 }
 
-/* ---- Coordonnées ---------------------------------------------------------------------------------------------------- */
+/* ---- Contact details ------------------------------------------------------------------------------------------------ */
 type Field = 'name' | 'website' | 'phone' | 'city';
 const save = (field: Field, value: string) =>
   act(field, () => api.patch<LeadDetail>(path.value, { [field]: value }));
-/** L'une après l'autre : la fiche part entière, chaque correction reprend celle que la précédente a laissée */
+/** One after the other: the record is sent whole, each correction picks up what the previous one left */
 let queue: Promise<unknown> = Promise.resolve();
 const saveRecord = (changes: Partial<LeadRecord>) =>
   (queue = queue.then(() =>
@@ -62,14 +62,14 @@ const saveRecord = (changes: Partial<LeadRecord>) =>
   ));
 
 const phones = computed(() => phonesOf(lead.value));
-/** Un numéro de plus ne remplace jamais celui qu'on avait */
+/** One more number never replaces the one we had */
 function addPhone(value: string): void {
   const { phone, record } = lead.value;
   if (!phone) void save('phone', value);
   else if (record) void saveRecord({ phones: [...record.phones, value] });
   else void save('phone', `${phone}, ${value}`);
 }
-/** À qui est ce numéro ou cette adresse : le nom suit partout où on le lit */
+/** Whose this number or address is: the name follows wherever it is read */
 const nameContact = (contact: string, name: string) =>
   act('contact-name', () =>
     api.put<LeadDetail>(`${path.value}/contact-names`, { contact, name: name || null }),
@@ -85,7 +85,7 @@ async function removePhone(phone: Phone): Promise<void> {
   if (ok)
     await act('phone', () => api.post<LeadDetail>(`${from}/phones/remove`, { phone: phone.dial }));
 }
-/** Celle à qui on écrit, puis les autres */
+/** The one we write to, then the others */
 const emails = computed(() => lead.value.emails);
 type EmailChange = { add: string } | { remove: string } | { main: string };
 const changeEmail = (change: EmailChange, endpoint = `${path.value}/emails`) =>
@@ -106,7 +106,7 @@ const site = computed(() => safeUrl(lead.value.website ?? lead.value.record?.web
 const instagram = computed(() => instagramHref(lead.value.record?.instagram));
 const address = computed(() => lead.value.record?.address ?? null);
 const origin = computed(() => leadOrigin(lead.value));
-/** Sa page Google Maps trouvée par la recherche, sinon une recherche sur son nom et son adresse */
+/** Their Google Maps page found by the search, otherwise a search on their name and address */
 const map = computed(() => {
   const known = safeUrl(origin.value?.mapsUrl);
   if (known) return known;
@@ -116,7 +116,7 @@ const map = computed(() => {
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 });
 
-/* ---- Ce qu'on lui vend, ses étiquettes, qui le suit ----------------------------------------------------------------- */
+/* ---- What we sell them, their tags, who follows them ---------------------------------------------------------------- */
 const savePlan = (plan: SalesPlan) =>
   act('sales-plan', () => api.put<LeadDetail>(`${path.value}/sales-plan`, plan));
 const saveTags = (tagIds: number[]) =>
@@ -141,7 +141,7 @@ const assign = (userId: string) =>
     return api.get<LeadDetail>(path.value);
   });
 
-/* ---- Ses pages ------------------------------------------------------------------------------------------------------ */
+/* ---- Their pages ---------------------------------------------------------------------------------------------------- */
 const reading = computed(
   () => lead.value.jobState === 'queued' || lead.value.jobState === 'running',
 );
@@ -154,8 +154,8 @@ const photos = computed(() => {
 const chosen = computed(() => recordPhotos(lead.value.record).length);
 const viewer = ref<number | null>(null);
 
-/* ---- Entreprise et site --------------------------------------------------------------------------------------------- */
-/** Écarts entre sa fiche et le registre, tant qu'ils portent sur l'entreprise reliée */
+/* ---- Company and website -------------------------------------------------------------------------------------------- */
+/** Differences between their record and the register, as long as they concern the linked company */
 const mismatches = computed(() => {
   const { siretCheck, company } = lead.value;
   return siretCheck && siretCheck.siren === company?.siren ? siretCheck.mismatches : [];
@@ -579,7 +579,7 @@ watch(
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* Sans ça, la grille écrase la présentation (texte tronqué) au lieu de défiler */
+  /* Without this, the grid squashes the layout (truncated text) instead of scrolling */
   grid-auto-rows: max-content;
   align-content: start;
   gap: var(--s4);
@@ -617,7 +617,7 @@ watch(
   border-radius: var(--r-lg);
 }
 
-/* Le bloc d'un module qui n'a rien à montrer. Il continue de tourner : il peut revenir. */
+/* The block of a module with nothing to show. It keeps running: it may come back. */
 .summary-card:has(> .nothing) {
   position: absolute;
   visibility: hidden;
@@ -638,7 +638,7 @@ watch(
   justify-self: start;
   text-align: left;
 }
-/* Blocs modulaires : toute la largeur, avec leurs propres cartes */
+/* Modular blocks: full width, with their own cards */
 .described {
   grid-column: 1 / -1;
 }
@@ -718,7 +718,7 @@ dd > * {
   overflow-wrap: anywhere;
 }
 
-/* Le nom se lit avant de composer */
+/* The name is read before dialing */
 .whose :deep(.text) {
   font-weight: 600;
 }
@@ -733,7 +733,7 @@ dd > * {
   gap: 2px;
 }
 
-/* À la souris, les boutons se posent sur la fin de l'adresse : elle garde toute la largeur */
+/* With a mouse, the buttons sit on the end of the address: it keeps the full width */
 @media (hover: hover) {
   .tools {
     position: absolute;
@@ -844,7 +844,7 @@ dd a:not(.link) {
 }
 
 @media (max-width: 860px) {
-  /* 44 px au doigt */
+  /* 44 px for a finger */
   dl {
     grid-template-columns: 96px minmax(0, 1fr);
   }

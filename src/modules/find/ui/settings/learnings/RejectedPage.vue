@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Lieux écartés : la raison d'abord, puis ce que l'IA en a fait. Le nom ouvre sa fiche, pour le remettre à trier. */
+/**
+ * Rejected places: the reason first, then what the AI made of it. The name opens its record, to put it back up for
+ * sorting.
+ */
 import { computed, ref } from 'vue';
 
 import { LoadState, SectionPage, UiCheckbox, UiSelect } from '../../../../../sdk/components';
@@ -11,7 +14,7 @@ import { placeLink, whatBecame, whyRejected } from './rejection';
 
 const { data, error, load } = useLoad(() => api.get<LearningResponse>('/modules/find/learning'));
 
-/* ---- Filtres --------------------------------------------------------------------------------------------------------------- */
+/* ---- Filters --------------------------------------------------------------------------------------------------------------- */
 const reason = ref<RejectReasonCode | 'none' | 'all'>('all');
 const REASONS = [
   { value: 'all' as const, label: tr('Toutes les raisons') },
@@ -19,7 +22,7 @@ const REASONS = [
   { value: 'none' as const, label: tr('Sans raison') },
 ];
 
-/** 0 : toutes les recherches */
+/** 0: all searches */
 const search = ref(0);
 const searches = computed(() => {
   const prompts = new Map<number, string>();
@@ -156,7 +159,7 @@ const { shown, more, all } = useFirst(() => found.value, 50);
   margin-left: var(--s2);
 }
 
-/* Le plus long, et le moins utile une fois qu'on a dit non : un clic de plus */
+/* The longest, and the least useful once you've said no: one more click */
 details {
   color: var(--text-2);
   font-size: var(--fs-14);

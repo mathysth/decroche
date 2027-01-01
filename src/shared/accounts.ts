@@ -1,4 +1,4 @@
-/** Comptes de l'outil : administrateur (tout) ou commercial (ses prospects et ses recherches) */
+/** Accounts of the tool: administrator (everything) or salesperson (their leads and their searches) */
 import { tr } from './i18n.js';
 
 export const USER_ROLES = ['admin', 'sales'] as const;
@@ -9,7 +9,7 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   sales: tr('Commercial'),
 };
 
-/** Compte connecté (GET /api/auth/me) */
+/** Signed-in account (GET /api/auth/me) */
 export interface CurrentUser {
   id: number;
   name: string;
@@ -17,23 +17,23 @@ export interface CurrentUser {
   role: UserRole;
 }
 
-/** État de la connexion, lisible sans session (page de connexion) */
+/** Sign-in state, readable without a session (sign-in page) */
 export interface AuthState {
   user: CurrentUser | null;
-  /** Aucun compte et outil lancé en local : la page propose de créer le premier administrateur */
+  /** No account and tool run locally: the page offers to create the first administrator */
   setupAllowed: boolean;
 }
 
-/** Ligne de la page « Comptes » (admin) */
+/** Row of the “Accounts” page (admin) */
 export interface AccountView extends CurrentUser {
   active: boolean;
   createdAt: string;
   lastLoginAt: string | null;
-  /** Prospects attribués au compte */
+  /** Leads assigned to the account */
   leadCount: number;
 }
 
-/** Compte réduit, pour les listes « Assigné à » */
+/** Reduced account, for the “Assigned to” lists */
 export interface AccountOption {
   id: number;
   name: string;
@@ -41,7 +41,7 @@ export interface AccountOption {
   active: boolean;
 }
 
-/** Réponse d'une création ou d'une réinitialisation : le mot de passe généré n'est montré qu'une fois */
+/** Response to a creation or a reset: the generated password is shown only once */
 export interface AccountPasswordResult {
   account: AccountView;
   generatedPassword: string | null;

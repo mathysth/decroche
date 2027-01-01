@@ -1,4 +1,4 @@
-/** Champs communs aux ventes, aux devis et aux documents que les modules y ajoutent */
+/** Fields common to sales, quotes and the documents that modules add to them */
 import { z } from 'zod';
 
 import { STATS_TIME_ZONE } from '../../shared/zoned.js';

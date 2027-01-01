@@ -1,4 +1,6 @@
-/** Image d'un pixel des e-mails envoyés, demandée par la messagerie du client : publique, et muette sur ce qu'elle sait */
+/**
+ * Image of a pixel in sent e-mails, requested by the client's mail app: public, and reveals nothing of what it knows
+ */
 import type { Request, Response } from 'express';
 
 import { recordOpen } from '../services/outbox/tracking.js';
@@ -9,7 +11,7 @@ export function pixel(req: Request, res: Response): void {
   try {
     if (req.method === 'GET') recordOpen(String(req.params.token), req.get('user-agent'));
   } catch (error) {
-    // Base occupée… : une ouverture de moins, jamais une image cassée chez le client
+    // Database busy…: one open fewer, never a broken image on the client's side
     console.log(
       `[decroche] ouverture non notée : ${error instanceof Error ? error.message : error}`,
     );
@@ -18,7 +20,7 @@ export function pixel(req: Request, res: Response): void {
     .set({
       'Content-Type': 'image/gif',
       'Cache-Control': 'no-store, no-cache, must-revalidate, private',
-      // Les messageries web l'affichent depuis leur propre adresse
+      // Webmail clients display it from their own address
       'Cross-Origin-Resource-Policy': 'cross-origin',
     })
     .send(GIF);

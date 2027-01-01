@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Un lieu, assez grand pour décider sans ouvrir son site : ce que c'est, ce qui coince, pourquoi lui, comment le
- * joindre. Le reste s'ouvre en dessous.
+ * A place, large enough to decide without opening its site: what it is, what's in the way, why this one, how to reach
+ * it. The rest opens below.
  */
 import { computed, ref } from 'vue';
 
@@ -27,7 +27,7 @@ const props = defineProps<{
   search: DiscoverySearchDetail;
   active: boolean;
   busy: boolean;
-  /** Une fonction et non un événement : la réponse peut arriver alors que la carte est déjà partie */
+  /** A function and not an event: the response can arrive when the card is already gone */
   replace: (item: DiscoveryItem) => void;
 }>();
 const emit = defineEmits<{ recheck: []; reverify: [] }>();
@@ -47,7 +47,7 @@ const lines = computed(() => {
 });
 const opinion = computed(() => plainText(props.item.fitReason));
 
-/** Ce qu'il a trouvé d'utile à savoir : la capacité et le prix d'abord */
+/** What it found that is useful to know: capacity and price first */
 const facts = computed(() => {
   const { plan } = props.search;
   return [
@@ -71,7 +71,7 @@ const reverifyLabel = computed(() =>
     cost: formatMoney(checkingCost(props.search.estimate, 1)),
   }),
 );
-/** Plus rien à décider ici, et pourquoi */
+/** Nothing left to decide here, and why */
 const settled = computed(() => {
   const { status, rejectReason } = props.item;
   if (known.value) return `${known.value.text}.`;

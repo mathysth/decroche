@@ -1,6 +1,6 @@
 /**
- * Ce que les modules savent des bases ouvertes : quels codes, tags et catégories correspondent aux établissements qu'ils
- * cherchent. Donné par le registre des modules ; à part, pour que les réglages se testent sans base de données.
+ * What modules know about open databases: which codes, tags and categories match the establishments they look for.
+ * Provided by the module registry; kept apart so the settings can be tested without a database.
  */
 import { simplifyText } from '../../shared/normalize.js';
 import type { SearchExclusion } from '../../shared/trade.js';
@@ -17,7 +17,7 @@ export function provideSearchTargets(next: () => SearchTargets): void {
 }
 export const searchTargets = (): SearchTargets => read();
 
-/** Raison d'écarter une fiche d'une base ouverte, ou null. Un mot compte entier, sans accent ni majuscule. */
+/** Reason to discard a record from an open database, or null. A word counts as a whole, ignoring accents and case. */
 export function excludedReason(candidate: { name: string; kind: string | null }): string | null {
   const name = ` ${simplifyText(candidate.name)} `;
   return (

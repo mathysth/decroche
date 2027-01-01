@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Le joindre » : son numéro et son e-mail, s'ils marchent, et de quoi ajouter ce qui manque */
+/** “Reach them”: their number and email, whether they work, and a way to add what is missing */
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 
 import { Icon } from '../../../../sdk/components';
@@ -48,7 +48,7 @@ const contacts = computed(() =>
 const instagram = computed(() => instagramHref(props.item.instagram));
 const maps = computed(() => safeUrl(props.item.googleMapsUrl));
 
-/* ---- Ajouter ce qui manque : ce qui est tapé compte aussi quand on passe à autre chose sans appuyer sur « Ajouter » ---- */
+/* ---- Add what is missing: what is typed also counts when moving on to something else without pressing “Add” ------------ */
 const adding = ref<'phone' | 'email' | null>(null);
 const typed = ref('');
 const saving = ref(false);
@@ -84,7 +84,7 @@ async function save(): Promise<void> {
   }
 }
 function onLeave(event: FocusEvent): void {
-  // On est parti chercher le numéro dans un autre onglet : le champ attend
+  // We've gone to look for the number in another tab: the field waits
   if (document.activeElement === event.target) return;
   if (typed.value.trim()) void save();
   else close();
@@ -222,7 +222,7 @@ form input {
   flex: 1;
 }
 
-/* Au doigt : 44 px, sans écarter les lignes */
+/* On touch: 44 px, without spreading the lines apart */
 @media (max-width: 860px) {
   .value,
   .add {

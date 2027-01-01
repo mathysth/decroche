@@ -1,6 +1,6 @@
 /**
- * Les colonnes du tableau. Chaque champ de chaque produit en est une : ajouter un champ dans Réglages → Produits
- * suffit pour le lire et le remplir ici, client par client. Rien n'est écrit pour un produit en particulier.
+ * The table columns. Each field of each product is one: adding a field in Settings → Products is enough to read it and
+ * fill it in here, client by client. Nothing is written for any particular product.
  */
 import { z } from 'zod';
 
@@ -17,7 +17,7 @@ import { kindLabel } from '../../../shared/trade';
 import { moduleColumns } from '../../modules/registry';
 import type { LeadColumn } from '../../modules/types';
 
-/** Un champ à remplir, et le produit qui le demande */
+/** A field to fill in, and the product that asks for it */
 export interface Filling {
   product: Product;
   field: ProductField;
@@ -25,30 +25,30 @@ export interface Filling {
 export interface Column {
   key: string;
   label: string;
-  /** En pixels. Fixe, rien ne bouge quand la suite arrive. Celles de départ tiennent sur un écran de 1440. */
+  /** In pixels. Fixed, nothing moves when more rows arrive. The starting ones fit on a 1440 screen. */
   width: number;
-  /** Là tant qu'on n'a rien choisi ; les autres s'ajoutent avec « Colonnes » */
+  /** There as long as nothing was chosen; the others are added with “Columns” */
   usual: boolean;
   sort?: NonNullable<ViewFilters['sort']>['key'];
-  /** Le champ d'un produit : il se remplit dans la cellule */
+  /** A product's field: it is filled in within the cell */
   filling?: Filling;
 }
 
 const keyOf = (field: ProductField) => `field/${field.id}`;
 
-/** Toutes les colonnes possibles, dans l'ordre où elles s'affichent */
+/** All possible columns, in display order */
 export function allColumns(
   products: readonly Product[],
   isAdmin: boolean,
   modules: readonly LeadColumn[] = [],
-  /** Un module note les clients */
+  /** A module scores the clients */
   scored = true,
 ): Column[] {
   return [
     { key: 'name', label: tr('Nom'), width: 296, usual: true, sort: 'name' },
     { key: 'step', label: tr('Étape'), width: 122, usual: true, sort: 'status' },
     { key: 'link', label: tr('Lien envoyé'), width: 112, usual: true },
-    // Rien au catalogue : rien à lui vendre
+    // Nothing in the catalog: nothing to sell them
     ...(products.length
       ? [{ key: 'plan', label: tr('À lui vendre'), width: 180, usual: false }]
       : []),
@@ -83,7 +83,7 @@ export function allColumns(
   ];
 }
 
-/** La recherche porte sur un produit : ses champs se montrent tout seuls */
+/** The search is about a product: its fields show up on their own */
 export function askedColumns(
   wanted: Pick<ViewFilters, 'products' | 'productFields'>,
   products: readonly Product[],
@@ -95,12 +95,12 @@ export function askedColumns(
   return products.filter(({ id }) => ids.includes(id)).flatMap(({ fields }) => fields.map(keyOf));
 }
 
-/* ---- Montrées ou cachées --------------------------------------------------------------------------------------------- */
-/** Ce qu'on a choisi avec « Colonnes » : montrée (vrai) ou cachée. Une colonne absente suit `usual` et la recherche. */
+/* ---- Shown or hidden ------------------------------------------------------------------------------------------------- */
+/** What was chosen with “Columns”: shown (true) or hidden. A missing column follows `usual` and the search. */
 export type Choices = Record<string, boolean>;
 const ChoicesSchema = z.record(z.string(), z.boolean());
 
-/** Relit ce que l'appareil a gardé. Une colonne inconnue y reste : son produit est supprimé, ou pas encore chargé. */
+/** Rereads what the device kept. An unknown column stays there: its product is deleted, or not loaded yet. */
 export function readChoices(text: string | null): Choices {
   try {
     return ChoicesSchema.parse(JSON.parse(text ?? '{}'));
@@ -113,7 +113,7 @@ const isNormal = ({ key, usual }: Column, asked: readonly string[]) => usual || 
 export const isShown = (column: Column, choices: Choices, asked: readonly string[]): boolean =>
   choices[column.key] ?? isNormal(column, asked);
 
-/** Revenue à ce qu'elle serait sans choix, une colonne n'en est plus un : elle suit de nouveau la recherche */
+/** Back to what it would be without a choice, a column is no longer one: it follows the search again */
 export function choose(
   column: Column,
   shown: boolean,
@@ -132,7 +132,7 @@ export function shownColumns(
 ): Column[] {
   const shown = columns.filter((column) => isShown(column, choices, asked));
   const isAlone = ({ label }: Column) => shown.filter((other) => other.label === label).length < 2;
-  // Deux produits ont souvent un champ du même nom (« Lien ») : celui du produit passe devant
+  // Two products often have a field with the same name (“Link”): the product's own goes first
   return shown.map((column) =>
     !column.filling || isAlone(column)
       ? column
@@ -146,15 +146,15 @@ export function shownColumns(
   );
 }
 
-/* ---- Ce que dit une cellule ------------------------------------------------------------------------------------------ */
-/** La valeur d'un champ ; vide : à remplir ; null : on ne lui vend pas ce produit */
+/* ---- What a cell says ------------------------------------------------------------------------------------------------ */
+/** A field's value; empty: to fill in; null: we don't sell them this product */
 export function fieldValue(lead: LeadSummary, { product, field }: Filling): string | null {
   const plan = lead.salesPlan;
   if (!plan?.productIds.includes(product.id)) return null;
   return plan.values?.[field.id]?.trim() ?? '';
 }
 
-/** Les cellules qui ne sont que du texte */
+/** Cells that are only text */
 export function textOf(key: string, lead: LeadSummary): string {
   switch (key) {
     case 'city':
@@ -170,15 +170,15 @@ export function textOf(key: string, lead: LeadSummary): string {
   }
 }
 
-/* ---- Filtrer depuis l'en-tête d'un champ ------------------------------------------------------------------------------- */
-/** Ne garder que les clients où ce champ est rempli, ou à remplir ; choisi une deuxième fois, le filtre part */
+/* ---- Filter from a field's header -------------------------------------------------------------------------------------- */
+/** Keep only the clients where this field is filled in, or to fill in; chosen a second time, the filter goes away */
 export function filterByField(
   { products, productFields }: Pick<ViewFilters, 'products' | 'productFields'>,
   { product, field }: Filling,
   filled: boolean,
 ): Pick<ViewFilters, 'products' | 'productFields'> {
   const wanted = productFieldKey({ productId: product.id, fieldId: field.id, filled });
-  // Un champ est rempli ou ne l'est pas : le nouveau choix remplace l'autre, et « tout rempli »
+  // A field is filled in or it isn't: the new choice replaces the other, and “all filled in”
   const rest = productFields.filter((key) => {
     const { productId, fieldId } = readProductFieldKey(key);
     return productId !== product.id || ![field.id, EVERY_FIELD].includes(fieldId);

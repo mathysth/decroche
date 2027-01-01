@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Quel modèle fait quoi : une ligne par travail de l'IA, tous les fournisseurs dans la même liste */
+/** Which model does what: one line per AI job, all providers in the same list */
 import { computed, ref } from 'vue';
 
 import {
@@ -41,7 +41,7 @@ const rows = computed(() =>
   ),
 );
 
-/** Fournisseur et modèle dans une seule valeur ; aucun fournisseur ne s'appelle ainsi */
+/** Provider and model in a single value; no provider is named like that */
 const OTHER = 'other';
 const keyOf = ({ provider, model }: ModelChoice) => `${provider}|${model}`;
 

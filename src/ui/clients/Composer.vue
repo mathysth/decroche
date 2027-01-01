@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Écrire à un client, ou se laisser une note, au même endroit. Le texte proposé arrive ici, prêt à être changé ;
- * il part de la messagerie, puis rejoint le fil.
+ * Write to a client, or leave yourself a note, in the same place. The suggested text arrives here, ready to change; it
+ * leaves from the mail app, then joins the thread.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -32,14 +32,14 @@ import { AI_MAY_READ, dayInText, firstName } from './words';
 
 const props = defineProps<{ mode: 'mail' | 'note' }>();
 const emit = defineEmits<{
-  /** C'est envoyé, ou noté */
+  /** It is sent, or noted */
   done: [what: 'mail' | 'note'];
 }>();
 
 const mail = useMail();
 const { lead, busy, draft, kind, problem, wish, language, preparing, recipients } = mail;
 
-/* ---- La note, gardée tant qu'elle n'est pas ajoutée ---- */
+/* ---- The note, kept until it is added ------------------ */
 const noteText = computed({
   get: () => notes.value[lead.value.id] ?? '',
   set: (text: string) => {
@@ -58,7 +58,7 @@ const includeNoteInAi = computed({
 const writesNote = computed(() => props.mode === 'note');
 const who = computed(() => firstName(lead.value) || leadName(lead.value));
 
-/* ---- L'e-mail ------------------------------------------------------------------------------------------------------- */
+/* ---- The email ------------------------------------------------------------------------------------------------------ */
 const area = ref<HTMLTextAreaElement | null>(null);
 const body = computed({
   get: () => draft.value?.body ?? '',
@@ -79,7 +79,7 @@ async function grow(): Promise<void> {
 }
 watch([body, writing, writesNote], () => void grow(), { immediate: true });
 
-/** Ouvre un message, prêt à être relu et changé */
+/** Opens a message, ready to reread and change */
 async function write(wanted?: Written): Promise<void> {
   if (wanted || !draft.value?.body.trim()) mail.reopen(wanted ?? draft.value?.kind);
   await nextTick();
@@ -90,11 +90,11 @@ async function write(wanted?: Written): Promise<void> {
 function onFocus(): void {
   if (!draft.value) mail.open();
 }
-/** Rien d'écrit et on regarde ailleurs : la zone se replie. Sinon le texte s'enregistre. */
+/** Nothing written and focus is elsewhere: the area collapses. Otherwise the text is saved. */
 function onLeave(event: FocusEvent): void {
   if (writesNote.value) return;
   const to = event.relatedTarget as Element | null;
-  // Un menu de la zone s'ouvre ailleurs dans la page : on est toujours en train d'écrire
+  // A menu of the area opens elsewhere in the page: you are still writing
   if ((event.currentTarget as HTMLElement).contains(to) || to?.closest('.ui-pop')) return;
   if (!draft.value || busy.value || wish.value.trim() || addingAddress.value) return;
   if (draft.value.body.trim() || draft.value.kind !== mail.target.value) void mail.persist();
@@ -103,14 +103,14 @@ function onLeave(event: FocusEvent): void {
 onBeforeUnmount(() => {
   if (!writesNote.value) void mail.persist();
 });
-/** Un bouton ne prend pas le focus au texte : Safari ne le donne à personne, et la zone se replierait */
+/** A button does not take focus from the text: Safari gives it to nobody, and the area would collapse */
 function keepFocus(event: MouseEvent): void {
   if ((event.target as Element).closest('button:not([role="combobox"])')) event.preventDefault();
 }
 
-/* ---- Demander un e-mail à l'IA ---- */
+/* ---- Ask the AI for an email ------ */
 const askField = ref<HTMLTextAreaElement | null>(null);
-/** `instruction` : ce qu'on a tapé, ou une des demandes toutes prêtes. Elles sont en français pour l'IA, jamais affichées. */
+/** `instruction`: what was typed, or one of the ready-made requests. They are in French for the AI, never displayed. */
 async function ask(instruction: string): Promise<void> {
   if (busy.value) return;
   asksRecord.value = false;
@@ -121,7 +121,7 @@ function onAskKey(event: KeyboardEvent): void {
   event.preventDefault();
   if (wish.value.trim()) void ask(wish.value);
 }
-/** Le message de la suite qu'on peut écrire maintenant ; aucun quand elle est finie ou part toute seule */
+/** The message in the sequence that can be written now; none when it is over or goes out on its own */
 const nextStep = computed(() =>
   isFree.value && mail.target.value === 'free'
     ? null
@@ -143,7 +143,7 @@ async function propose(): Promise<void> {
   if (await mail.suggest()) void write(step);
 }
 
-/** Ce qu'on compte lui vendre d'abord, puis le reste du catalogue */
+/** What we plan to sell them first, then the rest of the catalog */
 const planned = computed(() =>
   activeProducts.value.filter(({ id }) => lead.value.salesPlan?.productIds.includes(id)),
 );
@@ -164,7 +164,7 @@ const wasWritten = computed(() =>
   lead.value.events.some(({ kind: event }) => event === 'email_sent' || event === 'message_sent'),
 );
 
-/** Pour écrire un texte qui parle de lui, il faut avoir lu son site */
+/** To write a text about them, their website must have been read */
 const asksRecord = ref(false);
 const readingSite = computed(
   () => lead.value.jobState === 'queued' || lead.value.jobState === 'running',
@@ -179,7 +179,7 @@ watch(
   (record) => record && (asksRecord.value = false),
 );
 
-/* ---- Quel message ---- */
+/* ---- Which message --- */
 function stateOf(step: EmailKind): string {
   const text = mail.textOf(step);
   if (text?.sentAt) return tr('Envoyé {day}', { day: dayInText(text.sentAt) });
@@ -214,7 +214,7 @@ const messages = computed<MenuItem[]>(() => [
         },
       ]
     : []),
-  // Ce qu'il sait de nous décide de ce que dit le premier message
+  // What they know about us decides what the first message says
   ...(lead.value.sequence.stage === 'not_started'
     ? JOURNEYS.map((journey, index) => ({
         key: journey,
@@ -240,7 +240,7 @@ function pickMessage(key: string): void {
   else void write(key as Written);
 }
 
-/* ---- Autre version ---- */
+/* ---- Another version --- */
 const TONES: Record<EmailVariant, string> = {
   short: tr('Courte et directe'),
   warm: tr('Chaleureuse'),
@@ -259,7 +259,7 @@ function pickVersion(key: string): void {
   else void mail.suggest({ as: key as EmailVariant });
 }
 
-/* ---- À qui ---- */
+/* ---- To whom --- */
 const address = ref('');
 const addingAddress = ref(false);
 const addressField = ref<HTMLInputElement | null>(null);
@@ -295,7 +295,7 @@ async function pickAddress(key: string): Promise<void> {
     addressField.value?.focus();
   } else mail.writeTo([key.slice('to:'.length)]);
 }
-/** Ajoutée à sa fiche, et choisie pour ce message */
+/** Added to their record, and chosen for this message */
 async function saveAddress(): Promise<void> {
   const add = address.value.trim();
   if (!add) return;
@@ -309,8 +309,8 @@ async function saveAddress(): Promise<void> {
   addingAddress.value = false;
 }
 
-/* ---- Envoyer ---- */
-/** Choisi pour ce message, allumé d'abord */
+/* ---- Send ------- */
+/** Chosen for this message, lit first */
 const track = computed({
   get: () => !draft.value?.untracked,
   set: (on: boolean) => {
@@ -343,7 +343,7 @@ const sendings = computed<MenuItem[]>(() => [
         },
       ]
     : []),
-  // Partis d'ici : on sait s'ils sont ouverts. D'ailleurs, non.
+  // Sent from here: we know whether they are opened. From elsewhere, no.
   ...(mail.from.value
     ? [
         {
@@ -395,7 +395,7 @@ async function sent(): Promise<void> {
   if (await mail.markSent()) emit('done', 'mail');
 }
 
-/* ---- Ajouter la note ------------------------------------------------------------------------------------------------ */
+/* ---- Add the note --------------------------------------------------------------------------------------------------- */
 const editor = ref<InstanceType<typeof RichTextEditor> | null>(null);
 async function note(): Promise<void> {
   await nextTick();
@@ -425,7 +425,7 @@ function submit(): void {
   if (writesNote.value) void addNote();
   else if (canSend.value && !draft.value?.out) void send();
 }
-/** Avant l'éditeur de texte, qui prendrait ⌘ Entrée pour un retour à la ligne */
+/** Before the text editor, which would take ⌘ Enter for a line break */
 function onKey(event: KeyboardEvent): void {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
@@ -451,7 +451,7 @@ defineExpose({ write, note });
     @focusout="onLeave"
     @mousedown="keepFocus"
   >
-    <!-- Parti dans la messagerie, ou copié pour son formulaire : une seule question -->
+    <!-- Sent to the mail app, or copied for their form: a single question -->
     <div v-if="draft?.out && !writesNote" class="out" role="status">
       <p v-if="draft.out.how === 'mail'">
         <b>{{ tr('Envoie depuis ta messagerie, puis confirme ici.') }}</b>
@@ -583,7 +583,7 @@ defineExpose({ write, note });
           @focus="onFocus"
         ></textarea>
 
-        <!-- Une seule remarque à la fois, avec de quoi la régler -->
+        <!-- Only one remark at a time, with a way to fix it -->
         <template v-if="draft && !writing">
           <div v-if="problem === 'address' || addingAddress" class="help">
             <input
@@ -639,7 +639,7 @@ defineExpose({ write, note });
           </template>
         </p>
 
-        <!-- L'IA : ce qu'on veut dire, ou une demande toute prête -->
+        <!-- The AI: what you want to say, or a ready-made request -->
         <div v-if="!writing" class="ask" :class="{ under: draft }">
           <div class="ask-row">
             <Icon name="sparkles" :size="18" />
@@ -906,7 +906,7 @@ defineExpose({ write, note });
   box-shadow: inset 0 0 0 2px var(--text);
 }
 
-/* Le texte s'écrit à même la bulle, qui porte seule l'anneau de focus */
+/* The text is written right in the bubble, which alone carries the focus ring */
 textarea,
 .subject {
   padding: 0;
@@ -941,7 +941,7 @@ textarea {
   border-bottom: 1px solid var(--line-on-soft);
 }
 
-/* Pas d'adresse à choisir : la phrase prend la place */
+/* No address to choose: the sentence takes the space */
 .to > .muted:not(:has(+ :is(.address, .whom))) {
   grid-column: label / whom;
 }
@@ -961,7 +961,7 @@ textarea {
   max-width: 100%;
 }
 
-/* La racine d'un menu n'est pas à nous : `:deep` */
+/* The root of a menu is not ours: `:deep` */
 .to :deep(.whom) {
   grid-area: whom;
   min-width: 0;
@@ -1161,7 +1161,7 @@ textarea {
     width: 38px;
   }
 
-  /* L'adresse d'abord, en entier ; le choix du message passe dessous */
+  /* The address first, in full; the message choice goes below */
   .to {
     grid-template:
       'label whom fold' auto

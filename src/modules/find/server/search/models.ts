@@ -6,8 +6,8 @@ import {
 } from '../../shared/search-models.js';
 
 /**
- * Modèles d'une nouvelle recherche de prospects : les réglages par tâche, ou le fournisseur imposé pour le
- * plan, la découverte et la vérification de cette recherche seulement.
+ * Models of a new lead search: per-task settings, or the provider forced for the plan, discovery and verification of
+ * this search only.
  */
 export function searchModels(mode: SearchModelMode): Record<SearchTask, ModelChoice> {
   const { values, suggested } = modelSettingsResponse();

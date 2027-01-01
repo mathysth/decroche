@@ -1,4 +1,4 @@
-/** Types de clients écrits dans Réglages → Sources : table find_business_types, donnés au noyau par `businessTypes` */
+/** Client types written in Settings → Sources: table find_business_types, given to the core through `businessTypes` */
 import type { DatabaseSync } from 'node:sqlite';
 
 import {
@@ -34,7 +34,7 @@ interface Row {
   terms_json: string;
 }
 
-/** Lus à chaque nom de type affiché : gardés en mémoire tant que la base ne change pas */
+/** Read every time a type name is displayed: kept in memory as long as the database does not change */
 const cache = new WeakMap<DatabaseSync, BusinessType[]>();
 
 export function listBusinessTypes(): BusinessType[] {
@@ -55,7 +55,7 @@ export function listBusinessTypes(): BusinessType[] {
   return types;
 }
 
-/** Une adresse courte tirée du nom ; un type supprimé garde la sienne, ses clients la portent encore */
+/** A short address drawn from the name; a deleted type keeps its own, its clients still carry it */
 function freeId(label: string): string {
   const base = `${OWN_KIND_PREFIX}${simplifyText(label).replace(/ /g, '-').slice(0, 30) || 'type'}`;
   const taken = db().prepare('SELECT 1 FROM find_business_types WHERE id = ?');
@@ -94,7 +94,7 @@ export function deleteBusinessType(id: string): void {
   cache.delete(db());
 }
 
-/** Ce que le noyau en fait : un type de client, et où le chercher. Pur, testé dans store.spec.ts. */
+/** What the core does with it: a client type, and where to look for it. Pure, tested in store.spec.ts. */
 export function asKind(type: BusinessType): { kind: LeadKind; target: PlaceKindInfo } {
   const { id, label, plural, words, osm, naf, overture, google } = type;
   const said = [...new Set([label, plural].map(simplifyText).filter(Boolean))].join('|');

@@ -1,4 +1,7 @@
-/** Pourquoi un e-mail prévu ne part plus. La base garde la phrase d'avant (« le prospect a répondu »), on la redit. */
+/**
+ * Why a scheduled e-mail will no longer go out. The database keeps the old sentence (“le prospect a répondu”), we
+ * reword it.
+ */
 import type { StopReason } from '../../../shared/outbox';
 import { tr, trServer } from '../../../shared/i18n';
 import { stopReasonOf } from '../../stop-reason';

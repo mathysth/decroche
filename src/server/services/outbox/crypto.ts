@@ -1,7 +1,7 @@
 /**
- * Chiffrement des mots de passe d'application des boîtes d'envoi : AES-256-GCM, clé de 32 octets donnée en
- * hexadécimal par MAILBOX_ENCRYPTION_KEY. Format stocké : `v1:<iv base64>:<tag base64>:<chiffré base64>`. Fonctions
- * pures, testées dans crypto.spec.ts.
+ * Encryption of the sending mailboxes' app passwords: AES-256-GCM, 32-byte key given in hexadecimal by
+ * MAILBOX_ENCRYPTION_KEY. Stored format: `v1:<iv base64>:<tag base64>:<chiffré base64>`. Pure functions, tested in
+ * crypto.spec.ts.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
@@ -14,7 +14,7 @@ export class EncryptionKeyError extends Error {
   }
 }
 
-/** Clé de 32 octets lue depuis 64 caractères hexadécimaux ; erreur en français sinon */
+/** 32-byte key read from 64 hexadecimal characters; otherwise an error in French */
 export function parseEncryptionKey(hex: string | undefined): Buffer {
   if (!hex)
     throw new EncryptionKeyError(
@@ -27,7 +27,7 @@ export function parseEncryptionKey(hex: string | undefined): Buffer {
   return Buffer.from(hex, 'hex');
 }
 
-/** Vrai si la clé est présente et bien formée */
+/** True if the key is present and well formed */
 export function encryptionKeyReady(hex: string | undefined): boolean {
   try {
     parseEncryptionKey(hex);

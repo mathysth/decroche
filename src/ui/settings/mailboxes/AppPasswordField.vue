@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Mot de passe de la boîte, toujours masqué ; chez Google, un mot de passe d'application */
+/** Mailbox password, always masked; with Google, an app password */
 import type { MailboxProvider } from '../../../shared/outbox';
 import { tr } from '../../../shared/i18n';
 import UiField from '../../components/UiField.vue';

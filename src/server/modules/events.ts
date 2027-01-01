@@ -1,15 +1,15 @@
-/** Remise des événements aux modules allumés : code du module d'abord, puis modules distants */
+/** Delivery of events to turned-on modules: module code first, then remote modules */
 import { activeModules, isModuleActive } from './registry.js';
 import { CORE_EVENTS, type ModuleEvent } from '../../shared/module-links.js';
 import { registeredModules } from './registered.js';
 import { setEventDelivery } from './queue.js';
 import { notifyRemotes } from './remote.js';
 
-/** Ce que tu notes d'un client ne sort jamais d'ici */
+/** What you note about a client never leaves here */
 const withoutNote = (event: ModuleEvent): ModuleEvent =>
   'note' in event.data ? ({ ...event, data: { ...event.data, note: null } } as ModuleEvent) : event;
 
-/** Un module distant reçoit ce que le noyau annonce, et ce qu'un module a choisi de lui dire */
+/** A remote module receives what the core announces, and what a module has chosen to tell it */
 const goesOutside = (name: string): boolean =>
   (CORE_EVENTS as readonly string[]).includes(name) ||
   registeredModules().some(({ manifest }) =>
@@ -23,7 +23,7 @@ export function startModules(log: (message: string) => void): void {
         (listener) => listener !== undefined,
       ) as ((event: ModuleEvent) => void | Promise<void>)[];
       if (!listeners.length) continue;
-      // Éteint par un autre module entre-temps
+      // Turned off by another module in the meantime
       if (!isModuleActive(module.manifest.id)) continue;
       for (const listener of listeners)
         Promise.resolve()

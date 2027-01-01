@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce que les bases de lieux gratuites ont donné, et de quoi les interroger tout de suite : gratuit,
- * rien n'est vérifié, les nouveaux lieux attendent la prochaine recherche.
+ * What the free place databases have yielded, and a way to query them right away: free, nothing is verified, the new
+ * places wait for the next search.
  */
 import { computed, onMounted, ref, watch } from 'vue';
 
@@ -11,7 +11,7 @@ import type { OpenDataSummary, SearchSourcesResponse, SourceRunStat } from '../.
 import { sourceName, SOURCE_NAMES } from '../source-names';
 
 const props = defineProps<{ searchId: number; updatedAt: string; active: boolean }>();
-/** De nouvelles sources sont notées sur des candidats déjà là */
+/** New sources are noted on candidates already there */
 const emit = defineEmits<{ filled: [] }>();
 
 const own = `/modules/find/sources/searches/${props.searchId}`;
@@ -20,7 +20,7 @@ async function load(): Promise<void> {
   try {
     data.value = await api.get<SearchSourcesResponse>(own);
   } catch {
-    // Un détail en plus : la recherche se lit très bien sans
+    // An extra detail: the search reads perfectly well without it
   }
 }
 onMounted(load);
@@ -59,7 +59,7 @@ async function ask(): Promise<void> {
   }
 }
 
-/** « J'en vois 34 : 12 déjà ici et 22 à vérifier la prochaine fois. » */
+/** “I see 34: 12 already here and 22 to verify next time.” */
 const said = computed(() => {
   if (!summary.value) return '';
   const { found, matched, elsewhere, filtered, waiting, areaError } = summary.value;

@@ -1,6 +1,6 @@
 /**
- * Les parties de la fiche qu'un type d'établissement peut demander (`sections`) : ce que l'IA lit en plus sur son site, la
- * remise au propre, où rien d'inventé ni d'impossible ne passe, et ce qu'on en dit à l'IA qui écrit.
+ * The parts of the record that a business type can ask for (`sections`): what the AI additionally reads on its site,
+ * the tidying up, where nothing made up or impossible gets through, and what we say about it to the AI that writes.
  */
 import { z } from 'zod';
 
@@ -67,12 +67,12 @@ const positiveInt = (value: number | null, max: number): number | null =>
   value !== null && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
 
 interface Tools {
-  /** Écarte les photos inventées */
+  /** Drops made-up photos */
   keepPhotos: (urls: readonly string[], max: number) => string[];
 }
 interface Section {
   schema: z.ZodRawShape;
-  /** Lignes ajoutées aux règles de lecture du site */
+  /** Lines added to the site reading rules */
   rules: string;
   clean: (output: unknown, tools: Tools) => Partial<LeadRecord>;
   facts?: (record: LeadRecord) => Record<string, unknown>;
@@ -159,16 +159,19 @@ const SECTIONS: Record<RecordSection, Section> = {
   },
 };
 
-/** Les types qui demandent cette partie */
+/** The types that ask for this part */
 const kindsWith = (section: RecordSection) =>
   leadKinds().filter(({ sections }) => sections?.includes(section));
-/** Ce que l'IA doit chercher, d'après les types des modules allumés */
+/** What the AI must look for, based on the types of the enabled modules */
 const wanted = () => RECORD_SECTIONS.filter((section) => kindsWith(section).length);
 
 export const sectionShapes = (): z.ZodRawShape =>
   Object.assign({}, ...wanted().map((section) => SECTIONS[section].schema)) as z.ZodRawShape;
 
-/** Ajoutées au texte de base, même remplacé dans les réglages : sans elles, l'IA ne saurait pas remplir ces champs */
+/**
+ * Added to the base text, even when replaced in the settings: without them, the AI would not know how to fill in these
+ * fields
+ */
 export function sectionRules(): string {
   const all = leadKinds().length;
   return wanted()
@@ -183,14 +186,14 @@ export function sectionRules(): string {
     .join('\n');
 }
 
-/** Rien de ce que son type ne demande pas n'entre dans la fiche */
+/** Nothing that its type does not ask for goes into the record */
 export const cleanSections = (activity: string, output: unknown, tools: Tools) =>
   Object.assign(
     {},
     ...sectionsOf(activity).map((section) => SECTIONS[section].clean(output, tools)),
   ) as Partial<LeadRecord>;
 
-/** Pour écrire un e-mail ou un argumentaire */
+/** For writing an e-mail or a sales pitch */
 export function sectionFacts(record: LeadRecord): Record<string, unknown> {
   const sections = sectionsOf(record.activity);
   if (!sections.length) return {};

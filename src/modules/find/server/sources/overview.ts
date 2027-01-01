@@ -1,11 +1,11 @@
 /**
- * Vue d'ensemble des connecteurs, pour la page « Sources » : état (branché, clé manquante, désactivé),
- * candidats trouvés par chacun dans toutes les recherches et dans les dernières, fiches gardées dans notre base,
- * quota Google et dépenses IA du mois. Lecture seule : aucun appel à une source ni à un modèle.
+ * Overview of the connectors, for the “Sources” page: status (connected, missing key, disabled), candidates found by
+ * each across all searches and in the latest ones, records kept in our database, Google quota and AI spend for the
+ * month. Read only: no call to a source or a model.
  *
- * Un candidat est attribué à un connecteur gratuit quand ce connecteur figure dans ses origines (origins_json). Il est
- * attribué à la recherche web IA quand il n'a aucune origine ouverte (trouvé seulement par le web) ou quand il a été
- * trouvé par le web puis rattaché à des fiches ouvertes.
+ * A candidate is attributed to a free connector when that connector is among its origins (origins_json). It is
+ * attributed to AI web search when it has no open origin (found only by the web) or when it was found by the web and
+ * then attached to open records.
  */
 import {
   claudeConfigured,
@@ -27,9 +27,9 @@ import { sourcesAvailability, sourcesConfig } from './index.js';
 import { currentMonth, quotaUsed } from './store.js';
 
 /**
- * Candidat trouvé par la recherche web IA (voir l'en-tête) : aucune fiche ouverte, ou une note de découverte écrite par
- * la recherche web (les candidats des sources ouvertes ont une note « Données ouvertes : … », merge.ts discoveryNoteOf).
- * Même règle que l'interface (ui/components/search/attribution.ts webFound).
+ * Candidate found by AI web search (see the header): no open record, or a discovery note written by web search
+ * (candidates from open sources have a “Données ouvertes : …” note, merge.ts discoveryNoteOf). Same rule as the
+ * interface (ui/components/search/attribution.ts webFound).
  */
 const WEB_FOUND_SQL = `(origins_json IS NULL OR origins_json = '' OR origins_json = '[]'
   OR (discovery_note IS NOT NULL AND discovery_note NOT LIKE 'Données ouvertes%'))`;
@@ -41,7 +41,7 @@ interface CountRow {
   accepted: number;
 }
 
-/** Candidats par connecteur et par recherche (toutes les recherches) */
+/** Candidates per connector and per search (all searches) */
 function countsBySearch(): CountRow[] {
   const open = db()
     .prepare(
@@ -112,7 +112,7 @@ export async function sourcesOverview(): Promise<SourcesOverviewResponse> {
     let stateDetail: string | null = null;
     let env: string | null = null;
     if (source === 'claude') {
-      // La recherche web passe par le fournisseur choisi pour la tâche ; sans clé Anthropic, Claude est injoignable
+      // Web search goes through the provider chosen for the task; without an Anthropic key, Claude is unreachable
       if (search.provider === 'claude' && !claudeConfigured()) {
         state = 'missing_key';
         env = 'ANTHROPIC_API_KEY';

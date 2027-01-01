@@ -1,4 +1,4 @@
-/** Nos modules, dans le format de tout le monde : installés seuls, à jour tant que personne ne les change */
+/** Our modules, in everyone's format: installed by themselves, up to date as long as nobody changes them */
 import { join } from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';

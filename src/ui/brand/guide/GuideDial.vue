@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Le sommaire est un clavier de téléphone : une touche par partie, avec sa tonalité. Les chiffres du clavier marchent
- * aussi. À côté, de quoi revenir à l'application : la charte prend tout l'écran.
+ * The table of contents is a phone keypad: one key per part, with its tone. The keyboard digits work too. Next to it, a
+ * way back to the app: the style guide takes the whole screen.
  */
 import { inject, onMounted, onUnmounted, ref } from 'vue';
 
@@ -30,7 +30,7 @@ function press(key: string): void {
   }, 260);
   const margin = parseFloat(getComputedStyle(part).scrollMarginTop) || 0;
   scroller.value.scrollTo({ top: part.offsetTop - margin, behavior: scrollMotion() });
-  // La lecture et la touche Tab reprennent à cette partie, pas dans le sommaire qui se ferme
+  // Reading and the Tab key resume at this part, not in the closing table of contents
   part.tabIndex = -1;
   part.focus({ preventScroll: true });
 }

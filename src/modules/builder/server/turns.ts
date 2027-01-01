@@ -1,4 +1,4 @@
-/** Ce qu'on a demandé à l'IA pour chaque module, et les fichiers d'avant, pour revenir en arrière */
+/** What the AI was asked for each module, and the files from before, to go back */
 import { currentUserId, db, NotFoundError, nowIso } from '../../../sdk/server.js';
 
 import type { AppFiles, AppQuestion, AppTurn, TurnState } from '../shared/app.js';
@@ -17,7 +17,7 @@ interface TurnRow {
 }
 const COLUMNS = 'id, request, repair, answer, steps, questions, state, error, cost_usd, created_at';
 
-/** Demandes en cours dans ce programme : une autre laissée « en cours » a été coupée par un redémarrage */
+/** Requests in progress in this program: any other one left “in progress” was cut off by a restart */
 const running = new Set<number>();
 const toTurn = (row: TurnRow): AppTurn => ({
   id: row.id,
@@ -53,7 +53,7 @@ export function startTurn(
   return id;
 }
 
-/** Null : le module a été supprimé pendant l'écriture */
+/** Null: the module was deleted during writing */
 export function finishTurn(
   id: number,
   end: Pick<AppTurn, 'answer' | 'steps' | 'questions' | 'state' | 'error' | 'costUsd'>,
@@ -76,7 +76,7 @@ export function finishTurn(
   return row ? toTurn(row as unknown as TurnRow) : null;
 }
 
-/** Les fichiers tels qu'ils étaient avant cette demande */
+/** The files as they were before this request */
 export function filesBefore(appId: string, turnId: number): AppFiles {
   const row = db()
     .prepare('SELECT before FROM builder_turns WHERE id = ? AND app_id = ?')

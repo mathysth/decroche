@@ -1,4 +1,4 @@
-/** Vues enregistrées de la page Prospects, propres à chaque compte */
+/** Saved views of the Prospects page, specific to each account */
 import {
   AiSearchSchema,
   defaultViews,
@@ -28,7 +28,7 @@ function toView(row: ViewRow): LeadView {
   return {
     id: row.id,
     name: row.name,
-    // Filtre devenu inconnu (statut retiré…) : la vue s'ouvre sans filtre plutôt que de casser la page
+    // Filter that became unknown (status removed…): the view opens without a filter rather than breaking the page
     filters: parsed.success ? parsed.data : ViewFiltersSchema.parse({}),
     isDefault: row.is_default === 1,
     position: row.position,
@@ -36,7 +36,7 @@ function toView(row: ViewRow): LeadView {
   };
 }
 
-/** Vues de départ, créées une seule fois par compte (supprimées ensuite, elles ne reviennent pas) */
+/** Starting views, created only once per account (if deleted afterwards, they do not come back) */
 function seedViews(userId: number): void {
   const seeded = db().prepare('SELECT 1 FROM lead_views_seeded WHERE user_id = ?').get(userId);
   if (seeded) return;
@@ -138,7 +138,7 @@ const VIEW_NAME_MAX = 60;
 const shortName = (query: string) =>
   query.length > VIEW_NAME_MAX ? `${query.slice(0, VIEW_NAME_MAX - 1).trimEnd()}…` : query;
 
-/** Garde une recherche IA ; la même demande refaite met à jour la sienne, avec le nom qu'on lui a donné */
+/** Keeps an AI search; the same request made again updates its own, with the name it was given */
 export function keepAiSearch(
   userId: number,
   ai: Omit<AiSearch, 'at'>,
@@ -162,7 +162,7 @@ export function deleteView(userId: number, id: number): void {
   db().prepare('DELETE FROM lead_views WHERE id = ?').run(id);
 }
 
-/** Nouvel ordre des onglets : les vues absentes de la liste gardent leur place après celles-ci */
+/** New tab order: views missing from the list keep their place after these */
 export function reorderViews(userId: number, ids: number[]): void {
   const own = new Set(listViews(userId).map((view) => view.id));
   transaction(() => {
@@ -173,9 +173,9 @@ export function reorderViews(userId: number, ids: number[]): void {
   });
 }
 
-// --- Suivi des statuts ---------------------------------------------------------------------------------------
+// --- Following statuses ---------------------------------------------------------------------------------------
 
-/** Nouveau statut : sa vue apparaît chez chaque compte qui a déjà ses vues, avant « E-mail à envoyer » */
+/** New status: its view appears for every account that already has its views, before “Email to send” */
 export function addStatusView(key: string, label: string): void {
   const users = db().prepare('SELECT user_id FROM lead_views_seeded').all() as {
     user_id: number;
@@ -194,7 +194,7 @@ export function addStatusView(key: string, label: string): void {
   }
 }
 
-/** Statut renommé : sa vue (même nom, ce seul statut) suit */
+/** Renamed status: its view (same name, this status only) follows */
 export function renameStatusViews(key: string, oldLabel: string, newLabel: string): void {
   const rows = db()
     .prepare('SELECT * FROM lead_views WHERE name = ? AND ai_json IS NULL')
@@ -204,7 +204,7 @@ export function renameStatusViews(key: string, oldLabel: string, newLabel: strin
     if (isStatusView(toView(row).filters, key)) rename.run(newLabel, nowIso(), row.id);
 }
 
-/** Statut supprimé : sa vue disparaît (les autres vues qui le filtraient passent au remplaçant) */
+/** Deleted status: its view disappears (other views that filtered on it move to the replacement) */
 export function removeStatusViews(key: string, label: string): void {
   const rows = db()
     .prepare('SELECT * FROM lead_views WHERE name = ? AND ai_json IS NULL')

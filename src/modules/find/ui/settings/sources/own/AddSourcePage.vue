@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ajouter une source : trois façons, de la plus simple à brancher à la plus libre */
+/** Add a source: three ways, from the simplest to plug in to the most open-ended */
 import { Icon, SectionPage } from '../../../../../../sdk/components';
 import { tr } from '../../../../../../sdk/ui';
 

@@ -1,4 +1,4 @@
-/** Écrans de Trouver : ses recherches, leurs réglages, et ce qu'elles disent d'un client */
+/** Find screens: its searches, their settings, and what they say about a client */
 import { defineUiModule, tr } from '../../../sdk/ui';
 import type { LeadOrigin } from '../shared/types';
 import { DISCOVERY_SOURCES } from '../shared/types';
@@ -34,8 +34,8 @@ export default defineUiModule({
     },
   ],
   /**
-   * Une seule page montée (viewKey) : la liste garde son défilement d'une recherche à l'autre.
-   * /find : une nouvelle demande ; /find/12 : sa conversation, `?item=34` y ouvre ce candidat, `?view=all` le tableau.
+   * A single mounted page (viewKey): the list keeps its scroll position from one search to another. /find: a new
+   * request; /find/12: its conversation, `?item=34` opens that candidate there, `?view=all` the table.
    */
   routes: [
     {

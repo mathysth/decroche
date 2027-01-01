@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce que son type demande en plus : ses salles, ses horaires, ce qu'il y a sur place. Ce qui est déjà noté se voit toujours. */
+/** What its type also asks for: rooms, opening hours, what is on site. What is already noted is always visible. */
 import { computed } from 'vue';
 
 import { sectionsOf, type RecordSection } from '../../../../shared/trade';

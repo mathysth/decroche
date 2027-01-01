@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Menu, onglets et blocs : ce qu'on voit, dans quel ordre et sous quel nom. Un administrateur choisit pour l'équipe, puis
- * chacun arrange le sien par-dessus. Ce que les modules ajoutent se range comme le reste. Enlever ne ferme rien : la page
- * garde son adresse, « Tout » et la recherche ⌘K y mènent. Le crayon du menu ouvre la même page, sur le menu (/menu).
+ * Menu, tabs and blocks: what you see, in what order and under what name. An administrator chooses for the team, then
+ * each person arranges their own on top. What modules add is arranged like the rest. Removing closes nothing: the page
+ * keeps its address, “All” and the ⌘K search lead to it. The menu's pencil opens the same page, on the menu (/menu).
  */
 import { computed, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
@@ -22,7 +22,7 @@ import { isAdmin } from '../../session';
 import { useAction } from '../shared/action';
 import LayoutList from './LayoutList.vue';
 
-/** `menuOnly` : ouverte depuis le menu, pour soi d'abord */
+/** `menuOnly`: opened from the menu, for yourself first */
 const props = defineProps<{ menuOnly?: boolean }>();
 const router = useRouter();
 
@@ -80,7 +80,7 @@ async function reset(): Promise<void> {
     toast(said, 'ok', undefined, { label: tr('Annuler'), run: () => void put(before) });
 }
 
-/** On revient là où on était */
+/** We return to where we were */
 function done(): void {
   if (window.history.state?.back) router.back();
   else void router.push('/clients');

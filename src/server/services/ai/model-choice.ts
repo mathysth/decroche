@@ -1,7 +1,6 @@
 /**
- * Choix du fournisseur et du modèle de chaque tâche. Les valeurs initiales viennent du .env et restent Claude ;
- * un choix enregistré (table settings, clé « model.<tâche> », JSON) l'emporte. Fonctions pures, testées dans
- * model-choice.spec.ts.
+ * Choice of provider and model for each task. Initial values come from .env and stay Claude; a saved choice (settings
+ * table, key “model.<tâche>”, JSON) takes precedence. Pure functions, tested in model-choice.spec.ts.
  */
 import { z } from 'zod';
 
@@ -19,7 +18,7 @@ export function modelSettingKey(task: AiTask): string {
   return `${MODEL_SETTING_PREFIX}${task}`;
 }
 
-/** Identifiant de modèle : lettres, chiffres et . _ - : / (gpt-6-luna, claude-sonnet-5-5, ft:gpt-…) */
+/** Model identifier: letters, digits and . _ - : / (gpt-6-luna, claude-sonnet-5-5, ft:gpt-…) */
 export const ModelChoiceSchema = z.object({
   provider: z.enum(AI_PROVIDERS, { message: 'Fournisseur inconnu' }),
   model: z
@@ -44,8 +43,8 @@ export function decodeModelChoice(raw: string): ModelChoice | null {
 }
 
 /**
- * Choix effectifs : le choix enregistré s'il est lisible, sinon la valeur initiale. Un choix OpenAI enregistré alors que
- * la clé OpenAI a disparu du .env revient à la valeur initiale (Claude) : l'outil continue de marcher.
+ * Effective choices: the saved choice if readable, otherwise the initial value. A saved OpenAI choice while the OpenAI
+ * key has disappeared from .env falls back to the initial value (Claude): the tool keeps working.
  */
 export function resolveModelChoices(
   stored: Readonly<Record<string, string>>,
@@ -65,7 +64,7 @@ export function resolveModelChoices(
   return { values, stored: used };
 }
 
-/** Libellé court d'un fournisseur, pour les messages */
+/** Short label of a provider, for messages */
 export function providerLabel(provider: AiProvider): string {
   return provider === 'openai' ? 'OpenAI' : 'Claude';
 }

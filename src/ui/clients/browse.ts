@@ -1,6 +1,7 @@
 /**
- * Passer d'une fiche à l'autre sans revenir à la liste : la liste du moment, figée quand on ouvre un client. Changer son
- * statut peut le sortir du filtre, on garde quand même sa place. Pendant une série d'appels, c'est la série qu'on suit.
+ * Move from one record to another without going back to the list: the current list, frozen when a client is opened.
+ * Changing their status may drop them from the filter, their place is kept anyway. During a call run, the run is
+ * followed.
  */
 import { computed, ref, watch } from 'vue';
 
@@ -23,11 +24,11 @@ import {
 import { run, runDone } from './run';
 
 interface Browse {
-  /** De quelle liste elle vient : une autre liste, et on repart d'elle */
+  /** Which list it comes from: another list, and we start again from that one */
   key: string;
   title: string;
   ids: number[];
-  /** Le dernier client ouvert */
+  /** The last client opened */
   at: number;
 }
 
@@ -40,14 +41,14 @@ function read(): Browse | null {
     return null;
   }
 }
-/** Propre à cet onglet du navigateur : deux onglets peuvent suivre deux listes */
+/** Specific to this browser tab: two tabs can follow two lists */
 const browse = ref<Browse | null>(read());
 watch(browse, (value) => sessionStorage.setItem(KEY, JSON.stringify(value)));
 
 export const listKey = computed(() =>
   JSON.stringify([tab.value, query.value.trim(), filters.value, viewId.value, display.value]),
 );
-/** La liste ouverte, dans l'ordre où on la voit */
+/** The open list, in the order you see it */
 const inOrder = computed<LeadSummary[]>(() => {
   if (display.value !== 'table') return flat.value;
   if (searching.value || tab.value === 'all') return everyone.value;
@@ -58,7 +59,7 @@ const inOrder = computed<LeadSummary[]>(() => {
   );
 });
 
-/** Un client s'ouvre. `entering` : depuis la liste ; on repart d'elle, sauf en revenant à celui où on s'était arrêté. */
+/** A client opens. `entering`: from the list; we start again from it, unless returning to the one where we stopped. */
 export function follow(id: number, entering: boolean): void {
   const saved = browse.value;
   const same = !!saved && saved.key === listKey.value;
@@ -78,12 +79,12 @@ const present = (ids: readonly number[]) => ids.flatMap((id) => byId.value.get(i
 export interface Place {
   title: string;
   leads: LeadSummary[];
-  /** Position de ce client, à partir de 0 */
+  /** Position of this client, starting at 0 */
   at: number;
-  /** Une série d'appels est en cours, et il en fait partie */
+  /** A call run is in progress, and this client is part of it */
   calling: boolean;
 }
-/** Où en est ce client dans la liste suivie ; null : il n'en fait pas partie, ou il est seul */
+/** Where this client stands in the followed list; null: not part of it, or alone */
 export function placeOf(id: number | null): Place | null {
   const calling = !!run.value && !runDone.value && run.value.steps.some((step) => step.id === id);
   const title = calling ? run.value!.title : (browse.value?.title ?? '');
@@ -94,11 +95,11 @@ export function placeOf(id: number | null): Place | null {
   return at < 0 || list.length < 2 ? null : { title, leads: list, at, calling };
 }
 
-/** Le client ouvert en dernier dans cette même liste, passé le premier : on peut reprendre là */
+/** The client last opened in this same list, past the first one: you can resume there */
 export const resumable = computed(() => {
   if (browse.value?.key !== listKey.value) return null;
   const place = placeOf(browse.value.at);
   return place?.at && !place.calling ? place : null;
 });
-/** Le premier de la liste, tel qu'on la voit */
+/** The first of the list, as you see it */
 export const firstInOrder = computed(() => inOrder.value[0] ?? null);

@@ -1,11 +1,11 @@
 /**
- * Le core : tout ce que l'application sait faire, sous un nom. Un module n'ajoute jamais sa propre façon de lire ou de
- * changer un client : il appelle le core, qui vérifie son droit, celui de la personne, et prévient les autres modules.
- * Les méthodes sont dans src/server/core/ ; leur description sert à la fois de vérification, de documentation et de
- * consignes à l'IA qui écrit un module.
+ * The core: everything the app can do, under one name. A module never adds its own way of reading or changing a client:
+ * it calls the core, which checks its permission and the person's, and notifies the other modules. The methods are in
+ * src/server/core/; their description serves as validation, documentation and instructions to the AI that writes a
+ * module.
  */
 
-/** Ce qu'un module demande une fois, et qu'un administrateur accepte */
+/** What a module asks for once, and an administrator accepts */
 export const CORE_PERMISSIONS = [
   'clients:read',
   'clients:write',
@@ -24,13 +24,16 @@ export const CORE_PERMISSIONS = [
 export type CorePermission = (typeof CORE_PERMISSIONS)[number];
 
 /**
- * Lire ne change rien et ne fait rien sortir ; le reste s'accepte avant le premier essai. Une boîte e-mail est à une seule
- * personne : la lire s'accepte aussi.
+ * Reading changes nothing and sends nothing out; the rest has to be accepted before the first try. An email mailbox
+ * belongs to a single person: reading it has to be accepted too.
  */
 export const isReadOnly = (permission: CorePermission): boolean =>
   permission.endsWith(':read') && permission !== 'mail:read';
 
-/** Ce qu'il faut pouvoir lire pour entendre un événement ; null : un module en annonce, à lui de ne rien y mettre de privé */
+/**
+ * What you must be able to read to hear an event; null: a module announces some, it's up to it not to put anything
+ * private in them
+ */
 export function eventPermission(name: string): CorePermission | null {
   if (name === 'sale.changed') return 'sales:read';
   if (name === 'call.logged') return 'calls:read';
@@ -38,13 +41,13 @@ export function eventPermission(name: string): CorePermission | null {
   return /^(?:lead|email)\./.test(name) ? 'clients:read' : null;
 }
 
-/** Une méthode telle que la documentation et l'IA la lisent */
+/** A method as the documentation and the AI read it */
 export interface CoreMethodInfo {
-  /** « clients.list » : s'appelle `core.clients.list({ … })` */
+  /** “clients.list”: called as `core.clients.list({ … })` */
   name: string;
   about: string;
   permission: CorePermission | null;
-  /** Ce qu'elle reçoit et ce qu'elle rend, écrits comme en TypeScript */
+  /** What it takes and what it returns, written as in TypeScript */
   input: string;
   returns: string;
 }

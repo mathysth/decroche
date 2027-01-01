@@ -1,6 +1,6 @@
 /**
- * Module Assistant : répond à partir des données de l'application et prépare des actions. Il lit celles des autres modules
- * par leur point d'entrée `ai.tables`. Ses tables viennent des migrations du noyau, d'avant qu'il soit un module.
+ * Assistant module: answers from the application's data and prepares actions. It reads other modules' data through
+ * their `ai.tables` entry point. Its tables come from the core migrations, from before it was a module.
  */
 import { defineServerModule } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** La liste des conversations : ce qui attend d'abord, groupé par geste, et l'ordre de travail au clavier. */
+/** The conversation list: what is waiting first, grouped by action, and the keyboard working order. */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -30,7 +30,7 @@ import { revealInScrollArea } from '../scroll';
 import { selecting } from './selection';
 
 const props = defineProps<{
-  /** Conversation ouverte */
+  /** Open conversation */
   current: number | null;
 }>();
 const emit = defineEmits<{
@@ -38,11 +38,11 @@ const emit = defineEmits<{
   call: [lead: LeadSummary];
   order: [order: Order];
   run: [leads: LeadSummary[], title: string];
-  /** Passer les fiches une par une */
+  /** Go through records one by one */
   browse: [];
-  /** Les clients choisis un par un */
+  /** The selected clients one by one */
   chosen: [leads: LeadSummary[], title: string];
-  /** Revenir à la série d'appels commencée */
+  /** Return to the started call series */
   resume: [];
   approve: [leads: LeadSummary[]];
   add: [];
@@ -51,7 +51,7 @@ const emit = defineEmits<{
 const head = ref<InstanceType<typeof ListHead> | null>(null);
 const box = ref<HTMLElement | null>(null);
 
-/* ---- Des centaines de clients : on affiche la suite en défilant ---- */
+/* ---- Hundreds of clients: more are shown while scrolling ----------- */
 const PAGE = 60;
 const limit = ref(PAGE);
 const visible = computed(() => {
@@ -74,7 +74,7 @@ onMounted(() => {
   );
   if (end.value) watcher.observe(end.value);
 });
-// Le bas de la liste n'existe qu'une fois les clients arrivés
+// The bottom of the list only exists once the clients have arrived
 watch(
   end,
   (mark) => {
@@ -84,7 +84,7 @@ watch(
   { flush: 'post' },
 );
 onUnmounted(() => watcher?.disconnect());
-// Une autre liste repart du haut
+// Another list starts from the top again
 watch([tab, query, viewId], () => {
   limit.value = PAGE;
   box.value?.scrollTo({ top: 0 });
@@ -96,7 +96,7 @@ const actionOf = ({ kind, period, leads: list }: Group): string => {
   if (kind === 'approve') return tr('Tout envoyer');
   return '';
 };
-/** Ce que le titre du groupe dit déjà de ses lignes */
+/** What the group title already says about its rows */
 const kindOf = (group: Group): RowGroup | undefined =>
   group.kind ?? (!searching.value && tab.value === 'new' ? 'new' : undefined);
 function act(group: Group): void {
@@ -104,7 +104,7 @@ function act(group: Group): void {
   else emit('run', group.leads, group.period ? listTitle.value : group.title);
 }
 
-/** La conversation ouverte reste sous les yeux quand on descend au clavier */
+/** The open conversation stays in view when moving down with the keyboard */
 watch(
   () => props.current,
   async (id) => {
@@ -267,7 +267,7 @@ h2.late {
   list-style: none;
 }
 
-/* Un client qui n'attend plus s'efface, les autres remontent */
+/* A client no longer waiting fades out, the others move up */
 .row-move {
   transition: transform 0.4s var(--ease);
 }

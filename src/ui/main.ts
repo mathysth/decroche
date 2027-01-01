@@ -1,7 +1,7 @@
 import { setupLocale } from './i18n';
 
-/** La langue d'abord : les autres modules lisent leurs libellés dès leur chargement */
+/** Language first: the other modules read their labels as soon as they load */
 void setupLocale()
-  // Traductions injoignables : l'interface s'ouvre en français
+  // Translations unreachable: the interface opens in French
   .catch(() => undefined)
   .then(() => import('./bootstrap'));

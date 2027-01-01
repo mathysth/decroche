@@ -1,4 +1,4 @@
-/** L'accès est vérifié sur l'identifiant décodé, quelle que soit la façon d'écrire l'adresse */
+/** Access is checked on the decoded identifier, however the address is written */
 import type { AddressInfo } from 'node:net';
 
 import express, { Router } from 'express';

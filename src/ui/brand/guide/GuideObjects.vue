@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qui sort de l'application : une affiche, une notification, une carte, un mot de remerciement */
+/** What leaves the app: a poster, a notification, a card, a thank-you note */
 import { tr } from '../../../shared/i18n';
 import BrandMark from '../BrandMark.vue';
 import BrandWord from '../BrandWord.vue';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Trouver : les recherches à gauche, la conversation à droite. Une seule page pour /find, /find/12 et
- * /find/import. Sur grand écran, /find est une demande vide prête à écrire ; sur téléphone, la liste d'abord.
+ * Find: searches on the left, the conversation on the right. A single page for /find, /find/12 and /find/import. On a
+ * large screen, /find is an empty request ready to be written; on a phone, the list comes first.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
@@ -20,7 +20,7 @@ const id = computed(() => Number(route.params.id) || null);
 const importing = computed(() => route.path === '/find/import');
 const open = computed(() => importing.value || !!id.value || 'new' in route.query);
 
-/** Une recherche tourne : ses nombres avancent dans la liste */
+/** A search is running: its numbers move forward in the list */
 let timer = 0;
 onMounted(() => {
   void loadSearches();

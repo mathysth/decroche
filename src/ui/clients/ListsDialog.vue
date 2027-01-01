@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Mes listes : les ranger, les renommer, choisir celle qui s'ouvre en arrivant, en supprimer. On les crée depuis
- * la recherche (« Enregistrer »). Chaque compte a les siennes.
+ * My lists: reorder them, rename them, choose which one opens on arrival, delete some. They are created from the search
+ * (“Save”). Each account has its own.
  */
 import { ref } from 'vue';
 
@@ -22,7 +22,7 @@ const root = ref<HTMLElement | null>(null);
 const close = () => emit('close');
 useModal(root, { close });
 
-/** Affiché tout de suite ; remis comme avant si le serveur refuse */
+/** Shown right away; put back as before if the server refuses */
 async function change(next: LeadView[] | null, save: () => Promise<LeadView[]>): Promise<boolean> {
   const previous = views.value;
   if (next) views.value = next;
@@ -84,10 +84,10 @@ function onSelect(view: LeadView, key: string): void {
   else move(view, key === 'up' ? -1 : 1);
 }
 
-/* ---- Glisser une ligne par sa poignée ---- */
+/* ---- Drag a row by its handle ------------ */
 const dragged = ref<number | null>(null);
 const over = ref<number | null>(null);
-/** Prise par sa poignée : seule elle se glisse, le nom reste sélectionnable */
+/** Grabbed by its handle: only the handle drags, the name stays selectable */
 const armed = ref<number | null>(null);
 const indexOf = (id: number | null) => views.value.findIndex((view) => view.id === id);
 function start(event: DragEvent, id: number): void {
@@ -215,7 +215,7 @@ function drop(target: number): void {
   touch-action: none;
 }
 
-/* Un nom qui se change sur place : pas de cadre tant qu'on n'y touche pas */
+/* A name edited in place: no frame until you touch it */
 .label .name:not([type='checkbox']) {
   height: 28px;
   padding: 0 6px;

@@ -1,4 +1,4 @@
-/** Les textes du kit : `plural` vit dans format.ts, qui lit la monnaie de l'application. Ici, rien que la langue. */
+/** The kit texts: `plural` lives in format.ts, which reads the application's currency. Here, only the language. */
 import { currentLocale, tr } from '../../shared/i18n';
 
 export { tr };

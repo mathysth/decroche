@@ -1,4 +1,4 @@
-/** Ce qui se passe dans l'application, pour les pages de modules ouvertes. Une seule connexion, quel que soit leur nombre. */
+/** What happens in the application, for open module pages. A single connection, however many there are. */
 import { onScopeDispose } from 'vue';
 
 import { API } from './apps';
@@ -11,7 +11,7 @@ interface LiveEvent {
 const listeners = new Set<(event: LiveEvent) => void>();
 let source: EventSource | null = null;
 
-/** Jusqu'à la fermeture du composant qui écoute. Coupée, la connexion se rétablit toute seule. */
+/** Until the listening component is closed. If cut, the connection restores itself. */
 export function useLiveEvents(run: (event: LiveEvent) => void): void {
   listeners.add(run);
   if (!source) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un fichier dans CodeMirror. Chargé seulement quand on ouvre le code : il pèse lourd. */
+/** A file in CodeMirror. Loaded only when the code is opened: it is heavy. */
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
@@ -15,7 +15,7 @@ const props = defineProps<{
   path: string;
   modelValue: string;
   readonly: boolean;
-  /** Où aller quand on clique une erreur ; un objet neuf à chaque clic */
+  /** Where to go when an error is clicked; a new object on every click */
   jump: { line: number } | null;
   /** While the AI writes: the place to keep in sight */
   follow?: number | null;
@@ -50,7 +50,7 @@ const look = EditorView.theme({
 const root = ref<HTMLElement | null>(null);
 const locked = new Compartment();
 let view: EditorView | null = null;
-/** L'historique d'annulation suit le fichier : en changer n'annule pas l'autre */
+/** The undo history follows the file: switching files does not undo the other one */
 const states = new Map<string, EditorState>();
 
 const lock = () => [
@@ -74,7 +74,7 @@ const fresh = (): EditorState =>
     ],
   });
 let receiving = false;
-/** Ce que l'IA ou une autre personne vient d'écrire */
+/** What the AI or another person has just written */
 function receive(text: string): void {
   if (!view) return;
   const old = view.state.doc.toString();

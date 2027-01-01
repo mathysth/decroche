@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Le plan, corrigé sur place : ce qu'il cherche, où, combien, et ce qui compte. Tout s'enregistre en écrivant ;
- * un seul bouton, lancer.
+ * The plan, edited in place: what it's looking for, where, how many, and what matters. Everything saves as you type; a
+ * single button, launch.
  */
 import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
 
@@ -25,11 +25,11 @@ import PlanSettings from './PlanSettings.vue';
 
 const props = defineProps<{
   search: DiscoverySearchDetail;
-  /** Il cherche : le plan ne change plus */
+  /** It's searching: the plan no longer changes */
   active: boolean;
-  /** Une action est déjà en route */
+  /** An action is already under way */
   busy: boolean;
-  /** Une fonction et non un événement : la réponse peut arriver alors que le plan vient d'être refermé */
+  /** A function and not an event: the response can arrive when the plan has just been closed */
   update: (search: DiscoverySearchDetail) => void;
 }>();
 const emit = defineEmits<{ launch: [] }>();
@@ -38,7 +38,7 @@ const plan = ref<DiscoveryPlan>(props.search.plan);
 const target = ref(props.search.targetCount);
 const more = ref(false);
 
-/* ---- Enregistré peu après la dernière touche ------------------------------------------------------------------------- */
+/* ---- Saved shortly after the last keystroke -------------------------------------------------------------------------- */
 const snapshot = () => JSON.stringify([plan.value, target.value]);
 let saved = '';
 function takeServerPlan(): void {
@@ -47,12 +47,12 @@ function takeServerPlan(): void {
   saved = snapshot();
 }
 takeServerPlan();
-// Au lancement, le serveur a pu ajouter une demande ou nettoyer une ligne
+// At launch, the server may have added a request or cleaned up a line
 watch(() => props.active, takeServerPlan);
 
 const cleaned = computed(() => cleanPlan(plan.value));
 const counted = computed(() => target.value >= 1 && target.value <= MAX_TARGET);
-/** Ce qui manque pour enregistrer et chercher ; vide si tout va bien */
+/** What is missing to save and search; empty if all is well */
 const problem = computed(() => {
   if (!cleaned.value) return tr('Dis-moi au moins une chose qui compte pour toi.');
   return counted.value ? '' : tr('Demande-moi de 1 à {max} lieux.', { max: MAX_TARGET });
@@ -67,7 +67,7 @@ watch(
   },
   { deep: true },
 );
-/** Un enregistrement après l'autre : lancer attend toujours le dernier */
+/** One save after another: launching always waits for the last one */
 let line = Promise.resolve(true);
 const enqueue = () => (line = line.then(send));
 async function send(): Promise<boolean> {
@@ -89,12 +89,12 @@ async function send(): Promise<boolean> {
     return false;
   }
 }
-/** En écrivant, une ligne vidée pour être réécrite ne mérite pas d'alerte : elle s'affiche déjà sous le plan */
+/** While typing, a line cleared to be rewritten doesn't deserve an alert: it already shows below the plan */
 function autosave(): void {
   void enqueue();
 }
 onBeforeUnmount(autosave);
-/** Avant une action sur la recherche ; faux si ce qui est écrit n'a pas pu être enregistré */
+/** Before an action on the search; false if what is written couldn't be saved */
 async function save(): Promise<boolean> {
   window.clearTimeout(timer);
   const done = await enqueue();

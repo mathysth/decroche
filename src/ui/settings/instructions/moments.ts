@@ -1,4 +1,4 @@
-/** Ce que l'IA fait pour toi, rangé par moment de travail et dit avec nos mots. Les modules ajoutent leurs étapes (`ai.steps`). */
+/** What the AI does for you, arranged by moment of work and said in our words. Modules add their steps (`ai.steps`). */
 import type { AiInstruction, AiMoment, AiPromptId } from '../../../shared/ai-instructions';
 import { tr, trServer } from '../../../shared/i18n';
 
@@ -6,7 +6,7 @@ export interface Job {
   id: AiPromptId | (string & {});
   label: string;
   text: string;
-  /** Une instruction possible, montrée dans le champ vide */
+  /** A possible instruction, shown in the empty field */
   example: string;
 }
 
@@ -70,7 +70,7 @@ const MOMENTS: Moment[] = [
   },
 ];
 
-/** Avec les étapes des modules allumés ; un moment où l'IA ne fait rien ne se montre pas */
+/** With the steps of the modules that are on; a moment where the AI does nothing is not shown */
 export const momentsOf = (prompts: readonly AiInstruction[]): Moment[] =>
   MOMENTS.map((moment) => ({
     ...moment,

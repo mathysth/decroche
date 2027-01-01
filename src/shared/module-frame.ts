@@ -1,47 +1,47 @@
 /**
- * Ce que se disent la page isolée d'un module et l'application autour. L'application vérifie l'expéditeur ; la page isolée,
- * qui n'a pas d'origine, ne peut parler à personne d'autre.
+ * What a module's isolated page and the surrounding app say to each other. The app checks the sender; the isolated
+ * page, which has no origin, can't talk to anyone else.
  */
 import type { CorePermission } from './core.js';
 import type { LocaleTexts } from './i18n.js';
 
-/** Ce que la page isolée exécute, déjà compilé */
+/** What the isolated page runs, already compiled */
 export interface AppCode {
   js: string;
   css: string;
-  /** Il n'entend que les événements qu'il a le droit de lire */
+  /** It only hears the events it is allowed to read */
   permissions: CorePermission[];
-  /** Ses traductions, `locales/en.json` */
+  /** Its translations, `locales/en.json` */
   texts?: LocaleTexts;
 }
 
 export interface FrameContext {
   locale: 'fr' | 'en';
-  /** Page demandée : `page:` suivi de sa fin d'adresse, `client` ou `found` */
+  /** Requested page: `page:` followed by the end of its address, `client` or `found` */
   view: string;
-  /** Ce qui suit la page dans l'adresse : /m/chantiers/detail/12 → ['12'] */
+  /** What follows the page in the address: /m/chantiers/detail/12 → ['12'] */
   rest: string[];
   query: Record<string, string>;
   client: { id: number; name: string } | null;
-  /** La vue `client` a un onglet entier : elle est faite comme une page */
+  /** The `client` view has a whole tab: it is built like a page */
   tab?: boolean;
-  /** L'entreprise trouvée par une recherche, avant qu'elle devienne un client, et ensuite */
+  /** The company found by a search, before it becomes a client, and afterwards */
   found: { id: number; clientId: number | null } | null;
-  /** La vente où est le bloc `sale` */
+  /** The sale where the `sale` block is */
   sale: { id: number; clientId: number | null; clientName: string } | null;
-  /** La liste d'une page à deux colonnes (<Split>) */
+  /** The list of a two-column page (<Split>) */
   split?: { width: number; collapsed: boolean };
   settings: Record<string, string | number | boolean>;
-  /** La personne peut changer ce module : un crayon à côté du titre y mène */
+  /** The person can change this module: a pencil next to the title leads there */
   editable: boolean;
 }
 
 export type ToFrame =
   | { type: 'start'; code: AppCode; context: FrameContext; kept: Record<string, unknown> }
   | { type: 'move'; context: FrameContext }
-  /** Ce qu'il garde dans ce navigateur (`kept`) a changé dans un autre onglet */
+  /** What it keeps in this browser (`kept`) changed in another tab */
   | { type: 'kept'; key: string; value: unknown }
-  /** Un bloc dans une page : où il se dessine dans son cadre, large comme l'écran */
+  /** A block in a page: where it is drawn within its frame, as wide as the screen */
   | { type: 'place'; left: number; top: number; width: number }
   | { type: 'answer'; id: number; ok: true; value: unknown }
   | { type: 'answer'; id: number; ok: false; error: string }
@@ -49,17 +49,17 @@ export type ToFrame =
 
 export type FromFrame =
   | { type: 'ready' }
-  /** Dessiné une première fois sans erreur */
+  /** Drawn a first time without errors */
   | { type: 'shown' }
   | { type: 'height'; height: number }
-  /** Une liste ou une fenêtre est ouverte : il lui faut tout l'écran */
+  /** A list or dialog is open: it needs the whole screen */
   | { type: 'over'; on: boolean }
   | { type: 'error'; message: string; where: string | null }
   | { type: 'call'; id: number; method: string; input: unknown }
-  /** ⌘K et les autres raccourcis de l'application */
+  /** ⌘K and the app's other shortcuts */
   | { type: 'key'; key: string; meta: boolean; ctrl: boolean; shift: boolean };
 
-/** Ce que fait l'application autour, sans passer par le serveur */
+/** What the surrounding app does, without going through the server */
 export const UI_METHODS = [
   {
     name: 'files.upload',

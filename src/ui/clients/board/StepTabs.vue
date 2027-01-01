@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les étapes en une ligne, sur téléphone : laquelle on regarde, combien ils sont, et comment aller à une autre. */
+/** The stages on one line, on phones: which one is shown, how many there are, and how to go to another. */
 import { ref, watch } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -9,13 +9,13 @@ import type { Lane } from './lanes';
 
 const props = defineProps<{
   lanes: Lane[];
-  /** Rang de l'étape à l'écran */
+  /** Rank of the stage on screen */
   at: number;
 }>();
 const emit = defineEmits<{ go: [at: number] }>();
 
 const row = ref<HTMLElement | null>(null);
-/** On change d'étape du doigt : son nom reste à l'écran */
+/** You switch stages with a finger: its name stays on screen */
 watch(
   () => props.at,
   (at) => {

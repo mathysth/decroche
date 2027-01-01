@@ -1,4 +1,4 @@
-/** Icônes proposées pour un espace ou une page, avec le mot qui les dit à voix haute */
+/** Icons offered for a space or a page, with the word that says them aloud */
 import { tr } from '../../../shared/i18n';
 import type { IconName } from '../../components/Icon.vue';
 

@@ -1,4 +1,4 @@
-/** Ranger le menu, pour l'équipe ou pour soi : chaque geste s'enregistre tout de suite, et se défait d'un clic */
+/** Arrange the menu, for the team or for yourself: each action is saved right away, and undone with one click */
 import { tr } from '../../../shared/i18n';
 import type { LayoutOwner } from '../../../shared/layout';
 import {
@@ -13,7 +13,7 @@ import { toast } from '../../feedback';
 import { saveSpaces } from '../arrangement';
 import { described, layoutOf, menuFor, pagesFor, type MenuPage } from '../menu';
 
-/** Tous les espaces, vides ou réservés à d'autres compris */
+/** All spaces, including empty ones or those reserved for others */
 export function spacesToArrange(owner: LayoutOwner) {
   const pages = pagesFor(owner);
   return menuFor(owner).spaces.map((space) => described(space, pages));
@@ -29,7 +29,7 @@ function save(owner: LayoutOwner, next: SpacesLayout | null, said?: string): voi
     });
 }
 
-/** `change` reçoit une copie des espaces et rend les suivants */
+/** `change` receives a copy of the spaces and returns the next ones */
 export function arrangeSpaces(
   owner: LayoutOwner,
   change: (spaces: Space[]) => Space[],
@@ -64,7 +64,10 @@ export function addSpace(owner: LayoutOwner, fields: Omit<Space, 'id'>): void {
   arrangeSpaces(owner, (spaces) => [...spaces, { ...fields, id }]);
 }
 
-/** Place `key` dans un espace, devant `before` ou à la fin, et l'enlève de `from`. Déjà là : elle change de place. */
+/**
+ * Puts `key` in a space, in front of `before` or at the end, and removes it from `from`. Already there: it changes
+ * position.
+ */
 export function placePage(
   owner: LayoutOwner,
   key: string,
@@ -104,7 +107,7 @@ export function moveSpace(owner: LayoutOwner, id: string, before: string | null)
   });
 }
 
-/** Le nom et l'icône d'une page, partout où elle est. Ceux d'avant ce choix : elle les suit de nouveau. */
+/** The name and icon of a page, everywhere it is. Those from before this choice: it follows them again. */
 export function dressPage(
   owner: LayoutOwner,
   page: MenuPage,
@@ -130,7 +133,7 @@ export function dressPage(
   });
 }
 
-/** Les espaces d'une page, cochés : un clic l'y met ou l'en retire. `put:` devant l'identifiant. */
+/** The spaces of a page, checked: a click adds it or removes it. `put:` before the identifier. */
 export const spaceChoices = (owner: LayoutOwner, page: MenuPage): MenuItem[] => [
   ...spacesToArrange(owner).map(({ id, name, glyph, keys }) => ({
     key: `put:${id}`,

@@ -1,10 +1,10 @@
 /**
- * Recherche de clients, pour n'importe quelle activité : ce que tu vends et à qui vient de « Mon activité », et
- * un module peut remplacer chaque texte. En anglais (consignes plus précises pour le modèle) ; ce qui s'affiche est
- * demandé en français. Ces textes ne changent pas d'un appel à l'autre : l'API les garde en cache.
+ * Client search, for any activity: what you sell and to whom comes from “My business”, and a module can replace each
+ * text. In English (more precise instructions for the model); what is displayed is requested in French. These texts do
+ * not change from one call to the next: the API keeps them cached.
  */
 
-/** Règles communes aux trois étapes */
+/** Rules common to the three stages */
 export const SEARCH_RULES = `## Who is a good prospect
 
 The block "User's business", when it is present, says what the user sells, who buys it, and who does not. Use it to judge the fit. Without it, rely only on the request.
@@ -19,7 +19,7 @@ Low fit or out of scope, always:
 - When you are not sure, say "unclear" or leave the field null. A missing value is far better than a wrong one: these contacts will be called by a real person.
 - Write every human-readable text (criteria, evidence, reasons, notes) in French.`;
 
-/** Étape 1 : la demande libre devient un plan éditable (type, zone, critères, colonnes, requêtes) */
+/** Stage 1: the free-form request becomes an editable plan (type, area, criteria, columns, queries) */
 export const PLANNER_SYSTEM = `You plan a prospect search: a natural-language request becomes a target type, a list of verifiable criteria, enrichment columns and diverse search queries.
 
 ${SEARCH_RULES}
@@ -35,7 +35,7 @@ From the user's request, produce a plan:
 - searchQueries: 6 to 12 diverse web search queries that together cover the area: direct queries, synonyms, each sub-area or nearby town, directory-style queries (Google Maps lists, Pages Jaunes, professional associations, "annuaire"), and the local languages of the area when relevant.
 - terms: how free business databases name this activity, without any place name. words: 1 to 5 short words or expressions found in the names of such businesses, in the language of the area, most common first ("garage", "carrosserie"). osm: up to 5 OpenStreetMap tags as key=value ("shop=car_repair"). naf: up to 4 French NAF rév. 2 codes ("45.20A"), only when France is targeted. overture: up to 5 Overture Maps place categories ("automotive_repair"). Leave a list empty rather than guess.`;
 
-/** Avant l'étape 1 : la demande, souvent dictée ou écrite vite, est remise au propre. Rien n'est ajouté. */
+/** Before stage 1: the request, often dictated or typed quickly, is cleaned up. Nothing is added. */
 export const IMPROVE_REQUEST_SYSTEM = `You rewrite a request before it goes to a prospect search planner. The user looks for businesses to call. They often dictate or type fast.
 
 The planner turns the request into an area, a kind of business and yes / no criteria that are checked on each business's website or Google Maps listing. A good request states, in this order: the kind of business, the area, then what must be true, then what must be left out.
@@ -48,7 +48,7 @@ The planner turns the request into an area, a kind of business and yes / no crit
 - If the request is already clear, return it unchanged.
 - missing: 0 to 3 details that would really sharpen this search and that the user did not give, each 2 to 5 words, in the language of the request and in lower case ("la zone précise"). Empty when nothing important is missing.`;
 
-/** Étape 2 : recherche large, renvoie un lot de candidats (sans les vérifier) */
+/** Stage 2: broad search, returns a batch of candidates (without verifying them) */
 export const DISCOVERY_SYSTEM = `You find prospects with web search. You do the broad discovery step only: another step will verify each candidate in depth, so favour breadth and real existence over detail.
 
 ${SEARCH_RULES}
@@ -61,7 +61,7 @@ ${SEARCH_RULES}
 - Skip every business in the exclusion list (already found): do not return them again, even under another name or URL.
 - Stop searching once you have enough candidates or the queries stop yielding new ones. Then call the submit_candidates tool exactly once with your list. Returning fewer candidates than asked is fine; returning invented or duplicate ones is not.`;
 
-/** Étape 3 : vérification de chaque critère + colonnes d'enrichissement pour un candidat */
+/** Stage 3: verification of each criterion + enrichment columns for one candidate */
 export const VERIFY_SYSTEM = `You verify one prospect and fill its columns, like a careful research assistant.
 
 ${SEARCH_RULES}

@@ -1,12 +1,12 @@
 /**
- * Glisser sur le tableau des espaces : une page d'un espace à l'autre, ou un espace devant un autre. Rien ne bouge avant
- * de lâcher : un trait dit où ça ira. Au clavier, les flèches de la poignée font la même chose.
+ * Dragging on the spaces board: a page from one space to another, or a space ahead of another. Nothing moves before
+ * release: a line says where it will go. With the keyboard, the handle's arrows do the same.
  *
- * Une liste porte `data-list` (un espace, `spaces` pour leur rangée, `out` pour la liste de tout), une ligne `data-key`.
+ * A list carries `data-list` (a space, `spaces` for their row, `out` for the list of everything), a line `data-key`.
  */
 import { nextTick, onScopeDispose, reactive, type Ref } from 'vue';
 
-/** Ce qu'on tient. `from` : l'espace d'où il part, `out` depuis la liste de tout */
+/** What is being held. `from`: the space it leaves from, `out` from the list of everything */
 export interface Held {
   kind: 'page' | 'space';
   key: string;
@@ -14,13 +14,13 @@ export interface Held {
 }
 export interface Place {
   list: string;
-  /** Devant cette ligne ; null : à la fin */
+  /** In front of this line; null: at the end */
   before: string | null;
 }
 
-/** Avant ce chemin, c'est un clic qui tremble */
+/** Below this distance, it's a shaky click */
 const STEP = 5;
-/** Bord d'une zone où elle défile toute seule */
+/** Edge of an area where it scrolls by itself */
 const EDGE = 48;
 
 const keysIn = (list: Element) =>
@@ -28,7 +28,7 @@ const keysIn = (list: Element) =>
 const px = (box: { left: number; top: number; width: number; height: number }) =>
   Object.fromEntries(Object.entries(box).map(([name, value]) => [name, `${value}px`]));
 
-/** La liste sous le doigt ; sur l'en-tête d'un espace, la sienne */
+/** The list under the finger; on a space's header, its own */
 function listAt(x: number, y: number): HTMLElement | null {
   for (const element of document.elementsFromPoint(x, y)) {
     const list = element.closest<HTMLElement>('[data-list]');
@@ -53,11 +53,11 @@ export function useBoard(
     held: null as Held | null,
     x: 0,
     y: 0,
-    /** Le trait, ou le cadre d'une liste entière */
+    /** The line, or the frame of a whole list */
     mark: null as { style: Record<string, string>; frame: boolean } | null,
   });
 
-  /* ---- Glisser ---- */
+  /* ---- Drag ------- */
   let place: Place | null = null;
   let frame = 0;
   let stop: (() => void) | null = null;
@@ -109,7 +109,7 @@ export function useBoard(
           }),
     };
     let before = next?.dataset.key ?? null;
-    // Posée devant elle-même : devant la suivante
+    // Dropped in front of itself: in front of the next one
     if (before === held.key) before = rows[rows.indexOf(next!) + 1]?.dataset.key ?? null;
     place = { list: id, before };
   }
@@ -158,7 +158,7 @@ export function useBoard(
       next.stopPropagation();
       cancel();
     };
-    // Sur le document : la ligne peut quitter l'écran pendant qu'on la tient
+    // On the document: the line may leave the screen while being held
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', cancel);
@@ -176,8 +176,8 @@ export function useBoard(
   }
   onScopeDispose(() => stop?.());
 
-  /* ---- Clavier ---- */
-  /** ↑ ↓ dans son espace, ← → dans celui d'à côté ; un espace, ← → */
+  /* ---- Keyboard --- */
+  /** ↑ ↓ within its space, ← → into the neighboring one; a space, ← → */
   async function nudge(event: KeyboardEvent, held: Held): Promise<void> {
     const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
     if (!by || drag.held || held.from === 'out') return;
@@ -192,7 +192,7 @@ export function useBoard(
     } else {
       const lists = [...root.value!.querySelectorAll('[data-list="spaces"] [data-list]')];
       if (by < 0) lists.reverse();
-      // Elle y est déjà : le suivant
+      // It is already there: the next one
       const next = lists
         .slice(lists.indexOf(own) + 1)
         .find((list) => !keysIn(list).includes(held.key));

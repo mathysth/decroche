@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Dernière ligne d'une liste : on tape, Entrée ajoute, et le champ reste prêt pour le suivant */
+/** Last row of a list: type, Enter adds, and the field stays ready for the next one */
 import { nextTick, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -7,7 +7,7 @@ import { tr } from '../../../shared/i18n';
 const props = defineProps<{
   label: string;
   maxlength: number;
-  /** Rend faux si rien n'a été ajouté : la saisie reste */
+  /** Returns false if nothing was added: the input stays */
   add: (text: string) => Promise<boolean>;
 }>();
 

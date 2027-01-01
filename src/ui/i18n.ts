@@ -1,7 +1,7 @@
 /**
- * Langue de l'interface : choix gardé dans ce navigateur, sinon celle du navigateur (français s'il fait
- * partie de ses langues, anglais sinon). À appeler avant de charger les autres modules : leurs libellés sont lus au
- * chargement, donc changer de langue recharge la page.
+ * Interface language: choice kept in this browser, otherwise the browser's (French if it is among its languages,
+ * English otherwise). Call before loading the other modules: their labels are read at load time, so changing language
+ * reloads the page.
  */
 import { isLocale, LOCALE_NAMES, type Locale } from '../shared/base';
 
@@ -29,7 +29,7 @@ function browserLocale(): Locale {
     : 'en';
 }
 
-/** `asked` : la page isolée d'un module n'a pas de mémoire, l'application lui dit sa langue */
+/** `asked`: a module's isolated page has no memory, the application tells it the language */
 export async function setupLocale(asked?: Locale): Promise<void> {
   const locale = asked ?? storedLocale() ?? browserLocale();
   document.documentElement.lang = locale;
@@ -43,7 +43,7 @@ export async function setupLocale(asked?: Locale): Promise<void> {
     import('./locales/modules'),
   ]);
   const server = { ...moduleServerTexts, ...enServer };
-  // Le noyau passe après : un module ne change pas ses textes
+  // The core goes after: a module doesn't change its texts
   setMessages(locale, { ...server, ...moduleTexts, ...en });
   setServerMessages(Object.keys(server));
 }

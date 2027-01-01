@@ -19,7 +19,7 @@ import {
 import { salesScope } from '../accounts/context.js';
 import { enqueueJob } from '../jobs/index.js';
 
-/** Importe des lignes : dédoublonnage (base et lot), liste « ne plus contacter », collecte lancée si demandé */
+/** Imports rows: deduplication (database and batch), “do not contact” list, collection started if requested */
 export function importRows(
   rows: ImportRow[],
   source: string,
@@ -54,7 +54,7 @@ export function importRows(
       }
       const duplicate = findDuplicate(ids, known);
       if (duplicate) {
-        // Un commercial n'apprend pas le numéro d'un prospect suivi par un autre compte
+        // A salesperson does not learn the number of a lead followed by another account
         const mine = scope === null || getLeadRow(duplicate.lead.id).assigned_user_id === scope;
         report.duplicates.push({
           label,

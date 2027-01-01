@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un seul champ en tête de liste : taper cherche, et « Ajouter » crée ce qui n'y est pas encore */
+/** A single field at the top of the list: typing searches, and “Add” creates what is not there yet */
 import { tr } from '../../../shared/i18n';
 
 defineProps<{ label: string; canAdd: boolean; maxlength?: number }>();

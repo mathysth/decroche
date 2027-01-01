@@ -1,6 +1,6 @@
 /**
- * Interface en anglais : le texte français du code est la clé, rangé par partie de l'application. Une clé n'est
- * écrite qu'une fois ; si deux parties s'en servent, elle va dans shared. `pnpm i18n:check` signale les écarts.
+ * Interface in English: the French text in the code is the key, arranged by part of the application. A key is written
+ * only once; if two parts use it, it goes in shared. `pnpm i18n:check` reports discrepancies.
  */
 import { board } from './en/board';
 import { brand } from './en/brand';

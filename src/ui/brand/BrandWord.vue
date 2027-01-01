@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le mot. `up` : combiné décroché, donc accent aigu. `still` : positions en attributs, pour l'export SVG. */
+/** The word. `up`: handset off the hook, hence acute accent. `still`: positions as attributes, for SVG export. */
 import {
   CUP,
   CUP_TURN,

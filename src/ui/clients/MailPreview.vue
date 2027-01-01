@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Le message tel qu'il le recevra : de qui, l'objet, les vrais liens, et l'image d'un module quand il part seul */
+/**
+ * The message as they will receive it: from whom, the subject, the real links, and a module's image when it goes out on
+ * its own
+ */
 import { computed, onMounted, ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -18,7 +21,7 @@ const props = defineProps<{
   to: string;
   subject: string;
   body: string;
-  /** Boîte connectée d'où il part ; aucune : sa messagerie, qui n'ajoute rien */
+  /** Connected mailbox it is sent from; none: their own mail app, which adds nothing */
   from: LeadDetail['sendFrom'][number] | null;
   withImage: boolean;
 }>();
@@ -27,7 +30,7 @@ const emit = defineEmits<{ close: [] }>();
 const root = ref<HTMLElement | null>(null);
 useModal(root, { close: () => emit('close') });
 
-/** Les adresses se cliquent, comme dans sa messagerie */
+/** Addresses are clickable, as in their mail app */
 const parts = computed(() =>
   props.body
     .split(/(https?:\/\/[^\s<>()]+)/)
@@ -37,7 +40,7 @@ const parts = computed(() =>
 const sender = computed(() =>
   props.from ? `${props.from.displayName} <${props.from.address}>` : props.lead.senderName,
 );
-/** La dernière ligne, ajoutée tant qu'il n'a pas répondu */
+/** The last line, added as long as they haven't replied */
 const stopLine = computed(() =>
   props.from && needsStopLine(props.lead.events) ? STOP_FOOTER[languageOf(props.body)] : '',
 );
@@ -51,7 +54,7 @@ onMounted(async () => {
   signature.value = found?.html ?? '';
 });
 
-/** Envoyé par Décroche, le premier e-mail peut porter l'image d'un module : une messagerie ouverte d'ici n'a que du texte */
+/** Sent by Décroche, the first e-mail can carry a module's image: a mail app opened from here only has text */
 const image = ref<{ url: string; alt: string } | null>(null);
 onMounted(async () => {
   if (!props.lead.automaticSending || !props.withImage) return;
@@ -140,7 +143,7 @@ onMounted(async () => {
   text-underline-offset: 3px;
 }
 
-/* Les couleurs d'une signature sont choisies pour un fond blanc */
+/* A signature's colors are chosen for a white background */
 .signature {
   padding: 12px;
   border-radius: var(--r);

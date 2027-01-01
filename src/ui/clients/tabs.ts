@@ -1,4 +1,4 @@
-/** Onglets d'un client : ceux du noyau et ceux des modules allumés */
+/** A client's tabs: those of the core and those of the enabled modules */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -7,9 +7,9 @@ import { visible } from '../layout/arrangement';
 import { leadPages } from '../modules/registry';
 
 export interface LeadTab extends Placed {
-  /** Après /clients/12 */
+  /** After /clients/12 */
   path: string;
-  /** Page montrée (ClientsView) ; null : la conversation */
+  /** Page shown (ClientsView); null: the conversation */
   page: string | null;
 }
 
@@ -24,7 +24,7 @@ const CORE: LeadTab[] = [
 export const leadTabs = computed<LeadTab[]>(() =>
   insertAfter(
     CORE,
-    // Le dernier posé passe devant : on part de la fin pour garder l'ordre des modules
+    // The last one added goes first: we start from the end to keep the module order
     [...leadPages.value].reverse().map(({ path, label, after = 'record' }) => ({
       key: path,
       path: `/${path}`,

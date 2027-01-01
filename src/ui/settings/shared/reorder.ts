@@ -1,17 +1,17 @@
 /**
- * Changer l'ordre d'une liste par la poignée de ses lignes : au doigt, à la souris, ou avec les flèches du clavier. La
- * liste bouge tout de suite ; l'enregistrement suit, et un refus remet l'ordre d'avant.
+ * Reorder a list by its rows' handles: with a finger, a mouse, or the keyboard arrows. The list moves immediately;
+ * saving follows, and a refusal restores the previous order.
  */
 import { computed, nextTick, onScopeDispose, ref, type Ref } from 'vue';
 
-/** `key` prend la place `to` */
+/** `key` takes position `to` */
 export function moved(keys: readonly string[], key: string, to: number): string[] {
   const others = keys.filter((other) => other !== key);
   others.splice(to, 0, key);
   return others;
 }
 
-/** Place de `from` quand le doigt est à `y` : une ligne cède la sienne une fois son milieu dépassé */
+/** Position of `from` when the finger is at `y`: a row gives up its place once its middle is passed */
 export function placeAt(middles: readonly number[], from: number, y: number): number {
   let to = from;
   while (to + 1 < middles.length && y > middles[to + 1]!) to += 1;
@@ -19,14 +19,14 @@ export function placeAt(middles: readonly number[], from: number, y: number): nu
   return to;
 }
 
-/** Bord de la zone qui défile où la liste avance toute seule pendant qu'on glisse */
+/** Edge of the scrolling area where the list advances on its own while dragging */
 const EDGE = 56;
 
 export function useReorder(
   keys: () => string[],
-  /** La liste ; chaque ligne porte sa clé dans `data-key` */
+  /** The list; each row carries its key in `data-key` */
   list: Ref<HTMLElement | null>,
-  /** Rend faux si l'ordre n'a pas été enregistré */
+  /** Returns false if the order was not saved */
   save: (keys: string[]) => Promise<boolean>,
 ) {
   const draft = ref<string[] | null>(null);
@@ -39,11 +39,11 @@ export function useReorder(
   async function commit(): Promise<void> {
     const next = draft.value;
     if (next && next.join() !== keys().join()) await save(next);
-    // Entre-temps, une autre flèche a pu changer l'ordre : c'est elle qui enregistrera
+    // In the meantime, another arrow may have changed the order: that one will save
     if (draft.value === next) draft.value = null;
   }
 
-  /* ---- Glisser ---- */
+  /* ---- Dragging --- */
   let y = 0;
   let frame = 0;
 
@@ -80,7 +80,7 @@ export function useReorder(
     release();
     draft.value = null;
   }
-  /** Écoute sur le document : la ligne change de place dans la page, la poignée ne peut pas garder le doigt */
+  /** Listens on the document: the row changes position in the page, the handle cannot keep hold of the finger */
   function grab(event: PointerEvent, key: string): void {
     if (event.button !== 0 || dragging.value) return;
     event.preventDefault();
@@ -92,7 +92,7 @@ export function useReorder(
     frame = requestAnimationFrame(follow);
   }
 
-  /* ---- Clavier ---- */
+  /* ---- Keyboard --- */
   let later: number | undefined;
   async function nudge(event: KeyboardEvent, key: string): Promise<void> {
     if (event.key === 'Escape' && dragging.value) return cancel();
@@ -104,7 +104,7 @@ export function useReorder(
     draft.value = moved(order.value, key, to);
     window.clearTimeout(later);
     later = window.setTimeout(() => void commit(), 700);
-    // La ligne a changé de place dans la page : elle a perdu le focus
+    // The row changed position in the page: it lost focus
     await nextTick();
     rowOf(key)?.querySelector<HTMLElement>('[data-grip]')?.focus();
   }

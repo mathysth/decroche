@@ -1,4 +1,4 @@
-/** Ce que l'assistant attend de « Trouver », décrit pareil des deux côtés. Sans lui, il ne propose pas de recherche. */
+/** What the assistant expects from “Find”, described the same on both sides. Without it, it proposes no search. */
 declare global {
   interface DecrocheUiServices {
     'find.ask_url': (request: string, count: number) => string;

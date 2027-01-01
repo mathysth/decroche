@@ -1,10 +1,10 @@
 /**
- * Traduction de l'interface. Le texte français est la clé : `tr('Ajouter un client')`, avec des repères
- * nommés : `tr('{count} appels', { count })`. En français, le texte s'affiche tel quel ; en anglais, il est cherché
- * dans src/ui/locales/en.ts (`pnpm i18n:check` liste les manquants).
+ * Interface translation. The French text is the key: `tr('Ajouter un client')`, with named placeholders: `tr('{count}
+ * appels', { count })`. In French, the text is shown as is; in English, it is looked up in src/ui/locales/en.ts (`pnpm
+ * i18n:check` lists the missing ones).
  *
- * Seule l'interface change de langue (src/ui/i18n.ts, avant le chargement des autres modules). Sur le serveur, tout
- * reste en français : ces textes partent aussi dans les consignes de l'IA et dans la base.
+ * Only the interface changes language (src/ui/i18n.ts, before the other modules load). On the server, everything stays
+ * in French: these texts also go into the AI's instructions and into the database.
  */
 import type { Locale } from './base/index.js';
 
@@ -14,22 +14,24 @@ let locale: Locale = 'fr';
 let messages: Readonly<Record<string, string>> = {};
 
 /**
- * « Mot », 3 % ou « quoi ? » ne se coupent pas en bout de ligne. Ces espaces insécables se posent à l'affichage : le code
- * et les traductions s'écrivent avec des espaces simples.
+ * “Mot”, 3 % or “quoi ?” don't break at the end of a line. These non-breaking spaces are added at display time: code
+ * and translations are written with plain spaces.
  */
 let unbreakable = false;
 const FRENCH_SPACE = /(?<=«) | (?=[»:;!?%€])|(?<=\d) (?=h\b|\d{3}\b)/g;
 const typeset = (text: string): string =>
   unbreakable ? text.replace(FRENCH_SPACE, '\u00a0') : text;
 
-/** Appelée par l'interface seulement, dictionnaire vide en français */
+/** Called by the interface only, dictionary empty in French */
 export function setMessages(next: Locale, dictionary: Readonly<Record<string, string>>): void {
   locale = next;
   messages = dictionary;
   unbreakable = next === 'fr';
 }
 
-/** Textes d'un module écrit dans l'application, par langue : `first`, dans sa page isolée, les siens passent avant les nôtres */
+/**
+ * Texts of a module written in the app, by language: `first`, in its isolated page, its own take precedence over ours
+ */
 export type LocaleTexts = Partial<Record<Locale, Readonly<Record<string, string>>>>;
 export function addMessages(texts: LocaleTexts | undefined, first = false): void {
   const own = texts?.[locale];
@@ -38,11 +40,14 @@ export function addMessages(texts: LocaleTexts | undefined, first = false): void
 
 export const currentLocale = (): Locale => locale;
 
-/** Singulier ou pluriel : « 0 client » en français, « 0 clients » en anglais */
+/** Singular or plural: “0 client” in French, “0 clients” in English */
 export const isSingular = (value: unknown): boolean =>
   locale === 'fr' ? Math.abs(Number(value)) < 2 : Number(value) === 1;
 
-/** `{count}` : la valeur ; `{count:prospect|prospects}` : l'un ou l'autre selon la valeur, sans autre repère dedans */
+/**
+ * `{count}`: the value; `{count:prospect|prospects}`: one or the other depending on the value, with no other
+ * placeholder inside
+ */
 function fill(message: string, params: Params): string {
   return message.replace(
     /\{(\w+)(?::([^|{}]*)\|([^{}]*))?\}/g,
@@ -60,18 +65,18 @@ export function tr(message: string, params?: Params): string {
   return params ? fill(text, params) : text;
 }
 
-/* ---- Textes venus du serveur (erreurs, journal, avancement) ------------------------------------------------------ */
+/* ---- Texts coming from the server (errors, log, progress) -------------------------------------------------------- */
 
 let patterns: { regex: RegExp; names: string[]; message: string }[] = [];
 const PLACEHOLDER = /\{(\w+)\}/g;
-/** Toujours un nombre : sans ça, « Tour {round} » traduirait aussi le début d'une note de l'équipe */
+/** Always a number: without that, “Tour {round}” would also translate the start of a team note */
 const NUMERIC = new Set(['id', 'leadId', 'search_id', 'round', 'count', 'failed', 'status']);
 
-/** Messages du serveur à reconnaître malgré leurs valeurs : « Prospect {id} introuvable » (locales/en-server.ts) */
+/** Server messages to recognise despite their values: “Prospect {id} introuvable” (locales/en-server.ts) */
 export function setServerMessages(keys: readonly string[]): void {
   patterns = keys
     .filter((key) => /\{\w+\}/.test(key))
-    // Le plus de texte fixe d'abord : le message le plus précis l'emporte
+    // The most fixed text first: the most precise message wins
     .sort((a, b) => b.replace(PLACEHOLDER, '').length - a.replace(PLACEHOLDER, '').length)
     .map((key) => ({
       message: key,
@@ -91,12 +96,12 @@ export function setServerMessages(keys: readonly string[]): void {
     }));
 }
 
-/** Texte français du serveur dans la langue de l'interface ; tel quel s'il est inconnu (note, texte de l'IA) */
+/** French text from the server in the interface language; as is if unknown (note, AI text) */
 export function trServer(text: string): string;
 export function trServer(text: string | null | undefined): string | null;
 export function trServer(text: string | null | undefined): string | null {
   if (!text) return text ?? null;
-  // Rien n'est à traduire en français, sauf ce qu'un module a écrit dans une autre langue
+  // Nothing needs translating into French, except what a module wrote in another language
   if (locale === 'fr') return messages[text] ?? text;
   if (messages[text] !== undefined) return messages[text];
   for (const { regex, names, message } of patterns) {
@@ -108,12 +113,12 @@ export function trServer(text: string | null | undefined): string | null {
   return text;
 }
 
-/* ---- Ponctuation autour d'un texte libre -------------------------------------------------------------------------- */
+/* ---- Punctuation around free text --------------------------------------------------------------------------------- */
 
-/** « Téléphone : » en français, “Phone:” en anglais */
+/** “Téléphone :” in French, “Phone:” in English */
 export const withColon = (label: string): string =>
   locale === 'fr' ? typeset(`${label} :`) : `${label}:`;
 
-/** Citation : « … » en français, “…” en anglais */
+/** Quotation: « … » in French, “…” in English */
 export const quoted = (text: string): string =>
   locale === 'fr' ? typeset(`« ${text} »`) : `“${text}”`;

@@ -23,7 +23,7 @@ describe('ce qu’on tape', () => {
   it('lit une durée comme on la dit', () => {
     for (const text of ['1h30', '1 h 30', '1:30', '90', '90 min', '1,5 h'])
       expect(readDuration(text)).toBe(90);
-    // Un nombre seul : des heures jusqu'à 24, des minutes au-delà
+    // A number alone: hours up to 24, minutes beyond
     expect(readDuration('2')).toBe(120);
     expect(readDuration('45')).toBe(45);
     expect(readDuration('1 heure')).toBe(60);
@@ -56,7 +56,7 @@ describe('la fiche et son brouillon', () => {
   it('rend la fiche telle quelle quand on n’a rien changé', () => {
     const before = record({
       rooms: [room({ prices: [{ label: 'Forfait', durationMin: null, priceCents: 4_550 }] })],
-      // Le samedi, il ferme à 2 h du matin
+      // On Saturday, it closes at 2 am
       openingHours: [...record().openingHours, { weekday: 6, startMin: 600, endMin: 1560 }],
     });
     expect(readDraft(draftOf(before))).toEqual({

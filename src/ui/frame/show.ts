@@ -1,4 +1,4 @@
-/** Exécute le code compilé d'un module et montre la vue demandée */
+/** Runs the compiled code of a module and shows the requested view */
 import * as Vue from 'vue';
 
 import type { AppCode, FrameContext, ToFrame } from '../../shared/module-frame';
@@ -10,7 +10,7 @@ import { kit } from '../kit';
 import { context, keptValues, setKitHost, splits, type KitEvent } from '../kit/host';
 import { send } from './main';
 
-/* ---- Demander à l'application ----------------------------------------------------------------------------------------- */
+/* ---- Ask the application ---------------------------------------------------------------------------------------------- */
 const waiting = new Map<
   number,
   { resolve: (value: unknown) => void; reject: (e: Error) => void }
@@ -23,7 +23,7 @@ setKitHost({
     new Promise((resolve, reject) => {
       const id = (lastCall += 1);
       waiting.set(id, { resolve, reject });
-      // Un objet réactif de Vue ne passe pas tel quel dans un message ; un fichier, si
+      // A Vue reactive object doesn't pass as is in a message; a file does
       const files = Object.entries(input ?? {}).filter(([, value]) => value instanceof Blob);
       const plain = JSON.parse(JSON.stringify(input ?? {})) as object;
       send({ type: 'call', id, method, input: { ...plain, ...Object.fromEntries(files) } });
@@ -44,7 +44,7 @@ window.addEventListener('message', ({ source, data }: MessageEvent<ToFrame>) => 
     const call = waiting.get(data.id);
     waiting.delete(data.id);
     if (data.ok) call?.resolve(data.value);
-    // Une phrase de son server.js se traduit comme les autres textes du module
+    // A sentence from its server.js is translated like the module's other texts
     else call?.reject(new Error(trServer(data.error)));
   } else if (data.type === 'event') {
     const { name, clientId, data: detail } = data;
@@ -52,7 +52,7 @@ window.addEventListener('message', ({ source, data }: MessageEvent<ToFrame>) => 
   }
 });
 
-/** « detail/12 » puis « detail/13 » : une vue neuve, sauf une page à deux colonnes, qui garde sa liste */
+/** “detail/12” then “detail/13”: a fresh view, except for a two-column page, which keeps its list */
 const turn = Vue.ref(0);
 function move(next: FrameContext): void {
   if (!splits.mounted && next.rest.join('/') !== context.value.rest.join('/')) turn.value += 1;
@@ -64,11 +64,11 @@ function place({ left, top, width }: Extract<ToFrame, { type: 'place' }>): void 
   classList.add('block');
   for (const [name, value] of Object.entries({ left, top, width }))
     style.setProperty(`--block-${name}`, `${value}px`);
-  // La liste ouverte suit son bouton
+  // The open list follows its button
   window.dispatchEvent(new Event('resize'));
 }
 
-/* ---- Ce qui ne va pas ------------------------------------------------------------------------------------------------- */
+/* ---- What's wrong ----------------------------------------------------------------------------------------------------- */
 const EXTENSION = /\b(?:chrome|moz|safari|safari-web)-extension:\/\//;
 /**
  * Browser extensions (wallets, translators…) run in this frame too. What breaks in one of them is no business of the module,
@@ -94,7 +94,7 @@ window.addEventListener('error', (event) =>
 );
 window.addEventListener('unhandledrejection', (event) => report(event.reason, null));
 
-/* ---- La vue ------------------------------------------------------------------------------------------------------------- */
+/* ---- The view ----------------------------------------------------------------------------------------------------------- */
 interface Built {
   views: Record<string, Vue.Component>;
 }
@@ -102,7 +102,7 @@ function load({ js, css }: AppCode): Built {
   const style = document.createElement('style');
   style.textContent = css;
   document.head.append(style);
-  // « decroche » se lit ici, « vue » par `require` : le compilateur du serveur refuse tout autre import
+  // “decroche” is read here, “vue” through `require`: the server compiler refuses any other import
   Object.assign(globalThis, { __decroche: kit });
   const module = { exports: {} as Built };
   new Function('module', 'exports', 'require', js)(module, module.exports, (name: string) => {
@@ -112,7 +112,7 @@ function load({ js, css }: AppCode): Built {
   return module.exports;
 }
 
-/** Toute la place, et c'est elle qui défile ; sinon un bloc dans une page */
+/** All the room, and it is what scrolls; otherwise a block in a page */
 const isFull = (): boolean => context.value.view.startsWith('page:') || !!context.value.tab;
 
 export function show(start: Extract<ToFrame, { type: 'start' }>): void {
@@ -121,7 +121,7 @@ export function show(start: Extract<ToFrame, { type: 'start' }>): void {
   Object.assign(keptValues, start.kept);
   addMessages(code.texts, true);
   const { views } = load(code);
-  // Un autre client repart d'une vue neuve
+  // Another client starts again from a fresh view
   const viewKey = Vue.computed(() =>
     [context.value.view, context.value.client?.id, turn.value].join(' '),
   );
@@ -129,7 +129,7 @@ export function show(start: Extract<ToFrame, { type: 'start' }>): void {
     setup: () => () => {
       const view = views[context.value.view];
       return [
-        // Une vente est une carte Brume : ses boutons et ses champs prennent les couleurs qui s'y lisent
+        // A sale is a Mist card: its buttons and fields take the colors that read on it
         Vue.h(
           'div',
           { class: ['module-root', { full: isFull(), 'on-soft': context.value.view === 'sale' }] },
@@ -153,10 +153,10 @@ export function show(start: Extract<ToFrame, { type: 'start' }>): void {
   follow(root);
 }
 
-/* ---- Place et clavier -------------------------------------------------------------------------------------------------- */
+/* ---- Room and keyboard ------------------------------------------------------------------------------------------------- */
 /**
- * Un bloc (sur un client, une entreprise trouvée) a un cadre large comme l'écran, coupé autour de lui : il s'y dessine comme
- * dans la page. Quand une liste ou une fenêtre s'ouvre, le cadre passe devant tout et elle a la place qu'il lui faut.
+ * A block (on a client, a found company) has a frame as wide as the screen, clipped around it: it draws itself there as
+ * in the page. When a list or a dialog opens, the frame goes in front of everything and it gets the room it needs.
  */
 function follow(root: HTMLElement): void {
   let height = 0;
@@ -172,7 +172,7 @@ function follow(root: HTMLElement): void {
   }).observe(document.body, { childList: true });
   window.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || !(event.metaKey || event.ctrlKey)) return;
-    // Copier, coller, tout choisir, annuler restent au texte
+    // Copy, paste, select all, undo stay with the text
     if (event.key.toLowerCase() !== 'k') return;
     event.preventDefault();
     send({

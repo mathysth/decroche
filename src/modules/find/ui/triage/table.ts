@@ -1,4 +1,4 @@
-/** Tous les candidats dans un tableau : filtres, mots cherchés, tri, sélection. Pur, testé dans table.spec.ts. */
+/** All candidates in a table: filters, searched words, sorting, selection. Pure, tested in table.spec.ts. */
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -9,7 +9,7 @@ import { byPromise, isToSort } from './queue';
 
 type Filed = Pick<DiscoveryItem, 'status' | 'verifyState' | 'qualification'>;
 
-/** Hors exécution, « en attente » et « en cours » sont des vérifications coupées : elles se refont aussi */
+/** Outside a run, “pending” and “in progress” are interrupted verifications: they are redone too */
 export const isUnverified = (
   { verifyState }: Pick<DiscoveryItem, 'verifyState'>,
   active: boolean,
@@ -57,7 +57,7 @@ export interface Sort {
 const STATUS_RANK = { pending: 0, accepted: 1, rejected: 2, duplicate: 3, blocked: 3 } as const;
 type Sortable = Parameters<typeof byPromise>[0] & Pick<DiscoveryItem, 'name'>;
 const COMPARE: Record<Sort['key'], (a: Sortable, b: Sortable) => number> = {
-  /** Ce qui reste à décider d'abord, le plus prometteur en tête */
+  /** What remains to be decided first, the most promising at the top */
   promise: (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || byPromise(a, b),
   name: (a, b) => a.name.localeCompare(b.name),
   score: (a, b) => (b.fitScore ?? -1) - (a.fitScore ?? -1) || a.id - b.id,
@@ -67,11 +67,11 @@ export const sorted = <T extends Sortable>(items: readonly T[], { key, reversed 
   return reversed ? list.reverse() : list;
 };
 
-/** On peut encore le garder ou l'écarter */
+/** It can still be kept or rejected */
 export const isDecidable = ({ status }: Pick<DiscoveryItem, 'status'>): boolean =>
   status === 'pending' || status === 'rejected';
 
-/** L'état du tableau survit à l'ouverture d'un candidat : la file suit alors ses lignes, dans leur ordre */
+/** The table state survives opening a candidate: the queue then follows its rows, in their order */
 export function useTable(items: Ref<DiscoveryItem[]>, active: Ref<boolean>) {
   const route = useRoute();
   const filter = computed(() => parseFilter(route.query.filter));
@@ -79,7 +79,7 @@ export function useTable(items: Ref<DiscoveryItem[]>, active: Ref<boolean>) {
   const sort = ref<Sort>({ key: 'promise', reversed: false });
   const picked = ref(new Set<number>());
   watch(filter, () => (picked.value = new Set()));
-  /** Où on en était dans le tableau, pour y revenir après avoir ouvert un candidat */
+  /** Where we were in the table, to return there after opening a candidate */
   const view = { top: 0, left: 0 };
 
   const filters = computed(() =>
@@ -103,13 +103,13 @@ export function useTable(items: Ref<DiscoveryItem[]>, active: Ref<boolean>) {
       : kept;
     return sorted(found, sort.value);
   });
-  /** « Tout sélectionner » : les lignes affichées qu'on peut encore garder ou écarter */
+  /** “Select all”: the displayed rows that can still be kept or rejected */
   const pickable = computed(() => rows.value.filter(isDecidable).map(({ id }) => id));
   const allPicked = computed(
     () => pickable.value.length > 0 && pickable.value.every((id) => picked.value.has(id)),
   );
   const pickAll = () => (picked.value = new Set(allPicked.value ? [] : pickable.value));
-  /** Un lieu choisi puis gardé depuis sa carte ne compte plus */
+  /** A place selected then kept from its card no longer counts */
   const pickedItems = computed(() =>
     items.value.filter((item) => picked.value.has(item.id) && isDecidable(item)),
   );

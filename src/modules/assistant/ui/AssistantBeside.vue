@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** L'assistant à droite de la page en cours (⌘J) : on garde le client sous les yeux pendant qu'on lui parle de lui */
+/** The assistant to the right of the current page (⌘J): you keep the client in sight while talking to it about them */
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -18,12 +18,12 @@ const client = computed(() => {
   return leads.value.some((lead) => lead.id === id) ? { id, name: clientName(id) } : null;
 });
 
-/** Sur téléphone, il prend tout l'écran : la navigation du bas s'efface */
+/** On a phone, it takes the whole screen: the bottom navigation steps aside */
 const pane = Symbol('assistant');
 onMounted(() => setPane(pane, true));
 onUnmounted(() => setPane(pane, false));
 
-/** Par-dessus la page, il cacherait ce qu'on vient d'ouvrir */
+/** On top of the page, it would hide what you just opened */
 const over = useMediaQuery('(max-width: 1240px)');
 watch(
   () => route.fullPath,
@@ -33,7 +33,7 @@ watch(
 function enlarge(): void {
   void router.push(besideId.value ? `/assistant/${besideId.value}` : '/assistant?new=1');
 }
-/** Échap ferme, sauf si une fenêtre ou un menu par-dessus l'attend */
+/** Escape closes, unless a dialog or menu on top is waiting for it */
 function onEscape(event: KeyboardEvent): void {
   if (!event.defaultPrevented) emit('close');
 }
@@ -109,7 +109,7 @@ h2 {
   font-size: var(--fs-18);
 }
 
-/* Pas la place de tenir à côté : il passe par-dessus */
+/* No room to fit beside: it goes on top */
 @media (max-width: 1240px) {
   .beside {
     position: fixed;

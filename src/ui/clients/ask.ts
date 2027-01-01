@@ -1,9 +1,9 @@
 /**
- * La recherche comprend une phrase : « intéressés avec un site à rappeler », « lieux à Lyon sans nouvelles
- * depuis 10 jours », « rappeler Alma lundi à 10 h ». Des mots connus, pas d'IA : la réponse est immédiate et prévisible.
+ * The search understands a sentence: “interested with a website to call back”, “venues in Lyon no news for 10 days”,
+ * “call back Alma Monday at 10 am”. Known words, no AI: the answer is instant and predictable.
  *
- * Ce qui est compris devient un filtre dès que c'est possible : la phrase peut alors être gardée comme liste. Le reste
- * (« en retard », « demain ») ne sert qu'à chercher. Fonctions pures, testées dans ask.spec.ts.
+ * What is understood becomes a filter whenever possible: the sentence can then be kept as a list. The rest (“late”,
+ * “tomorrow”) is only used for searching. Pure functions, tested in ask.spec.ts.
  */
 import type { Locale } from '../../shared/base';
 
@@ -38,35 +38,35 @@ export interface AskContext {
   steps: readonly Step[];
   statuses: readonly { key: string; label: string; role: StatusRole }[];
   tags: readonly { id: number; label: string }[];
-  /** Filtres des modules allumés */
+  /** Filters of the enabled modules */
   modules: readonly Pick<LeadFilter & { id: string }, 'id' | 'options' | 'say'>[];
   products: readonly SoldProduct[];
-  /** Comptes à qui un client peut être confié (vide pour un compte qui n'est pas admin) */
+  /** Accounts a client can be assigned to (empty for a non-admin account) */
   people: readonly { id: number; name: string }[];
   me: number | null;
   locale: Locale;
   now: Date;
 }
 
-/** Un ordre à exécuter : « Rappeler Alma lundi à 10 h », « Mirabel intéressé » */
+/** An order to carry out: “Call back Alma Monday at 10 am”, “Mirabel interested” */
 export type Order =
   | { kind: 'call' | 'email'; lead: LeadSummary; at: Date }
   | { kind: 'step'; lead: LeadSummary; step: Step };
 
 type Test = (lead: LeadSummary) => boolean;
 export interface Asked {
-  /** Ce qui a été compris ; `words` : les mots à retirer de la phrase pour l'enlever */
+  /** What was understood; `words`: the words to remove from the sentence to take it out */
   parts: { label: string; words: string }[];
   filters: ViewFilters;
   tests: Test[];
-  /** Mots restants, cherchés dans les noms, les villes, les notes… */
+  /** Remaining words, searched in names, cities, notes… */
   words: string[];
-  /** Tous les mots qui veulent dire quelque chose, compris ou non */
+  /** All the words that mean something, understood or not */
   spoken: string[];
   orders: Order[];
 }
 
-/* ---- Les mots connus --------------------------------------------------------------------------------------------- */
+/* ---- The known words --------------------------------------------------------------------------------------------- */
 type Meaning =
   | 'silent'
   | 'noAnswer'
@@ -93,7 +93,7 @@ type Meaning =
   | 'mine'
   | 'nobody';
 
-/** « avec un site web » : le sien. Lu avant le produit « Site web ». */
+/** “with a website”: their own. Read before the “Website” product. */
 const OWN_SITE: Record<Locale, [RegExp, Meaning][]> = {
   fr: [
     [
@@ -111,7 +111,7 @@ const OWN_SITE: Record<Locale, [RegExp, Meaning][]> = {
   ],
 };
 
-/** Dans l'ordre où on les cherche : « pas intéressé » avant « intéressé », « sans nouvelles » avant « nouvelles » */
+/** In the order they are searched: “not interested” before “interested”, “no news” before “new” */
 const MEANINGS: Record<Locale, [RegExp, Meaning][]> = {
   fr: [
     [/\bsans nouvelles?(?: depuis (\d+|une?|deux|trois|quatre) (jour|semaine|moi)s?)?\b/, 'silent'],
@@ -175,15 +175,15 @@ const MEANINGS: Record<Locale, [RegExp, Meaning][]> = {
   ],
 };
 
-/** « studios », « lieux » : les mots de chaque type d'établissement, donnés par son module */
+/** “studios”, “venues”: the words for each business type, provided by its module */
 const kindMeanings = (locale: Locale): [RegExp, Meaning][] =>
   leadKinds().flatMap(({ id, words }): [RegExp, Meaning][] =>
     words ? [[new RegExp(`\\b(?:${words[locale]})\\b`), `kind:${id}`]] : [],
   );
 
 /**
- * Où en est un produit vendu : « sites en ligne », « vidéos à faire ». Il est fait quand les champs que la page Produits lui
- * donne (le lien du site) sont remplis : un produit créé demain se cherche donc pareil.
+ * Where a sold product stands: “sites live”, “videos to do”. It is done when the fields the Products page gives it (the
+ * site link) are filled in: a product created tomorrow is searched the same way.
  */
 const DONE: Record<Locale, string> = {
   fr: 'faite?s?|finie?s?|terminee?s?|livree?s?|remplie?s?|prete?s?|up|en ligne',
@@ -211,13 +211,13 @@ const STATES: Record<
   },
 };
 
-/** Mots sans importance : ils ne servent ni à filtrer ni à chercher */
+/** Filler words: they are used neither to filter nor to search */
 const FILLER: Record<Locale, RegExp> = {
   fr: /\b(?:les?|la|l|une?|des?|du|d|qui|que|qu|je|mes|mon|ma|a|au|aux|en|et|ou|chez|pour|dans|sur|avec|sont|est|tous?|toutes?|clients?|prospects?|montre|donne|moi|trouve|cherche|liste|passer?|mettre|mets)\b/g,
   en: /\b(?:the|an?|of|my|me|who|that|which|with|and|or|in|at|for|to|on|is|are|all|clients?|customers?|prospects?|show|find|list|from|move|mark|as)\b/g,
 };
 
-/** Un mot de la phrase en cours de frappe : « intér » ne cherche pas encore un nom */
+/** A word of the sentence still being typed: “inter” doesn't search for a name yet */
 const VOCABULARY: Record<Locale, string[]> = {
   fr: 'interesses repondu rappeler appeler ecrire relancer nouvelles nouveaux retard contactes signes perdus aujourd demain semaine depuis jours jamais sites sans avec attente ligne faits finis livres remplis vides'.split(
     ' ',
@@ -227,21 +227,21 @@ const VOCABULARY: Record<Locale, string[]> = {
   ),
 };
 
-/* ---- Lire la phrase ------------------------------------------------------------------------------------------------ */
+/* ---- Read the sentence --------------------------------------------------------------------------------------------- */
 interface Criterion {
   label: string;
   filter?: Partial<ViewFilters>;
   test?: Test;
 }
 
-/** Même texte, une seule espace entre les mots, et un caractère par lettre accentuée */
+/** Same text, a single space between words, and one character per accented letter */
 const tidy = (query: string) => query.normalize('NFC').replace(/\s+/g, ' ');
 const escaped = (word: string) => word.replace(/[^\p{L}\p{N} ]/gu, '.');
-/** « châteaux » trouve « château » */
+/** “châteaux” finds “château” */
 const singular = (word: string) => (word.length > 3 ? word.replace(/[sx]$/, '') : word);
 const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}@.]+/u).filter((word) => word.length > 1);
 
-/** Où en est ce produit dans la phrase : « sites en ligne », « site web pas encore fait », « sans lien du site » */
+/** Where this product stands in the sentence: “sites live”, “website not done yet”, “without site link” */
 function productStates(
   text: string,
   { id, name, fields }: SoldProduct,
@@ -255,7 +255,7 @@ function productStates(
       .filter(Boolean)
       .map((word) => `${singular(word)}[sx]?`);
   const state = `(?: (?:${link}))* (?:(?<left>${left})|(?:${done}))`;
-  // « site » suffit pour « Site web » quand on dit où il en est
+  // “site” is enough for “Website” when saying where it stands
   const [first, ...rest] = words(name);
   const named = `${first}${rest.map((word) => `(?: ${word}`).join('')}${')?'.repeat(rest.length)}`;
   const patterns = [
@@ -263,12 +263,12 @@ function productStates(
       fieldId: fields.length === 1 ? fields[0]!.id : EVERY_FIELD,
       pattern: `${named}${state}`,
     },
-    // « site web sans lien du site » : le produit dit devant ne redemande pas tous les sites
+    // “website without site link”: the product named first doesn't also ask for all websites
     ...fields.map((field) => ({
       fieldId: field.id,
       pattern: `(?:${named} )?(?:(?:${having}) |(?<not>(?:${not}) ))?(?:(?:${its}) )*${words(field.label).join(' ')}(?:${state})?`,
     })),
-    // « site web sans lien » : avec le produit devant, le premier mot du champ suffit s'il n'en désigne qu'un
+    // “website without link”: with the product first, the field's first word is enough if it points to only one
     ...fields.flatMap((field) => {
       const start = words(field.label)[0];
       if (!start || fields.some((other) => other !== field && words(other.label)[0] === start))
@@ -317,7 +317,7 @@ function criterionFor(
       const days = count * (/^(?:sem|week)/.test(unit) ? 7 : /^mo/.test(unit) ? 30 : 1);
       return {
         label: tr('Sans nouvelles depuis {days} jours', { days }),
-        // Un client perdu ou signé n'attend pas de nouvelles
+        // A lost or signed client isn't waiting to hear from us
         test: (lead) =>
           !!lead.lastContactAt &&
           !['pas_interesse', 'ne_plus_contacter', 'converti'].includes(lead.role) &&
@@ -377,7 +377,7 @@ function criterionFor(
   }
 }
 
-/** Les filtres réunis ; faux si les deux disent autre chose de la même case (« répondu » et « à faire ») */
+/** The combined filters; false if the two say different things for the same slot (“replied” and “to do”) */
 function merged(filters: ViewFilters, added: Partial<ViewFilters>): ViewFilters | null {
   const result: Record<string, unknown> = { ...filters };
   for (const [key, value] of Object.entries(added)) {
@@ -396,7 +396,7 @@ function merged(filters: ViewFilters, added: Partial<ViewFilters>): ViewFilters 
   return result as ViewFilters;
 }
 
-/** Texte où un client se reconnaît : son nom, sa ville, son site, son adresse, la personne à qui on parle */
+/** Text a client is recognized by: their name, city, site, address, the person we talk to */
 const identities = new WeakMap<LeadSummary, string>();
 function identityOf(lead: LeadSummary): string {
   let text = identities.get(lead);
@@ -409,7 +409,7 @@ function identityOf(lead: LeadSummary): string {
   return text;
 }
 const numbersOf = (lead: LeadSummary) => splitPhones(lead.phone ?? '').map(phoneDigits);
-/** Un numéro, en entier ou en partie : le serveur le cherche tel quel */
+/** A number, whole or partial: the server searches it as is */
 const isNumber = (text: string) => /^[+\d][\d\s.()-]*$/.test(text) && phoneDigits(text).length > 2;
 
 export function ask(query: string, context: AskContext): Asked {
@@ -429,7 +429,7 @@ export function ask(query: string, context: AskContext): Asked {
   if (planned) return { ...asked, ...planned, spoken: planned.words };
 
   const take = (criterion: Criterion, words: string) => {
-    // « | » : les mots de part et d'autre ne se rejoignent pas
+    // “|”: the words on either side don't join up
     left = left.replace(words, ' | ');
     if (asked.parts.some((part) => part.label === criterion.label)) return;
     asked.parts.push({ label: criterion.label, words: words.trim() });
@@ -452,7 +452,7 @@ export function ask(query: string, context: AskContext): Asked {
     }
   };
 
-  // Tous les produits lisent la même phrase : « liens faits » vaut pour chacun de ceux qui ont un lien
+  // All products read the same sentence: “links done” applies to each of those that have a link
   const sold = context.products.flatMap((product) =>
     productStates(left, product, locale).map((found) => ({ product, ...found })),
   );
@@ -463,7 +463,7 @@ export function ask(query: string, context: AskContext): Asked {
   }
   understand(OWN_SITE[locale]);
 
-  // Les mots de l'équipe d'abord : un statut, une étiquette ou un produit peut contenir un mot connu
+  // The team's words first: a status, a tag or a product may contain a known word
   const known = <T>(items: readonly T[], name: (item: T) => string, make: (item: T) => Criterion) =>
     items
       .map((item) => ({ item, phrase: singular(plain(name(item)).trim()) }))
@@ -502,7 +502,7 @@ export function ask(query: string, context: AskContext): Asked {
 
   understand([...MEANINGS[locale], ...kindMeanings(locale)]);
 
-  // « Lyon » trouve aussi « Lyon 3e Arrondissement »
+  // “Lyon” also finds “Lyon 3e Arrondissement”
   const cities = new Map<string, { label: string; values: string[] }>();
   for (const value of new Set(context.leads.map(cityOf))) {
     const label = value.replace(/\s*\d.*$/, '') || value;
@@ -523,7 +523,7 @@ export function ask(query: string, context: AskContext): Asked {
       filter: { assignees: [String(person.id)] },
     }),
   );
-  // « vidéo » suffit pour « Vidéo de présentation »
+  // “video” is enough for “Presentation video”
   for (const word of wordsOf(left.replace(FILLER[locale], ' '))) {
     const named = context.products.filter(
       ({ name }) => word.length > 3 && wordsOf(plain(name)).map(singular).includes(singular(word)),
@@ -550,17 +550,17 @@ export function ask(query: string, context: AskContext): Asked {
   return asked;
 }
 
-/** La phrase sans un des critères compris */
+/** The sentence without one of the understood criteria */
 export function without(query: string, words: string): string {
   const text = tidy(query);
   const at = plain(text).indexOf(words);
   return at < 0 ? text : tidy(text.slice(0, at) + text.slice(at + words.length)).trim();
 }
 
-/* ---- Trouver les clients ------------------------------------------------------------------------------------------ */
+/* ---- Find the clients --------------------------------------------------------------------------------------------- */
 /**
- * Ceux que la phrase décrit, et ceux qui portent ses mots dans leur nom ou leur ville : « studio lyon » trouve les studios
- * de Lyon et « Le Studio de Lyon ». `found` : trouvés par le serveur, qui cherche aussi dans les fiches.
+ * Those the sentence describes, and those with its words in their name or city: “studio lyon” finds the studios in Lyon
+ * and “Le Studio de Lyon”. `found`: found by the server, which also searches the records.
  */
 export function matching(
   { filters, tests, words, spoken }: Asked,
@@ -568,7 +568,7 @@ export function matching(
   { now, found, query }: { now: Date; found: ReadonlySet<number>; query: string },
 ): LeadSummary[] {
   if (!spoken.length && !tests.length && filters === EMPTY_FILTERS) return [...leads];
-  // « +33 6 12 » et « 06 12 » sont le même numéro ; trop court, un nombre n'en est pas un
+  // “+33 6 12” and “06 12” are the same number; too short, a number isn't one
   const typed = phoneDigits(query);
   const digits = typed.length > 3 ? typed.replace(/^0/, '') : '';
   const has = (text: string, all: readonly string[]) =>
@@ -585,13 +585,13 @@ export function matching(
       (spoken.length > 0 && has(identityOf(lead), spoken)) ||
       isDescribed(lead),
   );
-  // Un nom tapé en entier passe devant tout le monde
+  // A name typed in full goes ahead of everyone
   const name = plain(tidy(query)).trim();
   const isNamed = (lead: LeadSummary) => name.length > 1 && plain(lead.name ?? '').includes(name);
   return [...list.filter(isNamed), ...list.filter((lead) => !isNamed(lead))];
 }
 
-/* ---- Ordres : « rappeler Alma lundi à 10 h », « écrire à Vauban demain », « Mirabel intéressé » ---------------------- */
+/* ---- Orders: “call back Alma Monday at 10 am”, “write to Vauban tomorrow”, “Mirabel interested” ---------------------- */
 const VERBS: Record<Locale, { call: RegExp; write: RegExp }> = {
   fr: {
     call: /(?<!\ba )\b(?:r?appeler|r?appelle|rappel)\b/,
@@ -605,7 +605,7 @@ const VERBS: Record<Locale, { call: RegExp; write: RegExp }> = {
 };
 const MAX_ORDERS = 3;
 
-/** Clients que ces mots désignent : tous les mots sont au début d'un mot de leur nom */
+/** Clients these words point to: every word is at the start of a word of their name */
 function named(words: readonly string[], leads: readonly LeadSummary[]): LeadSummary[] {
   if (!words.some((word) => word.length > 2)) return [];
   const phrase = words.join(' ');
@@ -624,7 +624,7 @@ function named(words: readonly string[], leads: readonly LeadSummary[]): LeadSum
     .map(({ lead }) => lead);
 }
 
-/** « Rappeler Alma lundi à 10 h » ; sans date, demain à 10 h. Null : aucun client de ce nom, ou aucun verbe */
+/** “Call back Alma Monday at 10 am”; with no date, tomorrow at 10 am. Null: no client by that name, or no verb */
 function planning(
   text: string,
   { leads, locale, now }: AskContext,
@@ -632,7 +632,7 @@ function planning(
   const verbs = VERBS[locale];
   const write = verbs.write.test(text);
   if (!write && !verbs.call.test(text)) return null;
-  // « call Alma back » : le verbe entoure le nom
+  // “call Alma back”: the verb surrounds the name
   const said = text
     .replace(verbs.write, ' ')
     .replace(verbs.call, ' ')
@@ -651,7 +651,7 @@ function planning(
   };
 }
 
-/** Un nom et une étape, rien d'autre : « Mirabel intéressé ». Avec une ville ou une étiquette en plus, on cherche. */
+/** A name and a stage, nothing else: “Mirabel interested”. With a city or a tag as well, it's a search. */
 function moving({ parts, filters, words }: Asked, { leads, steps }: AskContext): Order[] {
   const wanted = filters.statuses;
   if (parts.length !== 1 || !wanted.length || !words.length) return [];

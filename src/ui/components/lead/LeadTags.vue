@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Étiquettes d'un client : une pastille chacune, et une liste à cocher avec recherche. Un nom inconnu se crée
- * d'une touche Entrée. Elles sont communes à toute l'équipe.
+ * A client's tags: one pill each, and a checklist with search. An unknown name is created with one Enter. They are
+ * shared by the whole team.
  */
 import { computed, nextTick, ref } from 'vue';
 
@@ -30,7 +30,7 @@ const visible = computed(() => {
   const q = fold(query.value.trim());
   return q ? tags.value.filter((tag) => fold(tag.label).includes(q)) : tags.value;
 });
-/** Nom tapé qui ne correspond à aucun tag : on propose de le créer */
+/** Typed name that matches no tag: we offer to create it */
 const newLabel = computed(() => {
   const label = query.value.trim();
   if (!label) return null;

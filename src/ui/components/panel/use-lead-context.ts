@@ -1,6 +1,6 @@
 /**
- * Un client ouvert : sa fiche chargée, l'action en cours, la relecture pendant une lecture de site ou le travail
- * d'un module. Donné à tout ce qui s'affiche dans sa conversation (voir context.ts).
+ * An open client: their loaded record, the running action, the reload while a site is being read or a module is
+ * working. Provided to everything shown in their conversation (see context.ts).
  */
 import { computed, onMounted, onUnmounted, provide, ref, watch, type Ref } from 'vue';
 
@@ -16,10 +16,10 @@ export function useLeadContext(
   id: Ref<number>,
   close: () => void,
 ): LeadContext & { loadError: Ref<string | null>; gone: Ref<boolean> } {
-  /** Déjà lue il y a peu : elle s'affiche tout de suite, puis se remet à jour */
+  /** Already read a moment ago: it shows right away, then updates */
   const lead = ref<LeadDetail | null>(details.get(id.value) ?? null);
   const loadError = ref<string | null>(null);
-  /** Supprimé, ou suivi par quelqu'un d'autre */
+  /** Deleted, or followed by someone else */
   const gone = ref(false);
   const busy = ref<string | null>(null);
 
@@ -27,7 +27,7 @@ export function useLeadContext(
     const wanted = id.value;
     try {
       const detail = await api.get<LeadDetail>(`/leads/${wanted}`);
-      // Réponse d'un client quitté entre-temps : ignorée
+      // Response for a client left in the meantime: ignored
       if (wanted !== id.value) return;
       lead.value = detail;
       loadError.value = null;
@@ -73,14 +73,14 @@ export function useLeadContext(
     void load();
   });
 
-  // Changé ailleurs avec sa fiche complète (liste, « Annuler ») : affiché aussitôt
+  // Changed elsewhere along with its full record (list, “Undo”): shown at once
   watch(
     () => details.get(id.value),
     (detail) => {
       if (detail) lead.value = detail;
     },
   );
-  // Changé par le serveur ou par quelqu'un d'autre : la liste le voit d'abord, on relit la fiche
+  // Changed by the server or by someone else: the list sees it first, we reload the record
   watch(
     () => leads.value.find((item) => item.id === id.value)?.updatedAt,
     (updatedAt) => {

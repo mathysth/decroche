@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Quand ? Quatre dates dites comme au téléphone, ou une date précise. Jamais un week-end par défaut. */
+/** When? Four dates said as on the phone, or a precise date. Never a weekend by default. */
 import { computed, ref, watch } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -7,12 +7,12 @@ import { todayAt } from './dates-in-text';
 import { slots } from './words';
 
 const props = defineProps<{
-  /** Valeur d'un champ `datetime-local` */
+  /** Value of a `datetime-local` field */
   modelValue: string;
   label: string;
-  /** Propose aussi aujourd'hui (un e-mail à envoyer dans la journée) */
+  /** Also offers today (an e-mail to send during the day) */
   today?: boolean;
-  /** La date tapée ne compte qu'une fois validée : le geste s'enregistre aussitôt */
+  /** The typed date only counts once confirmed: the gesture is saved right away */
   confirm?: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();

@@ -23,7 +23,7 @@ export default tseslint.config(
     },
   },
   {
-    // Le code des pages d'un module tourne dans le navigateur
+    // The code of a module's pages runs in the browser
     files: ['modules/**/*.js'],
     languageOptions: {
       globals: {

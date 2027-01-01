@@ -1,7 +1,6 @@
 /**
- * Boîtes d'envoi : ajout et modification (mot de passe d'application chiffré, jamais renvoyé), test de
- * connexion SMTP et IMAP. Le mot de passe n'est jamais écrit dans les
- * journaux ni dans les messages d'erreur.
+ * Sending mailboxes: adding and editing (app password encrypted, never returned), SMTP and IMAP connection test. The
+ * password is never written to logs or error messages.
  */
 import { ImapFlow } from 'imapflow';
 
@@ -27,10 +26,10 @@ import {
   type MailboxRow,
 } from './store.js';
 
-/** L'adresse de la vraie boîte, la même pour tous ses alias */
+/** The address of the actual mailbox, the same for all its aliases */
 export const loginOf = (row: MailboxRow): string => row.login ?? row.address;
 
-/** Compte SMTP/IMAP d'une boîte, mot de passe déchiffré (à ne garder que le temps de la connexion) */
+/** SMTP/IMAP account of a mailbox, password decrypted (keep only for the duration of the connection) */
 export function mailboxAccount(row: MailboxRow): SmtpAccount {
   const key = parseEncryptionKey(config.mailboxEncryptionKey);
   return {
@@ -43,8 +42,8 @@ export function mailboxAccount(row: MailboxRow): SmtpAccount {
 }
 
 /**
- * Le mot de passe d'application Google s'affiche par blocs de quatre : les espaces sont retirés. Celui d'une autre boîte
- * est choisi par son propriétaire, on n'y touche pas.
+ * The Google app password is displayed in blocks of four: spaces are removed. The password of another mailbox is chosen
+ * by its owner, we don't touch it.
  */
 export function cleanPassword(value: string, provider: MailboxProvider): string {
   return provider === 'google' ? value.replace(/\s+/g, '') : value;
@@ -53,12 +52,12 @@ export function cleanPassword(value: string, provider: MailboxProvider): string 
 export function addMailbox(input: {
   provider: MailboxProvider;
   address: string;
-  /** Adresse de la vraie boîte, quand `address` est un alias */
+  /** Address of the actual mailbox, when `address` is an alias */
   login: string | null;
   displayName: string;
   appPassword: string;
   dailyCap: number | null;
-  /** Seule personne à pouvoir la lire ; par défaut, celle qui l'ajoute */
+  /** The only person who can read it; by default, the one who adds it */
   owner?: number | null;
 }): number {
   const key = parseEncryptionKey(config.mailboxEncryptionKey);
@@ -79,7 +78,7 @@ export function addMailbox(input: {
   });
 }
 
-/** Une autre adresse de la même boîte : même mot de passe, même signature, son propre nom */
+/** Another address of the same mailbox: same password, same signature, its own name */
 export function addAlias(id: number, input: { address: string; displayName: string }): number {
   const row = getMailboxRow(id);
   if (!row) throw new NotFoundError('Boîte introuvable');
@@ -103,7 +102,7 @@ export function editMailbox(
     appPassword?: string;
     dailyCap?: number;
     active?: boolean;
-    /** HTML ; vide : plus de signature */
+    /** HTML; empty: no more signature */
     signature?: string;
   },
 ): void {
@@ -124,14 +123,14 @@ export function editMailbox(
     password_enc: password,
     password_updated_at: password ? nowIso() : undefined,
   });
-  // Une boîte et ses alias n'ont qu'un mot de passe
+  // A mailbox and its aliases have only one password
   if (password)
     for (const other of listMailboxRows())
       if (other.id !== id && loginOf(other) === loginOf(row))
         updateMailbox(other.id, { password_enc: password, password_updated_at: nowIso() });
 }
 
-/** Message d'erreur lisible, sans jamais reprendre d'identifiant */
+/** Readable error message, never repeating a credential */
 export function connectionError(error: unknown, account?: SmtpAccount): string {
   const raw = error instanceof Error ? error.message : String(error);
   const text = account ? raw.split(account.password).join('••••') : raw;
@@ -143,7 +142,7 @@ export function connectionError(error: unknown, account?: SmtpAccount): string {
   return text.slice(0, 300);
 }
 
-/** Une connexion IMAP ouverte : à celui qui la demande de la fermer */
+/** An open IMAP connection: whoever asks for it has to close it */
 export async function connectImap(account: SmtpAccount): Promise<ImapFlow> {
   const client = new ImapFlow({
     host: MAILBOX_PROVIDERS[account.provider].imap,
@@ -152,7 +151,7 @@ export async function connectImap(account: SmtpAccount): Promise<ImapFlow> {
     auth: { user: account.login, pass: account.password },
     logger: false,
   });
-  // Une erreur de socket après coup ne doit pas arrêter le serveur
+  // A socket error after the fact must not stop the server
   client.on('error', () => undefined);
   await client.connect();
   return client;
@@ -170,7 +169,7 @@ export async function withImap<T>(
   }
 }
 
-/** Chemin de « Messages envoyés », qui change d'un hébergeur à l'autre */
+/** Path of “Sent messages”, which changes from one host to another */
 export async function sentFolder(client: ImapFlow): Promise<string | null> {
   const folders = await client.list();
   const sent =
@@ -179,7 +178,7 @@ export async function sentFolder(client: ImapFlow): Promise<string | null> {
   return sent?.path ?? null;
 }
 
-/** « Tester la boîte » : connexion SMTP (sans rien envoyer) et connexion IMAP */
+/** “Test the mailbox”: SMTP connection (without sending anything) and IMAP connection */
 export async function testMailbox(id: number): Promise<MailboxTestResult> {
   const row = getMailboxRow(id);
   if (!row) throw new NotFoundError('Boîte introuvable');

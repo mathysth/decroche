@@ -1,21 +1,21 @@
-/** Un métier que tu cherches, décrit par toi : ses mots, et comment les bases gratuites l'appellent */
+/** A trade you are looking for, described by you: its words, and what the free databases call it */
 export interface BusinessTypeInput {
-  /** « Garage » */
+  /** “Garage” */
   label: string;
-  /** « Garages » */
+  /** “Garages” */
   plural: string;
-  /** Cherchés dans les noms là où rien de plus précis n'est écrit plus bas */
+  /** Searched in names where nothing more precise is written below */
   words: string[];
-  /** « shop=car_repair » */
+  /** “shop=car_repair” */
   osm: string[];
   /** « 45.20A » */
   naf: string[];
-  /** « automotive_repair » */
+  /** “automotive_repair” */
   overture: string[];
-  /** « car_repair » */
+  /** “car_repair” */
   google: string | null;
 }
 export interface BusinessType extends BusinessTypeInput {
-  /** Gardé avec chaque client : il ne change plus, même renommé */
+  /** Kept with each client: it no longer changes, even if renamed */
   id: string;
 }

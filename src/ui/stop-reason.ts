@@ -1,4 +1,4 @@
-/** Pourquoi les e-mails d'un client se sont arrêtés : la base garde la phrase, on retrouve la raison */
+/** Why a client's e-mails stopped: the database keeps the sentence, we recover the reason */
 import { trServer } from '../shared/i18n';
 import { STOP_REASON_LABELS, STOP_REASONS, type StopReason } from '../shared/outbox';
 

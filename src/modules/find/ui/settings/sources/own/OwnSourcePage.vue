@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ajouter ou modifier une API : l'adresse, un essai, puis ce qu'on garde de sa réponse */
+/** Add or edit an API: the address, a test run, then what we keep from its response */
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -25,7 +25,7 @@ import { blankConfig, FIELD_NAMES, readAnswer } from './own-source';
 import RequestFields from './RequestFields.vue';
 import SampleAnswer from './SampleAnswer.vue';
 
-/** Absente : une nouvelle */
+/** Absent: a new one */
 const props = defineProps<{ source?: string }>();
 const ROOT = '/settings/sources';
 const OWN = '/modules/find/sources/own';
@@ -49,10 +49,10 @@ useUnsaved(() => snapshot() !== saved);
 const keptKey = computed(() =>
   before.value?.hasKey && !before.value.keyLost ? before.value.keyHint : null,
 );
-/** Vide : celle d'avant */
+/** Empty: the previous one */
 const typedKey = computed(() => form.key.trim() || undefined);
 
-/* ---- L'essai ---------------------------------------------------------------------------------------------------------- */
+/* ---- The test run ----------------------------------------------------------------------------------------------------- */
 const sample = reactive({ query: '', city: '' });
 const testing = ref(false);
 const failed = ref('');
@@ -101,7 +101,7 @@ async function save(): Promise<void> {
   );
   if (!done) return;
   saved = snapshot();
-  // Son nom sert partout où l'on dit d'où vient un client
+  // Its name is used everywhere we say where a client comes from
   void loadEnabledModules().catch(() => undefined);
   toast(props.source ? tr('C’est noté') : tr('Elle servira à ta prochaine recherche'));
   await router.push(`${ROOT}/${done.id}`);

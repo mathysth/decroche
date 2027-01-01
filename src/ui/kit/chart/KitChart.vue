@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Barres, lignes, aires, camembert, anneau. Un seul axe, une grille discrète, une légende dès deux séries, et les valeurs
- * au survol, aux flèches du clavier ou en tableau. Couleurs vérifiées, daltonisme compris (docs/design-notes.md).
+ * Bars, lines, areas, pie, donut. A single axis, a discreet grid, a legend from two series up, and values on hover,
+ * with keyboard arrows or as a table. Checked colors, color blindness included (docs/design-notes.md).
  */
 import { computed, ref, watch } from 'vue';
 
@@ -24,7 +24,7 @@ const props = withDefaults(
     stacked?: boolean;
     horizontal?: boolean;
     target?: { value: number; label?: string };
-    /** Sans bouton « tableau » : une diapo, une vignette */
+    /** Without a “table” button: a slide, a thumbnail */
     bare?: boolean;
   }>(),
   { type: 'bar', height: 280, rows: () => [], format: 'number' },
@@ -32,7 +32,7 @@ const props = withDefaults(
 
 const rows = computed(() => props.rows ?? []);
 const round = computed(() => props.type === 'pie' || props.type === 'donut');
-/** Au-delà de sept, le reste s'additionne : une couleur de plus ne se distinguerait plus */
+/** Beyond seven, the rest is summed: one more color could no longer be told apart */
 const REST = '__rest';
 const series = computed<Required<Series>[]>(() => {
   const named = props.series.map(({ key, label }) => ({ key, label: label ?? key }));
@@ -47,10 +47,10 @@ const read = (row: Row, key: string): number | null =>
 const labels = computed(() => rows.value.map((row) => valueText(row[props.x], 'text')));
 const text = (value: number | null) => (value === null ? '–' : valueText(value, props.format));
 
-/* ---- Le cadre ----------------------------------------------------------------------------------------------------- */
+/* ---- The frame ---------------------------------------------------------------------------------------------------- */
 const box = ref<HTMLElement | null>(null);
 const width = ref(0);
-// Le cadre arrive avec les données, et repart quand on regarde le tableau
+// The frame arrives with the data, and leaves again when looking at the table
 watch(
   box,
   (frame, _, onCleanup) => {
@@ -84,7 +84,7 @@ const whole = computed(() =>
 );
 const ticks = computed(() => {
   const found = niceTicks(...extent.value);
-  // Des appels ne se comptent pas par demi
+  // Calls aren't counted in halves
   return props.format === 'number' && whole.value ? found.filter(Number.isInteger) : found;
 });
 const fmt = formatter(currentLocale());
@@ -103,7 +103,7 @@ function tickText(value: number): string {
     }),
   });
 }
-/** Assez juste pour réserver la place : Onest à 12,5 px */
+/** Accurate enough to reserve the room: Onest at 12.5 px */
 const wide = (words: string) => words.length * 6.9;
 const widest = computed(() => Math.max(0, ...labels.value.map(wide)));
 const frame = computed(() => {
@@ -122,7 +122,7 @@ const frame = computed(() => {
   };
 });
 const span = computed(() => ticks.value.at(-1)! - ticks.value[0]!);
-/** Une valeur → sa place le long de l'axe des valeurs */
+/** A value → its position along the value axis */
 const place = (value: number): number => {
   const share = (value - ticks.value[0]!) / span.value;
   return flat.value
@@ -143,7 +143,7 @@ const cut = (label: string) => {
   return label.length > most ? `${label.slice(0, most - 1)}…` : label;
 };
 
-/* ---- Les marques --------------------------------------------------------------------------------------------------- */
+/* ---- The marks ----------------------------------------------------------------------------------------------------- */
 const GAP = 2;
 const bars = computed(() => {
   if (props.type !== 'bar') return [];
@@ -204,7 +204,7 @@ const lines = computed(() => {
   });
 });
 
-/* ---- Les valeurs d'une colonne -------------------------------------------------------------------------------------- */
+/* ---- The values of a column ----------------------------------------------------------------------------------------- */
 const shown = ref<number | null>(null);
 function point(event: PointerEvent): void {
   const rect = box.value!.getBoundingClientRect();
@@ -245,7 +245,7 @@ const tip = computed(() => {
   };
 });
 
-/* ---- En tableau ----------------------------------------------------------------------------------------------------- */
+/* ---- As a table ----------------------------------------------------------------------------------------------------- */
 const asTable = ref(false);
 const columns = computed(() => [
   { key: props.x, label: '' },

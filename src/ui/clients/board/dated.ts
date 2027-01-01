@@ -1,10 +1,10 @@
-/** Ce qui vient ensuite avec un client, dit pareil sur sa carte et dans le tableau */
+/** What comes next with a client, said the same way on their card and in the table */
 import { tr, withColon } from '../../../shared/i18n';
 import type { Todo } from '../../stages';
 import { callState } from '../call';
 import { isLate, shortWhen } from '../words';
 
-/** « Demain : rappeler » : quand, en Brique si c'est passé, puis quoi */
+/** “Tomorrow: call back”: when, in Brique if past, then what */
 export function dated(text: string, todo?: Todo): { when: string; late: boolean; text: string } {
   const when = todo ? shortWhen(todo) : '';
   if (!when) return { when, late: false, text };
@@ -15,7 +15,7 @@ export function dated(text: string, todo?: Todo): { when: string; late: boolean;
   };
 }
 
-/** Un appel est ouvert avec lui : le noter passe avant tout le reste. Vide : aucun. */
+/** A call is open with them: logging it comes before everything else. Empty: none. */
 export function callText(id: number): string {
   const state = callState(id);
   if (!state) return '';

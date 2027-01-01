@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Comment on commence avec les nouveaux clients : les appeler, leur écrire ou passer par le formulaire de leur site */
+/** How to start with new clients: call them, write to them or go through the form on their website */
 import { tr } from '../../shared/i18n';
 import { JOURNEY_LABELS, NEW_LEAD_JOURNEYS, type Journey } from '../../shared/outbox';
 import UiSelect from './ui/UiSelect.vue';

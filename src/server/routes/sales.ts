@@ -1,6 +1,6 @@
 /**
- * Ventes : carnet tenu à la main. Un commercial voit et note les ventes de ses prospects ; les paiements, les
- * devis (émis au nom de l'admin) et les suppressions sont réservés à l'admin.
+ * Sales: a ledger kept by hand. A salesperson sees and records the sales of their leads; payments, quotes (issued in
+ * the admin's name) and deletions are admin-only.
  */
 import { Router } from 'express';
 import { z } from 'zod';
@@ -60,8 +60,8 @@ import { Day, OptionalText, QuoteClientBody, today } from './sale-fields.js';
 export const salesRouter = Router();
 
 /**
- * Corps de « À lui vendre » → JSON à enregistrer, null si rien n'est noté. `values` ne contient que les champs
- * modifiés : les autres sont repris de `current`, tant que leur produit reste choisi.
+ * Body of “What to sell them” → JSON to save, null if nothing is noted. `values` only holds the changed fields: the
+ * others are taken from `current`, as long as their product stays selected.
  */
 export function parseSalesPlan(body: unknown, current: SalesPlan | null): string | null {
   const plan = parseBody(
@@ -187,7 +187,7 @@ function clientName(leadId: number): string {
   return leadRecord(lead)?.name || lead.name || lead.website || `Client ${leadId}`;
 }
 
-/** Une vente conclue a toujours une date : sans elle, elle manquerait dans le mois */
+/** A closed sale always has a date: without one, it would be missing from its month */
 const saleInput = (body: z.infer<typeof SaleBody>) => ({
   ...body,
   soldOn: isConcluded(body.status) ? (body.soldOn ?? today()) : null,
@@ -305,7 +305,7 @@ salesRouter.post('/quotes/:quoteId/signed', requireAdmin, signedPdfBody, (req, r
   const pdf = signedPdf(req.body);
   const store = () => storeSignedQuote(quote.id, pdf);
   const saleId = saleOfQuote(quote.id);
-  // Un devis survit à sa vente
+  // A quote outlives its sale
   if (saleId === null) audit('quote.signed', { leadId: null, subject: quote.content.client.name });
   res.json(saleId === null ? store() : auditedSale('quote.signed', saleId, store));
 });
@@ -330,7 +330,7 @@ salesRouter.post('/', (req, res) => {
   res.json(addSale(req.body));
 });
 
-/** Note une vente à un client que ce compte peut voir */
+/** Records a sale to a client this account can see */
 export function addSale(input: unknown): Sale {
   const { leadId, ...body } = parseBody(
     SaleBody.extend({ leadId: z.number().int().positive() }),
@@ -343,7 +343,7 @@ export function addSale(input: unknown): Sale {
   return getSale(id, salesScope());
 }
 
-/** La vente et son premier devis sont enregistrés ensemble. */
+/** The sale and its first quote are saved together. */
 salesRouter.post('/with-quote', requireAdmin, (req, res) => {
   const { leadId, quote, ...body } = parseBody(
     SaleBody.extend({ leadId: z.number().int().positive(), quote: QuoteBody }),
@@ -361,7 +361,7 @@ salesRouter.post('/with-quote', requireAdmin, (req, res) => {
   res.json(getSale(id, null));
 });
 
-/** Corrige une vente que ce compte peut voir. `plan` : l'échéancier d'un module, null pour l'enlever. */
+/** Corrects a sale this account can see. `plan`: a module's payment schedule, null to remove it. */
 export function changeSale(
   id: number,
   input: unknown,
@@ -434,7 +434,7 @@ salesRouter.delete('/:id/payments/:paymentId', requireAdmin, (req, res) => {
   res.json(getSale(id, null));
 });
 
-/** Devis figé : la vente peut changer ensuite, il garde son contenu et son numéro */
+/** Frozen quote: the sale can change afterwards, the quote keeps its content and number */
 salesRouter.post('/:id/quotes', requireAdmin, (req, res) => {
   const id = parseId(req.params.id);
   const sale = getSale(id, null);

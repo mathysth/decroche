@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Le bandeau d'une recherche qui tourne, au-dessus du tableau comme d'un lieu à trier : ce qu'il fait, où il en
- * est, ce que ça coûte, et de quoi l'arrêter. Quand il a fini, il le dit et reste là jusqu'à ce qu'on le ferme.
+ * The banner of a running search, above the table as well as above a place to sort: what it is doing, where it is, what
+ * it costs, and a way to stop it. When it has finished, it says so and stays until closed.
  */
 import { computed, ref, watch } from 'vue';
 
@@ -16,7 +16,7 @@ const props = defineProps<{ search: DiscoverySearchDetail; active: boolean; busy
 const emit = defineEmits<{ stop: []; reload: []; close: [] }>();
 
 const open = ref(false);
-/** Le serveur ne le dit qu'un instant, puis reparle des lieux qu'il finit de lire */
+/** The server only says it for a moment, then talks again about the places it is finishing reading */
 const stopping = ref(false);
 watch(
   [() => props.search.progress, () => props.active],
@@ -136,7 +136,7 @@ const outcome = computed(() =>
   width: 100%;
 }
 
-/* Un reflet passe sur la barre : ça travaille, même quand le nombre ne bouge pas */
+/* A glint passes over the bar: it's working, even when the number doesn't move */
 .glint {
   position: absolute;
   inset: 0;

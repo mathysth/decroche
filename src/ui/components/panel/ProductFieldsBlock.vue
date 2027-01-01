@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Champs des produits à lui vendre, choisis dans la page Produits ; chacun s'enregistre en le quittant */
+/** Fields of the products to sell them, chosen on the Products page; each one saves when you leave it */
 import { computed, reactive, watch } from 'vue';
 
 import type { ProductField } from '../../../shared/sales';
@@ -24,7 +24,7 @@ const groups = computed(() =>
 const savedValue = (field: ProductField) => plan.value?.values?.[field.id] ?? '';
 
 const drafts = reactive<Record<string, string>>({});
-// Seul un champ changé sur le serveur est repris : un enregistrement n'efface pas la saisie en cours dans un autre
+// Only a field changed on the server is taken over: a save doesn't erase what is being typed in another
 watch(
   () => ({ ...plan.value?.values }),
   (next, previous = {}) => {

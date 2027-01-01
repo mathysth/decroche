@@ -1,12 +1,14 @@
 <script setup lang="ts">
-/** Petit repère devant ce qui a été vérifié : coche, croix ou question. La forme parle autant que la couleur. */
+/**
+ * Small mark in front of what has been verified: tick, cross or question mark. The shape speaks as much as the color.
+ */
 import { Icon } from '../../../../sdk/components';
 import { TONE_ICONS, type Tone } from './checks';
 
 withDefaults(
   defineProps<{
     tone: Tone;
-    /** Lu à la place du dessin : « Oui », « Pas sûr » */
+    /** Read out instead of the drawing: “Yes”, “Not sure” */
     label?: string;
     size?: number;
   }>(),

@@ -1,6 +1,6 @@
 /**
- * Une liste à remplir, faite avec un petit formulaire : le vrai module qui en sort lit ses champs dans `fields.json`, donc en
- * ajouter un plus tard ne demande pas de toucher aux pages.
+ * A list to fill in, made with a small form: the real module that comes out of it reads its fields from `fields.json`,
+ * so adding one later does not require touching the pages.
  */
 import type { AppFiles } from './app.js';
 
@@ -22,16 +22,16 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 export interface ListField {
   label: string;
   type: FieldType;
-  /** Pour un choix */
+  /** For a choice */
   options?: string[];
 }
 
 type Say = (text: string) => string;
 const json = (value: object) => `${JSON.stringify(value, null, 2)}\n`;
-/** Dans un attribut entre guillemets doubles, ou dans du JavaScript */
+/** In a double-quoted attribute, or in JavaScript */
 const text = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
-/** « Date de visite » → dateDeVisite ; deux champs du même nom ne se mélangent pas */
+/** “Date de visite” → dateDeVisite; two fields with the same name don't get mixed up */
 export function fieldKeys(labels: readonly string[]): string[] {
   const taken = new Set(['id', 'clientId', 'clientName', 'createdAt', 'updatedAt', 'createdBy']);
   return labels.map((label) => {
@@ -61,7 +61,7 @@ const aboutOf = (fields: readonly ListField[], keys: readonly string[]) =>
     )
     .join(', ')} }`;
 
-/** Ce que l'assistant remplit quand on lui dicte une ligne ; seule la première valeur est obligatoire */
+/** What the assistant fills in when a line is dictated to it; only the first value is required */
 const inputOf = ({ label, type, options }: ListField, key: string, at: number) => [
   type === 'client' ? 'clientId' : key,
   {

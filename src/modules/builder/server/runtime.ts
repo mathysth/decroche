@@ -1,7 +1,7 @@
 /**
- * Le bac à sable de `server.js` : un petit moteur JavaScript (QuickJS) dans WebAssembly, à neuf à chaque appel. Il n'a ni
- * disque, ni réseau, ni accès à ce serveur : seulement les fonctions données ici. Temps et mémoire comptés, pour qu'un
- * module qui boucle ne bloque que lui.
+ * The sandbox for `server.js`: a small JavaScript engine (QuickJS) in WebAssembly, fresh on each call. It has no disk,
+ * no network, no access to this server: only the functions given here. Time and memory are metered, so a module that
+ * loops only blocks itself.
  */
 import variant from '@jitl/quickjs-wasmfile-release-sync';
 import {
@@ -15,24 +15,24 @@ import {
 const LIMITS = {
   memory: 48 * 1024 * 1024,
   stack: 512 * 1024,
-  /** Calcul pur, hors attente du core */
+  /** Pure computation, excluding waits on the core */
   cpuMs: 1_000,
-  /** Du début à la fin, réponses de l'IA et du réseau comprises */
+  /** From start to finish, AI and network responses included */
   totalMs: 120_000,
-  /** Le même, pour un travail que personne n'attend */
+  /** The same, for a job nobody is waiting for */
   longMs: 600_000,
 };
 
 export type JobKind = 'on' | 'action' | 'service' | 'task';
 export interface Job {
-  /** Lancé sans attendre sa réponse */
+  /** Started without waiting for its answer */
   long?: boolean;
   kind: JobKind;
   name: string;
   input: unknown;
 }
 export interface Host {
-  /** Répond à `core.x.y(input)` */
+  /** Answers `core.x.y(input)` */
   call: (method: string, input: unknown) => Promise<unknown>;
   log: (level: 'info' | 'error', text: string) => void;
 }
@@ -43,7 +43,7 @@ export interface Wiring {
   task: { name: string; every: 'hour' | 'day' }[];
 }
 
-/** Une erreur du module, à dire à son auteur */
+/** An error in the module, to tell its author */
 export class ModuleCodeError extends Error {
   constructor(
     message: string,
@@ -91,7 +91,7 @@ const PRELUDE = `
 let engine: Promise<QuickJSWASMModule> | null = null;
 const loadEngine = () =>
   (engine ??= newQuickJSWASMModuleFromVariant(
-    // Ses types décrivent l'autre format du paquet ; l'objet reçu est le bon
+    // Its types describe the package's other format; the object received is the right one
     variant as unknown as QuickJSSyncVariant,
   ));
 
@@ -112,7 +112,7 @@ async function inSandbox<T>(
   let over = false;
   runtime.setInterruptHandler(() => over || spent + (performance.now() - since) > LIMITS.cpuMs);
 
-  /** Tout ce qui fait tourner le module passe ici : son temps de calcul s'additionne */
+  /** Everything that makes the module run goes through here: its compute time adds up */
   const guard: Guard = (action) => {
     since = performance.now();
     try {
@@ -186,7 +186,7 @@ async function inSandbox<T>(
       context.dispose();
       runtime.dispose();
     } catch (error) {
-      // Mémoire du moteur en mauvais état : le prochain appel en prend un neuf
+      // Engine memory in a bad state: the next call takes a new one
       console.error('[builder] bac à sable', error);
       engine = null;
     }
@@ -212,7 +212,7 @@ function explain(context: QuickJSContext, handle: Parameters<QuickJSContext['dum
   );
 }
 
-/** Lit ce que server.js branche, sans rien lancer : un appel au core y est refusé */
+/** Reads what server.js wires up, without running anything: a call to the core is refused there */
 export function readWiring(code: string): Promise<Wiring> {
   const idle: Host = {
     call: () =>

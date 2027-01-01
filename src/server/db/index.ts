@@ -16,7 +16,7 @@ export function dbPath(): string {
 
 let current: DatabaseSync | null = null;
 
-/** Base ouverte (une seule connexion, synchrone : l'outil n'a qu'un utilisateur) */
+/** Open database (a single synchronous connection: the tool has only one user) */
 export function db(): DatabaseSync {
   if (!current) current = openDatabase(dbPath());
   return current;
@@ -26,7 +26,7 @@ export function openDatabase(path: string): DatabaseSync {
   mkdirSync(config.dataDir, { recursive: true });
   const database = new DatabaseSync(path);
   database.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-  // Trier et chercher sans accents ni majuscules ; un nombre reste un nombre
+  // Sort and search ignoring accents and case; a number stays a number
   database.function('simplify', { deterministic: true }, (value) =>
     typeof value === 'string' ? simplifyText(value) || value.toLowerCase() : value,
   );
@@ -35,7 +35,7 @@ export function openDatabase(path: string): DatabaseSync {
   return database;
 }
 
-/** Ferme la base (avant une restauration) ; la prochaine utilisation la rouvre */
+/** Closes the database (before a restore); the next use reopens it */
 export function closeDatabase(): void {
   if (current) {
     current.exec('PRAGMA wal_checkpoint(TRUNCATE);');
@@ -70,7 +70,7 @@ export function migrate(database: DatabaseSync): void {
   }
 }
 
-/** Vrai si le fichier est une base de l'outil de prospection (table meta marquée) */
+/** True if the file is a database of the prospecting tool (meta table marked) */
 export function isDecrocheDatabase(path: string): boolean {
   let candidate: DatabaseSync | null = null;
   try {
@@ -91,8 +91,8 @@ export function isDecrocheDatabase(path: string): boolean {
 let transactionDepth = 0;
 
 /**
- * Exécute fn dans une transaction. Une transaction dans une autre (ex. arrêt d'une séquence pendant une action
- * annulable) devient un point de sauvegarde : SQLite refuse un BEGIN imbriqué.
+ * Runs fn in a transaction. A transaction inside another (e.g. stopping a sequence during an undoable action) becomes a
+ * savepoint: SQLite refuses a nested BEGIN.
  */
 export function transaction<T>(fn: () => T): T {
   const database = db();
@@ -105,7 +105,7 @@ export function transaction<T>(fn: () => T): T {
     database.exec(savepoint ? `RELEASE ${savepoint}` : 'COMMIT');
     return result;
   } catch (error) {
-    // Ce qui n'a finalement pas eu lieu n'est annoncé à aucun module
+    // What did not happen in the end is not announced to any module
     dropEventsSince(mark);
     database.exec(savepoint ? `ROLLBACK TO ${savepoint}; RELEASE ${savepoint}` : 'ROLLBACK');
     throw error;

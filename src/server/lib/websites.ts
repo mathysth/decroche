@@ -1,14 +1,14 @@
 /**
- * Autres sites d'un prospect ou d'un candidat, en plus du site principal : page chez un concurrent, ancien
- * site… Ils ne servent ni aux doublons ni à « ne plus contacter » : le domaine d'un concurrent bloquerait tous ses
- * clients. Fonctions pures, testées dans websites.spec.ts.
+ * Other websites of a lead or candidate, in addition to the main one: page on a competitor, old site… They serve
+ * neither duplicates nor “do not contact”: a competitor's domain would block all its clients. Pure functions, tested in
+ * websites.spec.ts.
  */
 import { safeUrl } from '../../shared/safe-url.js';
 import { normalizeUrl } from '../../shared/normalize.js';
 
 export const MAX_OTHER_WEBSITES = 10;
 
-/** Un seul des deux : lien à ajouter ou à retirer, déjà normalisé */
+/** Only one of the two: link to add or remove, already normalized */
 export type WebsiteChange = { add: string } | { remove: string };
 
 export function parseWebsites(json: string | null | undefined): string[] {
@@ -18,7 +18,7 @@ export function parseWebsites(json: string | null | undefined): string[] {
     .filter((url): url is string => url !== null);
 }
 
-/** Même page, au schéma, au « www. » et au « / » final près */
+/** Same page, ignoring the scheme, “www.” and the trailing “/” */
 const pageKey = (raw: string | null): string | null =>
   normalizeUrl(raw)
     ?.replace(/^https?:\/\/(www\.)?/, '')
@@ -28,7 +28,7 @@ export function hasWebsite(main: string | null, others: readonly string[], url: 
   return [main, ...others].some((known) => pageKey(known) === pageKey(url));
 }
 
-/** Nouvelle liste ; ajouter un lien déjà présent ou en retirer un absent ne change rien */
+/** New list; adding a link already there or removing a missing one changes nothing */
 export function changeWebsites(
   main: string | null,
   others: readonly string[],

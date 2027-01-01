@@ -14,10 +14,10 @@ import { roleOf } from '../db/statuses.js';
 
 export const summaryRouter = Router();
 
-/** Compteurs de l'envoi automatique pour la barre latérale ; ceux de ses prospects pour un commercial */
+/** Automatic sending counters for the sidebar; those of their own leads for a salesperson */
 function outboxCounts(scope: number | null): AppSummary['outbox'] {
   const mine = scope === null ? '' : ' AND leads.assigned_user_id = ?';
-  /** `scoped` : la requête contient `mine` et reçoit le compte en paramètre */
+  /** `scoped`: the query contains `mine` and receives the account as a parameter */
   const count = (sql: string, scoped = true) =>
     (
       db()
@@ -44,7 +44,7 @@ summaryRouter.get('/', (_req, res) => {
   const counts = statusCounts(scope ?? undefined);
   const summary: AppSummary = {
     budget: budgetSummary(),
-    // Nombre par comportement (un statut de l'admin compte pour celui qu'il imite)
+    // Count per behavior (an admin's status counts as the one it imitates)
     counts: Object.entries(counts).reduce(
       (byRole, [key, n]) => {
         const role = roleOf(key);
@@ -61,7 +61,7 @@ summaryRouter.get('/', (_req, res) => {
   res.json(summary);
 });
 
-/** Dépenses Claude des derniers mois (page « Données et budget ») */
+/** Claude spending over recent months (“Data and budget” page) */
 summaryRouter.get('/usage', requireAdmin, (_req, res) => {
   res.json(monthlyUsage());
 });

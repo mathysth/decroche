@@ -1,6 +1,7 @@
 /**
- * E-mail libre : ce que le fondateur demande d'écrire, dans ses mots (vendre un site internet, relancer, répondre…), avec ou
- * sans fiche. Un module peut remplacer ces consignes et proposer ses liens. Fonctions pures, testées dans free-email.spec.ts.
+ * Free-form email: what the founder asks to have written, in their own words (sell a website, follow up, reply…), with
+ * or without a record. A module can replace these instructions and offer its links. Pure functions, tested in
+ * free-email.spec.ts.
  */
 import { z } from 'zod';
 
@@ -51,20 +52,20 @@ export interface EmailLink {
 
 export interface FreeEmailRequest {
   instruction: string | null;
-  /** Texte à reprendre ; sans lui, l'e-mail est écrit depuis le début */
+  /** Text to rework; without it, the email is written from scratch */
   draft: FreeEmail | null;
-  /** Langue demandée ; sinon celle de son pays, sauf si la consigne ou l'historique en montre une autre */
+  /** Requested language; otherwise that of their country, unless the instruction or the history shows another one */
   language: TextLanguage | null;
   usualLanguage: TextLanguage;
   name: string | null;
   website: string | null;
   record: LeadRecord | null;
   notes: string | null;
-  /** Du plus ancien au plus récent */
+  /** Oldest to newest */
   history: string[];
   salesPlan: SalesPlan | null;
   products: Product[];
-  /** Repères utilisables pour lui, proposés par les modules, et ce qu'ils donnent */
+  /** Placeholders usable for them, offered by the modules, and what they produce */
   links: readonly EmailLink[];
   signature: string;
 }
@@ -119,7 +120,7 @@ export function freeEmailUserMessage(input: FreeEmailRequest): string {
     .join('\n\n');
 }
 
-/** Objet sur une ligne ; un repère sans lien derrière est retiré, il partirait tel quel */
+/** Subject on one line; a placeholder with no link behind it is removed, or it would go out as is */
 export function finalizeFreeEmail(email: FreeEmail, links: FreeEmailRequest['links']): FreeEmail {
   const usable = new Set(links.map(({ token }) => token));
   const body = email.body.replace(/\{\{[^{}\n]*\}\}/g, (token) => (usable.has(token) ? token : ''));

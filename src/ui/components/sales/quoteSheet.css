@@ -1,6 +1,6 @@
 /*
- * Feuille d'un devis : même mise en page que la page reçue par le client (voir quote-html.ts).
- * Les champs se fondent dans la page ; un champ vide est teinté, un champ rempli se signale au survol.
+ * A quote's sheet: same layout as the page the client receives (see quote-html.ts). Fields blend into the page; an
+ * empty field is tinted, a filled one shows on hover.
  */
 .qs-desk {
   display: grid;
@@ -137,7 +137,7 @@
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
-/* Texte aligné sur celui de la page, comme sur la feuille du client */
+/* Text aligned with the page's, as on the client's sheet */
 .qsheet.qsheet .qs-line > input:first-child:not([type='checkbox']),
 .qsheet.qsheet section > textarea:not(.qdf-input) {
   width: calc(100% + 10px);
@@ -156,7 +156,7 @@
   padding: 0;
   border: 0;
 }
-/* Colonnes fixes : montants, « % » et « × » alignés d'une ligne à l'autre, qu'une ligne ait une remise ou non */
+/* Fixed columns: amounts, “%” and “×” aligned from one line to the next, whether a line has a discount or not */
 .qs-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 132px 28px 28px;
@@ -187,7 +187,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-/* Symbole de plus d'un caractère (« CHF », « $CA ») */
+/* Symbol of more than one character (“CHF”, “$CA”) */
 .qsheet .qs-money > input.is-wide:not([type='checkbox'], [type='radio']) {
   padding-right: 46px;
 }
@@ -250,7 +250,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Écran étroit : le libellé sur sa propre ligne, au-dessus du montant et des boutons de la ligne */
+/* Narrow screen: the label on its own line, above the line's amount and buttons */
 @container (max-width: 520px) {
   .qs-line {
     grid-template-columns: minmax(0, 1fr) 28px 28px;

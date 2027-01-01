@@ -1,4 +1,4 @@
-/** Les données d'un module. Une donnée qui parle d'un client suit ses droits : un commercial ne voit que les siens. */
+/** A module's data. Data about a client follows their access rights: a salesperson only sees their own. */
 import {
   assertLeadAccess,
   BadRequestError,
@@ -30,7 +30,7 @@ interface Row {
 const COLUMNS = `r.id, r.data, r.lead_id, r.sale_id, r.created_by, users.name AS author, r.created_at, r.updated_at`;
 const FROM = 'FROM builder_records r LEFT JOIN users ON users.id = r.created_by';
 
-/** Ce que la base ajoute, jamais écrit par le module */
+/** What the database adds, never written by the module */
 const OWN = ['id', 'createdAt', 'updatedAt', 'createdBy'];
 const toRecord = (row: Row) => ({
   ...(JSON.parse(row.data) as Data),
@@ -55,7 +55,7 @@ function visible(where: string[], params: Scalar[]): void {
   params.push(scope, scope);
 }
 
-/** Une clé de données n'entre jamais telle quelle dans une requête : son chemin est un paramètre */
+/** A data key never goes into a query as is: its path is a parameter */
 const pathOf = (key: string) => `$.${JSON.stringify(key)}`;
 const bound = (value: Scalar) => (typeof value === 'boolean' ? Number(value) : value);
 
@@ -120,7 +120,7 @@ export const countAll = (appId: string): number =>
     }
   ).n;
 
-/** Ce que garde un module, sans une seule valeur : « jobs : { title: string, step: string } » */
+/** What a module keeps, without a single value: “jobs : { title: string, step: string }” */
 export function shapesOf(appId: string): string[] {
   const rows = db()
     .prepare(
@@ -140,9 +140,9 @@ export function shapesOf(appId: string): string[] {
   });
 }
 
-/* ---- Dans la liste des clients (`clientFields`) ---------------------------------------------------------------------------- */
+/* ---- In the client list (`clientFields`) ----------------------------------------------------------------------------------- */
 
-/** Ce que le module sait d'un client, champ par champ */
+/** What the module knows about a client, field by field */
 export function clientValues(
   appId: string,
   fields: readonly AppClientField[],
@@ -179,12 +179,12 @@ function linked(appId: string, collection: string, id: unknown): Data | null {
     .get(id, appId, collection) as { data: string } | undefined;
   return row ? (JSON.parse(row.data) as Data) : null;
 }
-/** 80 caractères : ce que garde une liste enregistrée */
+/** 80 characters: what a saved list keeps */
 const shownText = (value: unknown): string[] =>
   (typeof value === 'string' && value.trim()) || typeof value === 'number'
     ? [String(value).slice(0, 80)]
     : [];
-/** Toutes ses valeurs chez les clients que la personne voit, pour un filtre */
+/** All its values across the clients the person sees, for a filter */
 export function fieldValues(
   appId: string,
   { collection, link, value }: Pick<AppClientField, 'collection' | 'link' | 'value'>,
@@ -221,7 +221,7 @@ export const getRecord = (appId: string, collection: string, id: number) =>
 export const saleOf = (appId: string, collection: string, id: number): number | null =>
   rowOf(appId, collection, id).sale_id;
 
-/** Le client à part, le reste en JSON. Une vente reste dans les deux : sa colonne fait partir la donnée avec elle. */
+/** The client apart, the rest as JSON. A sale stays in both: its column makes the data go with it. */
 function split(
   data: Data,
   before?: Row,
@@ -261,7 +261,7 @@ export function createRecords(appId: string, collection: string, items: readonly
   );
 }
 
-/** Ce qui n'est pas donné ne change pas ; null efface la valeur. `since` : son updatedAt, tel qu'on l'a lu. */
+/** What is not given does not change; null erases the value. `since`: its updatedAt, as it was read. */
 export function updateRecord(
   appId: string,
   collection: string,
@@ -289,7 +289,7 @@ export function removeRecord(appId: string, collection: string, id: number): voi
   db().prepare('DELETE FROM builder_records WHERE id = ?').run(id);
 }
 
-/** Ce qu'il garde sur une vente */
+/** What it keeps on a sale */
 export const saleData = (appId: string, saleId: number): Data[] =>
   (
     db()
@@ -297,7 +297,7 @@ export const saleData = (appId: string, saleId: number): Data[] =>
       .all(saleId, appId) as { data: string }[]
   ).map(({ data }) => JSON.parse(data) as Data);
 
-/** Toutes ses données, pour en garder une copie */
+/** All its data, to keep a copy */
 export function exportRecords(appId: string): Record<string, unknown[]> {
   const rows = db()
     .prepare(`SELECT ${COLUMNS}, r.collection ${FROM} WHERE r.app_id = ? ORDER BY r.id`)

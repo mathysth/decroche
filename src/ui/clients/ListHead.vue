@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Ce qu'on regarde : la liste ouverte, une recherche qui comprend des phrases (« intéressés avec un site à
- * rappeler », « rappeler Alma lundi à 10 h »), les quatre onglets et les filtres posés. `wide` : au-dessus des étapes et
- * du tableau.
+ * What you are looking at: the open list, a search that understands sentences (“interested with a website to call
+ * back”, “call back Alma Monday at 10 am”), the four tabs and the active filters. `wide`: above the stages and the
+ * table.
  */
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -58,22 +58,22 @@ import { momentInText } from './words';
 const props = defineProps<{ wide?: boolean }>();
 const emit = defineEmits<{
   add: [];
-  /** Entrée dans la recherche : le premier client trouvé */
+  /** Enter in the search: the first client found */
   first: [];
   order: [order: Order];
   run: [leads: LeadSummary[], title: string];
-  /** Passer les fiches une par une */
+  /** Go through the records one by one */
   browse: [];
-  /** Revenir à la série d'appels commencée */
+  /** Go back to the call run already started */
   resume: [];
 }>();
 const phone = useMediaQuery(PHONE_QUERY);
 const route = useRoute();
 const router = useRouter();
-/** À côté d'un client ouvert, c'est son nom le titre de la page */
+/** Next to an open client, their name is the page title */
 const heading = computed(() => (props.wide || !route.params.id ? 'h1' : 'h2'));
 
-/* ---- Onglets et affichage ---- */
+/* ---- Tabs and view ----------- */
 const TABS = computed<{ key: Tab; count?: number }[]>(() => [
   { key: 'todo', count: dueCount.value },
   { key: 'calls', count: dueCalls.value.length },
@@ -86,7 +86,7 @@ const DISPLAYS: { key: Display; label: string; icon: IconName }[] = [
   { key: 'steps', label: tr('Étapes'), icon: 'columns' },
   { key: 'table', label: tr('Tableau'), icon: 'table' },
 ];
-/** Les étapes et le tableau prennent toute la place : le client ouvert se referme */
+/** The stages and the table take all the room: the open client closes */
 function see(next: Display): void {
   setDisplay(next);
   if (next === 'chats') return;
@@ -94,10 +94,10 @@ function see(next: Display): void {
   if (route.params.id) void router.push('/clients');
 }
 
-/* ---- Listes enregistrées : le titre les ouvre ---- */
+/* ---- Saved lists: the title opens them ----------- */
 const arranging = ref(false);
 const viewName = (view: LeadView) => trServer(view.name);
-/** Les filtres ont bougé depuis l'ouverture de la liste */
+/** The filters have changed since the list was opened */
 const changed = computed(
   () =>
     !!currentView.value &&
@@ -105,12 +105,12 @@ const changed = computed(
     !asked.value.tests.length &&
     !sameFilters(currentView.value.filters, wanted.value),
 );
-/** Un seul statut ou une seule étape : une liste créée d'office, dans le menu du titre */
+/** A single status or a single stage: a list created automatically, in the title menu */
 const isBasic = ({ ai, filters }: LeadView): boolean =>
   !ai &&
   (sameFilters(filters, { ...EMPTY_FILTERS, segment: filters.segment }) ||
     (filters.statuses.length === 1 && isStatusView(filters, filters.statuses[0]!)));
-/** Celles faites à la main ou par l'IA, et celle qu'on regarde */
+/** Those made by hand or by AI, and the one being viewed */
 const mine = computed(() =>
   views.value.filter(
     (view) =>
@@ -207,11 +207,11 @@ async function update(): Promise<void> {
   }
 }
 
-/* ---- La recherche ---- */
+/* ---- The search ------ */
 const field = ref<HTMLInputElement | null>(null);
 const focused = ref(false);
 const aiOpen = ref(false);
-/** Des phrases à essayer, la dernière avec un vrai client : la recherche sait aussi faire */
+/** Sentences to try, the last one with a real client: the search can also act */
 const examples = computed(() => {
   const lead = dueLeads.value[0] ?? fresh.value[0];
   return [
@@ -241,11 +241,11 @@ function focus(): void {
 }
 defineExpose({ focusSearch: focus });
 
-/* ---- Ce que la liste contient ---- */
+/* ---- What the list contains ------ */
 const counted = computed(
   () => !!listed.value.length && (props.wide || searching.value || tab.value === 'new'),
 );
-/** Série commencée, et on regarde ailleurs : elle attend ici */
+/** Run started, and you're looking elsewhere: it waits here */
 const paused = computed(() =>
   runStep.value && Number(route.params.id) !== runStep.value.id ? run.value : null,
 );
@@ -552,7 +552,7 @@ const paused = computed(() =>
 .list-head {
   display: grid;
   flex: none;
-  /* Un filtre très long se coupe au lieu d'élargir la colonne */
+  /* A very long filter gets truncated instead of widening the column */
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 16px 16px 12px;
@@ -573,7 +573,7 @@ const paused = computed(() =>
   letter-spacing: -0.025em;
 }
 
-/* Le titre ouvre les listes enregistrées */
+/* The title opens the saved lists */
 .switch {
   display: flex;
   align-items: center;
@@ -618,7 +618,7 @@ const paused = computed(() =>
   flex: none;
 }
 
-/* ---- Recherche ---- */
+/* ---- Search ------- */
 .seek-box {
   position: relative;
   min-width: 0;
@@ -676,7 +676,7 @@ const paused = computed(() =>
   color: var(--text);
 }
 
-/* Phrases à essayer, tant qu'on n'a rien tapé */
+/* Sentences to try, as long as nothing has been typed */
 .examples {
   position: absolute;
   z-index: 6;
@@ -717,7 +717,7 @@ const paused = computed(() =>
   color: var(--muted);
 }
 
-/* ---- Onglets et filtres posés ---- */
+/* ---- Tabs and active filters ----- */
 .chips.tabs {
   flex-wrap: wrap;
   overflow: visible;
@@ -780,7 +780,7 @@ const paused = computed(() =>
   font-size: var(--fs-14);
 }
 
-/* ---- Au-dessus des étapes et du tableau : tout sur deux lignes ---- */
+/* ---- Above the stages and the table: everything on two lines ------ */
 .wide {
   grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
   align-items: center;
@@ -805,7 +805,7 @@ const paused = computed(() =>
   width: fit-content;
 }
 
-/* Liste étroite à côté du fil : tout tient sur une ligne, seul « À faire » garde son nombre */
+/* Narrow list next to the thread: everything fits on one line, only “To do” keeps its count */
 @media (min-width: 861px) and (max-width: 1100px) {
   .list-head:not(.wide) .segmented button {
     padding: 0 8px;

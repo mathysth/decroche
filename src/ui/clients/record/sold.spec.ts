@@ -27,7 +27,7 @@ const sale = (status: SaleStatus, extra: Partial<Sale> = {}): Sale => ({
 });
 const SUBSCRIPTION = [line(4_900, 'Abonnement', 'monthly')];
 
-// \s : les montants portent des espaces insécables
+// \s: amounts contain non-breaking spaces
 describe('soldText', () => {
   it('dit ce qu’il a acheté et ce qu’il doit encore', () => {
     expect(soldText([sale('sold', { payments: paid(44_500) })])).toMatch(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce que tes refus lui ont appris, repris dans cette recherche. Elle garde ses consignes d'origine : si elles ont
- * changé depuis, on les remplace d'un clic.
+ * What your refusals have taught it, applied to this search. It keeps its original instructions: if they have changed
+ * since, replace them with one click.
  */
 import { ref } from 'vue';
 

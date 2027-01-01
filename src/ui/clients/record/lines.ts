@@ -1,10 +1,10 @@
-/** Retirer une ligne de ce qu'on corrige : le message la remet, et le clavier reste au même endroit */
+/** Remove a line from what is being corrected: the message puts it back, and the keyboard stays in the same place */
 import { nextTick } from 'vue';
 
 import { tr } from '../../../shared/i18n';
 import { toast } from '../../feedback';
 
-/** `list` : la liste du moment, pas celle d'avant. Une relecture de sa fiche a pu la remplacer entre-temps. */
+/** `list`: the current list, not the previous one. A rereading of their record may have replaced it in the meantime. */
 export function removeWithUndo<T>(list: () => T[], index: number, message: string): void {
   const [gone] = list().splice(index, 1);
   toast(message, 'ok', undefined, {
@@ -15,7 +15,7 @@ export function removeWithUndo<T>(list: () => T[], index: number, message: strin
   });
 }
 
-/** Le bouton est parti avec sa ligne : le focus va à celui de la suivante, sinon au dernier */
+/** The button left with its line: focus goes to the next one's, otherwise to the last */
 export async function focusAt(
   root: HTMLElement | null,
   selector: string,

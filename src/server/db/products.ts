@@ -1,4 +1,4 @@
-/** Catalogue de produits : ce qu'on peut vendre à un prospect. Archivé plutôt que supprimé */
+/** Product catalog: what can be sold to a lead. Archived rather than deleted */
 import { randomUUID } from 'node:crypto';
 
 import type { Billing, Product, ProductField } from '../../shared/sales.js';
@@ -6,7 +6,7 @@ import { db, nowIso } from './index.js';
 import { NotFoundError } from './leads.js';
 
 export type ProductInput = Omit<Product, 'id' | 'archived' | 'fields'> & {
-  /** Sans `id` : nouveau champ */
+  /** Without `id`: new field */
   fields: (Omit<ProductField, 'id'> & { id?: string })[];
 };
 
@@ -29,7 +29,7 @@ export function listProducts(): Product[] {
   }));
 }
 
-/** Un identifiant n'est repris que s'il appartient déjà à ce produit : jamais partagé entre deux champs */
+/** An identifier is only reused if it already belongs to this product: never shared between two fields */
 function fieldsJson(input: ProductInput, current: readonly ProductField[]): string {
   const known = new Set(current.map((field) => field.id));
   return JSON.stringify(

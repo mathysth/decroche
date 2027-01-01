@@ -2,8 +2,8 @@ import { ManualSender } from './manual.js';
 import type { EmailSender } from './types.js';
 
 /**
- * Sans boîte choisie : le message s'ouvre dans la messagerie de la personne (lien mailto). Ce que Décroche envoie lui-même,
- * à la main ou en séquence, passe par SmtpSender (services/outbox).
+ * With no mailbox chosen: the message opens in the person's mail client (mailto link). What Décroche sends itself, by
+ * hand or in a sequence, goes through SmtpSender (services/outbox).
  */
 export function emailSender(): EmailSender {
   return new ManualSender();

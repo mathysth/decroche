@@ -95,7 +95,7 @@ describe('buildBenchmark', () => {
         planCostUsd: 0,
         items: [{ status: 'pending', qualification: 'qualifie' }],
       }),
-      // Recherche d'origine supprimée : pas de paire
+      // Original search deleted: no pair
       search({ id: 12, replayOf: 99 }),
     ]);
 
@@ -115,7 +115,7 @@ describe('buildBenchmark', () => {
       costUsd: 1,
       finished: false,
     });
-    // La recherche rejouée encore en cours n'entre pas dans les groupes
+    // A replayed search that is still running is not included in the groups
     expect(result.groups.every((group) => group.provider === 'claude')).toBe(true);
   });
 });

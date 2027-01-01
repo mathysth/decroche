@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ses photos, rangées comme sur sa page : celles de l'établissement, puis celles de chaque salle */
+/** Their photos, arranged as on their page: those of the business, then those of each room */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -34,7 +34,7 @@ const text = computed(() => {
     : tr('Aucune pour l’instant : je les prends sur son site quand je le lis.');
 });
 
-/** Rien de choisi : elles sont déjà sous les yeux */
+/** Nothing chosen: they are already in sight */
 const othersOpen = ref(!shelves.value.length);
 const move = (photo: PlacedPhoto, to: Place) => movePhoto(draft.value, photo.url, photo.place, to);
 const opened = ref<number | null>(null);

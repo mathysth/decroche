@@ -1,6 +1,6 @@
 /**
- * Ce qu'un module peut importer du noyau dans `ui/` : fonctions et types. Les composants sont dans
- * `sdk/components.ts`. Un nom absent d'ici n'est pas promis : l'ajouter est un choix, pas un oubli.
+ * What a module may import from the core in `ui/`: functions and types. Components are in `sdk/components.ts`. A name
+ * missing here is not promised: adding it is a choice, not an oversight.
  */
 export * from './shared';
 
@@ -41,7 +41,7 @@ export {
   service,
 } from '../ui/modules/registry';
 
-/* ---- Parler au serveur, à l'utilisateur ----------------------------------------------------------------------------- */
+/* ---- Talk to the server, to the user -------------------------------------------------------------------------------- */
 export { api, ApiError, errorMessage, streamEvents } from '../ui/api';
 export {
   ask,
@@ -52,26 +52,26 @@ export {
   toast,
   toastWithUndo,
 } from '../ui/feedback';
-/** Le début d'un fichier en petit, à montrer dans une page isolée */
+/** The start of a file in small size, to show in an isolated page */
 export { thumbOf } from '../ui/components/files/thumb';
 export { useAction } from '../ui/settings/shared/action';
-/** Une fenêtre à soi : Échap, focus, clic à côté. `FormDialog` suffit presque toujours. */
+/** A dialog of your own: Escape, focus, click outside. `FormDialog` is almost always enough. */
 export { useModal } from '../ui/components/ui/modal';
-/** Montants des réglages : gardés en dollars, tapés dans la monnaie affichée */
+/** Amounts in settings: stored in dollars, typed in the displayed currency */
 export { amountText, usdOf } from '../ui/settings/shared/amounts';
 export { currencySymbol } from '../ui/money';
 export { wholeNumber } from '../ui/settings/shared/numbers';
 export { useLoad } from '../ui/settings/shared/load';
 export { WHERE_KEYS_GO } from '../ui/settings/shared/server-keys';
 export { accountOptions, isAdmin, KEPT_PREFIX, loadAccountOptions, me } from '../ui/session';
-/** Une valeur retenue sur cet appareil */
+/** A value remembered on this device */
 export { kept } from '../ui/kept';
 export { PHONE_QUERY, TOUCH_QUERY, useMediaQuery } from '../ui/viewport';
-/** `openPanel('<id>')` ouvre le panneau de droite de ton module ; `setPane` cache la navigation d'un téléphone */
+/** `openPanel('<id>')` opens your module's right panel; `setPane` hides the navigation on a phone */
 export { openPanel, setPane, usePane, useSplit } from '../ui/layout/layout';
 
-/* ---- Le client ouvert, les clients ------------------------------------------------------------------------------------ */
-/** Dans un écran d'un client : sa fiche, et `act` pour agir dessus */
+/* ---- The open client, the clients ------------------------------------------------------------------------------------- */
+/** In a client's screen: their record, and `act` to act on it */
 export { useLead } from '../ui/components/panel/context';
 export type { LeadContext } from '../ui/components/panel/context';
 export {
@@ -87,9 +87,9 @@ export { statusLabel } from '../ui/statuses';
 export { views } from '../ui/lead-views';
 export { products } from '../ui/products';
 export { createTag, loadTags, tags } from '../ui/tags';
-/** Pose un brouillon dans l'e-mail d'un client, sans l'envoyer */
+/** Puts a draft in a client's email, without sending it */
 export { placeDraft } from '../ui/clients/mail';
-/** Un message commencé pour un client, pas envoyé ; et si un e-mail a été ouvert, en mots */
+/** A message started for a client, not sent; and whether an email was opened, in words */
 export { unsentMail } from '../ui/clients/mail';
 export { richTextExcerpt } from '../shared/rich-text';
 export { blockLead } from '../ui/clients/gestures';
@@ -99,12 +99,12 @@ export { recordPhotos, viewerPhotos } from '../ui/photos';
 export type { ViewerPhoto } from '../ui/photos';
 export { refreshSummary } from '../ui/summary';
 
-/* ---- La fiche pendant qu'on la corrige ------------------------------------------------------------------------------------ */
-/** Le brouillon, ce qu'on y lit, et ses lignes : salles, tarifs, horaires */
+/* ---- The record while it is being corrected ------------------------------------------------------------------------------- */
+/** The draft, what can be read in it, and its lines: rooms, rates, opening hours */
 export * from '../ui/clients/record/draft';
 export { focusAt, removeWithUndo } from '../ui/clients/record/lines';
 
-/* ---- Écrire les choses comme partout ailleurs ------------------------------------------------------------------------- */
+/* ---- Write things the same way as everywhere else --------------------------------------------------------------------- */
 export {
   capitalize,
   displayPhone,
@@ -136,8 +136,8 @@ export { inWords } from '../ui/format';
 export { isShortcut } from '../ui/clients/keys';
 export { infoSections } from '../ui/clients/info-sections';
 export { useFirst } from '../ui/settings/shared/first';
-/** Ranger une liste par ses poignées (`Grip`), à la souris, au doigt ou au clavier */
+/** Reorder a list by its handles (`Grip`), with mouse, finger or keyboard */
 export { useReorder } from '../ui/settings/shared/reorder';
 export { dotOf } from '../ui/settings/shared/palette';
-/** Le texte d'un fichier choisi ; null si ce n'en est pas un */
+/** The text of a chosen file; null if it is not one */
 export { decodeFile } from '../ui/clients/import/read-import';

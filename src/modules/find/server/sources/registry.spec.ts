@@ -61,7 +61,7 @@ it('suit une liste qui change, sans laisser remplacer une source d’ici', () =>
   provideRemovedNames((id) => (id === 'own-1' ? 'Mon annuaire' : null));
   expect(sourceName('own-1')).toBe('Mon annuaire');
   expect(sourceName('own-2')).toBe('Source retirée');
-  // Une source partie passe après toutes les autres ; une source qui ne donne pas ce champ n'en donne pas
+  // A departed source ranks after all the others; a source that does not give this field gives none
   expect(rankOf('own-1', 'phone')).toBeGreaterThan(rankOf('osm', 'phone')!);
   expect(rankOf('claude', 'phone')).toBeNull();
 });

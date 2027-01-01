@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Mon activité : ce que tu vends et à qui. L'IA cherche, écrit et prépare les appels avec. */
+/** My business: what you sell and to whom. The AI searches, writes and prepares calls with it. */
 import { computed, reactive, watch } from 'vue';
 
 import {

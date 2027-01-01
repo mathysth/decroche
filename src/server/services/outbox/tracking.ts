@@ -1,6 +1,6 @@
 /**
- * E-mails partis de Décroche et leurs ouvertures. Chaque envoi a un jeton impossible à deviner, dans l'adresse de son
- * image. On garde les dates et le nombre d'ouvertures, jamais l'adresse IP ni l'appareil.
+ * Emails sent from Décroche and their opens. Each send has an unguessable token in the address of its image. We keep
+ * the dates and the number of opens, never the IP address or the device.
  */
 import { randomBytes } from 'node:crypto';
 
@@ -10,14 +10,14 @@ import { db, nowIso } from '../../db/index.js';
 
 export interface SentEmailRow {
   id: number;
-  /** null : une réponse à quelqu'un qui n'est pas un client */
+  /** null: a reply to someone who is not a client */
   lead_id: number | null;
   mailbox_id: number | null;
-  /** E-mail de la suite automatique ; null pour un envoi au clic */
+  /** Email of the automatic sequence; null for a click send */
   outgoing_id: number | null;
-  /** Ligne de la conversation ; null tant qu'il n'est pas parti */
+  /** Line of the conversation; null until it has gone out */
   event_id: number | null;
-  /** Plusieurs adresses : séparées par des virgules */
+  /** Several addresses: comma-separated */
   to_address: string;
   message_id: string;
   token: string;
@@ -27,21 +27,21 @@ export interface SentEmailRow {
   last_opened_at: string | null;
   opens: number;
   maybe_opened_at: string | null;
-  /** 0 : parti sans image, on ne saura pas s'il l'ouvre */
+  /** 0: sent without an image, we won't know whether they open it */
   tracked: number;
 }
 
-/** Noté avant le départ : si le message arrive malgré une coupure, sa réponse et ses ouvertures comptent */
+/** Recorded before leaving: if the message arrives despite a cut, its reply and its opens count */
 export function trackEmail(input: {
   leadId: number | null;
   mailboxId: number;
   outgoingId: number | null;
   to: string;
   messageId: string;
-  /** Faux : on garde l'envoi pour rattacher sa réponse, sans suivre l'ouverture */
+  /** False: we keep the send to attach its reply, without tracking opens */
   track: boolean;
 }): SentEmailRow {
-  // Nouvel essai du même e-mail : même jeton
+  // Retry of the same email: same token
   db()
     .prepare(
       `INSERT INTO sent_emails (lead_id, mailbox_id, outgoing_id, to_address, message_id, token, created_at, tracked)
@@ -69,14 +69,14 @@ export function markTrackedSent(id: number, sentAt: string, eventId: number | nu
     .run(sentAt, eventId, id);
 }
 
-/** Refusé par le serveur d'envoi : il n'existe pas */
+/** Refused by the sending server: it does not exist */
 export function forgetTracked(id: number): void {
   db().prepare('DELETE FROM sent_emails WHERE id = ? AND sent_at IS NULL').run(id);
 }
 
 /**
- * Adresse publique de Décroche : la première qui n'est pas cette machine. Sans elle (en local), pas d'image, elle ne se
- * chargerait chez personne.
+ * Public address of Décroche: the first one that is not this machine. Without it (locally), no image, as it would not
+ * load for anyone.
  */
 export function publicOrigin(hosts: readonly string[] = config.allowedHosts): string | null {
   const host = hosts.find((item) => item.includes('.') && !/^[\d.]+$|\.local(?:host)?$/.test(item));
@@ -92,7 +92,7 @@ export function pixelUrl({
   return origin && `${origin}/i/${token}.gif`;
 }
 
-/** Une messagerie redemande parfois la même image plusieurs fois à l'affichage */
+/** A mail client sometimes requests the same image several times while displaying it */
 const SAME_OPEN_MS = 60_000;
 
 export function recordOpen(token: string, userAgent: string | undefined, now = new Date()): void {
@@ -100,7 +100,7 @@ export function recordOpen(token: string, userAgent: string | undefined, now = n
     SentEmailRow | undefined;
   if (!row) return;
   const sentAt = row.sent_at ?? row.created_at;
-  // Sa réponse cite notre message : l'image se chargerait chaque fois que nous la relisons
+  // Their reply quotes our message: the image would load every time we read it again
   const answered = db()
     .prepare(
       `SELECT 1 FROM inbound_emails WHERE created_at >= ? AND (
@@ -125,7 +125,7 @@ export function recordOpen(token: string, userAgent: string | undefined, now = n
   db().prepare('INSERT INTO sent_email_opens (sent_email_id, at) VALUES (?, ?)').run(row.id, at);
 }
 
-/** Les dernières ouvertures de ce message, la plus récente d'abord */
+/** The latest opens of this message, most recent first */
 export function openLog(messageId: string): string[] {
   const rows = db()
     .prepare(
@@ -136,7 +136,7 @@ export function openLog(messageId: string): string[] {
   return rows.map(({ at }) => at);
 }
 
-/** Ouvertures de ces messages ; absent : parti d'ailleurs, ou sans suivi */
+/** Opens of these messages; missing: sent from elsewhere, or without tracking */
 export function opensByMessageId(ids: readonly string[]): Map<string, EmailOpens> {
   const rows = db()
     .prepare(
@@ -148,7 +148,7 @@ export function opensByMessageId(ids: readonly string[]): Map<string, EmailOpens
   return new Map(rows.map(({ id, ...opens }) => [id, opens]));
 }
 
-/** Message-ID déjà échangés avec lui, du plus ancien au plus récent, pour répondre dans le même fil */
+/** Message-IDs already exchanged with them, oldest to newest, to reply in the same thread */
 export function threadIds(leadId: number): string[] {
   const rows = db()
     .prepare(

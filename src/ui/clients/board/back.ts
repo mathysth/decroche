@@ -1,8 +1,8 @@
-/** De retour d'une conversation, le clavier reprend sur le client qu'on vient de fermer, là où on l'a laissé */
+/** Back from a conversation, the keyboard resumes on the client just closed, where it was left */
 import { nextTick, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 
-/** `box` : la zone où chaque client porte `data-lead` */
+/** `box`: the area where each client carries `data-lead` */
 export function useBack(box: Ref<HTMLElement | null>): void {
   const route = useRoute();
   watch(

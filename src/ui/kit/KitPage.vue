@@ -8,11 +8,11 @@ import { context, editModule, go } from './host';
 defineProps<{
   title?: string;
   text?: string;
-  /** Page du module où revenir : « » pour la première */
+  /** Module page to go back to: “” for the first one */
   back?: string;
 }>();
 const emit = defineEmits<{ 'update:title': [title: string] }>();
-/** `v-model:title` : le titre se corrige sur place */
+/** `v-model:title`: the title is corrected in place */
 const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
 </script>
 
@@ -83,7 +83,7 @@ const renames = !!getCurrentInstance()?.vnode.props?.['onUpdate:title'];
   gap: var(--s6);
 }
 
-/* Un choix garde sa largeur, il ne s'étire pas sur toute la page */
+/* A choice keeps its width, it doesn't stretch across the whole page */
 .body > :deep(.segmented) {
   justify-self: start;
 }

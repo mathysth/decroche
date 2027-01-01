@@ -1,2 +1,2 @@
-/** Le calcul est partagé avec l'assistant du serveur (shared/stages.ts) */
+/** The computation is shared with the server assistant (shared/stages.ts) */
 export * from '../shared/stages';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * La conversation continue : « trouve-m'en d'autres », avec une demande en plus si besoin. Le serveur ne reçoit qu'un
- * nombre : la demande devient un critère du plan, vérifié comme les autres.
+ * The conversation goes on: “find me more”, with an extra request if needed. The server only receives a number: the
+ * request becomes a plan criterion, verified like the others.
  */
 import { computed, ref } from 'vue';
 
@@ -14,11 +14,11 @@ import { MAX_CRITERIA, MAX_TARGET } from '../plan/plan';
 const props = defineProps<{ search: DiscoverySearchDetail; busy: boolean; main: boolean }>();
 const emit = defineEmits<{ more: [count: number, wish: string]; cap: [usd: number | null] }>();
 
-/** Le serveur s'arrête à cent lieux qui correspondent par recherche */
+/** The server stops at a hundred matching places per search */
 const room = computed(() => Math.max(0, MAX_TARGET - props.search.counts.qualified));
 const count = ref(Math.min(10, room.value));
 const wish = ref('');
-/** Le serveur garde huit critères au plus */
+/** The server keeps eight criteria at most */
 const full = computed(() => props.search.plan.criteria.length >= MAX_CRITERIA);
 const extra = computed(() => (full.value ? '' : wish.value.trim()));
 const valid = computed(() => count.value >= 1 && count.value <= room.value);
@@ -112,7 +112,7 @@ function send(): void {
   font-weight: 500;
 }
 
-/* Assez large pour un nombre à trois chiffres et le point d'exclamation d'un champ refusé */
+/* Wide enough for a three-digit number and the exclamation mark of a rejected field */
 .count input {
   width: 92px;
   text-align: center;

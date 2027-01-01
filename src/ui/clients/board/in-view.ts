@@ -1,6 +1,6 @@
 /**
- * Rien ne disparaît sous la main. Un client qu'on vient de déplacer ou de remplir peut ne plus répondre à
- * l'onglet ou au filtre : il reste sous les yeux, pour se relire, jusqu'à ce qu'on regarde une autre liste.
+ * Nothing disappears from under your hand. A client just moved or filled in may no longer match the tab or filter: it
+ * stays in sight, to be reread, until you look at another list.
  */
 import { computed, ref, watch } from 'vue';
 
@@ -15,7 +15,7 @@ export function keepInView(id: number): void {
   touched.value = new Set([...touched.value, id]);
 }
 
-/** Ceux qui ne sont plus dans la liste, à ajouter à ce qu'elle montre */
+/** Those no longer in the list, to add to what it shows */
 export const keptInView = computed<LeadSummary[]>(() => {
   if (!touched.value.size) return [];
   const ids = new Set(listed.value.map((lead) => lead.id));

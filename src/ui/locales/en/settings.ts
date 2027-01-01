@@ -1,7 +1,7 @@
-/** Réglages : une « consigne » apprise se dit « rule », un « lieu » trouvé « place » */
+/** Settings: a learned “consigne” is said “rule”, a found “lieu” “place” */
 export const settings: Record<string, string> = {
   'Livrés avec Décroche': 'Shipped with Décroche',
-  // La liste à gauche
+  // The list on the left
   'Étapes et statuts': 'Steps and statuses',
   Étiquettes: 'Labels',
   'Ce que tu vends': 'What you sell',
@@ -11,7 +11,7 @@ export const settings: Record<string, string> = {
   'Modèles et budget': 'Models and budget',
   'Ce qu’elle a appris': 'What it has learnt',
   'Sauvegardes et export': 'Backups and export',
-  // Mots à taper dans la recherche ⌘K pour trouver une page, jamais affichés
+  // Words to type in the ⌘K search to find a page, never displayed
   'mot de passe langue anglais': 'password language french',
   'comptes utilisateurs commerciaux administrateurs': 'accounts users salespeople admins',
   'parcours couleurs colonnes': 'journey pipeline colours columns',
@@ -24,7 +24,7 @@ export const settings: Record<string, string> = {
   'claude openai dépenses coût monnaie note minimum clés api':
     'claude openai spending cost currency minimum score api keys',
 
-  // Ce qui sert à plusieurs pages
+  // What is used by several pages
   'Plus de réglages': 'More settings',
   'Tout afficher ({count})': 'Show all ({count})',
   Copié: 'Copied',
@@ -52,7 +52,7 @@ export const settings: Record<string, string> = {
   'À coller dans les variables du serveur, ou dans {file} sur ton ordinateur. Redémarre ensuite l’application.':
     'Paste it into the server’s environment, or into {file} on your computer. Then restart the app.',
 
-  // Mon compte
+  // My account
   'Un administrateur peut le changer.': 'An administrator can change it.',
   'Tu te connectes avec.': 'This is what you log in with.',
   'Sur cet appareil.': 'On this device.',
@@ -64,7 +64,7 @@ export const settings: Record<string, string> = {
   'Le nouveau, encore une fois': 'New password, once more',
   'Tu n’as pas tapé deux fois le même mot de passe.': 'The two new passwords don’t match.',
 
-  // Équipe
+  // Team
   'Un administrateur voit tout. Un commercial voit ses clients et ses recherches.':
     'An administrator sees everything. A salesperson sees their own clients and searches.',
   toi: 'you',
@@ -103,7 +103,7 @@ export const settings: Record<string, string> = {
     'They can’t log in any more. Their clients stay in their name and still get their automatic emails.',
   '{clients} encore à son nom': '{clients} still in their name',
 
-  // Étapes et statuts
+  // Stages and statuses
   'Où en est un client, et ce que ça change. Chaque statut a sa liste dans Clients.':
     'Where a client is up to, and what that changes. Each status has its own list in Clients.',
   'Glisse une ligne pour changer leur ordre dans les menus.':
@@ -144,7 +144,7 @@ export const settings: Record<string, string> = {
   'Statut supprimé, {clients} dans {name}': 'Status deleted, {clients} moved to {name}',
   'Statut supprimé': 'Status deleted',
 
-  // Étiquettes
+  // Tags
   'Tes mots pour retrouver des clients. Toute l’équipe a les mêmes.':
     'Your own words for finding clients. The whole team shares them.',
   'Chercher ou ajouter une étiquette': 'Find or add a label',
@@ -156,7 +156,7 @@ export const settings: Record<string, string> = {
     '{count} {count:client|clients} will lose it, and no list will filter on it any more.',
   'Aucun client ne l’a.': 'No client has it.',
 
-  // Ce que tu vends
+  // What you sell
   'Choisis-les dans les infos d’un client : sa vente et son devis se remplissent seuls. Ajoute-leur des champs, comme « Lien du site », pour retrouver les clients à qui il en manque un.':
     'Choose them in a client’s details: their sale and quote fill themselves in. Give them fields, like “Website link”, to find the clients who are missing one.',
   'Chercher un produit': 'Find a product',
@@ -202,7 +202,7 @@ export const settings: Record<string, string> = {
     '{count} {count:client has it filled in: the answer is|clients have it filled in: the answers are} lost, even if you create a field with the same name again.',
   'Champ retiré': 'Field removed',
 
-  // Ne plus contacter
+  // Do not contact
   'Ils ont dit non : aucun e-mail ne part vers eux, et ils ne reviennent ni dans tes recherches ni dans tes imports.':
     'They said no: no emails go out to them, and they won’t come back in your searches or imports.',
   'Chercher, ou coller un e-mail, un numéro, un site':
@@ -224,7 +224,7 @@ export const settings: Record<string, string> = {
   'Personne pour l’instant. Quand quelqu’un te demande d’arrêter, choisis « Ne plus contacter » dans sa conversation : il arrive ici.':
     'No one yet. When someone asks you to stop, choose “Do not contact” in their conversation: they end up here.',
 
-  // Envois automatiques : est-ce que ça part
+  // Automatic sendings: is it going out
   'Rien ne part encore': 'Nothing is going out yet',
   'Un administrateur doit d’abord ajouter une boîte d’envoi.':
     'An administrator needs to add a sending mailbox first.',
@@ -254,7 +254,7 @@ export const settings: Record<string, string> = {
   '{count} {count:e-mail en retard part dès que possible|e-mails en retard partent dès que possible, l’un après l’autre}.':
     '{count} overdue {count:email goes out as soon as possible|emails go out as soon as possible, one after the other}.',
 
-  // Envois automatiques : à valider, pas partis, bientôt, partis
+  // Automatic sendings: to approve, not sent, soon, sent
   'Tu valides, le premier e-mail part, puis les relances suivent toutes seules jusqu’à une réponse.':
     'You approve, the first email goes out, then the follow-ups go out on their own until there’s a reply.',
   Relire: 'Review',
@@ -300,7 +300,7 @@ export const settings: Record<string, string> = {
   'Depuis {address}': 'From {address}',
   'À {address}, ajouté {when}': 'To {address}, added {when}',
 
-  // Envois automatiques : quand ça part
+  // Automatic sendings: when it goes out
   'Quand ça part': 'When emails go out',
   'Du lundi au vendredi, de {start} à {end}, heure de Paris':
     'Monday to Friday, {start} to {end}, Paris time',
@@ -331,7 +331,7 @@ export const settings: Record<string, string> = {
   'Maintenant, ça part pour de vrai': 'From now on, emails really go out',
   'C’est en mode essai': 'Test mode is on',
 
-  // Boîtes d'envoi
+  // Sending mailboxes
   'Tes e-mails partent de ces adresses, et on y lit les réponses.':
     'Your emails go out from these addresses, and replies are read there.',
   'Pas encore de boîte': 'No mailboxes yet',
@@ -375,7 +375,7 @@ export const settings: Record<string, string> = {
   'Les départs tombent au hasard dans la journée. Un client garde la même boîte du premier e-mail à la dernière relance.':
     'Emails go out at random times during the day. A client keeps the same mailbox from the first email to the last follow-up.',
 
-  // Ajouter une boîte
+  // Add a mailbox
   'L’adresse': 'The address',
   'Changer l’adresse': 'Change the address',
   'Adresse e-mail': 'Email address',
@@ -400,7 +400,7 @@ export const settings: Record<string, string> = {
   'M’envoyer un e-mail pour voir': 'Send me an email to see',
   Terminer: 'Finish',
 
-  // Une boîte
+  // A mailbox
   'En service': 'In use',
   'Elle envoie de nouveau': 'It’s sending again',
   'Elle est en pause': 'It’s paused',
@@ -470,7 +470,7 @@ export const settings: Record<string, string> = {
   'Note toujours le prix à l’heure.': 'Always write down the hourly price.',
   'Quand elle fait le point': 'When it takes stock',
 
-  // Modèles et budget
+  // Models and budget
   'Combien l’IA peut dépenser, et quel modèle travaille pour toi.':
     'How much the AI can spend, and which model works for you.',
   'Dépensé en {month}': 'Spent in {month}',
@@ -525,7 +525,7 @@ export const settings: Record<string, string> = {
   'Remettre les modèles de départ': 'Go back to the original models',
   'C’est remis comme au départ': 'Back to how it was at the start',
 
-  // Ce qu'elle a appris
+  // What it has learned
 
   // Sources
   'En place': 'In place',
@@ -535,12 +535,12 @@ export const settings: Record<string, string> = {
   'Pour chercher, lire et écrire': 'To search, read and write',
   'Pour choisir aussi ses modèles': 'To choose its models as well',
 
-  // Une source
+  // A source
   '{done} sur {total}': '{done} of {total}',
 
-  // Claude ou OpenAI ?
+  // Claude or OpenAI?
 
-  // Sauvegardes et export
+  // Backups and export
   'Toute la base': 'The whole database',
   'Un seul fichier, à garder en lieu sûr (SQLite)':
     'A single file, to keep somewhere safe (SQLite)',

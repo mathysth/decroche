@@ -6,7 +6,7 @@ const props = withDefaults(defineProps<{ columns?: number; min?: number; gap?: n
   min: 260,
   gap: 20,
 });
-/** Autant de colonnes que la place en permet, jamais plus que demandé */
+/** As many columns as there is room for, never more than asked */
 const template = computed(() => {
   const share = `(100% - ${(props.columns - 1) * props.gap}px) / ${props.columns}`;
   return `repeat(auto-fill, minmax(min(100%, max(${props.min}px, ${share})), 1fr))`;

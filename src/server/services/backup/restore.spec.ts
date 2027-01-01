@@ -1,4 +1,4 @@
-/** Restauration d'une sauvegarde sur une vraie base jetable */
+/** Restoring a backup on a real throwaway database */
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -66,7 +66,7 @@ it('refuse un fichier abîmé sans toucher à la base', () => {
 it('refuse une base qui ne se migre pas : l’outil reste utilisable', () => {
   const file = join(backupsDir(), createBackup('manuelle'));
   const broken = new DatabaseSync(file);
-  // Une migration rejouée échoue : son index existe déjà
+  // A replayed migration fails: its index already exists
   broken.exec("DELETE FROM schema_migrations WHERE name = 'one-open-sequence'");
   broken.close();
   const quiet = vi.spyOn(console, 'error').mockReturnValue(undefined);

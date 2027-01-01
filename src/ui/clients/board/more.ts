@@ -1,17 +1,16 @@
 /**
- * Des centaines de clients : on n'en dessine qu'une partie, la suite vient en défilant. Une autre liste repart du
- * haut.
+ * Hundreds of clients: only part of them is drawn, the rest comes on scroll. Another list starts again from the top.
  */
 import { ref, watch, type Ref } from 'vue';
 
 import { filters, query, tab } from '../list';
 
-/** `box` : la zone qui défile ; `end` : un repère à poser après la dernière ligne dessinée */
+/** `box`: the scrolling area; `end`: a marker to place after the last drawn row */
 export function useMore(box: Ref<HTMLElement | null>, total: () => number, page: number) {
   const limit = ref(page);
   const end = ref<HTMLElement | null>(null);
 
-  // Relancé quand la liste change ou s'allonge : sur un très grand écran, une page ne suffit pas à le remplir
+  // Rerun when the list changes or grows: on a very large screen, one page isn't enough to fill it
   watch(
     [end, limit, total],
     ([element], _before, onCleanup) => {

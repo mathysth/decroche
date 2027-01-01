@@ -1,6 +1,6 @@
 /**
- * Séquences envoyées par l'outil : mise dans la file « À envoyer », validation (boîte choisie par rotation,
- * premier créneau), arrêt, nouvel essai, et effets des messages reçus (réponse, « stop », rebond).
+ * Sequences sent by the tool: adding to the “To send” queue, approval (mailbox picked by rotation, first slot),
+ * stopping, new attempt, and effects of received messages (reply, “stop”, bounce).
  */
 import { currentUser, currentUserId } from '../accounts/context.js';
 import { followUpOffsets } from '../../../shared/follow-up.js';
@@ -65,12 +65,12 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Comportements de statut où l'on n'écrit plus au prospect (via roleOf) */
+/** Status behaviors where we no longer write to the lead (via roleOf) */
 export const CLOSED_FOR_SENDING: LeadStatus[] = ['converti', 'pas_interesse', 'ne_plus_contacter'];
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Refus attendus d'un prospect (listés dans le rapport) ; toute autre erreur remonte */
+/** Expected refusals for a lead (listed in the report); any other error propagates */
 function isExpected(error: unknown): boolean {
   return (
     error instanceof ConflictError ||
@@ -80,7 +80,7 @@ function isExpected(error: unknown): boolean {
   );
 }
 
-/** Pourquoi la séquence ne peut pas (ou plus) partir pour ce prospect ; null si tout va bien */
+/** Why the sequence cannot go out (or can no longer go out) for this lead; null if all is well */
 export function sendingBlocker(row: LeadRow): { reason: StopReason; message: string } | null {
   const role = roleOf(row.status);
   if ((CLOSED_FOR_SENDING as readonly string[]).includes(role))
@@ -98,7 +98,7 @@ export function sendingBlocker(row: LeadRow): { reason: StopReason; message: str
   return null;
 }
 
-/** Créneau d'une boîte à partir de `earliest`, avec les réglages en vigueur */
+/** A mailbox slot from `earliest`, with the current settings */
 export function planForMailbox(
   mailbox: MailboxRow,
   settings: SendingSettings,
@@ -117,9 +117,9 @@ export function planForMailbox(
   });
 }
 
-// ---- Mise dans la file -----------------------------------------------------------------------------------------
+// ---- Adding to the queue -----------------------------------------------------------------------------------------
 
-/** Tout ce qui empêche la mise en file et se lit en base, sans attente ; lève la raison */
+/** Everything that prevents queueing and can be read from the database, without waiting; throws the reason */
 function assertQueueable(leadId: number): LeadRow {
   const row = getLeadRow(leadId);
   const blocker = sendingBlocker(row);
@@ -155,10 +155,10 @@ function assertQueueable(leadId: number): LeadRow {
 
 async function enqueueOne(leadId: number, settings: SendingSettings): Promise<void> {
   assertQueueable(leadId);
-  // Tout ce qui empêcherait l'envoi (lien de reprise, adresse…) est signalé dès maintenant
+  // Anything that would prevent sending (resume link, address…) is reported right away
   for (const kind of EMAIL_KINDS) await resolvedEmail(leadId, kind);
   transaction(() => {
-    // Pendant l'attente : mis en file par quelqu'un d'autre, clos, « Ne plus contacter »…
+    // During the wait: queued by someone else, closed, “Do not contact”…
     const to = emailToWrite(assertQueueable(leadId));
     if (!to) throw new EmailNotReadyError('Je n’ai pas son adresse e-mail : ajoute-la à sa fiche.');
     const sequenceId = insertSequence(leadId, settings.dryRun);
@@ -191,13 +191,13 @@ export async function enqueueLeads(leadIds: readonly number[]): Promise<OutboxRe
   return report;
 }
 
-// ---- Validation ------------------------------------------------------------------------------------------------
+// ---- Approval ------------------------------------------------------------------------------------------------
 
 function activeMailboxes(): MailboxRow[] {
   return listMailboxRows().filter((mailbox) => mailbox.active === 1);
 }
 
-/** L'e-mail attend toujours l'accord et son prospect peut toujours le recevoir ; sinon lève la raison */
+/** The e-mail is still awaiting approval and its lead can still receive it; otherwise throws the reason */
 function awaitingApproval(outgoingId: number): { email: OutgoingRow; sequence: SequenceRow } {
   const email = getOutgoingRow(outgoingId);
   if (!email || email.status !== 'pending_approval')
@@ -218,14 +218,14 @@ async function approveOne(outgoingId: number, settings: SendingSettings): Promis
     awaitingApproval(outgoingId).email.lead_id,
     'email_after_call',
   );
-  // Pendant l'attente, les envois ont pu être arrêtés ou validés ailleurs
+  // During the wait, sending may have been stopped or approved elsewhere
   const { email, sequence } = awaitingApproval(outgoingId);
   const mailboxes = activeMailboxes();
   if (mailboxes.length === 0)
     throw new ConflictError(
       'Aucune boîte d’envoi allumée : ajoute-en une dans Réglages, « Boîtes d’envoi ».',
     );
-  // L'adresse par défaut de celui qui valide ; sans choix, elles se partagent le travail
+  // The default address of the person approving; without a choice, they share the work
   const preferred = preferredMailboxId(currentUserId());
   const mailbox =
     mailboxes.find(({ id }) => id === preferred) ??
@@ -281,11 +281,12 @@ export async function approveEmails(ids: readonly number[]): Promise<OutboxRepor
   return report;
 }
 
-// ---- Relances d'un client à qui l'on a déjà écrit ---------------------------------------------------------------
+// ---- Follow-ups for a client we have already written to
+// ---------------------------------------------------------------
 
 /**
- * Le premier e-mail est parti (à la main, ou avant un arrêt) : Décroche prend la suite. Rien ne démarre sans ce choix,
- * fait client par client.
+ * The first e-mail has gone out (by hand, or before a stop): Décroche takes over. Nothing starts without this choice,
+ * made client by client.
  */
 export async function startFollowUps(leadId: number): Promise<void> {
   const settings = sendingSettings();
@@ -303,12 +304,12 @@ export async function startFollowUps(leadId: number): Promise<void> {
     const last = steps[index - 1]!;
     return { row, last: { step: last.kind, sentAt: last.sentAt! }, left: EMAIL_KINDS.slice(index) };
   };
-  // Un texte manquant ou un lien expiré se signale maintenant, pas le jour de la relance
+  // A missing text or an expired link is reported now, not on the day of the follow-up
   for (const kind of check().left) await resolvedEmail(leadId, kind);
   const { row, last } = check();
   const to = emailToWrite(row);
   if (!to) throw new EmailNotReadyError('Je n’ai pas son adresse e-mail : ajoute-la à sa fiche.');
-  // Son adresse par défaut, sinon la boîte du dernier e-mail
+  // Their default address, otherwise the mailbox of the last e-mail
   const mailbox = mailboxesFor(leadId, currentUser())[0];
   if (!mailbox)
     throw new ConflictError(
@@ -337,11 +338,11 @@ export async function startFollowUps(leadId: number): Promise<void> {
   });
 }
 
-// ---- Arrêt, annulation, nouvel essai ---------------------------------------------------------------------------
+// ---- Stop, cancel, new attempt ---------------------------------------------------------------------------
 
-/** Arrête une séquence (en attente ou en cours) : les e-mails pas encore partis sont annulés */
+/** Stops a sequence (pending or ongoing): e-mails not yet sent are cancelled */
 export function stopSequence({ id }: SequenceRow, reason: StopReason, detail?: string): void {
-  // Relue : la ligne reçue date peut-être d'avant une attente
+  // Read again: the row received may date from before a wait
   const sequence = getSequenceRow(id);
   if (!sequence || (sequence.status !== 'pending_approval' && sequence.status !== 'active')) return;
   const label = STOP_REASON_LABELS[reason];
@@ -363,13 +364,13 @@ export function stopSequenceById(id: number, reason: StopReason = 'manual'): Seq
   return getSequenceRow(id)!;
 }
 
-/** Arrête la séquence ouverte d'un prospect, s'il en a une (statut clos, « ne plus contacter »…) */
+/** Stops a lead's open sequence, if it has one (closed status, “do not contact”…) */
 export function stopOpenSequence(leadId: number, reason: StopReason, detail?: string): void {
   const sequence = openSequence(leadId);
   if (sequence) stopSequence(sequence, reason, detail);
 }
 
-/** Annule un e-mail en attente de validation (et sa séquence) */
+/** Cancels an e-mail awaiting approval (and its sequence) */
 export function cancelEmail(id: number): void {
   const email = getOutgoingRow(id);
   if (!email) throw new NotFoundError('E-mail introuvable');
@@ -380,7 +381,7 @@ export function cancelEmail(id: number): void {
   stopSequence(sequence, 'manual');
 }
 
-/** Nouvel essai d'un e-mail en échec : la séquence reprend, l'e-mail est reprogrammé au prochain créneau */
+/** New attempt for a failed e-mail: the sequence resumes, the e-mail is rescheduled at the next slot */
 export function retryEmail(id: number): void {
   const email = getOutgoingRow(id);
   if (!email || email.status !== 'failed')
@@ -391,7 +392,7 @@ export function retryEmail(id: number): void {
     throw new ConflictError(
       'Les envois se sont arrêtés pour une autre raison : ils ne reprennent pas.',
     );
-  // Remis en file depuis : reprendre l'ancienne série lui écrirait deux fois
+  // Queued again since: resuming the old series would write to them twice
   if (openSequence(email.lead_id))
     throw new ConflictError('Ses e-mails sont déjà prêts ou en train de partir.');
   const blocker = sendingBlocker(getLeadRow(email.lead_id));
@@ -406,14 +407,14 @@ export function retryEmail(id: number): void {
   });
 }
 
-// ---- Après un envoi --------------------------------------------------------------------------------------------
+// ---- After a sending --------------------------------------------------------------------------------------------
 
-/** Programme l'étape suivante après un envoi, ou l'attente de réponse après le dernier message. Renvoie sa date. */
+/** Schedules the next step after a sending, or the wait for a reply after the last message. Returns its date. */
 export function scheduleNextStep(
   sequence: SequenceRow,
   sent: Pick<OutgoingRow, 'step' | 'sent_at' | 'mailbox_id' | 'to_address'>,
 ): Date | null {
-  // Arrêtée pendant que l'e-mail partait : rien ne suit
+  // Stopped while the e-mail was going out: nothing follows
   if (sequence.status !== 'active') return null;
   const index = EMAIL_KINDS.indexOf(sent.step);
   const settings = sendingSettings();
@@ -426,8 +427,8 @@ export function scheduleNextStep(
   }
   const first = sequenceEmails(sequence.id).find((email) => email.step === 'email_after_call');
   const offsets = followUpOffsets(currentSettings());
-  // Jour de la relance, compté depuis le premier e-mail ; s'il est parti avant cette suite, depuis le dernier : allumées
-  // tard, les relances en retard ne partent pas toutes le même jour
+  // Day of the follow-up, counted from the first e-mail; if it went out before this sequence, from the last one: turned
+  // on late, overdue follow-ups don't all go out the same day
   const from = new Date(first?.sent_at ?? sent.sent_at ?? Date.now());
   const day = addDays(
     dayKey(from, SENDING_TIME_ZONE),
@@ -458,8 +459,8 @@ export function scheduleNextStep(
 }
 
 /**
- * Séquences dont le délai de réponse est passé : terminées. Parcours « e-mail d'abord » sans réponse : le prospect
- * passe dans les appels (sauf en mode essai, qui ne change jamais le statut).
+ * Sequences whose reply deadline has passed: finished. “E-mail first” journey with no reply: the lead moves to calls
+ * (except in test mode, which never changes the status).
  */
 export function finishWaitingSequences(now = new Date()): void {
   const rows = db()
@@ -493,9 +494,9 @@ function finishSequence(sequence: SequenceRow, now: Date): void {
     updateLead(lead.id, { status: statusFor('a_appeler'), next_action_at: now.toISOString() });
 }
 
-// ---- Messages reçus --------------------------------------------------------------------------------------------
+// ---- Received messages --------------------------------------------------------------------------------------------
 
-/** Réponse du prospect : séquence arrêtée, réponse à traiter dans « À appeler aujourd'hui » */
+/** Reply from the lead: sequence stopped, reply to handle in “To call today” */
 export function onReply(email: AnsweredEmail, excerpt: string): void {
   const sequence = email.sequence_id !== null ? getSequenceRow(email.sequence_id) : null;
   if (sequence) stopSequence(sequence, 'replied');
@@ -508,7 +509,7 @@ export function onReply(email: AnsweredEmail, excerpt: string): void {
   });
 }
 
-/** « stop » ou désinscription : « Ne plus contacter » et séquence arrêtée */
+/** “stop” or unsubscribe: “Do not contact” and sequence stopped */
 export function onUnsubscribe(email: AnsweredEmail, excerpt: string): void {
   const sequence = email.sequence_id !== null ? getSequenceRow(email.sequence_id) : null;
   if (sequence) stopSequence(sequence, 'unsubscribed');
@@ -516,7 +517,7 @@ export function onUnsubscribe(email: AnsweredEmail, excerpt: string): void {
   doNotContactLead(email.lead_id, 'A répondu « stop » à un e-mail');
 }
 
-/** Rebond : l'adresse va dans « Ne plus contacter » (adresse invalide), la séquence s'arrête */
+/** Bounce: the address goes to “Do not contact” (invalid address), the sequence stops */
 export function onBounce(email: AnsweredEmail, address: string): void {
   addDnc('email', address.toLowerCase(), 'Adresse invalide (e-mail revenu)');
   const sequence = email.sequence_id !== null ? getSequenceRow(email.sequence_id) : null;
@@ -524,7 +525,7 @@ export function onBounce(email: AnsweredEmail, address: string): void {
   addEvent(email.lead_id, 'email_bounced', address);
   if (!isLiveLead(email.lead_id)) return;
   const lead = getLeadRow(email.lead_id);
-  // L'e-mail ne passe pas : les parcours par e-mail basculent sur l'appel
+  // The e-mail does not get through: e-mail journeys switch to calling
   if (
     email.dry_run === 0 &&
     (lead.journey === 'email_first' || lead.journey === 'email_requested') &&
@@ -538,7 +539,7 @@ export function onAutoReply(email: AnsweredEmail, excerpt: string): void {
   addEvent(email.lead_id, 'email_auto_reply', excerpt || null);
 }
 
-/** Réponse traitée : elle quitte « À appeler aujourd'hui » */
+/** Reply handled: it leaves “To call today” */
 export function markReplyHandled(leadId: number): void {
   const lead = getLeadRow(leadId);
   if (!lead.reply_at) return;

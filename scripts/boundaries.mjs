@@ -1,10 +1,9 @@
 /**
- * Frontières entre le noyau et les modules, vérifiées par `pnpm typecheck` :
- * - le noyau n'importe aucun module : il les découvre dans src/modules ;
- * - un module n'importe que ses fichiers, src/sdk, et les modules cités dans `requires` ;
- * - un module avec qui il parle (événement, service, emplacement) est cité dans `requires` ou `uses` ;
- * - serveur et interface ne se mélangent pas.
- * Les tests (`*.spec.ts`) peuvent aussi lire src/testing et les `*-fixture` du noyau.
+ * Boundaries between the core and the modules, checked by `pnpm typecheck`:
+ * - the core imports no module: it discovers them in src/modules;
+ * - a module imports only its own files, src/sdk, and the modules listed in `requires`;
+ * - a module it talks to (event, service, slot) is listed in `requires` or `uses`;
+ * - server and UI do not mix. Tests (`*.spec.ts`) may also read src/testing and the core's `*-fixture` files.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, sep } from 'node:path';
@@ -25,7 +24,7 @@ for (const { name } of readdirSync(join(root, 'modules'), { withFileTypes: true 
   uses.set(name, card.uses ?? []);
 }
 
-/** « modules/places/ui/index.ts » → { area: 'module', id: 'places', side: 'ui' } */
+/** “modules/places/ui/index.ts” → { area: 'module', id: 'places', side: 'ui' } */
 function place(path) {
   const parts = path.split('/');
   return parts[0] === 'modules'
@@ -39,7 +38,7 @@ function problem(file, target) {
   if (!target.startsWith('.')) return null;
   const path = unix(relative(root, join(root, dirname(file), target)));
   const to = place(path);
-  // Le contrat est décrit une seule fois dans src/sdk, qui a le droit de tout lire dans le noyau
+  // The contract is described only once, in src/sdk, which is allowed to read everything in the core
   if (to.area === 'testing')
     return spec || from.area === 'testing' ? null : 'src/testing ne sert qu’aux tests';
   if (from.area === 'testing') return null;
@@ -74,7 +73,7 @@ function problem(file, target) {
 
 /** 'find.accepted', isModuleOn('find') */
 const NAMED = /'([a-z][a-z0-9-]*)\.[a-z][a-z0-9_]*'|\bisModule(?:On|Active)\('([a-z0-9-]+)'\)/g;
-/** Ce qu'un module décrit dans son dossier shared/ et qui porte son nom : 'find.accepted' */
+/** What a module describes in its shared/ folder that carries its name: 'find.accepted' */
 const links = new Set(
   [...requires.keys()].flatMap((id) => {
     const folder = join(root, 'modules', id, 'shared');
@@ -90,7 +89,7 @@ const links = new Set(
   }),
 );
 
-/** Autres modules nommés dans ce fichier */
+/** Other modules named in this file */
 function silentLinks(file, text) {
   const { area, id } = place(file);
   if (area !== 'module' || /\.spec\.ts$/.test(file)) return [];

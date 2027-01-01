@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Point de couleur d'un statut ou d'une étiquette : un clic ouvre la palette */
+/** Color dot of a status or a tag: a click opens the palette */
 import { computed, nextTick, ref } from 'vue';
 
 import Icon from '../../components/Icon.vue';
@@ -10,7 +10,7 @@ import { dotOf, PALETTE, sameColor, type Color } from './palette';
 const props = defineProps<{
   value: Color;
   label: string;
-  /** Couleur de départ, dessinée avec le point de la charte comme partout dans l'application */
+  /** Starting color, drawn with the style guide's dot as everywhere in the app */
   original?: (Color & { dot: string }) | null;
 }>();
 const emit = defineEmits<{ pick: [color: Color] }>();
@@ -39,7 +39,7 @@ function pick({ color, background }: Color): void {
   if (!sameColor({ color, background }, props.value)) emit('pick', { color, background });
 }
 
-/** Deux rangées de six : les flèches vont d'une couleur à l'autre */
+/** Two rows of six: arrows go from one color to another */
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6 };
 function onKey(event: KeyboardEvent): void {
   const move = MOVES[event.key];

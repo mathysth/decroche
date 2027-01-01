@@ -1,7 +1,7 @@
 /**
- * Contrats devient un module comme les autres (modules/contracts) : ses contrats et ses modèles de clauses rejoignent
- * `builder_records`, l'échéancier d'un contrat accepté `sale_plans`, et ses PDF signés `module_files`. Les anciennes tables
- * restent telles quelles, pour revenir en arrière.
+ * Contracts becomes a module like any other (modules/contracts): its contracts and clause templates move to
+ * `builder_records`, an accepted contract's schedule to `sale_plans`, and its signed PDFs to `module_files`. The old
+ * tables stay as they are, so we can go back.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -42,7 +42,7 @@ function addMonths(day: string, months: number): string {
   last.setUTCDate(Math.min(date, last.getUTCDate()));
   return last.toISOString().slice(0, 10);
 }
-/** Les échéances d'un contrat, comme le module les comptait le jour de cette migration */
+/** A contract's due dates, as the module counted them on the day of this migration */
 function planOf({ startsOn, commitmentMonths, content, ...dates }: Snapshot) {
   const sum = (billing: Line['billing']) =>
     content.lines.reduce(
@@ -79,7 +79,7 @@ function planOf({ startsOn, commitmentMonths, content, ...dates }: Snapshot) {
   };
 }
 
-/** Une clé de `files/` se relit sur le disque même quand un S3 est branché depuis */
+/** A `files/` key is read back from disk even when an S3 has been plugged in since */
 function keepPdf(pdf: Uint8Array): string {
   const key = `files/${randomUUID()}`;
   mkdirSync(join(dataDir(), 'files'), { recursive: true, mode: 0o700 });

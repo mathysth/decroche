@@ -1,9 +1,8 @@
 /**
- * Registre des prompts système de l'application : identifiant, langue et texte de base. Les textes restent
- * neutres (un module peut les remplacer), définis à côté du code qui les utilise ; ce registre les rassemble pour la page « Instructions », qui les nomme à sa
- * façon (ui/settings/instructions/moments.ts).
- * Un prompt du noyau ajouté ailleurs doit l'être ici aussi, puis lu avec systemPrompt(id) ; un module déclare les siens
- * (`ai.steps`).
+ * Registry of the application's system prompts: identifier, language and base text. The texts stay neutral (a module
+ * can replace them), defined next to the code that uses them; this registry gathers them for the “Instructions” page,
+ * which names them its own way (ui/settings/instructions/moments.ts). A core prompt added elsewhere must be added here
+ * too, then read with systemPrompt(id); a module declares its own (`ai.steps`).
  */
 import type { AiPromptId } from '../../../shared/ai-instructions.js';
 import { EXTRACTION_SYSTEM } from '../extractor/prompt.js';

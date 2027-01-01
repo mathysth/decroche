@@ -9,7 +9,7 @@ const props = defineProps<{
   label: string;
   value: string | number;
   hint?: string;
-  /** Évolution, en % */
+  /** Change, in % */
   delta?: number | null;
   downIsGood?: boolean;
 }>();

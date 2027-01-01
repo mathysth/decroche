@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Étapes et statuts. Les huit statuts d'origine portent la logique de l'application, on les renomme sans les supprimer ;
- * ceux qu'on ajoute ne déclenchent rien. L'ordre choisi ici est celui des menus : le parcours, lui, est fixe
- * (`pipeline.ts`).
+ * Stages and statuses. The eight original statuses carry the app's logic, you rename them without deleting them; those
+ * you add trigger nothing. The order chosen here is the order in menus: the journey itself is fixed (`pipeline.ts`).
  */
 import { computed, ref } from 'vue';
 
@@ -44,14 +43,14 @@ const { run } = useAction();
 
 function keep<T extends Payload>(payload: T): T {
   setStatuses(payload);
-  // Chaque statut a sa liste dans Clients : une de plus, une renommée, une retirée
+  // Each status has its list in Clients: one more, one renamed, one removed
   void loadViews().catch(() => undefined);
   return payload;
 }
 const change = async (action: () => Promise<Payload>): Promise<boolean> =>
   !!(await run('change', async () => keep(await action())));
 
-/* ---- Modifier ---- */
+/* ---- Edit -------- */
 async function patch(key: string, fields: Partial<Color> & { label?: string; isDefault?: true }) {
   if (await change(() => api.patch<Payload>(`/statuses/${key}`, fields))) toast(tr('C’est noté'));
 }
@@ -64,7 +63,7 @@ const options = computed(() =>
 );
 const arrival = computed(() => statuses.value.find(({ isDefault }) => isDefault)?.key ?? null);
 
-/* ---- Ordre ---- */
+/* ---- Order ---- */
 const list = ref<{ $el: HTMLElement } | null>(null);
 const { order, dragging, grab, nudge } = useReorder(
   () => statuses.value.map(({ key }) => key),
@@ -83,7 +82,7 @@ async function onNudge(event: KeyboardEvent, key: string): Promise<void> {
     });
 }
 
-/* ---- Ajouter ---- */
+/* ---- Add -------- */
 const nextColor = () => PALETTE[statuses.value.length % PALETTE.length]!;
 const picked = ref<Color | null>(null);
 async function add(label: string): Promise<boolean> {
@@ -95,7 +94,7 @@ async function add(label: string): Promise<boolean> {
   return true;
 }
 
-/* ---- Supprimer ---- */
+/* ---- Delete ------- */
 const removing = ref<StatusDef | null>(null);
 async function remove(replacement: string): Promise<void> {
   const { key } = removing.value!;
@@ -207,7 +206,7 @@ async function remove(replacement: string): Promise<void> {
   }
 }
 
-/* Le point de couleur s'aligne sur ceux du dessus, après la poignée */
+/* The color dot lines up with those above, after the handle */
 .add {
   padding-left: calc(32px + 2 * var(--s2));
 }

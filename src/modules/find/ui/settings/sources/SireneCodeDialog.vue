@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un code d'activité à chercher dans Sirene : le code, ce que c'est, et les mots à trouver dans le nom */
+/** An activity code to search in Sirene: the code, what it is, and the words to find in the name */
 import { ref } from 'vue';
 
 import { ChipsInput, FormDialog, UiField, UiSegmented } from '../../../../../sdk/components';
@@ -8,7 +8,7 @@ import { kindChoices, kindLabel, tr, usualKind } from '../../../../../sdk/ui';
 import type { SireneNafRule } from '../../../shared/types';
 
 const props = defineProps<{
-  /** Absent : un nouveau code */
+  /** Absent: a new code */
   rule: SireneNafRule | null;
   submit: (rule: SireneNafRule) => Promise<void>;
 }>();

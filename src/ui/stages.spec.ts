@@ -13,7 +13,7 @@ import {
   todosOf,
 } from './stages';
 
-/** Combien de clients dans chaque filtre */
+/** How many clients in each filter */
 const counts = (list: LeadSummary[]) =>
   Object.fromEntries(
     SEGMENTS.map((key) => [key, list.filter((item) => inSegment(item, key, NOW)).length]),
@@ -52,7 +52,7 @@ describe('stageOf', () => {
     expect(stageOf(later, NOW)).toBe('to_call');
     expect(isToday(later, NOW)).toBe(false);
     expect(isToday(lead({ status: 'interesse', nextActionAt: at(18) }), NOW)).toBe(true);
-    // Séquence d'e-mails en cours : le rappel ne passe devant que le jour venu
+    // E-mail sequence in progress: the callback only takes priority when its day comes
     const mailing = { status: 'lien_envoye' as const, autoSequence: 'active' as const };
     expect(stageOf(lead({ ...mailing, nextActionAt: at(25) }), NOW)).toBe('waiting');
     expect(stageOf(lead({ ...mailing, nextActionAt: at(18) }), NOW)).toBe('to_call');
@@ -66,7 +66,7 @@ describe('stageOf', () => {
 
 describe('isToday et inSegment', () => {
   it('ne compte que les appels prévus aujourd’hui ou en retard', () => {
-    // Jamais appelé : il attend dans « Nouveaux »
+    // Never called: it waits in “New”
     expect(isToday(lead(), NOW)).toBe(false);
     expect(isToday(lead({ status: 'rappeler', nextActionAt: at(18) }), NOW)).toBe(true);
     expect(isToday(lead({ status: 'rappeler', nextActionAt: at(25) }), NOW)).toBe(false);

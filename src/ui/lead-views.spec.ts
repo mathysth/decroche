@@ -28,7 +28,7 @@ it('sépare les produits déjà faits de ceux qui restent à remplir', () => {
   expect([matchesView(online, filled), matchesView(online, empty)]).toEqual([true, false]);
   for (const flagged of [lead(), lead({ 'website-link': ' ' })])
     expect([matchesView(flagged, filled), matchesView(flagged, empty)]).toEqual([false, true]);
-  // Sans ce produit, rien à remplir
+  // Without this product, nothing to fill in
   expect(matchesView({ salesPlan: null } as unknown as LeadSummary, empty)).toBe(false);
 });
 
@@ -47,7 +47,7 @@ it('retrouve un client intéressé, à rappeler, avec un site internet', () => {
   expect(matchesView(summary(wanted), filters, NOW)).toBe(true);
   expect(matchesView(summary({ ...wanted, website: null }), filters, NOW)).toBe(false);
   expect(matchesView(summary({ ...wanted, nextActionAt: null }), filters, NOW)).toBe(false);
-  // Attendre aussi un e-mail ne le retire pas des clients à rappeler
+  // Also waiting for an email doesn't remove them from the clients to call back
   const both = summary({ ...wanted, emailDueAt: at(20) });
   expect(matchesView(both, filters, NOW)).toBe(true);
   expect(matchesView(both, { ...filters, todos: ['callback', 'email'] }, NOW)).toBe(true);
@@ -86,9 +86,9 @@ it('écarte ceux qui ont une des valeurs exclues, et se cumule avec les autres f
   expect(kept(except({ tags: [1, 3] }))).toEqual(['Paris']);
   expect(kept(except({ tags: [1] }, { tags: [2] }))).toEqual(['Paris']);
   expect(kept(except({ cities: ['Lyon', 'Paris'] }))).toEqual([]);
-  // Personne n'a reçu d'e-mail : « n'a jamais ouvert » n'écarte personne
+  // Nobody received an email: “never opened” excludes no one
   expect(kept(except({ opened: ['no'] }))).toEqual(['Lyon', 'Paris']);
-  // Module éteint : sans effet
+  // Module off: no effect
   expect(kept(except({ modules: { 'gone:choice': [1] } }))).toEqual(['Lyon', 'Paris']);
   expect(sameFilters(except({ tags: [1, 2] }), except({ tags: [2, 1] }))).toBe(true);
   expect(sameFilters(except({ tags: [1] }), EMPTY_FILTERS)).toBe(false);

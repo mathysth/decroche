@@ -1,7 +1,7 @@
-/** Client d'exemple pour les tests de l'interface */
+/** Sample client for the interface tests */
 import type { LeadSummary } from '../shared/types';
 
-/** Midi heure locale : pas de surprise de fuseau autour de minuit */
+/** Noon local time: no time zone surprise around midnight */
 export const at = (day: number, month = 12) => new Date(2026, month - 1, day, 12).toISOString();
 export const NOW = new Date(2026, 11, 20, 12);
 

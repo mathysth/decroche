@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Photo ronde d'un lieu, ou l'initiale de son nom quand il n'y en a pas (ou qu'elle ne se charge pas) */
+/** Round photo of a venue, or the initial of its name when there is none (or it does not load) */
 import { ref, watch } from 'vue';
 
 import { safeUrl } from '../../shared/safe-url';

@@ -1,6 +1,6 @@
-/** Date et heure dans un fuseau. Sans dépendance : lu aussi par des programmes à part. */
+/** Date and time in a time zone. No dependency: also read by separate programs. */
 
-/** Les jours et les heures affichés sont ceux de l'entreprise */
+/** Days and times shown are the company's */
 export const STATS_TIME_ZONE = 'Europe/Paris';
 
 interface ZonedParts {
@@ -49,16 +49,16 @@ export function zonedParts(date: Date, timeZone: string): ZonedParts {
   };
 }
 
-/** Jour civil dans le fuseau, « AAAA-MM-JJ » */
+/** Calendar day in the time zone, “YYYY-MM-DD” */
 export function dayKey(date: Date, timeZone: string): string {
   const { year, month, day } = zonedParts(date, timeZone);
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/** Le moment, en ISO UTC, où ce jour commence dans le fuseau */
+/** The moment, in ISO UTC, when this day starts in the time zone */
 export function dayStart(day: string, timeZone: string): string {
   const midnight = Date.parse(`${day}T00:00:00Z`);
-  // Les fuseaux vont de UTC+14 à UTC-12, au quart d'heure près
+  // Time zones range from UTC+14 to UTC-12, to the quarter hour
   for (let quarter = -14 * 4; quarter <= 12 * 4; quarter += 1) {
     const moment = new Date(midnight + quarter * 900_000);
     if (dayKey(moment, timeZone) === day) return moment.toISOString();
@@ -66,7 +66,7 @@ export function dayStart(day: string, timeZone: string): string {
   return new Date(midnight).toISOString();
 }
 
-/** Heure dans le fuseau, « HH:MM » */
+/** Time in the time zone, “HH:MM” */
 export function clockTime(date: Date, timeZone: string): string {
   const { hour, minute } = zonedParts(date, timeZone);
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;

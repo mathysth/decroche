@@ -1,6 +1,4 @@
-/**
- * Comptes, sessions et droits, sur une vraie base SQLite dans un dossier temporaire.
- */
+/** Accounts, sessions and rights, on a real SQLite database in a temporary folder. */
 
 import { beforeEach, describe, expect, it } from 'vitest';
 

@@ -1,4 +1,4 @@
-/** Télécharger un tracé de la marque en SVG : le composant doit être en `still` (positions en attributs) */
+/** Download a brand drawing as SVG: the component must be `still` (positions as attributes) */
 export function downloadSvg(svg: SVGSVGElement | null | undefined, name: string): void {
   if (!svg) return;
   const copy = svg.cloneNode(true) as SVGSVGElement;

@@ -1,6 +1,6 @@
 /**
- * Une réponse de l'assistant : Claude lit ce qu'il lui faut (tools.ts, query.ts), propose des actions, puis répond. Le
- * texte arrive au fil de l'écriture. Chaque appel compte dans le budget IA du mois.
+ * An answer from the assistant: Claude reads what it needs (tools.ts, query.ts), proposes actions, then answers. The
+ * text arrives as it is written. Each call counts toward the month's AI budget.
  */
 import type Anthropic from '@anthropic-ai/sdk';
 
@@ -27,11 +27,11 @@ import { actionsReport, contextOf, systemPrompt, type AskContext } from './promp
 import { DataReader } from './query.js';
 import { checkActions, QuerySchema, readClient, ReadClientSchema, TOOLS } from './tools.js';
 
-/** Allers-retours avec les données, au plus ; au dernier, il répond avec ce qu'il a */
+/** Round trips with the data, at most; on the last one, it answers with what it has */
 const MAX_REQUESTS = 14;
 const PURPOSE = 'assistant';
 
-/** Les échanges d'avant, en texte : l'IA relit les données si elle en a encore besoin */
+/** The earlier exchanges, as text: the AI reads the data again if it still needs it */
 export function pastMessages(
   turns: readonly AssistantTurn[],
   memory: number,
@@ -137,7 +137,7 @@ export async function answer({
       record(message.usage, message.usage.output_tokens);
       return message;
     } catch (failure) {
-      // Arrêtée en route, la réponse est quand même facturée : ce qui est écrit s'estime à trois lettres par jeton
+      // Stopped midway, the answer is still billed: what is written is estimated at three letters per token
       const usage = stream.currentMessage?.usage;
       if (usage) record(usage, Math.max(usage.output_tokens, Math.ceil(written / 3)));
       throw failure;
@@ -190,7 +190,7 @@ export async function answer({
           });
         }
       }
-      // La réponse revient telle quelle, réflexion comprise : l'API l'exige pour continuer
+      // The answer goes back as is, thinking included: the API requires it to continue
       messages.push(
         { role: 'assistant', content: message.content as Anthropic.ContentBlockParam[] },
         { role: 'user', content: results },

@@ -1,6 +1,6 @@
-/** Les mesures d'un graphique : graduations rondes, libellés qui tiennent, tracés. Fonctions pures. */
+/** The measurements of a chart: round ticks, labels that fit, paths. Pure functions. */
 
-/** Deux à cinq graduations rondes qui contiennent toutes les valeurs, et toujours zéro */
+/** Two to five round ticks that contain all the values, and always zero */
 export function niceTicks(low: number, high: number, wanted = 4): number[] {
   const min = Math.min(0, low);
   const max = Math.max(0, high);
@@ -15,11 +15,11 @@ export function niceTicks(low: number, high: number, wanted = 4): number[] {
   );
 }
 
-/** Une étiquette sur combien, pour qu'elles ne se touchent pas */
+/** One label out of how many, so they don't touch */
 export const labelStep = (count: number, width: number, widest: number): number =>
   Math.max(1, Math.ceil((count * (widest + 14)) / Math.max(width, 1)));
 
-/** Une barre : le bout qui porte la valeur est arrondi, la base est droite */
+/** A bar: the end carrying the value is rounded, the base is straight */
 export function barPath(
   { x, y, width, height }: { x: number; y: number; width: number; height: number },
   end: 'top' | 'bottom' | 'left' | 'right' | null,
@@ -33,7 +33,7 @@ export function barPath(
   return `M${x + tl},${y}H${right - tr}a${tr},${tr} 0 0 1 ${tr},${tr}V${bottom - br}a${br},${br} 0 0 1 ${-br},${br}H${x + bl}a${bl},${bl} 0 0 1 ${-bl},${-bl}V${y + tl}a${tl},${tl} 0 0 1 ${tl},${-tl}Z`;
 }
 
-/** Des morceaux de ligne : une valeur absente coupe, elle ne vaut pas zéro */
+/** Pieces of a line: a missing value breaks it, it doesn't count as zero */
 export function linePaths(points: readonly ({ x: number; y: number } | null)[]): string[] {
   const paths: string[] = [];
   let current = '';
@@ -47,9 +47,9 @@ export function linePaths(points: readonly ({ x: number; y: number } | null)[]):
   return paths;
 }
 
-/** Une part, de `from` à `to` tours ; `inner` : le trou d'un anneau */
+/** A slice, from `from` to `to` turns; `inner`: the hole of a donut */
 export function slicePath(radius: number, inner: number, from: number, to: number): string {
-  // Un cercle entier ne se dessine pas en un arc
+  // A full circle can't be drawn as a single arc
   const end = Math.min(to, from + 0.99999);
   const at = (turn: number, r: number) => {
     const angle = (turn - 0.25) * 2 * Math.PI;

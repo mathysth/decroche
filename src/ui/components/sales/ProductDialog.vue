@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Créer ou modifier un produit : prix fixe, tranche de prix ou à définir. Ses champs à remplir client par client
- * se gèrent dans Réglages, sur la page de ce qu'on vend.
+ * Create or edit a product: fixed price, price range or to be defined. Its fields to fill in client by client are
+ * managed in Settings, on the page for what we sell.
  */
 import { reactive } from 'vue';
 
@@ -65,7 +65,7 @@ async function submit(): Promise<void> {
     priceMinCents: min,
     priceMaxCents: max,
     billing: form.billing,
-    // Le serveur remplace tout le produit : sans ses champs, ils disparaîtraient avec leurs réponses
+    // The server replaces the whole product: without its fields, they would disappear along with their answers
     fields: products.value.find(({ id }) => id === props.product?.id)?.fields ?? [],
   };
   const result = props.product

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Paiement reçu, noté à la main */
+/** Payment received, noted by hand */
 import { computed, reactive } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -23,7 +23,7 @@ const leftCents = Math.max(0, totals.onceCents - totals.paidOnceCents);
 const firstCents =
   totals.paidOnceCents === 0 ? depositCents(totals.onceCents, props.sale.depositPercent) : 0;
 
-/** Montant attendu : l'acompte d'abord, puis le reste ; pour un abonnement, une échéance */
+/** Expected amount: the deposit first, then the rest; for a subscription, one installment */
 function expected(target: Target): string {
   const cents =
     target === 'recurring' ? totals.monthlyCents || totals.yearlyCents : firstCents || leftCents;
@@ -40,7 +40,7 @@ function setTarget(target: Target): void {
   form.amount = expected(target);
 }
 
-/** Acompte ou tout d'un coup : les deux montants les plus probables, en un geste */
+/** Deposit or all at once: the two likeliest amounts, in one action */
 const usual =
   firstCents > 0 && firstCents < leftCents
     ? [
@@ -112,7 +112,7 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
-/* Les montants proposés restent collés au champ qu'ils remplissent */
+/* The suggested amounts stay right by the field they fill */
 .chips {
   margin-top: calc(-1 * var(--s2));
 }

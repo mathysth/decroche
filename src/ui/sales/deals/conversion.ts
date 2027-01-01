@@ -1,4 +1,4 @@
-/** Combien de ceux qu'on a contactés ont payé. Un statut libre ne dit pas s'il a été contacté : il ne compte pas. */
+/** How many of those contacted have paid. A free status does not say whether they were contacted: it does not count. */
 import type { LeadSummary } from '../../../shared/types';
 import { tr } from '../../../shared/i18n';
 import { formatPercent, plural } from '../../format';

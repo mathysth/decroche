@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une source : ce qu'elle est, ce qu'elle a donné, et ses réglages à elle */
+/** A source: what it is, what it has yielded, and its own settings */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 

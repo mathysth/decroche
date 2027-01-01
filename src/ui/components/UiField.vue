@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** `group` : plusieurs contrôles (éditeur de texte, pastilles). Pas de <label> autour : chacun porte déjà son nom. */
+/** `group`: several controls (text editor, pills). No <label> around them: each already carries its own name. */
 defineProps<{ label: string; hint?: string; wide?: boolean; group?: boolean }>();
 </script>
 

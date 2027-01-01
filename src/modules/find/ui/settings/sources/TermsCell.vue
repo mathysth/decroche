@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une liste de mots enregistrée à chaque ajout. Refusé par le serveur, un mot reste à l'écran avec la raison. */
+/** A list of words saved at each addition. A word refused by the server stays on screen with the reason. */
 import { ref } from 'vue';
 
 import { ChipsInput } from '../../../../../sdk/components';
@@ -12,7 +12,7 @@ const props = defineProps<{
   save: (terms: string[]) => Promise<void>;
 }>();
 
-/** Ce qu'on voit, avec un mot refusé s'il y en a un ; la réponse du serveur ne le remplace pas */
+/** What is visible, with a refused word if there is one; the server's response doesn't replace it */
 const draft = ref(props.terms);
 const error = ref('');
 

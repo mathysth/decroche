@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Le tableau des clients : comparer, trier, et remplir à la suite les champs de n'importe quel produit. Ceux du
- * produit qu'on cherche se montrent tout seuls ; « Colonnes » donne les autres.
+ * The client table: compare, sort, and fill in the fields of any product one after another. Those of the searched
+ * product show up on their own; “Columns” gives the others.
  */
 import { computed, ref } from 'vue';
 
@@ -26,11 +26,11 @@ import TableRow from './table/TableRow.vue';
 
 const emit = defineEmits<{ open: [id: number]; call: [lead: LeadSummary] }>();
 
-/** Dans l'ordre de l'en-tête choisi, sinon le plus pressé d'abord : les onglets ont le leur, refait ici */
+/** In the order of the chosen header, otherwise most urgent first: the tabs have their own, redone here */
 const rows = computed(() => {
   if ((searching.value || tab.value === 'all') && !keptInView.value.length) return everyone.value;
   const ids = new Set([...listed.value, ...keptInView.value].map((lead) => lead.id));
-  // Repris dans l'ordre de départ : à égalité, celui qu'on vient de remplir garde sa place
+  // Taken in the starting order: on a tie, the one just filled keeps its place
   const list = leads.value.filter((lead) => ids.has(lead.id));
   return sorted(list, sort.value);
 });
@@ -39,11 +39,11 @@ const { limit, end } = useMore(box, () => rows.value.length, 60);
 const { left, right, measure } = useEdges(box);
 useBack(box);
 
-/** La dernière colonne : « Colonnes » en haut, les combinés dessous */
+/** The last column: “Columns” at the top, the phone buttons below */
 const END = 120;
 const width = computed(() => columns.value.reduce((sum, column) => sum + column.width, END));
 
-/* ---- Trier ---- */
+/* ---- Sort ----- */
 const order = computed(() => sort.value ?? { key: 'next', dir: 1 });
 const isSorted = (column: Column) => !!column.sort && column.sort === order.value.key;
 const directionOf = (column: Column) => {
@@ -51,11 +51,11 @@ const directionOf = (column: Column) => {
   return order.value.dir === 1 ? 'ascending' : 'descending';
 };
 
-/* ---- Cocher ---- */
+/* ---- Check ----- */
 const all = computed(
   () => rows.value.length > 0 && rows.value.every((lead) => selected.value.has(lead.id)),
 );
-/** Maj : tout ce qu'il y a entre la dernière coche et celle-ci, dans l'ordre du tableau */
+/** Shift: everything between the last checked box and this one, in table order */
 let last = 0;
 function pick(id: number, range: boolean): void {
   const ids = rows.value.map((lead) => lead.id);
@@ -66,8 +66,8 @@ function pick(id: number, range: boolean): void {
   last = id;
 }
 
-/* ---- Remplir à la suite ---- */
-/** Le même champ, pour le client suivant à qui on vend ce produit */
+/* ---- Fill in one after another --- */
+/** The same field, for the next client we sell this product to */
 function writeNext(from: LeadSummary, filling: Filling, by: 1 | -1): void {
   let at = rows.value.findIndex((lead) => lead.id === from.id) + by;
   while (rows.value[at] && fieldValue(rows.value[at]!, filling) === null) at += by;
@@ -161,16 +161,16 @@ function writeNext(from: LeadSummary, filling: Filling, by: 1 | -1): void {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  /* Au clavier, une cellule ne se cache pas sous l'en-tête, le nom ou le combiné */
+  /* With the keyboard, a cell doesn't hide under the header, the name or the phone button */
   scroll-padding: 48px 132px 24px 308px;
 }
 
-/* Sous la barre des clients choisis */
+/* Under the selected-clients bar */
 .selecting {
   padding-bottom: 90px;
 }
 
-/* Les colonnes ne bougent pas quand on cherche ou que la suite arrive */
+/* Columns don't move when searching or when more rows arrive */
 .tbl {
   table-layout: fixed;
 }
@@ -179,7 +179,7 @@ function writeNext(from: LeadSummary, filling: Filling, by: 1 | -1): void {
   padding-left: 28px;
 }
 
-/* « Nom » s'aligne sur les noms, après la case et la photo */
+/* “Name” lines up with the names, after the checkbox and the photo */
 .all {
   display: inline-block;
   width: 76px;
@@ -192,7 +192,7 @@ function writeNext(from: LeadSummary, filling: Filling, by: 1 | -1): void {
   text-align: right;
 }
 
-/* Un long nom de champ se coupe, il ne passe pas sur la colonne d'à côté */
+/* A long field name gets truncated, it doesn't spill onto the next column */
 th :deep(.ui-menu-trigger) {
   max-width: 100%;
 }

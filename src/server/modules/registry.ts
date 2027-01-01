@@ -1,4 +1,4 @@
-/** Modules allumés, et ce que le noyau leur demande. Rien ici ne nomme un module. */
+/** Turned-on modules, and what the core asks of them. Nothing here names a module. */
 import type { NextFunction, Request, Response } from 'express';
 
 import type { ModuleFacts } from '../../shared/modules.js';
@@ -23,7 +23,7 @@ function chosen(module: ServerModule): boolean {
   return row ? row.enabled === 1 : module.manifest.enabledByDefault === true;
 }
 
-/** Allumés, dépendances comprises : un module dont l'appui est éteint ne tourne pas */
+/** Turned on, dependencies included: a module whose dependency is off does not run */
 export function activeModules(): ServerModule[] {
   const active: ServerModule[] = [];
   const ids = new Set<string>();
@@ -39,7 +39,7 @@ export function activeModules(): ServerModule[] {
 export const isModuleActive = (id: string): boolean =>
   activeModules().some(({ manifest }) => manifest.id === id);
 
-/** Adresses d'un module éteint : comme si elles n'existaient pas */
+/** Addresses of a turned-off module: as if they did not exist */
 export function requireModule(id: string) {
   return (_req: Request, _res: Response, next: NextFunction): void => {
     if (!isModuleActive(id)) throw new NotFoundError('Ce module est éteint.');
@@ -47,7 +47,7 @@ export function requireModule(id: string) {
   };
 }
 
-/** Un module qui se trompe ne fait pas tomber la page : l'erreur va dans la console */
+/** A failing module does not bring down the page: the error goes to the console */
 export function safely<T>(module: ServerModule, action: () => T, fallback: T): T {
   try {
     return action();
@@ -74,7 +74,7 @@ export function moduleFacts(leadId: number): Record<string, ModuleFacts> {
   return facts;
 }
 
-/** Sa meilleure note, si un module en donne une */
+/** Its best score, if a module gives one */
 export function leadScore(leadId: number): number | null {
   const scores = activeModules().flatMap(
     (module) => safely(module, () => module.lead?.score?.(leadId), null) ?? [],
@@ -82,7 +82,7 @@ export function leadScore(leadId: number): number | null {
   return scores.length ? Math.max(...scores) : null;
 }
 
-/** Déjà client d'après un module : son étape et ses relances ne bougent plus toutes seules */
+/** Already a client according to a module: their stage and follow-ups no longer move on their own */
 export function isWonByModule(leadId: number): boolean {
   return activeModules().some(
     (module) => module.lead?.isWon && safely(module, () => module.lead!.isWon!(leadId), false),
@@ -100,12 +100,15 @@ export async function beforeLeadOpens(leadId: number): Promise<void> {
     }),
   );
 }
-/** Avant de l'effacer pour de bon. Ici une erreur arrête tout : le client reste tant que ce qui est gardé ailleurs n'est pas retiré */
+/**
+ * Before permanently deleting it. Here an error stops everything: the client stays as long as what is kept elsewhere is
+ * not removed
+ */
 export async function beforeLeadDeleted(leadId: number): Promise<void> {
   for (const module of activeModules()) await module.lead?.beforeDelete?.(leadId);
 }
 
-/* ---- Ventes ------------------------------------------------------------------------------------------------------------- */
+/* ---- Sales -------------------------------------------------------------------------------------------------------------- */
 
 export function saleModules(
   saleId: number,
@@ -121,7 +124,7 @@ export function saleModules(
   }
   return { modules, schedule };
 }
-/** Pour le journal, modules éteints compris. Une erreur arrête le geste : rien ne se fait sans sa ligne. */
+/** For the log, including turned-off modules. An error stops the action: nothing is done without its line. */
 export function auditedByModules(saleId: number) {
   const parts = registeredModules().flatMap(({ sale }) => sale?.audited?.(saleId) ?? []);
   return {
@@ -130,7 +133,7 @@ export function auditedByModules(saleId: number) {
   };
 }
 
-/* ---- Textes de l'IA : le dernier module allumé l'emporte sur ceux dont il dépend ------------------------------------ */
+/* ---- AI texts: the last turned-on module wins over those it depends on ---------------------------------------------- */
 
 function last<T>(pick: (module: ServerModule) => T | undefined): T | undefined {
   return activeModules()
@@ -143,7 +146,7 @@ export const modulePrompt = (id: PromptId): string | undefined =>
   last((module) => module.ai?.prompts?.[id]);
 export const moduleAiSteps = (): AiStep[] =>
   activeModules().flatMap(({ ai }) => [...(ai?.steps ?? [])]);
-/** Même éteint : un travail commencé avant peut encore la lire */
+/** Even when off: a job started earlier can still read it */
 export const moduleAiStep = (id: string): AiStep | undefined =>
   registeredModules()
     .flatMap(({ ai }) => ai?.steps ?? [])
@@ -174,15 +177,15 @@ export function moduleRecordFacts(record: LeadRecord): Record<string, unknown> {
   return facts;
 }
 
-/** Données que les modules allumés laissent lire à l'assistant */
+/** Data that turned-on modules let the assistant read */
 export const assistantTables = () => activeModules().flatMap(({ ai }) => ai?.tables ?? []);
-/** Ce qu'il peut y proposer de faire */
+/** What it can offer to do there */
 export const moduleActions = () =>
   activeModules().flatMap(({ manifest: { id }, ai }) =>
     (ai?.actions ?? []).map((action) => ({ ...action, module: id })),
   );
 
-/* ---- Le métier : types d'établissements, fiche, recherche --------------------------------------------------------- */
+/* ---- The trade: venue types, record, search ----------------------------------------------------------------------- */
 
 const recordFieldGroups = (): RecordFieldGroup[] =>
   activeModules().flatMap(({ manifest: { id, name, recordFields } }) =>
@@ -192,7 +195,7 @@ const recordFieldGroups = (): RecordFieldGroup[] =>
 const writtenTypes = () =>
   activeModules().flatMap((module) => safely(module, () => module.businessTypes?.() ?? [], []));
 
-/** Le dernier module qui décrit le bon client l'emporte, comme pour les textes de l'IA */
+/** The last module that describes the right client wins, as for AI texts */
 export const activeTrade = (): Trade => ({
   kinds: [
     ...activeModules().flatMap(({ manifest }) => manifest.leadKinds ?? []),
@@ -203,10 +206,10 @@ export const activeTrade = (): Trade => ({
   fit: last(({ manifest }) => manifest.search?.fit) ?? null,
   recordFields: recordFieldGroups(),
 });
-/** Le module allumé qui cherche de nouveaux clients */
+/** The turned-on module that looks for new clients */
 export const searchEngine = () => last(({ search }) => search?.engine) ?? null;
 
-/** Le noyau lit le métier par ces deux portes, sans connaître le registre */
+/** The core reads the trade through these two doors, without knowing the registry */
 export function connectTrade(): void {
   provideTrade(activeTrade);
   provideSearchTargets(() => ({
@@ -218,12 +221,12 @@ export function connectTrade(): void {
   }));
 }
 
-/* ---- E-mails, export, valeurs proposées ------------------------------------------------------------------------------ */
+/* ---- Emails, export, suggested values -------------------------------------------------------------------------------- */
 
 export const emailTokens = (): EmailToken[] =>
   activeModules().flatMap((module) => [...(module.email?.tokens ?? [])]);
 
-/** Liens que l'IA peut poser dans un e-mail à ce client */
+/** Links the AI can put in an email to this client */
 export const usableEmailLinks = (leadId: number): { token: string; about: string }[] =>
   activeModules().flatMap((module) =>
     (module.email?.tokens ?? []).flatMap(({ token, about }) => {
@@ -240,7 +243,7 @@ export function emailImage(leadId: number): EmailImage | null {
   return null;
 }
 
-/** Filtres de la liste des clients, avec la clé gardée dans les vues : « <module>:<filtre> » */
+/** Client list filters, with the key kept in views: “<module>:<filtre>” */
 export const moduleAiFilters = () =>
   activeModules().flatMap(({ manifest, ai }) =>
     (ai?.filters ?? []).map((filter) => ({ ...filter, key: `${manifest.id}:${filter.key}` })),

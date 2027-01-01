@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce que chaque ligne est devenue : ajoutée, déjà là, bloquée ou illisible */
+/** What became of each line: added, already there, blocked or unreadable */
 import { computed, reactive } from 'vue';
 
 import { tr, trServer } from '../../../shared/i18n';
@@ -10,10 +10,10 @@ import { blockedBy, recognisedBy } from './reasons';
 
 const props = defineProps<{ report: ImportReport }>();
 
-/** Un import peut avoir des milliers de lignes : les premières suffisent, les autres sont à un clic */
+/** An import can have thousands of lines: the first ones are enough, the others are one click away */
 const FIRST = 100;
 const whole = reactive(new Set<keyof ImportReport>());
-/** Combien restent cachées ; pour une poignée, autant tout montrer */
+/** How many stay hidden; for a handful, may as well show everything */
 const hidden = ({ key, lines }: Group) =>
   whole.has(key) || lines.length < FIRST * 1.2 ? 0 : lines.length - FIRST;
 
@@ -21,7 +21,7 @@ interface Group {
   key: keyof ImportReport;
   title: string;
   lines: { label: string; id?: number; reason?: string }[];
-  /** La raison du serveur, dans nos mots */
+  /** The server's reason, in our words */
   say: (reason: string) => string;
 }
 const groups = computed(() => {

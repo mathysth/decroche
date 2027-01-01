@@ -1,15 +1,14 @@
 import { CALM_QUERY } from './viewport';
 
-/** Défilement doux, ou immédiat pour qui a coupé les animations de son appareil */
+/** Smooth scrolling, or instant for anyone who turned off animations on their device */
 export const scrollMotion = (): ScrollBehavior =>
   window.matchMedia(CALM_QUERY).matches ? 'auto' : 'smooth';
 
 /**
- * Fait défiler la zone qui contient `el` (son plus proche parent en overflow auto ou scroll) jusqu'à lui.
- * Jamais scrollIntoView : il fait aussi défiler `.main` et `.shell` (overflow clip ou hidden), ce qui décale toute
- * l'application vers le haut et laisse un vide en bas (voir router.ts).
- * `start` : en haut, moins scroll-margin-top (16 px par défaut) ; `center` : au milieu de la zone ; `nearest` : du
- * minimum pour qu'il soit en entier à l'écran, tout de suite (choix au clavier dans une liste).
+ * Scrolls the area containing `el` (its closest parent with overflow auto or scroll) to it. Never scrollIntoView: it
+ * also scrolls `.main` and `.shell` (overflow clip or hidden), which shifts the whole app upward and leaves a gap at
+ * the bottom (see router.ts). `start`: at the top, minus scroll-margin-top (16 px by default); `center`: in the middle
+ * of the area; `nearest`: the minimum for it to be fully on screen, immediately (keyboard selection in a list).
  */
 export function revealInScrollArea(
   el: HTMLElement | null | undefined,

@@ -1,7 +1,10 @@
-/** Journal des gestes sensibles : suppressions de clients, ventes, paiements, et ce que les modules y ajoutent. Lu par les administrateurs. */
+/**
+ * Audit log of sensitive actions: deletions of clients, sales, payments, and what modules add to it. Read by
+ * administrators.
+ */
 import { tr } from './i18n.js';
 
-/** Un client supprimé se récupère pendant ce délai, puis il est effacé pour de bon */
+/** A deleted client can be recovered during this period, then is erased for good */
 export const TRASH_DAYS = 30;
 
 export const AUDIT_ACTIONS = [
@@ -17,7 +20,7 @@ export const AUDIT_ACTIONS = [
   'quote.signed',
 ] as const;
 export type CoreAuditAction = (typeof AUDIT_ACTIONS)[number];
-/** Un module a les siens : leur nom est dans son interface (`journal.actions`) */
+/** A module has its own: their name is in its interface (`journal.actions`) */
 export type AuditAction = CoreAuditAction | (string & {});
 
 export const AUDIT_LABELS: Record<CoreAuditAction, string> = {
@@ -33,7 +36,7 @@ export const AUDIT_LABELS: Record<CoreAuditAction, string> = {
   'quote.signed': tr('Devis signé ajouté'),
 };
 
-/** Une valeur avant et après ; null : il n'y en avait pas, ou plus */
+/** A value before and after; null: there was none, or no longer is */
 export interface AuditChange {
   field: string;
   before: unknown;
@@ -43,20 +46,20 @@ export interface AuditChange {
 export interface AuditEntry {
   id: number;
   at: string;
-  /** Null : l'outil, tout seul */
+  /** Null: the tool, on its own */
   userName: string | null;
   action: AuditAction;
   leadId: number | null;
   saleId: number | null;
-  /** Nom du client ; oublié quand il est effacé pour de bon */
+  /** Client's name; forgotten when the client is erased for good */
   subject: string | null;
   changes: AuditChange[];
-  /** Ce qu'un module a noté à côté, au moment du geste : la vente était déjà sous contrat… */
+  /** What a module noted alongside, at the time of the action: the sale was already under contract… */
   marks: Record<string, unknown>;
 }
 export interface AuditPage {
   entries: AuditEntry[];
-  /** À passer dans `before` pour la suite ; null à la fin */
+  /** To pass in `before` for the next page; null at the end */
   next: number | null;
 }
 
@@ -66,11 +69,11 @@ export interface TrashedClient {
   city: string | null;
   deletedAt: string;
   deletedBy: string | null;
-  /** Effacé pour de bon à partir de cette date */
+  /** Erased for good from this date */
   erasedAt: string;
 }
 
-/** Ce qui a changé entre deux états, champ par champ ; un ordre de clés différent ne compte pas */
+/** What changed between two states, field by field; a different key order doesn't count */
 export function changesBetween(before: object | null, after: object | null): AuditChange[] {
   const old = (before ?? {}) as Record<string, unknown>;
   const next = (after ?? {}) as Record<string, unknown>;

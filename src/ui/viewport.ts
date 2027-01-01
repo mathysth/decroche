@@ -1,14 +1,14 @@
 /**
- * Largeur d'écran partagée : les vues adaptent leur mise en page en CSS ; ce module ne sert qu'au
- * comportement. Seuils alignés sur les @media de styles/app.css.
+ * Shared screen width: views adapt their layout in CSS; this module is only for behavior. Breakpoints aligned with the
+ * @media of styles/app.css.
  */
 import { onScopeDispose, ref, type Ref } from 'vue';
 
-/** Une colonne à la fois : navigation en bas, liste, puis contenu en plein écran */
+/** One column at a time: navigation at the bottom, list, then content full screen */
 export const PHONE_QUERY = '(max-width: 860px)';
-/** Écran tactile : pas de survol, un appui long le remplace */
+/** Touch screen: no hover, a long press replaces it */
 export const TOUCH_QUERY = '(hover: none)';
-/** Réglage de l'appareil : pas de mouvement. Le CSS s'en charge seul (app.css), sauf pour un défilement lancé en code. */
+/** Device setting: no motion. CSS handles it on its own (app.css), except for a scroll started in code. */
 export const CALM_QUERY = '(prefers-reduced-motion: reduce)';
 
 export function useMediaQuery(query: string): Ref<boolean> {

@@ -1,4 +1,4 @@
-/** En-têtes de sécurité et refus de restaurer pendant un travail, par de vraies requêtes */
+/** Security headers and refusal to restore during a job, through real requests */
 import { readFileSync } from 'node:fs';
 
 import { expect, it } from 'vitest';

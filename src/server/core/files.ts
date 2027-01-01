@@ -1,4 +1,4 @@
-/** Les fichiers d'un module. Une page les dépose et les enregistre elle-même (`files.upload`, `ui.openFile`) : ils n'entrent pas ici. */
+/** A module's files. A page uploads and saves them itself (`files.upload`, `ui.openFile`): they do not come in here. */
 import { z } from 'zod';
 
 import { FILE_NAME_MAX } from '../../shared/files.js';

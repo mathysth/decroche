@@ -1,4 +1,4 @@
-/** Rendez-vous d'un client, rentrés à la main : l'application est l'agenda, rien n'est relié à un autre calendrier. */
+/** A client's appointments, entered by hand: the application is the calendar, nothing is connected to another one. */
 import type { Meeting, MeetingStatus } from '../../shared/types.js';
 import { NotFoundError } from '../lib/errors.js';
 import { currentUserId } from '../services/accounts/context.js';

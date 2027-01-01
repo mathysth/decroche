@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Codes d'activité ajoutés à la main, en plus de ceux des types de lieux choisis, et jusqu'où lire les réponses */
+/** Activity codes added by hand, on top of those of the chosen place types, and how far to read the responses */
 import { ref } from 'vue';
 
 import { Icon, InputCell } from '../../../../../sdk/components';
@@ -19,10 +19,10 @@ const { run } = useAction();
 const saveRules = (change: (rules: SireneNafRule[]) => SireneNafRule[]) =>
   props.save(({ sirene }) => ({ sirene: { ...sirene, naf: change(sirene.naf) } }));
 
-/** Autant que le serveur en accepte */
+/** As many as the server accepts */
 const MAX = 20;
 
-/** Code en cours d'écriture : sa place dans la liste, ou la fin pour un nouveau */
+/** Code being written: its place in the list, or the end for a new one */
 const editing = ref<number | null>(null);
 async function put(rule: SireneNafRule): Promise<void> {
   const at = editing.value!;

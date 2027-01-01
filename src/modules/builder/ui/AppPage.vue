@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une page d'un module écrit ici : /m/chantiers, /m/chantiers/detail/12 */
+/** A page of a module written here: /m/chantiers, /m/chantiers/detail/12 */
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -28,13 +28,13 @@ const context = computed(() =>
   }),
 );
 watch(
-  // Le routeur remet le titre de la zone à chaque adresse
+  // The router resets the zone's title at every address
   () => [place.value?.page.label, route.path] as const,
   ([label]) => label && setPageTitle(trServer(label)),
   { immediate: true, flush: 'post' },
 );
 
-/** Il s'est arrêté en route : on le dit au-dessus, sans cacher ce qui marche encore */
+/** It stopped midway: we say so above, without hiding what still works */
 const problem = ref('');
 watch([() => route.path, code], () => (problem.value = ''));
 </script>

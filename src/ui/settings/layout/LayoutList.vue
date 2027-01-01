@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les éléments d'un endroit : leur place, leur nom, montrés ou non. Chaque changement s'enregistre tout de suite. */
+/** The items of an area: their position, their name, shown or not. Each change is saved immediately. */
 import { computed, ref } from 'vue';
 
 import {
@@ -22,13 +22,13 @@ const props = defineProps<{ owner: LayoutOwner; area: LayoutArea; items: readonl
 const { run } = useAction();
 
 const current = computed(() => arranged(props.owner, props.area, props.items));
-/** Nom avant ce choix : celui du code pour l'équipe, celui de l'équipe pour soi */
+/** Name before this choice: the code's for the team, the team's for yourself */
 const originals = computed(() => {
   const before = props.owner === 'mine' ? arranged('team', props.area, props.items) : props.items;
   return new Map(before.map(({ key, label }) => [key, label]));
 });
 
-/** Tout l'endroit part à chaque fois : ce qui n'a jamais été touché garde alors sa place */
+/** The whole area is sent every time: what was never touched then keeps its position */
 const save = (change: (entries: LayoutEntry[]) => LayoutEntry[]): Promise<boolean> =>
   run('save', async () => {
     const entries = current.value.map(({ key, label, renamed, hidden }) => ({
@@ -41,7 +41,7 @@ const save = (change: (entries: LayoutEntry[]) => LayoutEntry[]): Promise<boolea
   }).then(Boolean);
 const patch = (key: string, fields: Partial<LayoutEntry>) =>
   save((entries) => entries.map((entry) => (entry.key === key ? { ...entry, ...fields } : entry)));
-/** Vide, ou son nom de départ : il le reprend, et suit de nouveau la langue de chacun */
+/** Empty, or its starting name: it takes it back, and follows each person's language again */
 const rename = (key: string, label: string) =>
   patch(key, { label: label === originals.value.get(key) ? '' : label });
 

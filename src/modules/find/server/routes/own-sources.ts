@@ -1,12 +1,12 @@
 /**
- * Sources et types de clients écrits dans l'interface, pour un administrateur seulement :
+ * Sources and client types written in the interface, for an administrator only:
  *
- * - GET    /sources/own/:id     → OwnSource, sans sa clé
+ * - GET    /sources/own/:id     → OwnSource, without its key
  * - POST   /sources/own         OwnSourceInput → OwnSource
- * - PUT    /sources/own/:id     OwnSourceInput → OwnSource (clé absente : on garde l'ancienne si le site est le même)
- * - DELETE /sources/own/:id     ses clients restent, ses réponses gardées partent
- * - POST   /sources/own/test    OwnSourceTestInput → OwnSourceTest : un appel, rien n'est enregistré
- * - POST   /sources/types, PUT et DELETE /sources/types/:id  BusinessTypeInput → SourcesSettingsResponse
+ * - PUT    /sources/own/:id     OwnSourceInput → OwnSource (no key: the old one is kept if the site is the same)
+ * - DELETE /sources/own/:id     its clients stay, its saved responses go
+ * - POST   /sources/own/test    OwnSourceTestInput → OwnSourceTest: one call, nothing is saved
+ * - POST   /sources/types, PUT and DELETE /sources/types/:id  BusinessTypeInput → SourcesSettingsResponse
  */
 import {
   BadRequestError,

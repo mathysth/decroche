@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ses horaires, comme il les dit : des heures, et les jours où elles valent */
+/** Their opening hours, as they say them: times, and the days they apply */
 import { computed, nextTick, ref } from 'vue';
 
 import { formatter } from '../../../../shared/base';
@@ -12,12 +12,12 @@ import Icon from '../../../components/Icon.vue';
 const hours = defineModel<HoursDraft[]>({ required: true });
 const fmt = formatter(currentLocale());
 
-/** Celles qu'on vient d'ajouter ne comptent pas tant qu'elles sont vides */
+/** Those just added don't count while they're empty */
 const known = computed(() => hours.value.filter(({ start, end }) => start && end));
 const closed = computed(() =>
   fmt.list(closedDays(known.value).map((day) => tr('le {day}', { day: fmt.weekday(day) }))),
 );
-/** Il manque une heure, et on est passé à autre chose : pas de rouge sur la ligne qu'on remplit */
+/** A time is missing, and you moved on: no red on the line being filled */
 const current = ref<number | null>(null);
 const isMissing = (line: HoursDraft, hour: string): boolean =>
   line.key !== current.value && !hour && !!(line.start || line.end);

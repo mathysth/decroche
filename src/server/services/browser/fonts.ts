@@ -1,10 +1,10 @@
-/** Polices de la marque glissées dans les pages imprimées ou filmées : elles s'affichent sans réseau */
+/** Brand fonts slipped into printed or filmed pages: they display with no network */
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 let fontCssCache: string | null = null;
 
-/** Figtree et Newsreader en data: URI ; vide si introuvables (polices système) */
+/** Figtree and Newsreader as data: URIs; empty if not found (system fonts) */
 export async function brandFontCss(): Promise<string> {
   if (fontCssCache !== null) return fontCssCache;
   const fonts: [family: string, file: string, weights: string][] = [
@@ -29,7 +29,7 @@ export async function brandFontCss(): Promise<string> {
       );
     }
   } catch {
-    // Polices pas installées : celles du système
+    // Fonts not installed: the system ones
   }
   fontCssCache = rules.join('\n');
   return fontCssCache;

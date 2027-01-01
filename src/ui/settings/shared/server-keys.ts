@@ -1,4 +1,4 @@
-/** Une clé ne se tape ni ne se lit dans l'application : on dit seulement où la ranger */
+/** A key is neither typed nor read in the app: we only say where to put it */
 import { tr } from '../../../shared/i18n';
 
 export const WHERE_KEYS_GO = tr(

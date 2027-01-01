@@ -1,4 +1,4 @@
-/** Charte de Décroche (/brand) */
+/** Décroche brand guidelines (/brand) */
 export const brand: Record<string, string> = {
   'La charte': 'Brand guide',
   'Au bout du fil, un client.': 'At the end of the line, a client.',

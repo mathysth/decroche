@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Connexion, montée seule par main.ts tant qu'il n'y a pas de session. En local et sans aucun compte, elle
- * crée le premier administrateur. Le combiné du logo répond : il sonne pendant l'essai et se décroche quand ça passe.
+ * Sign-in, mounted alone by main.ts while there is no session. Locally and with no account at all, it creates the first
+ * administrator. The logo's handset responds: it rings during the attempt and is picked up when it goes through.
  */
 import { onMounted, reactive, ref } from 'vue';
 
@@ -21,7 +21,7 @@ const visible = ref(false);
 const error = ref<string | null>(null);
 const fields = ref<HTMLFormElement | null>(null);
 
-/** Sauf au doigt : le clavier s'ouvrirait par-dessus la page */
+/** Except on touch: the keyboard would open over the page */
 function focusField(selector: string): void {
   if (window.matchMedia(TOUCH_QUERY).matches) return;
   fields.value?.querySelector<HTMLInputElement>(selector)?.focus();
@@ -46,13 +46,13 @@ async function submit(): Promise<void> {
       });
     else await api.post('/auth/login', { email: form.email, password: form.password });
     call.value = 'up';
-    // L'application se charge avec la session ; l'adresse demandée est gardée
+    // The app loads with the session; the requested address is kept
     window.setTimeout(() => window.location.reload(), 260);
   } catch (e) {
     call.value = 'rest';
     error.value =
       e instanceof ApiError ? e.message : tr('Le serveur ne répond pas. Réessaie dans un instant.');
-    // Seul un mot de passe refusé est à retaper : après une coupure ou trop d'essais, il reste là
+    // Only a refused password needs retyping: after a dropped connection or too many attempts, it stays
     if (e instanceof ApiError && e.status === 401) form.password = '';
     focusField('[name=password]');
   }
@@ -143,7 +143,7 @@ async function submit(): Promise<void> {
       <LocaleSwitch />
     </div>
 
-    <!-- Le fil part du formulaire : à droite sur ordinateur, au-dessus sur téléphone -->
+    <!-- The cord starts from the form: on the right on desktop, above on phone -->
     <div class="line">
       <p>{{ tr('Au bout du fil, un client.') }}</p>
       <img :src="cord" alt="" width="1536" height="1024" />
@@ -241,7 +241,7 @@ h1 {
   letter-spacing: -0.04em;
 }
 
-/* Le combiné reste entier, le fil touche toujours le bord gauche */
+/* The handset stays whole, the cord always touches the left edge */
 .line img {
   position: absolute;
   bottom: 0;

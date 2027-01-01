@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une liste à remplir, sans IA ni code : son nom, ses champs, et le module est écrit */
+/** A list to fill in, with no AI or code: its name, its fields, and the module is written */
 import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -45,7 +45,7 @@ const lines = ref<Line[]>([
   line(tr('Étape'), 'choice', tr('À faire, En cours, Terminé')),
   line(tr('Client'), 'client'),
 ]);
-/** Chaque ligne suit un client au plus */
+/** Each line follows at most one client */
 const typesOf = (own: Line) =>
   FIELD_TYPES.filter(
     (type) =>

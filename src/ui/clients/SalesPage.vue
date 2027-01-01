@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ses ventes : ce qu'il a acheté, ce qu'il doit encore, ses devis */
+/** Their sales: what they bought, what they still owe, their quotes */
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -28,7 +28,7 @@ const sales = ref<Sale[] | null>(null);
 const error = ref('');
 let turn = 0;
 async function load(): Promise<void> {
-  // Deux gestes rapprochés : seule la dernière réponse compte
+  // Two gestures close together: only the last response counts
   const mine = ++turn;
   error.value = '';
   try {
@@ -43,13 +43,13 @@ void load();
 
 const creating = ref(false);
 const withQuote = ref(false);
-/** Les produits d'abord : la vente s'ouvre remplie avec ce qu'on comptait lui vendre */
+/** Products first: the sale opens filled in with what we planned to sell them */
 async function open(quote = false): Promise<void> {
   withQuote.value = quote;
   if (!products.value.length) await loadProducts().catch(() => undefined);
   creating.value = true;
 }
-/** Une vente gagnée ou un paiement change aussi où on en est avec lui */
+/** A won sale or a payment also changes where we stand with them */
 function refresh(): void {
   void load();
   void reload();
@@ -60,7 +60,7 @@ function sold(sale: Sale): void {
   refresh();
 }
 
-/** `?new=1`, quand il vient de dire oui */
+/** `?new=1`, when they have just said yes */
 watch(
   () => route.query.new,
   async (wanted) => {

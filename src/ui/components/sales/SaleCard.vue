@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une vente sur la fiche d'un client : ce qui est vendu, ce qu'il a payé, ses devis */
+/** A sale on a client's record: what is sold, what they paid, their quotes */
 import { computed, onUnmounted, watch } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -26,7 +26,10 @@ import UiMenu from '../ui/UiMenu.vue';
 const props = defineProps<{ sale: Sale; client: QuoteClient }>();
 const emit = defineEmits<{ changed: [] }>();
 
-/** La vente relue arrive par la prop ; supprimée, sa carte disparaît. D'ici là, un geste repartirait de l'ancienne. */
+/**
+ * The reloaded sale arrives through the prop; if deleted, its card disappears. Until then, an action would start again
+ * from the old one.
+ */
 let refreshed: (() => void) | undefined;
 watch(
   () => props.sale,
@@ -237,7 +240,7 @@ h3 {
 }
 
 @media (max-width: 860px) {
-  /* Un devis s'ouvre au pouce */
+  /* A quote opens with the thumb */
   li a {
     padding-block: 11px;
   }

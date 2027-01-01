@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** À côté d'un module livré avec Décroche : lire son code, le changer, l'emporter */
+/** Next to a module shipped with Décroche: read its code, change it, take it with you */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 

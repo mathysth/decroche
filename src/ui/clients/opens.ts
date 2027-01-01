@@ -1,4 +1,4 @@
-/** Un e-mail parti de Décroche a-t-il été ouvert : en quelques mots, et ce qu'on peut en conclure */
+/** Was an e-mail sent from Décroche opened: in a few words, and what can be concluded */
 import type { EmailOpens, SentEmails } from '../../shared/email-tracking';
 import { tr } from '../../shared/i18n';
 import { ago, dayDiff, hourOf } from './words';
@@ -14,7 +14,7 @@ export function opensText({ openedAt, lastOpenedAt, opens, maybeOpenedAt }: Emai
   return maybeOpenedAt ? tr('Peut-être ouvert') : tr('Pas encore ouvert');
 }
 
-/** « 3 e-mails envoyés, il en a ouvert 1 » */
+/** “3 e-mails sent, they opened 1” */
 export function opensSummary({ sent, opened, maybe }: SentEmails): string {
   const sentText = tr('{count} {count:e-mail envoyé|e-mails envoyés} d’ici', { count: sent });
   if (opened) return `${sentText}, ${tr('{count} {count:ouvert|ouverts}', { count: opened })}`;

@@ -1,4 +1,4 @@
-/** Modules allumés, modules distants et leurs secrets : table `modules`. Lue une fois par base ouverte. */
+/** Turned-on modules, remote modules and their secrets: `modules` table. Read once per open database. */
 import { db, nowIso } from '../db/index.js';
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -11,11 +11,11 @@ export interface ModuleRow {
   url: string | null;
   secret: string | null;
   manifest_json: string | null;
-  /** Droits acceptés par un administrateur */
+  /** Permissions accepted by an administrator */
   permissions_json: string | null;
 }
 
-/** Une restauration rouvre une autre base : ce qui était lu de l'ancienne ne vaut plus */
+/** A restore reopens another database: what was read from the old one no longer holds */
 const cache = new WeakMap<DatabaseSync, Map<string, ModuleRow>>();
 
 export function moduleRows(): ReadonlyMap<string, ModuleRow> {
@@ -84,7 +84,7 @@ export function updateRemote(
   changed();
 }
 
-/** Un module écrit dans l'application qu'on supprime : son choix allumé ou éteint et ses échéanciers partent avec */
+/** A module written in the application that gets deleted: its on or off choice and its payment schedules go with it */
 export function forgetModule(id: string): void {
   db().prepare("DELETE FROM modules WHERE id = ? AND source = 'code'").run(id);
   db().prepare('DELETE FROM sale_plans WHERE module_id = ?').run(id);

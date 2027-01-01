@@ -1,7 +1,4 @@
-/**
- * Vues enregistrées de la page Clients : chargement, filtres d'une vue appliqués à un prospect, nombre de
- * prospects par vue.
- */
+/** Saved views of the Clients page: loading, a view's filters applied to a lead, number of leads per view. */
 import { ref } from 'vue';
 
 import { everOpened } from '../shared/email-tracking';
@@ -28,7 +25,7 @@ import { hasCallback, hasEmailTodo, inSegment } from './stages';
 export const views = ref<LeadView[]>([]);
 export const viewsLoaded = ref(false);
 
-/** Une liste triée par un module éteint montrerait tout le monde : elle attend son retour */
+/** A list sorted by a disabled module would show everyone: it waits for its return */
 export const isUsable = ({ filters }: LeadView): boolean =>
   Object.entries(filters.modules).every(
     ([id, values]) => !values.length || moduleFilters.value.some((filter) => filter.id === id),
@@ -44,16 +41,16 @@ export const cityOf = (lead: LeadSummary): string => (lead.city ?? '').trim() ||
 export const assignedOf = (lead: LeadSummary): string =>
   lead.assignedUserId === null ? 'none' : String(lead.assignedUserId);
 
-/** Pages chez un réseau social ou un hébergeur : pas un site à lui */
+/** Pages on a social network or a host: not a site of their own */
 const NOT_A_WEBSITE =
   /(^|\.)(facebook\.com|fb\.com|instagram\.com|linktr\.ee|linkedin\.com|tiktok\.com|youtube\.com|x\.com|twitter\.com|google\.com)$/;
-/** A un site internet */
+/** Has a website */
 export function hasOwnWebsite(lead: Pick<LeadSummary, 'website'>): boolean {
   const host = hostOf(lead.website);
   return !!host && !NOT_A_WEBSITE.test(host.toLowerCase());
 }
 
-/** On lui vend ce produit, et ce champ est rempli (ou pas encore) */
+/** We sell them this product, and this field is filled in (or not yet) */
 export function hasProductField(plan: SalesPlan | null, key: string): boolean {
   const { productId, fieldId, filled } = readProductFieldKey(key);
   if (!plan?.productIds.includes(productId)) return false;
@@ -63,7 +60,7 @@ export function hasProductField(plan: SalesPlan | null, key: string): boolean {
   return fields.every((field) => isFilled(field.id)) === filled;
 }
 
-/** « avec lien du site », « à compléter » : le champ garde son nom de la page Produits ; undefined s'il a été retiré */
+/** “with site link”, “to complete”: the field keeps its name from the Products page; undefined if it was removed */
 export function productFieldState(
   fields: readonly { id: string; label: string }[],
   key: string,
@@ -72,7 +69,7 @@ export function productFieldState(
   if (fieldId === EVERY_FIELD) return filled ? tr('tout rempli') : tr('à compléter');
   const label = fields.find((item) => item.id === fieldId)?.label;
   if (!label) return undefined;
-  // « URL » reste « URL »
+  // “URL” stays “URL”
   const field = /^\p{Lu}(?!\p{Lu})/u.test(label)
     ? label.charAt(0).toLowerCase() + label.slice(1)
     : label;
@@ -80,8 +77,8 @@ export function productFieldState(
 }
 
 /**
- * On lui vend l'un de ces produits ; pour un produit trié par ses champs, il les faut tous comme demandé, même si le
- * produit est aussi choisi en entier.
+ * We sell them one of these products; for a product filtered by its fields, all must match as requested, even if the
+ * product is also chosen as a whole.
  */
 function isSold(plan: SalesPlan | null, { products: whole, productFields }: ViewFilters): boolean {
   const productOf = (key: string) => readProductFieldKey(key).productId;
@@ -92,7 +89,7 @@ function isSold(plan: SalesPlan | null, { products: whole, productFields }: View
   );
 }
 
-/** A-t-il au moins une des valeurs à écarter ? Chacune se lit comme le filtre du même nom. */
+/** Do they have at least one of the values to exclude? Each reads like the filter of the same name. */
 function isExcluded(lead: LeadSummary, excluded: Excluded, now: Date): boolean {
   if (!hasExclusions(excluded)) return false;
   const has = (only: Partial<ViewFilters>) => matchesView(lead, { ...EMPTY_FILTERS, ...only }, now);
@@ -112,7 +109,7 @@ function isExcluded(lead: LeadSummary, excluded: Excluded, now: Date): boolean {
   );
 }
 
-/** Le prospect entre-t-il dans les filtres de la vue ? (un filtre vide ne filtre pas) */
+/** Does the lead fit the view's filters? (an empty filter doesn't filter) */
 export function matchesView(lead: LeadSummary, filters: ViewFilters, now = new Date()): boolean {
   if (filters.segment && !inSegment(lead, filters.segment, now)) return false;
   if (filters.todos.includes('callback') && !hasCallback(lead, now)) return false;
@@ -157,7 +154,7 @@ const sortedModules = (modules: ViewFilters['modules']) =>
     .map(([key, values]) => [key, sortedValues(values)] as const)
     .sort(([a], [b]) => a.localeCompare(b));
 
-/** Mêmes filtres (l'ordre des valeurs choisies ne compte pas) */
+/** Same filters (the order of chosen values doesn't matter) */
 export function sameFilters(a: ViewFilters, b: ViewFilters): boolean {
   const norm = (f: ViewFilters) =>
     JSON.stringify({

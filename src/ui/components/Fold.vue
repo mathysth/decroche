@@ -1,25 +1,25 @@
 <script lang="ts">
-/** Parties laissées ouvertes : elles le restent sur la fiche suivante */
+/** Sections left open: they stay open on the next record */
 const opened = new Set<string>();
 </script>
 
 <script setup lang="ts">
-/** Ce qui peut attendre un clic de plus : un titre qui s'ouvre sur place */
+/** What can wait one more click: a title that opens in place */
 import Icon from './Icon.vue';
 
 const props = defineProps<{
   title: string;
   hint?: string;
   count?: number;
-  /** Retient qu'on l'a ouverte, d'une fiche à l'autre */
+  /** Remembers that it was opened, from one record to the next */
   name?: string;
-  /** Dans une fiche ou un panneau : titre plus petit, contenu aéré */
+  /** In a record or a panel: smaller title, airy content */
   small?: boolean;
 }>();
 const open = defineModel<boolean>('open', { default: false });
 if (props.name && opened.has(props.name)) open.value = true;
 
-/** Au clic seulement : une partie ouverte d'office ne s'ouvre pas aussi sur les fiches suivantes */
+/** On click only: a section opened by default doesn't also open on the following records */
 function remember(): void {
   if (!props.name) return;
   if (open.value) opened.delete(props.name);
@@ -94,7 +94,7 @@ summary svg {
   font-size: var(--fs-15);
 }
 
-/* La place manque : c'est la précision qui se coupe, pas le titre */
+/* Space is short: the extra detail gets cut off, not the title */
 .section-title:has(~ .hint) {
   flex: none;
 }

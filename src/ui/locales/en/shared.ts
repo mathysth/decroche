@@ -1,4 +1,4 @@
-/** Composants partagés, dates, statuts, messages : ce qui sert à plusieurs parties */
+/** Shared components, dates, statuses, messages: what is used by several parts */
 export const shared: Record<string, string> = {
   hier: 'yesterday',
   'aujourd’hui': 'today',

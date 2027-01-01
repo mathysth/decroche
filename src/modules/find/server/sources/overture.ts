@@ -1,9 +1,9 @@
 /**
- * Overture Maps Places (gratuit, monde entier) : fichiers GeoParquet publics sur S3, lus avec DuckDB par plages HTTP.
- * La dernière publication et les fichiers de chaque partition (avec leur boîte englobante) viennent du catalogue STAC
- * (https://stac.overturemaps.org/catalog.json, champ `latest`) : rien n'est écrit en dur. Seuls les fichiers qui
- * recouvrent la zone sont lus, filtrés sur bbox et taxonomy.primary (la colonne `categories` a été retirée en
- * septembre 2026). Licences : CDLA Permissive 2.0 ou Apache 2.0 selon la source, gardée pour chaque fiche.
+ * Overture Maps Places (free, worldwide): public GeoParquet files on S3, read with DuckDB through HTTP ranges. The
+ * latest release and the files of each partition (with their bounding box) come from the STAC catalog
+ * (https://stac.overturemaps.org/catalog.json, `latest` field): nothing is hardcoded. Only the files that overlap the
+ * area are read, filtered on bbox and taxonomy.primary (the `categories` column was removed in September 2026).
+ * Licenses: CDLA Permissive 2.0 or Apache 2.0 depending on the source, kept for each record.
  * https://docs.overturemaps.org/guides/places/  https://docs.overturemaps.org/attribution/
  */
 import { FetchError, fetchJson } from '../../../../sdk/server.js';
@@ -38,7 +38,7 @@ export interface OvertureIndex {
   partitions: OverturePartition[];
 }
 
-/** Dernière publication et fichiers de la collection places/place (gardés 24 h) */
+/** Latest release and files of the places/place collection (kept 24 h) */
 export async function overtureIndex(): Promise<OvertureIndex> {
   const cached = cachedValue<OvertureIndex>('overture-index', 24 * 3_600_000);
   if (cached) return cached;
@@ -73,13 +73,13 @@ export async function overtureIndex(): Promise<OvertureIndex> {
   return index;
 }
 
-/** Requête DuckDB sur les fichiers de la zone ; pur, testé dans overture.spec.ts */
+/** DuckDB query on the area's files; pure, tested in overture.spec.ts */
 export function overtureSql(input: {
   files: readonly string[];
   bbox: readonly [number, number, number, number];
   categories: readonly string[];
   minConfidence: number;
-  /** Cherchés dans le nom, pour les types sans catégorie */
+  /** Searched in the name, for types with no category */
   words?: readonly string[];
 }): string {
   const [west, south, east, north] = input.bbox;
@@ -124,7 +124,7 @@ interface OvertureSource {
   license?: string | null;
 }
 
-/** Lignes DuckDB → fiches ; pur, testé dans overture.spec.ts */
+/** DuckDB rows → records; pure, tested in overture.spec.ts */
 export function overtureRecords(
   rows: readonly Record<string, unknown>[],
   kindOf: (category: string, name: string) => EntityKind | null,

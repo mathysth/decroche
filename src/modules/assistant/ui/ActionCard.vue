@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une action proposée : ce qui va changer, chez qui, et le bouton qui le fait. Rien ne se passe avant ce clic. */
+/** A proposed action: what will change, for whom, and the button that does it. Nothing happens before that click. */
 import { computed, ref } from 'vue';
 
 import { Icon, Spinner } from '../../../sdk/components';
@@ -13,7 +13,7 @@ const emit = defineEmits<{ run: []; dismiss: [] }>();
 
 prepareNames(props.proposed.action);
 const card = computed(() => describe(props.proposed.action));
-/** Au-delà, la liste cacherait le bouton */
+/** Beyond that, the list would hide the button */
 const SHORT = 6;
 const all = ref(false);
 const lines = computed(() => (all.value ? card.value.lines : card.value.lines.slice(0, SHORT)));

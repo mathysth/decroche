@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Dépense maximale d'une recherche. Vide : le plafond des réglages. Rendue en quittant le champ ou avec Entrée. */
+/** Maximum spend of a search. Empty: the cap from the settings. Committed on leaving the field or pressing Enter. */
 import { ref, watch } from 'vue';
 
 import { UiField } from '../../../../sdk/components';
@@ -17,11 +17,11 @@ const MIN_USD = 0.1;
 const MAX_USD = 1000;
 
 const props = defineProps<{
-  /** En dollars ; null : le plafond des réglages */
+  /** In dollars; null: the cap from the settings */
   modelValue: number | null;
-  /** Plafond des réglages, montré quand le champ est vide */
+  /** Cap from the settings, shown when the field is empty */
   usualUsd: number | null;
-  /** Remplace l'explication habituelle */
+  /** Replaces the usual explanation */
   hint?: string;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [usd: number | null] }>();

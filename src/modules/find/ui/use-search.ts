@@ -1,4 +1,4 @@
-/** Une recherche ouverte : son état, relu pendant qu'elle tourne, et une action à la fois dessus */
+/** An open search: its state, reread while it runs, and one action at a time on it */
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 
 import { api, ApiError, errorMessage, refreshSummary, toast } from '../../../sdk/ui';
@@ -15,14 +15,14 @@ export function useSearch(id: number) {
   const busy = ref(false);
   const active = computed(() => !!detail.value && isActive(detail.value.status));
 
-  /** Changements faits ici : une lecture partie avant l'un d'eux est déjà périmée à son arrivée */
+  /** Changes made here: a read sent before one of them is already stale when it arrives */
   let edits = 0;
-  /** Le nouvel état que le serveur rend après une action */
+  /** The new state the server returns after an action */
   function update(next: DiscoverySearchDetail): void {
     edits += 1;
     detail.value = keepSame(detail.value, next);
   }
-  /** Un candidat modifié (contact, concurrent, autre site) : la réponse du serveur prend sa place */
+  /** A modified candidate (contact, competitor, other site): the server's response takes its place */
   function replaceItem(item: DiscoveryItem): void {
     if (!detail.value) return;
     edits += 1;
@@ -30,7 +30,7 @@ export function useSearch(id: number) {
     detail.value = { ...detail.value, items };
   }
 
-  /* ---- Lire, une fois après l'autre : une vieille réponse n'arrive jamais après une plus récente ---- */
+  /* ---- Read, one after another: an old response never arrives after a more recent one --------------- */
   let line = Promise.resolve();
   let waiting = 0;
   async function read(): Promise<void> {
@@ -50,7 +50,7 @@ export function useSearch(id: number) {
     return (line = line.then(read).finally(() => (waiting -= 1)));
   }
 
-  /** Une action à la fois ; faux si elle n'est pas passée */
+  /** One action at a time; false if it didn't go through */
   async function attempt(task: () => Promise<void>): Promise<boolean> {
     if (busy.value) return false;
     busy.value = true;
@@ -64,7 +64,7 @@ export function useSearch(id: number) {
       busy.value = false;
     }
   }
-  /** Action dont la réponse est le nouvel état de la recherche */
+  /** Action whose response is the new state of the search */
   const act = (task: () => Promise<DiscoverySearchDetail>) =>
     attempt(async () => update(await task()));
 
@@ -76,7 +76,7 @@ export function useSearch(id: number) {
     }, 3000);
   });
   onUnmounted(() => window.clearInterval(timer));
-  // Fini : la liste et le budget du mois ont bougé
+  // Finished: the list and the month's budget have moved
   watch(active, (now, before) => {
     if (!before || now) return;
     void loadSearches();

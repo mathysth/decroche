@@ -1,4 +1,4 @@
-/** Comptes et sessions en base */
+/** Accounts and sessions in the database */
 import type {
   AccountOption,
   AccountView,
@@ -72,7 +72,7 @@ export function updateUser(
     .run(...entries.map(([, value]) => value as string | number | null), id);
 }
 
-/** Administrateurs actifs : on ne retire jamais le dernier (sinon plus personne ne gère les comptes) */
+/** Active admins: the last one is never removed (otherwise no one manages accounts anymore) */
 export function activeAdminCount(): number {
   return (
     db().prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1").get() as {
@@ -124,11 +124,11 @@ export function accountOptions(): AccountOption[] {
 }
 
 /**
- * Premier administrateur : tout ce qui existait avant les comptes lui est attribué — prospects, appels,
- * événements, validations d'envoi, textes modifiés et recherches sans auteur.
+ * First administrator: everything that existed before accounts is assigned to them: leads, calls, events, sending
+ * approvals, edited texts and searches with no author.
  */
 export function attributeExistingRows(adminId: number): void {
-  // Appelée dans la transaction qui crée le premier admin (pas de transaction imbriquée en SQLite)
+  // Called inside the transaction that creates the first admin (no nested transaction in SQLite)
   {
     const database = db();
     database
@@ -179,8 +179,8 @@ export function insertSession(input: {
 }
 
 /**
- * Compte d'une session valable (non expirée, compte actif). La session est prolongée de SESSION_TTL_MS au plus une fois
- * par heure ; `touched` dit au serveur de renvoyer le cookie avec la nouvelle durée.
+ * Account of a valid session (not expired, active account). The session is extended by SESSION_TTL_MS at most once an
+ * hour; `touched` tells the server to send the cookie again with the new lifetime.
  */
 export function sessionUser(
   tokenHash: string,
@@ -216,7 +216,7 @@ export function deleteSession(tokenHash: string): void {
   db().prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
 }
 
-/** Ferme les sessions d'un compte, sauf éventuellement celle en cours (changement de mot de passe) */
+/** Closes an account's sessions, except possibly the current one (password change) */
 export function deleteUserSessions(userId: number, exceptTokenHash: string | null = null): void {
   db()
     .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash IS NOT ?')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce que la lecture de son site a laissé en suspens : une fois vérifié, ça disparaît de la liste */
+/** What reading their site left unresolved: once checked, it disappears from the list */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -7,13 +7,13 @@ import { useLead } from '../../components/panel/context';
 import { focusAt, removeWithUndo } from './lines';
 
 const props = defineProps<{
-  /** À quel point la lecture est sûre, de 0 à 1 */
+  /** How reliable the reading is, from 0 to 1 */
   confidence: number;
 }>();
 const notes = defineModel<string[]>({ required: true });
 const { lead } = useLead();
 
-/** Une fiche remplie à la main n'a pas été lue */
+/** A record filled in by hand hasn't been read */
 const trust = computed(() => {
   if (!lead.value?.collection) return '';
   const percent = Math.round(props.confidence * 100);

@@ -1,54 +1,54 @@
 /**
- * Le métier des clients qu'on cherche : types d'établissements, questions posées à leur propos, champs en plus
- * dans leur fiche. Le noyau n'en connaît aucun : les modules allumés les décrivent dans leur manifeste. Sans eux, il reste
- * un seul type, « Entreprise ».
+ * The trade of the clients we look for: types of businesses, questions asked about them, extra fields in their record.
+ * The core knows none: enabled modules describe them in their manifest. Without them, a single type remains,
+ * “Business”.
  *
- * Lu par le serveur et par l'interface, qui donnent chacun leur façon de le savoir (`provideTrade`).
+ * Read by the server and by the interface, which each provide their own way of knowing it (`provideTrade`).
  */
 import { quoted, tr, trServer } from './i18n.js';
 
-/** Ce qu'une fiche peut porter en plus : ses salles et leurs tarifs, ses horaires, ce qu'il y a sur place */
+/** What a record can additionally hold: its rooms and their rates, its opening hours, what is available on site */
 export const RECORD_SECTIONS = ['rooms', 'hours', 'on-site'] as const;
 export type RecordSection = (typeof RECORD_SECTIONS)[number];
 
-/** Un type d'établissement. L'identifiant est gardé dans la base : il ne change plus une fois publié. */
+/** A type of business. The identifier is kept in the database: it no longer changes once published. */
 export interface LeadKind {
   id: string;
-  /** « Studio » */
+  /** “Studio” */
   label: string;
-  /** « Studios » */
+  /** “Studios” */
   plural: string;
-  /** Pour l'IA : comment le reconnaître, en une ligne */
+  /** For the AI: how to recognize it, in one line */
   about: string;
-  /** Proposé d'office quand on n'en sait rien. Le premier type, si aucun ne le dit. */
+  /** Suggested by default when nothing is known. The first type, if none says so. */
   usual?: boolean;
-  /** Quand on connaît sa capacité : « lieu de {seats} places » */
+  /** When its capacity is known: “{seats}-seat venue” */
   sized?: string;
-  /** Première phrase au téléphone, avec {name} : son nom */
+  /** First sentence on the phone, with {name}: its name */
   opening?: string;
-  /** Mots qui le désignent dans la recherche de clients, en minuscules et sans accent : expression régulière */
+  /** Words that refer to it in the client search, lowercase and without accents: regular expression */
   words?: { fr: string; en: string };
-  /** Parties de la fiche qui ont un sens pour lui : affichées, et lues par l'IA sur son site */
+  /** Parts of the record that make sense for it: displayed, and read by the AI on its website */
   sections?: readonly RecordSection[];
-  /** Écrit dans les réglages, pas par un module : on peut encore chercher autre chose */
+  /** Written in the settings, not by a module: something else can still be searched for */
   own?: boolean;
 }
 
-/** Clé d'un champ dans la fiche : `<module>.<champ>` */
+/** Key of a field in the record: `<module>.<champ>` */
 export type RecordFieldValue = string | number | boolean | null;
 export const RECORD_FIELD_TYPES = ['text', 'long-text', 'number', 'boolean', 'choice'] as const;
 
-/** Un champ de plus dans la fiche : affiché, modifiable, enregistré, et rempli par l'IA si `ask` est écrit */
+/** One more field in the record: displayed, editable, saved, and filled in by the AI if `ask` is written */
 export interface RecordField {
-  /** Lettres, chiffres et _ ; ne change plus une fois publiée */
+  /** Letters, digits and _; no longer changes once published */
   key: string;
   label: string;
   type: (typeof RECORD_FIELD_TYPES)[number];
-  /** « m² », « couverts »… après un nombre */
+  /** “m²”, “seats”… after a number */
   unit?: string;
-  /** Pour `choice` */
+  /** For `choice` */
   choices?: readonly string[];
-  /** Ce que l'IA doit chercher sur son site. Absent : on le remplit à la main. */
+  /** What the AI must look for on its website. Absent: it is filled in by hand. */
   ask?: string;
 }
 export interface RecordFieldGroup {
@@ -59,40 +59,42 @@ export interface RecordFieldGroup {
 export const recordFieldKey = (moduleId: string, field: Pick<RecordField, 'key'>): string =>
   `${moduleId}.${field.key}`;
 
-/** Une chose à trouver sur chaque candidat d'une recherche */
+/** One thing to find on each candidate of a search */
 export interface SearchColumn {
   key: string;
   label: string;
   description: string;
-  /** Toujours demandée, et impossible à retirer. Sinon elle s'ajoute seulement si rien ne la demande déjà (`matches`). */
+  /**
+   * Always requested, and impossible to remove. Otherwise it is only added if nothing already asks for it (`matches`).
+   */
   always?: boolean;
-  /** Seulement pour ces types ; tous s'il est absent */
+  /** Only for these types; all if absent */
   kinds?: readonly string[];
-  /** Expression régulière : une colonne dont la clé ou le nom y répond dit la même chose. Mise en tête de la carte. */
+  /** Regular expression: a column whose key or name matches it says the same thing. Put at the top of the card. */
   matches?: string;
 }
 
-/** Ce que veut dire « c'est bien le genre de client qu'on cherche », vérifié pour chaque candidat */
+/** What “this is indeed the kind of client we are looking for” means, checked for each candidate */
 export interface SearchFit {
-  /** Critère gardé avec les résultats, relu tel quel : il ne change plus une fois publié */
+  /** Criterion kept with the results, reread as is: it no longer changes once published */
   label: string;
   description: string;
-  /** « Loue des salles ou prend des réservations » */
+  /** “Rents rooms or takes bookings” */
   short: string;
   no: string;
   unclear: string;
-  /** Quoi faire quand on n'est pas sûr */
+  /** What to do when unsure */
   check: string;
-  /** Ce n'est aucun des types */
+  /** It is none of the types */
   outOfScope: string;
 }
 
-/** Un établissement d'une base ouverte écarté d'office : un de ces mots est dans son nom */
+/** A business from an open database discarded by default: one of these words is in its name */
 export interface SearchExclusion {
-  /** Seulement pour ce type ; tous s'il est absent */
+  /** Only for this type; all if absent */
   kind?: string;
   words: readonly string[];
-  /** « Studio de radio ou de télévision » */
+  /** “Radio or television studio” */
   reason: string;
 }
 
@@ -100,7 +102,7 @@ export interface Trade {
   kinds: readonly LeadKind[];
   columns: readonly SearchColumn[];
   fit: SearchFit | null;
-  /** Demandes proposées dans Trouver ; la première montre comment écrire la sienne */
+  /** Requests suggested in Find; the first one shows how to write your own */
   examples: readonly string[];
   recordFields: readonly RecordFieldGroup[];
 }
@@ -113,7 +115,7 @@ export const NO_TRADE: Trade = {
 };
 
 let read: () => Trade = () => NO_TRADE;
-/** Appelé une fois de chaque côté ; relu à chaque usage, donc un module allumé compte tout de suite */
+/** Called once on each side; reread on every use, so an enabled module counts right away */
 export function provideTrade(next: () => Trade): void {
   read = next;
 }
@@ -128,37 +130,37 @@ const ANY: LeadKind = {
   about: 'toute entreprise',
   usual: true,
 };
-/** Une recherche qui vise tous les types à la fois */
+/** A search that targets all types at once */
 export const EVERY_KIND = 'both';
-/** Un candidat qui n'est d'aucun type */
+/** A candidate of no type */
 export const OTHER_KIND = 'other';
 
-/** Jamais vide. « Entreprise » reste tant qu'aucun module ne décrit un métier : tes propres types ne limitent rien. */
+/** Never empty. “Business” remains as long as no module describes a trade: your own types limit nothing. */
 export function leadKinds(): readonly LeadKind[] {
   const { kinds } = trade();
   return kinds.some(({ own }) => !own) ? kinds : [...kinds, ANY];
 }
 export const usualKind = (): LeadKind => leadKinds().find(({ usual }) => usual) ?? leadKinds()[0]!;
-/** Pour choisir : le plus courant d'abord */
+/** For choosing: the most common first */
 export const kindChoices = (): LeadKind[] =>
   [...leadKinds()].sort((a, b) => Number(!!b.usual) - Number(!!a.usual));
-/** Début de l'identifiant d'un type écrit dans les réglages : jamais celui d'un module */
+/** Start of the identifier of a type written in the settings: never that of a module */
 export const OWN_KIND_PREFIX = 'my-';
-/** Undefined si son module est éteint */
+/** Undefined if its module is disabled */
 export const leadKind = (id: string | null | undefined): LeadKind | undefined =>
   leadKinds().find((kind) => kind.id === id);
 
-/** Les parties de la fiche d'un client de ce type ; sans type noté, celles du plus courant */
+/** The record parts of a client of this type; with no noted type, those of the most common one */
 export const sectionsOf = (id: string | null | undefined): readonly RecordSection[] =>
   (id ? leadKind(id) : usualKind())?.sections ?? [];
 
-/** Un type supprimé : son nom se lit encore dans son identifiant */
+/** A deleted type: its name can still be read in its identifier */
 const removedKind = (id: string): string =>
   id.startsWith(OWN_KIND_PREFIX) ? id.slice(OWN_KIND_PREFIX.length).replaceAll('-', ' ') : id;
-/** « Studio » ; l'identifiant, à défaut, pour ne pas cacher ce qui est noté */
+/** “Studio”; the identifier, failing that, so as not to hide what is noted */
 export const kindLabel = (id: string): string => trServer(leadKind(id)?.label ?? removedKind(id));
 export const kindPlural = (id: string): string => trServer(leadKind(id)?.plural ?? removedKind(id));
-/** « Studios et lieux » */
+/** “Studios and venues” */
 export function allKindsLabel(): string {
   const [first, ...rest] = leadKinds().map(({ plural }) => trServer(plural));
   return rest.reduce(
@@ -169,9 +171,9 @@ export function allKindsLabel(): string {
 export const kindsLabel = (id: string): string =>
   id === EVERY_KIND ? allKindsLabel() : kindPlural(id);
 
-/* ---- Recherche ------------------------------------------------------------------------------------------------------- */
+/* ---- Search ---------------------------------------------------------------------------------------------------------- */
 
-/** Textes du critère quand aucun module n'en décrit un */
+/** Criterion texts when no module describes one */
 const ANY_FIT: SearchFit = {
   label: 'Correspond au type d’entreprise cherché',
   description: 'Son activité est bien celle de ta demande.',
@@ -189,18 +191,18 @@ const ANY_EXAMPLES = [
 export const searchExamples = (): string[] =>
   (trade().examples.length ? trade().examples : ANY_EXAMPLES).map((text) => trServer(text));
 export const searchFit = (): SearchFit => trade().fit ?? ANY_FIT;
-/** Celui d'aujourd'hui, et celui d'avant si un module a été allumé ou éteint depuis */
+/** Today's one, and the previous one if a module has been enabled or disabled since */
 export const knownFits = (): SearchFit[] => [...(trade().fit ? [trade().fit!] : []), ANY_FIT];
 
-/* ---- Champs de la fiche ----------------------------------------------------------------------------------------------- */
+/* ---- Record fields ---------------------------------------------------------------------------------------------------- */
 
-/** « 40 couverts », « Oui » : vide si on ne sait pas */
+/** “40 seats”, “Yes”: empty if unknown */
 export function recordFieldText(field: RecordField, value: RecordFieldValue | undefined): string {
   if (value === null || value === undefined || value === '') return '';
   if (typeof value === 'boolean') return value ? tr('Oui') : tr('Non');
   return field.unit ? `${value} ${trServer(field.unit)}` : String(value);
 }
-/** Ce qu'un champ accepte ; null pour tout le reste */
+/** What a field accepts; null for everything else */
 export function cleanFieldValue(field: RecordField, value: unknown): RecordFieldValue {
   switch (field.type) {
     case 'boolean':
@@ -216,7 +218,7 @@ export function cleanFieldValue(field: RecordField, value: unknown): RecordField
   }
 }
 
-/** Refus de charger un manifeste mal écrit : dit au démarrage, dans Réglages → Modules */
+/** Refusal to load a badly written manifest: reported at startup, in Settings → Modules */
 export function tradeProblem({ kinds, recordFields }: Pick<Trade, 'kinds' | 'recordFields'>) {
   const ids = kinds.map(({ id }) => id);
   const reserved = ids.find((id) => id === EVERY_KIND || id === OTHER_KIND);

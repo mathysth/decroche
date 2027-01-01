@@ -1,7 +1,7 @@
 /**
- * Garder ou écarter, tout de suite à l'écran. Un lieu gardé devient un client et son site est lu dans la foulée :
- * le serveur ne sait pas revenir en arrière. La dernière décision attend donc quelques secondes avant de partir, le temps
- * d'annuler ou de dire pourquoi. Elle part aussi à la décision suivante, et dès qu'on quitte la recherche ou l'onglet.
+ * Keep or reject, right away on screen. A kept place becomes a client and its site is read right after: the server
+ * can't undo that. So the last decision waits a few seconds before being sent, leaving time to undo or say why. It is
+ * also sent at the next decision, and as soon as you leave the search or the tab.
  */
 import { onScopeDispose, ref, shallowReactive } from 'vue';
 
@@ -20,25 +20,25 @@ import {
 import type { DiscoveryAcceptReport, DiscoveryItem, RejectReasonInput } from '../../shared/types';
 import { knownAs } from './known';
 
-/** Écarter attend plus longtemps : la raison part alors avec la décision, en une seule fois */
+/** Rejecting waits longer: the reason then goes with the decision, all at once */
 const HOLD_MS = { accepted: 8000, rejected: 20_000 };
 const NO_REASON: RejectReasonInput = { code: null, note: null };
 
 export interface Decision {
   kind: 'accepted' | 'rejected';
-  /** Tels qu'ils étaient avant */
+  /** As they were before */
   items: DiscoveryItem[];
   reason: RejectReasonInput;
-  /** `waiting` : rien n'est parti ; `done` : le serveur a répondu */
+  /** `waiting`: nothing has been sent; `done`: the server has answered */
   state: 'waiting' | 'sent' | 'done' | 'failed';
-  /** Le client créé, quand un seul lieu a été gardé */
+  /** The client created, when a single place was kept */
   leadId: number | null;
-  /** Remet l'écran comme avant elle */
+  /** Puts the screen back as it was before it */
   takeBack: () => void;
 }
 type Change = Partial<Pick<DiscoveryItem, 'status' | 'leadId' | 'rejectReason'>>;
 
-/** Envoi d'une décision : adresse et contenu, les mêmes à la fermeture de l'onglet */
+/** Sending a decision: address and content, the same when the tab is closed */
 const requestOf = ({ kind, items, reason }: Decision) => {
   const ids = items.map(({ id }) => id);
   return kind === 'accepted'
@@ -46,7 +46,7 @@ const requestOf = ({ kind, items, reason }: Decision) => {
     : { path: '/modules/find/items/status', body: { ids, status: 'rejected', reason } };
 };
 
-/** Un lieu que le serveur n'a pas voulu garder : déjà client, ou à ne plus contacter */
+/** A place the server refused to keep: already a client, or not to be contacted */
 function explainSkipped(item: DiscoveryItem, reason: string): void {
   const { text, clientId } = knownAs(item, leads.value) ?? {
     text: capitalize(trServer(reason)),
@@ -60,15 +60,15 @@ function explainSkipped(item: DiscoveryItem, reason: string): void {
   );
 }
 
-/** `reload` relit la recherche et rend ses lieux */
+/** `reload` rereads the search and returns its places */
 export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
   const last = ref<Decision | null>(null);
-  /** Ce qui a été décidé ici passe devant la réponse du serveur, qui peut dater d'avant */
+  /** What was decided here takes precedence over the server's response, which may date from before */
   const decided = shallowReactive(new Map<number, Change>());
   let timer = 0;
   let keptSome = false;
 
-  /** Affiche un changement, et rend de quoi le retirer ; un geste plus récent sur le même lieu reste affiché */
+  /** Displays a change, and returns a way to remove it; a more recent action on the same place stays displayed */
   function show(items: readonly DiscoveryItem[], change: Change): () => void {
     const before = items.map(({ id }) => [id, decided.get(id)] as const);
     for (const { id } of items) decided.set(id, change);
@@ -81,7 +81,7 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     };
   }
 
-  // Les envois se suivent : une annulation ne double jamais sa décision
+  // Sends happen one after another: an undo never overtakes its decision
   let line: Promise<unknown> = Promise.resolve();
   function enqueue(task: () => Promise<unknown>, onFail: () => void): Promise<unknown> {
     line = line.then(task).catch((e: unknown) => {
@@ -101,13 +101,13 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     keptSome ||= accepted.length > 0;
     for (const { itemId, leadId } of accepted) decided.set(itemId, { status: 'accepted', leadId });
     if (decision.items.length === 1) decision.leadId = accepted[0]?.leadId ?? null;
-    // Plus rien à annuler, et pas un client où mener : il n'y a plus rien à en dire
+    // Nothing left to undo, and no client to go to: there is nothing more to say about it
     if (last.value === decision && !decision.leadId) last.value = null;
     void refreshSummary();
     if (!skipped.length) return;
 
     const left = new Map(skipped.map(({ itemId, reason }) => [itemId, reason]));
-    // Relus avant d'oublier ce qui s'affichait : sinon ils repasseraient un instant parmi ceux à trier
+    // Reread before forgetting what was displayed: otherwise they would show up again for a moment among those to sort
     const items = await reload();
     for (const id of left.keys()) decided.delete(id);
     const [first, ...others] = items.filter(
@@ -123,7 +123,7 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     else if (first) explainSkipped(first, left.get(first.id)!);
   }
 
-  /** Envoie la décision en attente, s'il y en a une */
+  /** Sends the pending decision, if there is one */
   function flush(): Promise<unknown> {
     window.clearTimeout(timer);
     const decision = last.value;
@@ -152,7 +152,7 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     timer = window.setTimeout(() => void flush(), HOLD_MS[kind]);
   }
 
-  /** Pourquoi on les écarte : part avec la décision, ou la complète si elle est déjà partie */
+  /** Why they are being rejected: goes with the decision, or completes it if it has already been sent */
   function explain(reason: RejectReasonInput): void {
     const decision = last.value;
     if (decision?.kind !== 'rejected') return;
@@ -169,14 +169,14 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
         if (decision.state !== 'failed') await send(decision);
       },
       () => {
-        // Ils restent écartés, sans cette raison
+        // They stay rejected, without this reason
         forget();
         Object.assign(decision, { reason: before, takeBack });
       },
     );
   }
 
-  /** Remet à trier des lieux écartés */
+  /** Puts rejected places back up for sorting */
   function restore(items: readonly DiscoveryItem[]): void {
     void flush();
     last.value = null;
@@ -187,7 +187,7 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     );
   }
 
-  /** Revient avant la dernière décision et rend ce qui était décidé */
+  /** Goes back to before the last decision and returns what was decided */
   function undo(): DiscoveryItem[] {
     const decision = last.value;
     if (!decision || (decision.kind === 'accepted' && decision.state !== 'waiting')) return [];
@@ -203,10 +203,13 @@ export function useDecisions(reload: () => Promise<DiscoveryItem[]>) {
     return own ? { ...item, ...own } : item;
   };
 
-  /* ---- Partir sans rien perdre ---- */
-  /** Sur téléphone, une page qu'on ne voit plus peut disparaître sans prévenir */
+  /* ---- Leave without losing anything --- */
+  /** On a phone, a page that is no longer visible can disappear without warning */
   const onHidden = () => document.hidden && void flush();
-  /** L'onglet se ferme : une requête ordinaire serait coupée, `keepalive` la laisse finir. Deux fois la même ne gêne pas */
+  /**
+   * The tab is closing: an ordinary request would be cut off, `keepalive` lets it finish. Sending the same one twice
+   * does no harm
+   */
   function onClosing(): void {
     const decision = last.value;
     if (decision?.state !== 'waiting' && decision?.state !== 'sent') return;

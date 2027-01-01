@@ -1,7 +1,6 @@
 /**
- * Nettoyage de la sortie de Claude avant de l'enregistrer : rien d'inventé ne passe (photos hors de la liste, SIRET
- * mal formé, horaires impossibles), les longueurs sont bornées. Fonction pure, testée
- * dans postprocess.spec.ts.
+ * Cleanup of Claude's output before saving it: nothing made up gets through (photos outside the list, malformed SIRET,
+ * impossible opening hours), lengths are bounded. Pure function, tested in postprocess.spec.ts.
  */
 import { cleanFieldValue } from '../../../shared/trade.js';
 import type { LeadRecord } from '../../../shared/types.js';

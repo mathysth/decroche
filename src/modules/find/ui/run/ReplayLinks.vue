@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** La même demande faite à l'autre IA : passer de l'une à l'autre, et ce que chacune a coûté */
+/** The same request made to the other AI: switch from one to the other, and what each one cost */
 import { computed } from 'vue';
 
 import { formatMoney, isAdmin, providerName, tr } from '../../../../sdk/ui';

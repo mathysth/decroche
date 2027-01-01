@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ne plus contacter : un champ qui cherche et qui ajoute, puis la liste. La plupart des entrées arrivent seules, depuis
- * la fiche d'un client. Retirer se confirme : la date d'ajout prouve quand la personne a dit non.
+ * Do not contact: one field that searches and adds, then the list. Most entries arrive on their own, from a client's
+ * record. Removing asks for confirmation: the date added proves when the person said no.
  */
 import { computed, ref, watch } from 'vue';
 
@@ -27,7 +27,7 @@ const KINDS: { value: DncKind; label: string }[] = [
   { value: 'domain', label: tr('Un site et tous ses e-mails') },
   { value: 'siret', label: tr('Une entreprise, par son SIRET') },
 ];
-/** Ce qui est bloqué en plus de la valeur écrite */
+/** What is blocked in addition to the written value */
 const REACH: Partial<Record<DncKind, string>> = {
   domain: tr('Tout le site, et ses e-mails'),
   siret: tr('Toute l’entreprise'),
@@ -38,14 +38,14 @@ const { busy, run } = useAction();
 
 const text = ref('');
 const reason = ref('');
-/** Corrigé à la main quand on a mal deviné */
+/** Corrected by hand when the guess was wrong */
 const corrected = ref<DncKind | null>(null);
 const kind = computed(() => corrected.value ?? guessKind(text.value));
 watch(text, (value) => {
   if (!value.trim()) corrected.value = null;
 });
 
-/** « Demandé au téléphone, depuis le 3 déc. 2026 » */
+/** “Asked on the phone, since Dec 3, 2026” */
 function since({ reason, createdAt }: DncEntry): string {
   const date = formatDate(createdAt);
   return reason

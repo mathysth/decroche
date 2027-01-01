@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** L'étape d'un client : le point de sa couleur, et son nom */
+/** A client's stage: the dot in its color, and its name */
 defineProps<{ client: { statusLabel: string; statusColor: string } }>();
 </script>
 

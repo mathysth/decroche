@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Boîte de saisie : un titre, des champs, Annuler et un bouton principal */
+/** Input dialog: a title, fields, Cancel and a primary button */
 import { nextTick, ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -14,9 +14,9 @@ const props = defineProps<{
   submitLabel: string;
   disabled?: boolean;
   wide?: boolean;
-  /** Ce qu'on valide ne se rattrape pas : bouton Brique */
+  /** What gets confirmed can't be undone: Brick button */
   danger?: boolean;
-  /** Enregistre ; une erreur s'affiche dans la boîte, qui reste ouverte avec la saisie */
+  /** Saves; an error shows in the dialog, which stays open with what was typed */
   submit: () => Promise<void>;
 }>();
 const emit = defineEmits<{ close: [] }>();
@@ -24,7 +24,7 @@ const emit = defineEmits<{ close: [] }>();
 const titleId = uid('form-dialog');
 const saving = ref(false);
 const error = ref('');
-/** On a commencé à écrire : un Échap ou un clic à côté ne jette rien sans le demander */
+/** Typing has started: an Escape or a click outside discards nothing without asking */
 let written = false;
 function onInput({ target }: Event): void {
   written ||= !(target as Element).matches('[type="checkbox"], [type="radio"], [type="range"]');
@@ -42,7 +42,7 @@ async function save(): Promise<void> {
   } finally {
     saving.value = false;
   }
-  // Le bouton désactivé pendant l'envoi a perdu le focus : on le lui rend si la boîte est restée ouverte
+  // The button disabled during submission lost focus: we give it back if the dialog stayed open
   await nextTick();
   if (document.activeElement === document.body) focused?.focus();
 }

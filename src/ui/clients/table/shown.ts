@@ -1,4 +1,4 @@
-/** Les colonnes affichées dans le tableau. Le choix est gardé sur cet appareil. */
+/** The columns shown in the table. The choice is kept on this device. */
 import { computed, ref, watch } from 'vue';
 
 import { hasScores, moduleColumns } from '../../modules/registry';
@@ -26,7 +26,7 @@ export function forgetChoices(): void {
 export const catalogue = computed(() =>
   allColumns(products.value, isAdmin.value, moduleColumns.value, hasScores.value),
 );
-/** En un seul texte : tant qu'il ne change pas, taper dans la recherche ne redessine pas toutes les lignes */
+/** As a single string: as long as it doesn't change, typing in the search doesn't redraw every row */
 const askedText = computed(() => askedColumns(wanted.value, products.value).join(' '));
 const asked = computed(() => askedText.value.split(' '));
 

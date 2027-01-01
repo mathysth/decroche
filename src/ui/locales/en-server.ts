@@ -1,6 +1,6 @@
 /**
- * Messages du serveur en anglais, traduits à l'affichage par `trServer`. Les repères `{nom}` reconnaissent les
- * valeurs ; un message absent d'ici s'affiche en français.
+ * Server messages in English, translated at display time by `trServer`. The `{nom}` placeholders recognize values; a
+ * message missing here is shown in French.
  */
 export const enServer: Readonly<Record<string, string>> = {
   'Hôte refusé : {host}. Ajoute-le à ALLOWED_HOSTS si besoin.':

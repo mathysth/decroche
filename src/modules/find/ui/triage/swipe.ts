@@ -1,14 +1,17 @@
-/** Au doigt, une carte se pousse d'un côté ou de l'autre pour décider : à droite on garde, à gauche on écarte */
+/** On touch, a card is pushed to one side or the other to decide: right to keep, left to reject */
 import { computed, ref } from 'vue';
 
 export type Side = 'left' | 'right';
 
-/** Au-delà, le geste compte ; en deçà la carte revient */
+/** Beyond this, the gesture counts; short of it the card comes back */
 const FAR = 96;
-/** Avant, on ne sait pas encore si le doigt fait défiler la page ou pousse la carte */
+/** Before that, we don't yet know whether the finger is scrolling the page or pushing the card */
 const UNDECIDED = 8;
 
-/** `decide` rend vrai si c'est décidé : la carte part alors de là où le doigt l'a laissée, `reset` prépare la suivante */
+/**
+ * `decide` returns true if it's decided: the card then leaves from where the finger left it, `reset` prepares the next
+ * one
+ */
 export function useSwipe(decide: (side: Side) => boolean) {
   const dx = ref(0);
   const pushing = ref(false);
@@ -22,7 +25,7 @@ export function useSwipe(decide: (side: Side) => boolean) {
     release();
     dx.value = 0;
   }
-  /** Ce qui se passe si on lâche maintenant */
+  /** What happens if you let go now */
   const aim = computed<Side | null>(() =>
     Math.abs(dx.value) < FAR ? null : dx.value > 0 ? 'right' : 'left',
   );
@@ -30,7 +33,7 @@ export function useSwipe(decide: (side: Side) => boolean) {
   const handlers = {
     pointerdown(event: PointerEvent): void {
       if (event.pointerType !== 'touch' || !event.isPrimary) return;
-      // Dans un champ, le doigt déplace le curseur
+      // In a field, the finger moves the cursor
       if ((event.target as HTMLElement).closest('input, textarea')) return;
       start = { x: event.clientX, y: event.clientY };
     },

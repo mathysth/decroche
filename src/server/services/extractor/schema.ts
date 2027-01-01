@@ -1,6 +1,6 @@
 /**
- * Schéma de la fiche d'un établissement : sortie structurée de Claude (extraction) et corrections de l'interface.
- * Contraintes de longueur et de bornes vérifiées ici (le SDK les retire du schéma envoyé à l'API).
+ * Schema of a business's record: Claude's structured output (extraction) and corrections from the interface. Length and
+ * bound constraints are checked here (the SDK removes them from the schema sent to the API).
  */
 import { z } from 'zod';
 
@@ -59,8 +59,8 @@ export const LeadRecordSchema = z.object({
 }) satisfies z.ZodType<LeadRecord>;
 
 /**
- * Schéma envoyé à Claude : le même, sans refine (non exprimable en JSON Schema) ni bornes strictes qui feraient
- * rejeter une réponse presque bonne ; la fiche est ensuite nettoyée (postprocess.ts) puis validée par LeadRecordSchema.
+ * Schema sent to Claude: the same one, without refine (not expressible in JSON Schema) or strict bounds that would
+ * reject an almost good response; the record is then cleaned up (postprocess.ts) and validated by LeadRecordSchema.
  */
 export const CoreExtractionSchema = z.object({
   name: z.string().nullable(),
@@ -91,13 +91,13 @@ export const CoreExtractionSchema = z.object({
 });
 
 export type CoreExtraction = z.infer<typeof CoreExtractionSchema>;
-/** Ce que l'IA renvoie : le noyau, puis ce que les types demandent (sections.ts) */
+/** What the AI returns: the core, then what the types ask for (sections.ts) */
 export type ExtractionOutput = CoreExtraction & {
   activity: string;
   custom?: Record<string, unknown>;
 } & Record<string, unknown>;
 
-/** Champs des modules que l'IA doit remplir */
+/** Module fields the AI must fill in */
 export const askedFields = (): { id: string; field: RecordField }[] =>
   trade().recordFields.flatMap(({ moduleId, fields }) =>
     fields
@@ -117,7 +117,7 @@ function fieldSchema({ type, choices, ask }: RecordField): z.ZodType {
   return value.nullable().describe(ask ?? '');
 }
 
-/** Construit à chaque lecture : il dépend des modules allumés */
+/** Built on every read: it depends on the enabled modules */
 export function extractionSchema(): z.ZodType<ExtractionOutput> {
   const kinds = leadKinds();
   const fields = askedFields();

@@ -1,4 +1,4 @@
-/** Les fichiers d'un .zip, lus à la demande avec ce que le navigateur sait déjà faire : aucune bibliothèque */
+/** The files in a .zip, read on demand with what the browser already knows how to do: no library */
 interface Entry {
   method: number;
   size: number;
@@ -6,7 +6,7 @@ interface Entry {
   at: number;
 }
 
-/** Un petit fichier peut en cacher un énorme : au-delà, on ne l'ouvre pas */
+/** A small file can hide a huge one: beyond this, we don't open it */
 const MAX_ENTRY = 80 * 1024 * 1024;
 
 export class UnreadableZip extends Error {}
@@ -32,7 +32,7 @@ function entriesOf(bytes: Uint8Array): Map<string, Entry> {
   return entries;
 }
 
-/** Null : ce fichier n'y est pas */
+/** Null: this file isn't in it */
 export function openZip(bytes: Uint8Array): (name: string) => Promise<string | null> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entries = entriesOf(bytes);
@@ -49,7 +49,7 @@ export function openZip(bytes: Uint8Array): (name: string) => Promise<string | n
   };
 }
 
-/** La taille annoncée peut mentir : on compte aussi en route */
+/** The declared size can lie: we also count along the way */
 async function inflate(packed: Blob): Promise<string> {
   const reader = packed.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   const decoder = new TextDecoder();

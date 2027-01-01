@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Messages courts, sous la liste : là où rien d'autre ne s'affiche. En haut de l'écran sur téléphone. Dans <body> : ils se
- * lisent et se cliquent même quand une fenêtre est ouverte (voir ui/modal.ts).
+ * Short messages, under the list: where nothing else is displayed. At the top of the screen on phones. In <body>: they
+ * can be read and clicked even when a dialog is open (see ui/modal.ts).
  */
 import { tr } from '../../shared/i18n';
 import { dismissToast, toasts } from '../feedback';
@@ -55,7 +55,7 @@ import Icon from './Icon.vue';
   pointer-events: none;
 }
 
-/* Le menu est ouvert à côté de la page */
+/* The menu is open next to the page */
 body:has(.menu > .panel:not(.over)) .toasts {
   left: calc(var(--rail-w) + var(--panel-w) + 16px);
 }

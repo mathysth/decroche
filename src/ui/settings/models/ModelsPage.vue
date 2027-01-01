@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modèles et budget : où en est la dépense du mois, ce qui la limite, puis quel modèle fait quoi */
+/** Models and budget: where the month's spending stands, what limits it, then which model does what */
 import { computed } from 'vue';
 
 import {
@@ -42,7 +42,7 @@ const { run } = useAction();
 const ready = computed(() => !!data.value && !!summary.value);
 
 /* ---- Budget ------------------------------------------------------------------------------------------------------------- */
-/** Les délais de relance vivent dans les mêmes réglages, mais se changent dans « Envois automatiques » */
+/** Follow-up delays live in the same settings, but are changed in “Automatic sending” */
 const BUDGET_KEYS = [
   'monthlyBudgetUsd',
   'discoveryMaxUsdPerSearch',
@@ -61,7 +61,7 @@ async function setCurrency(displayCurrency: AppSettings['displayCurrency']): Pro
   await run('currency', () => saveBudget({ displayCurrency }));
 }
 
-/* ---- Modèles ------------------------------------------------------------------------------------------------------------- */
+/* ---- Models -------------------------------------------------------------------------------------------------------------- */
 async function saveModels(choices: Partial<Record<AiTask, ModelChoice | null>>): Promise<void> {
   const models = await api.put<ModelSettingsResponse>('/models', choices);
   data.value = { ...data.value!, models };
@@ -71,7 +71,7 @@ async function saveModel(task: AiTask, choice: ModelChoice): Promise<void> {
   toast(tr('C’est noté'));
 }
 
-/* ---- Revenir au départ ----------------------------------------------------------------------------------------------------- */
+/* ---- Reset to default ------------------------------------------------------------------------------------------------------ */
 const resets = computed(() => {
   const stored = data.value?.settings.stored ?? [];
   return [

@@ -1,4 +1,4 @@
-/** Événements, services et crochets entre de faux modules */
+/** Events, services and hooks between fake modules */
 
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 

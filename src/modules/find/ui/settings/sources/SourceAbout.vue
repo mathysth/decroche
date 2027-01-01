@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on veut parfois savoir d'une source : ce qu'on lui demande, ce qu'elle a donné, d'où elle vient */
+/** What you sometimes want to know about a source: what we ask it, what it has yielded, where it comes from */
 import { computed } from 'vue';
 
 import { Fold } from '../../../../../sdk/components';
@@ -21,13 +21,13 @@ const props = defineProps<{
 
 const source = computed(() => props.entry.source);
 const asked = computed(() =>
-  // Une API ajoutée ne demande que ce que son adresse contient
+  // An added API only asks for what its address contains
   props.entry.type === 'api'
     ? []
     : askedTo(source.value, props.settings.placeKinds, props.settings.config),
 );
 
-/** Une source ajoutée n'a pas de fiche : on ne sait d'elle que ce qu'elle a donné */
+/** An added source has no record: all we know about it is what it has yielded */
 const about = computed(() => (isBuiltin(source.value) ? CONNECTORS[source.value] : null));
 const priceOf = (cost: 'free' | 'quota' | 'paid') => {
   const { ai, google } = props.overview;

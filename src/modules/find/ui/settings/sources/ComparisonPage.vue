@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Claude ou OpenAI ? Ce que chaque modèle a trouvé et pour quel prix, puis les mêmes demandes faites avec les deux */
+/** Claude or OpenAI? What each model found and at what price, then the same requests made with both */
 import { computed } from 'vue';
 
 import { LoadState, SectionPage } from '../../../../../sdk/components';

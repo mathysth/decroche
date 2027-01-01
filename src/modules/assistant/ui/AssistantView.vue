@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** L'assistant en grand : les conversations d'avant à gauche, celle en cours à droite. Sur téléphone, l'une puis l'autre. */
+/**
+ * The assistant full size: earlier conversations on the left, the current one on the right. On a phone, one then the
+ * other.
+ */
 import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 

@@ -1,4 +1,4 @@
-/** Une réponse de l'assistant : les mêmes marques que nos textes mis en forme, plus les tableaux et les clients cités */
+/** An answer from the assistant: the same marks as our formatted texts, plus tables and cited clients */
 import { parseRichText, type RichBlock, type RichSpan } from '../../../sdk/shared.js';
 import { CLIENT_REF } from './assistant.js';
 
@@ -7,7 +7,7 @@ export type AnswerPiece = { text: string; clientId?: number };
 
 const ROW = /^\s*\|.*\|\s*$/;
 const RULE = /^[\s|:-]+$/;
-/** Le trait d'un client cité n'est pas un bord de case */
+/** The pipe of a cited client is not a cell border */
 const cellsOf = (line: string): string[] =>
   line
     .trim()
@@ -28,7 +28,7 @@ export function parseAnswer(value: string): AnswerBlock[] {
     if (prose.length) blocks.push(...parseRichText(prose.join('\n')));
     prose = [];
     const [head, rule, ...rows] = table;
-    // Sans sa ligne de tirets, il est encore en train de s'écrire
+    // Without its line of dashes, it is still being written
     if (head && rule && RULE.test(rule)) {
       const width = cellsOf(head).length;
       blocks.push({
@@ -54,7 +54,7 @@ export function parseAnswer(value: string): AnswerBlock[] {
   return blocks;
 }
 
-/** « Rappelle [[12|Péniche Amarante]] » : le texte, puis le client */
+/** “Rappelle [[12|Péniche Amarante]]”: the text, then the client */
 export function piecesOf(text: string): AnswerPiece[] {
   const pieces: AnswerPiece[] = [];
   let from = 0;
@@ -67,5 +67,5 @@ export function piecesOf(text: string): AnswerPiece[] {
   return pieces;
 }
 
-/** À coller ailleurs : les clients par leur nom */
+/** To paste elsewhere: clients by their name */
 export const plainAnswer = (value: string): string => value.replace(CLIENT_REF, '$2');

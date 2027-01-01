@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Le menu : les espaces, et à côté les pages de celui qui est ouvert. Replié, ou dès que la page a besoin de la place, un
- * clic sur un espace ouvre ses pages par-dessus. Sur téléphone, les espaces sont en bas et les pages en haut.
- * Un seul espace ne vaut pas deux colonnes : ses pages prennent alors la place des espaces.
+ * The menu: the spaces, and next to them the pages of the open one. Collapsed, or as soon as the page needs the room, a
+ * click on a space opens its pages on top. On phones, spaces are at the bottom and pages at the top. A single space
+ * isn't worth two columns: its pages then take the place of the spaces.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -42,7 +42,7 @@ import {
 import { placePage } from './spaces/edit';
 
 const props = defineProps<{
-  /** Le panneau d'un module est ouvert à droite : la page a moins de place */
+  /** A module's panel is open on the right: the page has less room */
   beside: boolean;
 }>();
 
@@ -53,12 +53,12 @@ watch(tools, (element) => (panelControl.value = element), { flush: 'post' });
 const isOn = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 
 const phone = useMediaQuery(PHONE_QUERY);
-/** Sous ces largeurs, la liste des clients et la conversation passent avant le menu */
+/** Below these widths, the client list and the conversation come before the menu */
 const narrow = useMediaQuery('(max-width: 1240px)');
 const narrowBeside = useMediaQuery('(max-width: 1680px)');
 const tight = computed(() => narrow.value || (props.beside && narrowBeside.value));
 
-/* ---- Colonne de gauche : les espaces, ou les pages du seul espace ---------------------------------------------------- */
+/* ---- Left column: the spaces, or the pages of the only space --------------------------------------------------------- */
 const FLAT = { desktop: 6, phone: 4 };
 const flat = computed(
   () =>
@@ -66,7 +66,9 @@ const flat = computed(
     spaces.value[0]!.pages.length <= (phone.value ? FLAT.phone : FLAT.desktop),
 );
 
-/** Ce qu'on lit déjà à côté ne se répète pas sur l'espace. Un nombre n'est écrit qu'une fois, sur le premier espace. */
+/**
+ * What can already be read alongside isn't repeated on the space. A number is written only once, on the first space.
+ */
 const readable = computed(() =>
   !flat.value && (docked.value || top.value.length) ? (openSpace.value?.keys ?? []) : [],
 );
@@ -120,22 +122,22 @@ const tabs = computed<Tab[]>(() =>
 );
 const all = computed(() => signs(null, loose.value));
 
-/* ---- Panneau ----------------------------------------------------------------------------------------------------------- */
+/* ---- Panel ------------------------------------------------------------------------------------------------------------- */
 const STORAGE = 'decroche.menu.folded';
 const folded = ref(localStorage.getItem(STORAGE) === 'true');
 watch(folded, (value) => localStorage.setItem(STORAGE, String(value)));
 const docked = computed(
   () => !phone.value && !flat.value && !!openSpace.value && !folded.value && !tight.value,
 );
-/** Espace ouvert par-dessus la page */
+/** Space opened over the page */
 const peeked = ref<string | null>(null);
 const over = computed(() =>
   docked.value ? undefined : spaces.value.find(({ id }) => id === peeked.value),
 );
 const shown = computed(() => (docked.value ? openSpace.value : over.value));
-/** Un module arrivé sans dire où aller : l'espace ouvert le propose, une fois */
+/** A module that arrived without saying where to go: the open space offers it, once */
 const arrived = computed(() => loose.value.find(({ key }) => isNew(key)));
-/** Sur téléphone, les pages de l'espace, en haut */
+/** On phones, the pages of the space, at the top */
 const top = computed(() =>
   phone.value && !flat.value && (openSpace.value?.pages.length ?? 0) > 1
     ? openSpace.value!.pages
@@ -145,10 +147,10 @@ const top = computed(() =>
 const panelId = useId();
 const root = useTemplateRef<HTMLElement>('root');
 const panel = useTemplateRef<HTMLElement>('panel');
-/** Un clic change d'espace ; sans panneau à côté, il montre d'abord ses pages */
+/** A click switches space; without a panel alongside, it shows its pages first */
 const peeks = (tab: Tab) => !phone.value && !!tab.space && !docked.value && opens(tab.space);
 const opens = (space: MenuSpace) =>
-  // Rien à choisir : l'espace d'une seule page l'ouvre. Réglages et « Tout » gardent leur écran, replié ou non.
+  // Nothing to choose: a single-page space opens it. Settings and “All” keep their screen, collapsed or not.
   space.pages.length > 1 && (folded.value || tight.value);
 
 async function peek(id: string): Promise<void> {
@@ -174,7 +176,7 @@ function onLeave({ relatedTarget }: FocusEvent): void {
 }
 watch([() => route.path, docked, phone], () => (peeked.value = null));
 
-/** Repliée, ou trop étroite pour le garder : la même touche montre les pages, puis les range */
+/** Collapsed, or too narrow to keep it: the same key shows the pages, then puts them away */
 function fold(): void {
   if (flat.value) return;
   if (tight.value) void peek((openSpace.value ?? spaces.value[0]!).id);
@@ -186,7 +188,7 @@ function keep(): void {
 }
 function onKey(event: KeyboardEvent): void {
   if (phone.value || !isShortcut(event)) return;
-  // La touche, pas le signe : sur un clavier français, 1 est sous la majuscule
+  // The key, not the character: on a French keyboard, 1 needs Shift
   const at = Number(/^Digit([1-9])$/.exec(event.code)?.[1] ?? 0);
   const tab = tabs.value[at - 1];
   if (tab) {
@@ -205,8 +207,8 @@ onUnmounted(() => {
   document.removeEventListener('pointerdown', onAway);
 });
 
-/* ---- Outils ------------------------------------------------------------------------------------------------------------- */
-/** Sites en cours de lecture ou en attente */
+/* ---- Tools -------------------------------------------------------------------------------------------------------------- */
+/** Sites being read or waiting */
 const reading = computed(() =>
   summary.value ? summary.value.jobs.running + summary.value.jobs.queued : 0,
 );
@@ -215,7 +217,7 @@ const readingText = computed(() =>
 );
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl ';
 const keysOf = (letter: string) => `${MOD}${letter.toUpperCase()}`;
-/** Un panneau dont la page est ouverte y est déjà en grand */
+/** A panel whose page is open is already there in full */
 const panels = computed(() => sidePanels.value.filter(({ page }) => !page || !isOn(page)));
 
 const other = LOCALE_OPTIONS.find((option) => option.value !== currentLocale())!;
@@ -306,7 +308,7 @@ function onAccount(key: string): void {
               :size="15" /><span v-else-if="all.fresh || all.count" class="dot"></span></span
           >{{ tr('Tout') }}<span v-if="all.said" class="sr-only">, {{ all.said }}</span>
         </RouterLink>
-        <!-- Sur téléphone, la recherche partout rejoint la navigation tant qu'il y a la place -->
+        <!-- On phones, search everywhere joins the navigation as long as there is room -->
         <button
           v-if="phone && tabs.length < PHONE_SPACES"
           type="button"
@@ -498,7 +500,7 @@ function onAccount(key: string): void {
   border-radius: 12px;
 }
 
-/* Beaucoup d'espaces : ils défilent, les outils restent */
+/* Many spaces: they scroll, the tools stay */
 .tabs {
   display: flex;
   flex-direction: column;
@@ -532,7 +534,7 @@ function onAccount(key: string): void {
     background-color var(--t-fast) var(--ease);
 }
 
-/* « Prospection » tient entier : un nom peut dépasser le fond de sa case */
+/* “Prospection” fits whole: a name may extend past the background of its box */
 .tab > .ellipsis {
   max-width: calc(var(--rail-w) - 3px);
 }
@@ -561,7 +563,7 @@ function onAccount(key: string): void {
   position: relative;
 }
 
-/* Le nombre à faire, en Encre : le vert reste au bouton d'appel */
+/* The number to do, in Ink: green is reserved for the call button */
 .badge {
   position: absolute;
   top: -7px;
@@ -678,7 +680,7 @@ function onAccount(key: string): void {
   background: var(--line-strong);
 }
 
-/* ---- Les pages de l'espace ---- */
+/* ---- The pages of the space --- */
 .panel {
   display: flex;
   flex-direction: column;
@@ -820,7 +822,7 @@ h2 {
   }
 }
 
-/* Téléphone : les espaces en bas, les pages en haut ; tout s'efface quand une conversation est ouverte (App.vue) */
+/* Phone: spaces at the bottom, pages at the top; everything goes away when a conversation is open (App.vue) */
 @media (max-width: 860px) {
   .menu {
     display: contents;

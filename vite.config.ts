@@ -8,13 +8,13 @@ export default defineConfig({
   build: {
     outDir: 'dist/ui',
     emptyOutDir: true,
-    // Deux pages : l'application, et celle, isolée, où tournent les modules écrits dedans
+    // Two pages: the app, and the isolated one where modules written inside it run
     rollupOptions: { input: ['index.html', 'module-frame.html'] },
   },
   server: {
     host: '127.0.0.1',
     port: 5174,
-    // La page isolée des modules n'a pas d'origine : « null » doit pouvoir charger le code
+    // The modules' isolated page has no origin: “null” must be able to load the code
     cors: { origin: ['null', /^http:\/\/(localhost|127\.0\.0\.1):\d+$/] },
     proxy: { '/api': { target: `http://127.0.0.1:${serverPort}` } },
   },

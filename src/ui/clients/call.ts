@@ -1,7 +1,6 @@
 /**
- * Les appels : ce qu'on note pendant qu'on parle, puis la suite en deux gestes. Un formulaire par client : si
- * quelqu'un rappelle pendant qu'on en note un autre, les deux restent ouverts. Rien ne se perd en changeant de page ou en
- * fermant l'onglet (voir kept.ts).
+ * Calls: what you note while talking, then what's next in two gestures. One form per client: if someone calls back
+ * while you're logging another, both stay open. Nothing is lost when changing page or closing the tab (see kept.ts).
  */
 import { computed } from 'vue';
 
@@ -19,7 +18,7 @@ import { now } from './inbox';
 import type { Phone } from './phones';
 import { momentInText } from './words';
 
-/** « Ne plus contacter » n'est pas l'issue d'un appel pour le serveur : il rejoint la liste */
+/** For the server, “Do not contact” isn't a call outcome: it joins the list */
 export type Outcome = CallOutcome | 'ne_plus_contacter';
 export const OUTCOMES: { key: Outcome; label: string; rare?: boolean }[] = [
   { key: 'pas_de_reponse', label: tr('Pas de réponse') },
@@ -31,23 +30,23 @@ export const OUTCOMES: { key: Outcome; label: string; rare?: boolean }[] = [
 ];
 
 interface Plan {
-  /** Le rappeler, et quand (valeur d'un champ `datetime-local`) */
+  /** Call them back, and when (value of a `datetime-local` field) */
   again: boolean;
   at: string;
-  /** Lui écrire aussi, et quand : les deux vont souvent ensemble */
+  /** Write to them too, and when: the two often go together */
   email: boolean;
   emailAt: string;
 }
 export interface CallForm extends Plan {
   leadId: number;
-  /** Null tant qu'on n'a pas appelé : le numéro attend sous les yeux */
+  /** Null until called: the number waits in plain sight */
   startedAt: number | null;
-  /** Numéro composé, lisible */
+  /** Dialed number, readable */
   phone: string;
   note: string;
   includeInAi: boolean;
   outcome: Outcome | '';
-  /** Réglé à la main : changer d'issue n'y touche plus */
+  /** Set by hand: changing the outcome no longer touches it */
   mine: (keyof Plan)[];
 }
 const emptyForm = (leadId: number): CallForm => ({
@@ -64,9 +63,9 @@ const emptyForm = (leadId: number): CallForm => ({
   mine: [],
 });
 
-/** Quelque chose est écrit ou choisi : on le demande avant de le jeter */
+/** Something is typed or chosen: ask before throwing it away */
 const isWritten = (form: CallForm) => !!form.note.trim() || !!form.outcome;
-/** On a appelé, ou commencé à noter : il reste à l'enregistrer */
+/** We called, or started noting: it still has to be saved */
 export const isToNote = (form: CallForm) => !!form.startedAt || isWritten(form);
 
 const HOUR = 3_600_000;
@@ -74,7 +73,7 @@ const forms = kept<CallForm[]>('calls', (value) =>
   (Array.isArray(value) ? (value as Partial<CallForm>[]) : []).flatMap((saved) => {
     if (typeof saved?.leadId !== 'number') return [];
     const form: CallForm = { ...emptyForm(saved.leadId), ...saved };
-    // Un appel d'un autre jour n'est plus en cours, et ses dates proposées sont passées
+    // A call from another day is no longer in progress, and its suggested dates are past
     if (Date.now() - (form.startedAt ?? 0) > 16 * HOUR) form.startedAt = null;
     if (fromLocalInput(form.at)! < new Date().toISOString())
       Object.assign(form, emptyForm(form.leadId), {
@@ -87,28 +86,28 @@ const forms = kept<CallForm[]>('calls', (value) =>
 );
 export const callWith = (leadId: number): CallForm | null =>
   forms.value.find((form) => form.leadId === leadId) ?? null;
-/** Les appels qu'il reste à noter, le dernier commencé d'abord */
+/** Calls still to be logged, the most recently started first */
 export const toNote = computed(() => forms.value.filter(isToNote).reverse());
 
-/** Dans la liste : au téléphone avec lui, ou un appel reste à noter */
+/** In the list: on the phone with them, or a call still has to be logged */
 export function callState(leadId: number): 'live' | 'note' | null {
   const form = callWith(leadId);
   if (!form || !isToNote(form)) return null;
   return form.startedAt && now.value.getTime() - form.startedAt < 2 * HOUR ? 'live' : 'note';
 }
 
-/** Clos : ni rappel ni e-mail à prévoir */
+/** Closed: no callback or e-mail to plan */
 export const isOver = (outcome: Outcome | '') =>
   outcome === 'pas_interesse' || outcome === 'ne_plus_contacter';
-/** « À rappeler » sans date n'a pas de sens, et sans réponse on réessaie toujours */
+/** “To call back” without a date makes no sense, and with no answer we always try again */
 export const isAgainForced = (outcome: Outcome | '') =>
   outcome === 'rappeler' || outcome === 'pas_de_reponse';
-/** Une issue, et une date pour chaque suite allumée */
+/** An outcome, and a date for each next step that is on */
 export const canSave = (form: CallForm) =>
   !!form.outcome &&
   (isOver(form.outcome) || ((!form.again || !!form.at) && (!form.email || !!form.emailAt)));
 
-/** L'issue choisie propose la suite la plus courante ; ce qu'on a réglé soi-même ne bouge pas */
+/** The chosen outcome suggests the most common next step; what you set yourself doesn't move */
 export function choose(form: CallForm, outcome: Outcome): void {
   if (form.outcome === outcome) return;
   const interested = outcome === 'interesse';
@@ -116,7 +115,7 @@ export function choose(form: CallForm, outcome: Outcome): void {
     again: isAgainForced(outcome) || interested,
     at:
       outcome === 'pas_de_reponse'
-        ? // Pas joint le matin : on propose l'après-midi, et l'inverse
+        ? // Not reached in the morning: suggest the afternoon, and vice versa
           workday(1, new Date().getHours() < 13 ? '14:30' : '10:00')
         : workday(interested ? 3 : 1),
     email: interested,
@@ -135,7 +134,7 @@ export function setPlan<Key extends keyof Plan>(form: CallForm, key: Key, value:
 }
 
 function put(form: CallForm): void {
-  // Un formulaire ouvert sans rien dedans ne compte pas : il se referme quand on passe à quelqu'un d'autre
+  // A form open with nothing in it doesn't count: it closes when you move to someone else
   forms.value = [
     ...forms.value.filter((other) => other.leadId !== form.leadId && isToNote(other)),
     form,
@@ -145,7 +144,7 @@ export function dropCall(leadId: number): void {
   forms.value = forms.value.filter((form) => form.leadId !== leadId);
 }
 
-/** Ouvre l'appel avec ce client ; avec un numéro, le chronomètre part */
+/** Opens the call with this client; with a number, the timer starts */
 export function startCall(lead: Pick<LeadSummary, 'id'>, phone: Phone | null = null): void {
   if (!callWith(lead.id)) put(emptyForm(lead.id));
   const form = callWith(lead.id)!;
@@ -154,7 +153,7 @@ export function startCall(lead: Pick<LeadSummary, 'id'>, phone: Phone | null = n
   form.startedAt ??= Date.now();
 }
 
-/** Ferme l'appel sans l'enregistrer. Faux : quelque chose était écrit, et on préfère y revenir. */
+/** Closes the call without saving it. False: something was typed, and we'd rather go back to it. */
 export async function leaveCall(leadId: number): Promise<boolean> {
   const form = callWith(leadId);
   const lead = leads.value.find(({ id }) => id === leadId);
@@ -172,7 +171,7 @@ export async function leaveCall(leadId: number): Promise<boolean> {
   return true;
 }
 
-/** Les derniers appels enregistrés : en annuler un rouvre ce qu'on avait écrit, il reste à choisir la bonne issue */
+/** The last saved calls: undoing one reopens what had been typed, only the right outcome remains to be chosen */
 const saved = new Map<number, CallForm>();
 export function reopenCall(leadId: number): void {
   const form = saved.get(leadId);
@@ -180,8 +179,8 @@ export function reopenCall(leadId: number): void {
 }
 
 /**
- * Enregistre l'appel et ce qui suit. Renvoie la fiche à jour, avec de quoi annuler. `undone` : si on l'annule ensuite.
- * `noted` : c'est enregistré, avant une dernière question d'un module.
+ * Saves the call and what follows. Returns the updated record, with what's needed to undo. `undone`: if it is undone
+ * afterwards. `noted`: it is saved, before a last question from a module.
  */
 export async function saveCall(
   lead: LeadSummary,

@@ -1,6 +1,6 @@
 /**
- * Gestes d'une page, l'un après l'autre : deux interrupteurs touchés coup sur coup partent tous les deux, dans l'ordre.
- * `busy` porte le nom du geste en cours ; un refus du serveur s'affiche en message et `run` rend `null`.
+ * A page's actions, one after another: two switches hit in quick succession both go through, in order. `busy` holds the
+ * name of the action in progress; a server refusal is shown as a message and `run` returns `null`.
  */
 import { ref } from 'vue';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-/** D'où vient l'entreprise et où elle se garde, pour qui n'a pas d'adresse d'API à soi */
+/** Where the company comes from and where it is kept, for callers without their own API address */
 export interface CompanySource {
   search: () => Promise<{ found: boolean; candidates: CompanyCandidate[] }>;
   link: (number: string) => Promise<unknown>;
@@ -9,8 +9,8 @@ export interface CompanySource {
 
 <script setup lang="ts" generic="T extends { company: CompanyInfo | null }">
 /**
- * Entreprise d'un concurrent ou d'un client : informations légales et comptes publiés. Sans
- * entreprise reliée : la chercher, choisir parmi celles proposées, ou saisir son SIRET.
+ * Company of a competitor or a client: legal information and published accounts. With no linked company: search for it,
+ * choose among those suggested, or enter its SIRET.
  */
 import { computed, ref } from 'vue';
 
@@ -23,17 +23,17 @@ import { tr, trServer } from '../../shared/i18n';
 
 const props = defineProps<{
   company: CompanyInfo | null;
-  /** Adresse de l'API : `/leads/12/company` ; ou `source` */
+  /** API address: `/leads/12/company`; or `source` */
   endpoint?: string;
   source?: CompanySource;
-  /** Sans titre, dans une partie qui en a déjà un */
+  /** Without a title, inside a section that already has one */
   flat?: boolean;
 }>();
-/** Fiche à jour, renvoyée par l'API */
+/** Up-to-date record, returned by the API */
 const emit = defineEmits<{ updated: [detail: T] }>();
 
 const busy = ref<'search' | 'link' | null>(null);
-/** Résultat de la dernière recherche ; null tant qu'on n'a pas cherché */
+/** Result of the last search; null until a search has been run */
 const candidates = ref<CompanyCandidate[] | null>(null);
 const changing = ref(false);
 const number = ref('');
@@ -50,7 +50,7 @@ async function run(kind: 'search' | 'link', action: () => Promise<void>): Promis
   }
 }
 
-/** Celle d'un client, sur ce serveur */
+/** That of a client, on this server */
 const own: CompanySource = {
   search: async () => {
     const result = await api.post<CompanySearch<T>>(`${props.endpoint}/search`, {});

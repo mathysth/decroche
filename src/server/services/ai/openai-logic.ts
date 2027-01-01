@@ -1,19 +1,19 @@
 /**
- * Logique pure des appels à OpenAI : schéma JSON strict pour les Structured Outputs, jetons facturés, et
- * provenance des URL (recherches lancées, pages ouvertes, citations) au format qu'attend la recherche de prospects.
- * Aucune dépendance au SDK à l'exécution : testé dans openai-logic.spec.ts.
+ * Pure logic of OpenAI calls: strict JSON schema for Structured Outputs, billed tokens, and URL provenance (searches
+ * run, pages opened, citations) in the format lead search expects. No runtime dependency on the SDK: tested in
+ * openai-logic.spec.ts.
  *
- * Règles du mode strict (https://developers.openai.com/api/docs/guides/structured-outputs) : racine objet (pas d'anyOf
- * à la racine), additionalProperties: false et tous les champs dans required pour chaque objet, null ajouté à un enum
- * nullable, 10 niveaux d'imbrication et 1 000 valeurs d'enum au plus. Les bornes (longueur, minimum…) sont retirées :
- * la réponse est revalidée ensuite avec zod, comme pour Claude.
+ * Strict mode rules (https://developers.openai.com/api/docs/guides/structured-outputs): object root (no anyOf at the
+ * root), additionalProperties: false and all fields in required for every object, null added to a nullable enum, at
+ * most 10 nesting levels and 1,000 enum values. Bounds (length, minimum…) are removed: the response is then revalidated
+ * with zod, as for Claude.
  */
 import type { TokenUsage } from '../budget/pricing.js';
 import type { SearchQueryResult } from './web-content.js';
 
 type Json = Record<string, unknown>;
 
-/** Mots-clés gardés ; les autres (bornes, format, $schema, default…) sont retirés */
+/** Keywords kept; the others (bounds, format, $schema, default…) are removed */
 const KEPT_KEYWORDS = new Set([
   'type',
   'properties',
@@ -41,7 +41,7 @@ export class StrictSchemaError extends Error {
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Schéma JSON (zod → JSON Schema, ou écrit à la main) → schéma accepté par le mode strict d'OpenAI */
+/** JSON schema (zod → JSON Schema, or handwritten) → schema accepted by OpenAI's strict mode */
 export function toStrictJsonSchema(schema: unknown): Json {
   if (!isObject(schema)) throw new StrictSchemaError('Schéma : objet attendu');
   if ('anyOf' in schema) throw new StrictSchemaError('Schéma : anyOf refusé à la racine');
@@ -94,7 +94,7 @@ export function toStrictJsonSchema(schema: unknown): Json {
   return result;
 }
 
-/** usage d'une réponse de l'API Responses (champs utiles seulement) */
+/** usage of a Responses API response (useful fields only) */
 export interface OpenAiUsageLike {
   input_tokens: number;
   output_tokens: number;
@@ -105,8 +105,8 @@ export interface OpenAiUsageLike {
 }
 
 /**
- * Jetons facturés : input_tokens comprend les jetons lus dans le cache et ceux écrits dans le cache
- * (https://developers.openai.com/api/docs/guides/prompt-caching) ; output_tokens comprend la réflexion.
+ * Billed tokens: input_tokens includes tokens read from the cache and those written to the cache
+ * (https://developers.openai.com/api/docs/guides/prompt-caching); output_tokens includes reasoning.
  */
 export function openaiTokenUsage(
   usage: OpenAiUsageLike | null | undefined,
@@ -124,7 +124,7 @@ export function openaiTokenUsage(
   };
 }
 
-/** Éléments de sortie utiles (web_search_call, message) ; les autres sont ignorés */
+/** Useful output items (web_search_call, message); the others are ignored */
 export interface OpenAiOutputItemLike {
   type: string;
   action?: {
@@ -138,7 +138,7 @@ export interface OpenAiOutputItemLike {
     { type?: string; annotations?: { type?: string; url?: string | null }[] | null }[] | null;
 }
 
-/** Appels à la recherche web facturés : chaque élément web_search_call (recherche, ouverture de page, recherche dans la page) */
+/** Billed web search calls: each web_search_call item (search, page opening, search within a page) */
 export function countWebSearchCalls(output: readonly OpenAiOutputItemLike[]): number {
   return output.filter((item) => item.type === 'web_search_call').length;
 }
@@ -150,9 +150,8 @@ export interface OpenAiProvenance {
 }
 
 /**
- * URL réellement vues : sources des recherches (include « web_search_call.action.sources »), pages ouvertes
- * (open_page, find_in_page) et citations url_citation du texte. Les pages ouvertes jouent le rôle des pages lues par
- * web_fetch chez Claude.
+ * URLs actually seen: search sources (include “web_search_call.action.sources”), opened pages (open_page, find_in_page)
+ * and url_citation citations in the text. Opened pages play the role of the pages read by web_fetch with Claude.
  */
 export function collectOpenAiProvenance(output: readonly OpenAiOutputItemLike[]): OpenAiProvenance {
   const seenUrls: string[] = [];
@@ -185,7 +184,7 @@ export function collectOpenAiProvenance(output: readonly OpenAiOutputItemLike[])
   return { seenUrls, queries, fetchedUrls: [...new Set(fetchedUrls)] };
 }
 
-/** Effort de réflexion demandé : les modèles GPT-5 et plus (et o-series) l'acceptent ; un autre modèle, non */
+/** Requested reasoning effort: GPT-5 and later models (and the o-series) accept it; other models don't */
 export function supportsReasoningEffort(model: string): boolean {
   return /^(gpt-[5-9]|gpt-\d{2,}|o\d)/.test(model);
 }

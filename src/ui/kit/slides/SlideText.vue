@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un texte qu'on corrige là où il se lit. `lines` : une ligne par point, Entrée en ajoute un. */
+/** A text corrected where it is read. `lines`: one line per bullet, Enter adds one. */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
@@ -11,7 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string | string[]] }>();
 
 const el = ref<HTMLElement | null>(null);
-/** Une liste montre ses puces ; un clic la change en texte, une ligne par point */
+/** A list shows its bullets; a click turns it into text, one line per bullet */
 const typing = ref(false);
 async function type(): Promise<void> {
   if (!props.editable) return;
@@ -27,7 +27,7 @@ function leave(): void {
 const text = computed(() =>
   typeof props.modelValue === 'string' ? props.modelValue : (props.modelValue ?? []).join('\n'),
 );
-/** Écrit à la main : Vue ne redessine pas sous le curseur */
+/** Written by hand: Vue doesn't redraw under the cursor */
 const show = () => {
   if (el.value && el.value.innerText !== text.value) el.value.innerText = text.value;
 };

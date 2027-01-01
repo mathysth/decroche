@@ -1,6 +1,6 @@
-/** Pays et devises connus de l'outil : téléphones, montants, adresses. */
+/** Countries and currencies known to the tool: phone numbers, amounts, addresses. */
 
-/** Devises gérées (ISO 4217, en minuscules) */
+/** Supported currencies (ISO 4217, lowercase) */
 export const CURRENCIES = ['eur', 'chf', 'cad', 'usd'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export const DEFAULT_CURRENCY: Currency = 'eur';
@@ -9,12 +9,12 @@ export function isCurrency(value: unknown): value is Currency {
   return typeof value === 'string' && (CURRENCIES as readonly string[]).includes(value);
 }
 
-/** Devise d'un montant enregistré : la sienne, sinon l'euro */
+/** Currency of a saved amount: its own, otherwise the euro */
 export function currencyOrDefault(value: unknown): Currency {
   return isCurrency(value) ? value : DEFAULT_CURRENCY;
 }
 
-/** Pays gérés (ISO 3166-1 alpha-2) */
+/** Supported countries (ISO 3166-1 alpha-2) */
 export const COUNTRY_CODES = ['FR', 'CH', 'CA', 'US'] as const;
 export type CountryCode = (typeof COUNTRY_CODES)[number];
 export const DEFAULT_COUNTRY: CountryCode = 'FR';
@@ -22,9 +22,9 @@ export const DEFAULT_COUNTRY: CountryCode = 'FR';
 export interface CountryInfo {
   code: CountryCode;
   currency: Currency;
-  /** Indicatif téléphonique (« +33 ») */
+  /** Phone dialling code (“+33”) */
   callingCode: string;
-  /** Fuseau IANA proposé par défaut */
+  /** IANA time zone suggested by default */
   defaultTimezone: string;
 }
 
@@ -39,7 +39,7 @@ export function isCountryCode(value: unknown): value is CountryCode {
   return typeof value === 'string' && (COUNTRY_CODES as readonly string[]).includes(value);
 }
 
-/** Pays connu, sinon la France */
+/** Known country, otherwise France */
 export function countryOrDefault(value: unknown): CountryCode {
   return isCountryCode(value) ? value : DEFAULT_COUNTRY;
 }

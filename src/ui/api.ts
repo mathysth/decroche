@@ -1,4 +1,4 @@
-/** Appels au serveur local ; l'en-tête X-Decroche protège les routes qui modifient (src/server/app.ts) */
+/** Calls to the local server; the X-Decroche header protects the routes that modify (src/server/app.ts) */
 import { tr, trServer } from '../shared/i18n';
 
 export class ApiError extends Error {
@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-/** undefined : pas du JSON (page d'erreur du serveur web pendant un redémarrage, par exemple) */
+/** undefined: not JSON (web server error page during a restart, for example) */
 function parseJson(text: string): unknown {
   if (!text) return null;
   try {
@@ -20,7 +20,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** Réseau coupé ou serveur arrêté : le navigateur n'a qu'un message technique en anglais */
+/** Network down or server stopped: the browser only has a technical message in English */
 async function send(
   path: string,
   init: RequestInit,
@@ -47,7 +47,7 @@ async function request<T>(method: string, path: string, body?: unknown, raw?: Bl
   const data = parseJson(text);
   if (response.ok && data === undefined)
     throw new ApiError(tr('Réponse illisible du serveur.'), 502);
-  // Session expirée ou fermée : la page se recharge et affiche la connexion
+  // Session expired or closed: the page reloads and shows the login
   if (response.status === 401 && !path.startsWith('/auth/')) window.location.reload();
   if (!response.ok) throw new ApiError(messageOf(data, response.status), response.status);
   return data as T;
@@ -59,7 +59,7 @@ function messageOf(data: unknown, status: number): string {
     : tr('Erreur {status}', { status });
 }
 
-/** Réponse envoyée au fil de l'écriture (l'assistant) : `onEvent` reçoit chaque morceau dès qu'il arrive */
+/** Response sent as it is written (the assistant): `onEvent` receives each chunk as soon as it arrives */
 export async function streamEvents<T>(
   path: string,
   body: unknown,

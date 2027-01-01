@@ -1,4 +1,4 @@
-/** Lire et écrire la valeur d'une cellule, d'un axe ou d'une infobulle */
+/** Read and write the value of a cell, an axis or a tooltip */
 import { tr } from '../../shared/i18n';
 import { date, dateTime, money, number, percent } from './functions';
 
@@ -39,7 +39,7 @@ export function valueText(value: unknown, format: ValueFormat | undefined, row: 
 export const isNumeric = (format: ValueFormat | undefined): boolean =>
   format === 'number' || format === 'money' || format === 'percent';
 
-/** Vide à la fin dans les deux sens ; les textes comme dans un dictionnaire */
+/** Empty last in both directions; texts as in a dictionary */
 export function compareValues(a: unknown, b: unknown, desc: boolean): number {
   const empty = (value: unknown) => value === null || value === undefined || value === '';
   if (empty(a) || empty(b)) return Number(empty(a)) - Number(empty(b));

@@ -1,12 +1,12 @@
 /**
- * Contrôles automatiques d'un candidat vérifié, sans appel à Claude ni service payant :
+ * Automatic checks on a verified candidate, with no call to Claude or any paid service:
  *
- * - site joignable (GET via le récupérateur protégé d'url-safety, redirections suivies) ;
- * - entreprise française au registre (API publique Recherche d'entreprises) par SIRET, sinon par nom + ville ;
- * - téléphone lisible et plausible pour le pays ;
- * - e-mail bien formé et domaine avec un serveur de messagerie (enregistrement MX, 3 s au plus).
+ * - site reachable (GET through url-safety's protected fetcher, redirects followed);
+ * - French company in the register (public Recherche d'entreprises API) by SIRET, otherwise by name + city;
+ * - phone number readable and plausible for the country;
+ * - well-formed email and a domain with a mail server (MX record, 3 s at most).
  *
- * Aucun contrôle ne lève d'erreur : un échec devient un statut lisible.
+ * No check throws: a failure becomes a readable status.
  */
 import { promises as dns } from 'node:dns';
 
@@ -32,7 +32,7 @@ export const MX_TIMEOUT_MS = 3_000;
 
 // --- Site ------------------------------------------------------------------------------------------------------------
 
-/** Statut HTTP → joignable ? 401, 403 et 429 : le serveur répond (souvent une protection anti-robots) */
+/** HTTP status → reachable? 401, 403 and 429: the server answers (often anti-bot protection) */
 export function websiteStatusFromHttp(status: number): { ok: boolean; detail: string | null } {
   if (status >= 200 && status < 400) return { ok: true, detail: null };
   if (status === 401 || status === 403 || status === 429)
@@ -49,7 +49,7 @@ export async function checkWebsite(url: string | null): Promise<WebsiteCheck> {
     detail: null,
   };
   if (!url) return base;
-  // Page Facebook, Instagram, Linktree… : ces plateformes répondent toujours, le test ne prouverait rien
+  // Facebook, Instagram, Linktree page…: these platforms always answer, so the test would prove nothing
   const key = siteKey(url);
   if (key?.includes('/')) return { ...base, status: 'skipped', detail: 'Page de réseau social' };
   try {
@@ -71,7 +71,7 @@ export async function checkWebsite(url: string | null): Promise<WebsiteCheck> {
   }
 }
 
-// --- E-mail ----------------------------------------------------------------------------------------------------------
+// --- Email -----------------------------------------------------------------------------------------------------------
 
 export type MxResolver = (domain: string) => Promise<{ exchange: string; priority: number }[]>;
 
@@ -93,7 +93,7 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
     );
   });
 
-/** E-mail : syntaxe, puis enregistrements MX du domaine (résolveur injectable pour les tests) */
+/** Email: syntax, then the domain's MX records (injectable resolver for tests) */
 export async function checkEmail(
   raw: string | null | undefined,
   resolveMx: MxResolver = (domain) => dns.resolveMx(domain),
@@ -153,7 +153,7 @@ export async function checkEmail(
   }
 }
 
-// --- Entreprise ------------------------------------------------------------------------------------------------------
+// --- Company ---------------------------------------------------------------------------------------------------------
 
 const emptyCompany = (status: CompanyCheck['status'], detail: string | null): CompanyCheck => ({
   status,
@@ -167,7 +167,7 @@ const emptyCompany = (status: CompanyCheck['status'], detail: string | null): Co
   detail,
 });
 
-/** Entreprise française : par SIRET (lu sur le site, clé de Luhn valide), sinon par nom + ville */
+/** French company: by SIRET (read on the site, valid Luhn key), otherwise by name + city */
 export async function checkCompany(input: {
   name: string;
   city: string | null;
@@ -227,7 +227,7 @@ export async function checkCompany(input: {
   }
 }
 
-// --- Tous les contrôles ----------------------------------------------------------------------------------------------
+// --- All checks ------------------------------------------------------------------------------------------------------
 
 export async function runChecks(input: {
   name: string;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on peut faire avec les clients choisis : une barre au-dessus de la liste, partie dès que c'est fait. */
+/** What you can do with the selected clients: a bar above the list, gone as soon as it is done. */
 import { computed, onMounted, onUnmounted } from 'vue';
 
 import { tr, trServer } from '../../shared/i18n';
@@ -32,7 +32,7 @@ defineProps<{ wide?: boolean }>();
 const emit = defineEmits<{ run: [leads: LeadSummary[], title: string] }>();
 
 const count = computed(() => selected.value.size);
-/** Dans l'ordre de la liste */
+/** In list order */
 const ordered = computed(() => {
   const inList = listed.value.filter((lead) => selected.value.has(lead.id));
   return inList.length === count.value ? inList : selectedLeads.value;
@@ -113,7 +113,7 @@ const menus = computed<Menu[]>(() => [
             },
           ]
         : []),
-      // Confier un client est rare : quelques noms ici plutôt qu'un bouton de plus
+      // Handing over a client is rare: a few names here rather than one more button
       ...(isAdmin.value
         ? [
             ...accountOptions.value.filter((account) => account.active),

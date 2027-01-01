@@ -1,4 +1,4 @@
-/** Adresses des modules : la page des réglages, les blocs d'un client, et les adresses propres à chacun */
+/** Module addresses: the settings page, a client's blocks, and each module's own addresses */
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -30,7 +30,7 @@ const log = (message: string) => console.log(`[decroche] ${message}`);
 const Url = z.string().trim().min(1).max(500);
 const Permissions = z.array(z.enum(MODULE_PERMISSIONS)).max(MODULE_PERMISSIONS.length);
 
-/** Après loadModules() : les adresses de chaque module sont posées une fois, et répondent 404 quand il est éteint */
+/** After loadModules(): each module's addresses are set up once, and answer 404 when it is off */
 export function modulesRouter(): Router {
   const router = Router();
 
@@ -104,7 +104,7 @@ export function modulesRouter(): Router {
   return router;
 }
 
-/** Monté sur /api/leads, à côté des adresses du noyau */
+/** Mounted on /api/leads, next to the core's addresses */
 export function moduleLeadsRouter(): Router {
   const router = Router();
   router.param('id', leadParamGuard);

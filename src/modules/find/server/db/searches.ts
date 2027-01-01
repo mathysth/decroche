@@ -1,6 +1,4 @@
-/**
- * Accès aux recherches de prospects (discovery_searches) et à leurs candidats (discovery_items).
- */
+/** Access to lead searches (discovery_searches) and their candidates (discovery_items). */
 import {
   type AiProvider,
   currentSettings,
@@ -48,12 +46,12 @@ export interface SearchRow {
   criteria_json: string;
   enrichments_json: string;
   queries_json: string;
-  /** Le métier dans les mots des bases gratuites ; null pour une recherche d'avant */
+  /** The trade in the words of the free databases; null for a search from before */
   terms_json: string | null;
   target_count: number;
   model: string;
   verify_model: string;
-  /** Fournisseur de la découverte et de la vérification */
+  /** Provider for discovery and verification */
   provider: AiProvider;
   verify_provider: AiProvider;
   status: DiscoverySearchStatus;
@@ -62,18 +60,18 @@ export interface SearchRow {
   stop_requested: number;
   rounds: number;
   cost_eur: number;
-  /** Dépense en dollars */
+  /** Spend in dollars */
   cost_usd: number;
-  /** Plafond propre à la recherche, en dollars ; null = plafond par défaut */
+  /** The search's own cap, in dollars; null = default cap */
   max_usd: number | null;
   web_searches: number;
   queries_run_json: string;
-  /** Recherche d'origine quand celle-ci la rejoue avec l'autre fournisseur */
+  /** Original search when this one replays it with the other provider */
   replay_of: number | null;
-  /** Consignes apprises figées sur la recherche (JSON [{ id, text }]) et leur empreinte. */
+  /** Learned instructions frozen on the search (JSON [{ id, text }]) and their fingerprint. */
   rules_json: string | null;
   rules_hash: string | null;
-  /** Parcours donné aux prospects gardés */
+  /** Journey given to kept leads */
   journey: Journey;
   created_at: string;
   updated_at: string;
@@ -105,7 +103,7 @@ export interface ItemRow {
   status_reason: string | null;
   lead_id: number | null;
   sales_plan?: string | null;
-  /** Autres sites, tableau JSON d'adresses */
+  /** Other sites, JSON array of addresses */
   other_websites?: string | null;
   mandatory_json: string | null;
   checks_json: string | null;
@@ -117,7 +115,7 @@ export interface ItemRow {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
-  /** Raison de l'écart */
+  /** Reason for rejection */
   reject_code: RejectReasonCode | null;
   reject_note: string | null;
   created_at: string;
@@ -127,7 +125,7 @@ export interface ItemRow {
 const parse = <T>(value: string | null, fallback: T): T =>
   value ? (JSON.parse(value) as T) : fallback;
 
-/** Candidat gardé comme ce prospect, le plus récent s'il y en a plusieurs */
+/** Candidate kept as this lead, the most recent if there are several */
 export function leadOrigin(leadId: number): LeadOrigin | null {
   const row = db()
     .prepare(
@@ -164,7 +162,7 @@ export function searchPlan(row: SearchRow): DiscoveryPlan {
 const safeList = (urls: string[]): string[] =>
   urls.map((url) => safeUrl(url)).filter((url): url is string => url !== null);
 
-/** Libellés des critères obligatoires, la zone du plan ajoutée au dernier */
+/** Labels of the mandatory criteria, the plan's area added to the last one */
 export function mandatoryLabels(geography: string): string[] {
   const { active, area } = DISCOVERY_MANDATORY_CRITERIA;
   const where = geography.trim();
@@ -190,10 +188,10 @@ function safeChecks(checks: DiscoveryChecks | null): DiscoveryChecks | null {
 }
 
 /**
- * Ligne → candidat ; les liens sont refiltrés (http/https seulement) en plus du filtrage à l'écriture. La qualification
- * est calculée ici avec le seuil des réglages : changer le seuil requalifie tout de suite tous les candidats.
+ * Row → candidate; links are filtered again (http/https only) on top of the filtering at write time. Qualification is
+ * computed here with the settings threshold: changing the threshold requalifies all candidates right away.
  */
-/** Source d'une coordonnée ajoutée à la main, à la place de la page citée */
+/** Source of a contact detail added by hand, in place of the cited page */
 export const MANUAL_SOURCE = 'manual';
 
 export function toItem(
@@ -274,7 +272,7 @@ export function toItem(
   };
 }
 
-/** Nouveau, vérifié et qualifié (critères obligatoires, contrôles, seuil de score) : compte dans l'objectif */
+/** New, verified and qualified (mandatory criteria, checks, score threshold): counts toward the target */
 export function isQualified(item: DiscoveryItem): boolean {
   return (
     item.status !== 'duplicate' &&
@@ -293,7 +291,7 @@ export function listItems(searchId: number): DiscoveryItem[] {
   return rows.map((row) => toItem(row, threshold));
 }
 
-/** Candidats écartés dans les autres recherches : jamais reproposés */
+/** Candidates rejected in other searches: never proposed again */
 export function rejectedElsewhere(searchId: number): {
   id: number;
   searchId: number;
@@ -387,7 +385,7 @@ export function toSearchLink(row: SearchRow): DiscoverySearchLink {
   };
 }
 
-/** Recherches qui rejouent celle-ci avec l'autre fournisseur */
+/** Searches that replay this one with the other provider */
 export function searchReplays(id: number): DiscoverySearchLink[] {
   const rows = db()
     .prepare('SELECT * FROM discovery_searches WHERE replay_of = ? ORDER BY id ASC')
@@ -395,7 +393,7 @@ export function searchReplays(id: number): DiscoverySearchLink[] {
   return rows.map(toSearchLink);
 }
 
-/** Recherches, les plus récentes d'abord ; `userId` : celles de ce compte seulement (commercial) */
+/** Searches, newest first; `userId`: only those of this account (salesperson) */
 export function listSearches(userId: number | null = null): DiscoverySearchSummary[] {
   const rows = db()
     .prepare(
@@ -412,13 +410,13 @@ export function insertSearch(input: {
   targetCount: number;
   model: string;
   verifyModel: string;
-  /** Claude par défaut */
+  /** Claude by default */
   provider?: AiProvider;
   verifyProvider?: AiProvider;
-  /** Recherche rejouée avec l'autre fournisseur, son plafond et ses sources repris */
+  /** Search replayed with the other provider, its cap and sources carried over */
   replayOf?: { id: number; maxUsd: number | null };
   copyOf?: { id: number; maxUsd: number | null; journey: Journey };
-  /** Consignes apprises figées sur la recherche */
+  /** Learned instructions frozen on the search */
   rules?: { json: string; hash: string };
 }): number {
   const now = nowIso();
@@ -450,7 +448,7 @@ export function insertSearch(input: {
       input.rules?.hash ?? null,
       input.plan.terms ? JSON.stringify(input.plan.terms) : null,
       input.copyOf?.journey ?? 'call_first',
-      // La recherche appartient au compte qui la crée (ou la rejoue)
+      // The search belongs to the account that creates it (or replays it)
       currentUserId(),
       now,
       now,
@@ -488,12 +486,12 @@ export function updateSearch(
     rounds: number;
     target_count: number;
     queries_run_json: string;
-    /** Plafond propre ; null = plafond par défaut */
+    /** Own cap; null = default cap */
     max_usd: number | null;
-    /** Consignes apprises figées */
+    /** Frozen learned instructions */
     rules_json: string | null;
     rules_hash: string | null;
-    /** Parcours des prospects gardés */
+    /** Journey of the kept leads */
     journey: Journey;
   }>,
 ): void {
@@ -540,7 +538,7 @@ export function insertItem(input: {
       input.discoveryNote,
       JSON.stringify(input.sources),
       input.foundVia ? JSON.stringify(input.foundVia) : null,
-      // Doublons et contacts bloqués : pas de vérification (on ne paie pas pour eux)
+      // Duplicates and blocked contacts: no verification (we don't pay for them)
       input.status === 'pending' ? 'queued' : 'done',
       input.status,
       input.statusReason,
@@ -572,7 +570,7 @@ export type ItemUpdate = Partial<{
   status: DiscoveryItemStatus;
   status_reason: string | null;
   lead_id: number | null;
-  /** Ce qu'on compte lui vendre, JSON */
+  /** What we plan to sell them, JSON */
   sales_plan: string | null;
   other_websites: string | null;
   mandatory_json: string | null;
@@ -594,7 +592,7 @@ export function updateItem(id: number, fields: ItemUpdate): void {
     .run(...entries.map(([, value]) => value as string | number | null), id);
 }
 
-/** Candidats qui attendent leur vérification (ou dont la vérification a été interrompue) */
+/** Candidates awaiting verification (or whose verification was interrupted) */
 export function itemsToVerify(searchId: number): DiscoveryItem[] {
   return listItems(searchId).filter(
     (item) =>
@@ -603,7 +601,7 @@ export function itemsToVerify(searchId: number): DiscoveryItem[] {
   );
 }
 
-/** Au démarrage : les recherches coupées par un arrêt du serveur passent à « interrompue » */
+/** At startup: searches cut off by a server stop switch to “interrompue” */
 export function markInterruptedSearches(): void {
   db()
     .prepare(
@@ -612,7 +610,7 @@ export function markInterruptedSearches(): void {
     .run(nowIso());
 }
 
-/** Sa meilleure note, d'une recherche à l'autre */
+/** Its best score, from one search to another */
 export function leadScore(leadId: number): number | null {
   const row = db()
     .prepare('SELECT MAX(fit_score) AS score FROM discovery_items WHERE lead_id = ?')
@@ -620,7 +618,7 @@ export function leadScore(leadId: number): number | null {
   return row.score;
 }
 
-/** Un appel à l'IA fait pour cette recherche */
+/** An AI call made for this search */
 export function addSearchCost(cost: {
   searchId: number;
   usd: number;

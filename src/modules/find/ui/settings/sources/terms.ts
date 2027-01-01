@@ -1,6 +1,6 @@
 /**
- * Ce qu'on demande à une source, dans ses mots à elle : codes d'activité pour Sirene, tags pour OpenStreetMap, catégories
- * pour Overture et Foursquare. Une partie vient des types de lieux choisis, le reste s'ajoute à la main.
+ * What we ask a source, in its own words: activity codes for Sirene, tags for OpenStreetMap, categories for Overture
+ * and Foursquare. Some come from the chosen place types, the rest is added by hand.
  */
 import { type PlaceKindInfo, quoted, tr } from '../../../../../sdk/ui';
 import type {
@@ -11,12 +11,12 @@ import type {
 } from '../../../shared/types';
 import { isBuiltin } from '../../source-names';
 
-/** « 59.20Z, noms avec « studio », « répétition » » */
+/** “59.20Z, names with “studio”, “répétition”” */
 export const codeText = ({ code, keywords }: { code: string; keywords: string[] }): string =>
   keywords.length ? tr('{code}, noms avec {words}', { code, words: wordList(keywords) }) : code;
 export const wordList = (words: readonly string[]): string => words.map(quoted).join(', ');
 
-/** Types de lieux choisis que cette source connaît, avec les mots qu'elle comprend */
+/** Chosen place types that this source knows, with the words it understands */
 export function askedTo(
   source: DiscoverySourceId,
   kinds: readonly PlaceKindInfo[],
@@ -26,7 +26,7 @@ export function askedTo(
     if (!isBuiltin(source)) return kind.words ?? [];
     if (source === 'claude' || source === 'google') return [];
     const written = source === 'sirene' ? kind.naf.map(codeText) : kind[source];
-    // Rien de plus précis : ses mots, cherchés dans les noms
+    // Nothing more precise: its words, searched in the names
     return written.length ? written : (kind.words ?? []);
   };
   return kinds
@@ -35,8 +35,8 @@ export function askedTo(
 }
 
 /**
- * Rien de choisi et rien d'ajouté : les bases gratuites n'ont rien à chercher. Sauf si aucun module ne décrit un métier :
- * elles prennent alors les mots de la demande.
+ * Nothing chosen and nothing added: the free databases have nothing to search for. Unless no module describes a trade:
+ * they then take the words of the request.
  */
 export function asksNothing({
   config: { placeKinds, sirene, osm, overture, foursquare },
@@ -57,7 +57,7 @@ export function asksNothing({
 
 export type TaggedSource = 'osm' | 'overture' | 'foursquare';
 
-/** Mots ajoutés à la main, par type d'établissement */
+/** Words added by hand, per business type */
 export const extraOf = (source: TaggedSource, config: SourcesConfig): TermsByKind =>
   source === 'osm' ? config.osm.tags : config[source].categories;
 

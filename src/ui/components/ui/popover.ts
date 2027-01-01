@@ -1,22 +1,22 @@
 /**
- * Ouverture d'une liste flottante (Select, Menu, filtres) sous son bouton. La liste est rendue dans <body>
- * (Teleport) en position fixe : un tableau ou une carte qui coupe ce qui dépasse ne la coupe plus. Elle se replace au
- * défilement et au redimensionnement, se retourne au-dessus du bouton quand la place manque en bas, et se ferme au clic
- * dehors ou avec Échap (le focus revient au bouton).
+ * Opening of a floating list (Select, Menu, filters) under its button. The list is rendered in <body> (Teleport) in
+ * fixed position: a table or a card that clips overflow no longer clips it. It repositions on scroll and resize, flips
+ * above the button when there is no room below, and closes on an outside click or with Escape (focus returns to the
+ * button).
  */
 import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 
 import { PHONE_QUERY } from '../../viewport';
 
-/** Écart gardé avec les bords de l'écran */
+/** Gap kept from the screen edges */
 const EDGE = 8;
 const CONTROLS = 'button, input, textarea, select, label, [contenteditable="true"]';
 
 export interface PopoverOptions {
-  /** Largeur minimale : celle du bouton par défaut */
+  /** Minimum width: the button's by default */
   matchWidth?: boolean;
   align?: 'start' | 'end';
-  /** Hauteur maximale de la liste */
+  /** Maximum height of the list */
   maxHeight?: number;
 }
 
@@ -38,7 +38,7 @@ export function usePopover(
     const above = rect.top - gap - EDGE;
     const flip = below < Math.min(max, 200) && above > below;
     const height = Math.max(120, Math.min(max, flip ? above : below));
-    // Le bouton près d'un bord : la liste glisse pour rester entière à l'écran
+    // Button near an edge: the list slides to stay entirely on screen
     const room = Math.max(EDGE, window.innerWidth - (panel.value?.offsetWidth ?? 0) - EDGE);
     const next: Record<string, string> = {
       position: 'fixed',
@@ -56,8 +56,8 @@ export function usePopover(
   function onDocDown(event: Event): void {
     const target = event.target as Element;
     if (trigger.value?.contains(target) || panel.value?.contains(target)) return;
-    // Cet appui ferme la liste et rien d'autre : un client de la liste derrière ne s'ouvre pas, la fenêtre qui la porte
-    // reste ouverte. À la souris, un bouton ou un champ visé exprès répond tout de suite.
+    // This press closes the list and nothing else: a client in the list behind doesn't open, the dialog that holds it
+    // stays open. With a mouse, a button or field aimed at on purpose responds right away.
     const alone = window.matchMedia(PHONE_QUERY).matches || !target.closest(CONTROLS);
     hide(alone);
     if (!alone) return;
@@ -67,7 +67,7 @@ export function usePopover(
 
   function listen(on: boolean): void {
     const method = on ? 'addEventListener' : 'removeEventListener';
-    // pointerdown : sur iPhone, un appui dans le vide n'envoie pas mousedown
+    // pointerdown: on iPhone, a tap on empty space doesn't send mousedown
     document[method]('pointerdown', onDocDown, true);
     window[method]('resize', place);
     window[method]('scroll', place, true);
@@ -104,7 +104,7 @@ export function usePopover(
   return { open, style, show, hide, toggle, place };
 }
 
-/** Le clic de l'appui en cours ne compte pas ; un appui sans clic (on fait défiler) rend la main au suivant */
+/** The click of the current press doesn't count; a press without a click (scrolling) hands over to the next one */
 function skipClick(): void {
   const skip = (event: Event) => {
     event.preventDefault();
@@ -120,8 +120,8 @@ function skipClick(): void {
 }
 
 /**
- * Texte sans accents ni majuscules, pour chercher « méni » dans « Ménilmontant ». L'apostrophe du clavier vaut la nôtre, et
- * NFKD rend simples les espaces insécables posées par tr().
+ * Text without accents or capitals, to find “méni” in “Ménilmontant”. The keyboard apostrophe counts as ours, and NFKD
+ * turns the non-breaking spaces added by tr() into plain ones.
  */
 export function fold(text: string): string {
   return text
@@ -132,7 +132,7 @@ export function fold(text: string): string {
 }
 
 let seq = 0;
-/** Identifiant unique pour relier un bouton à sa liste (aria-controls) */
+/** Unique identifier to link a button to its list (aria-controls) */
 export function uid(prefix: string): string {
   seq += 1;
   return `${prefix}-${seq}`;

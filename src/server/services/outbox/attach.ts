@@ -1,7 +1,7 @@
 /**
- * Rattacher à la main un message reçu à un client : il entre dans sa conversation, l'adresse qui l'a envoyé rejoint sa
- * fiche, et la suite automatique s'arrête comme pour une réponse. Il n'arrive pas dans « À appeler aujourd'hui » : on vient
- * de le lire.
+ * Manually attaching a received message to a client: it goes into their conversation, the address that sent it joins
+ * their record, and the automatic sequence stops as for a reply. It does not show up in “To call today”: we have just
+ * read it.
  */
 import { db, transaction } from '../../db/index.js';
 import {
@@ -21,7 +21,7 @@ import { insertInbound, openSequence } from './store.js';
 const TEXT_MAX = 5000;
 
 export interface ReceivedMail {
-  /** Où il est : la boîte, son UIDVALIDITY, son numéro */
+  /** Where it is: the mailbox, its UIDVALIDITY, its number */
   mailboxId: number;
   uidValidity: string;
   uid: number;
@@ -31,20 +31,20 @@ export interface ReceivedMail {
   text: string;
   at: string;
 }
-/** De quoi revenir en arrière */
+/** What is needed to undo */
 export interface Attached {
   eventId: number;
-  /** Ajoutée à sa fiche ; null si elle y était déjà */
+  /** Added to their record; null if it was already there */
   addedEmail: string | null;
 }
 
-/** La trace de ce message : relevé par la boîte ou par un de ses alias, c'est le même */
+/** The trace of this message: picked up by the mailbox or by one of its aliases, it is the same one */
 const SAME =
   '((message_id IS NOT NULL AND message_id = ?) OR (mailbox_id = ? AND uid_validity = ? AND uid = ?))';
 const sameAs = ({ messageId, mailboxId, uidValidity, uid }: ReceivedMail) =>
   [messageId, mailboxId, uidValidity, uid] as const;
 
-/** `email` : l'adresse à retenir pour lui ; null quand personne ne lit celle d'où ça vient (« no-reply ») */
+/** `email`: the address to remember for them; null when nobody reads the one it comes from (“no-reply”) */
 export function attachReceived(leadId: number, mail: ReceivedMail, email: string | null): Attached {
   return transaction(() => {
     const row = getLeadRow(leadId);
@@ -85,7 +85,7 @@ export function attachReceived(leadId: number, mail: ReceivedMail, email: string
   });
 }
 
-/** Rattaché au mauvais client : le message et son adresse quittent sa fiche. Une suite arrêtée le reste. */
+/** Attached to the wrong client: the message and its address leave their record. A stopped sequence stays stopped. */
 export function detachReceived(
   leadId: number,
   mail: Pick<ReceivedMail, 'mailboxId' | 'uidValidity' | 'uid' | 'messageId'>,
@@ -105,7 +105,7 @@ export function detachReceived(
   });
 }
 
-/** Messages rattachés un par un : Message-ID → client */
+/** Messages attached one by one: Message-ID → client */
 export function leadByMessageId(ids: readonly string[]): Map<string, number> {
   if (!ids.length) return new Map();
   const rows = db()

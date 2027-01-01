@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les blocs des modules sur une vente, dans la fiche du client */
+/** Module blocks on a sale, in the client record */
 import { computed } from 'vue';
 
 import { trServer, type SaleSlotEmits, type SaleSlotProps } from '../../../sdk/ui';
@@ -13,7 +13,7 @@ const emit = defineEmits<SaleSlotEmits>();
 const apps = computed(() =>
   liveApps.value.flatMap((app) => (app.sale ? [{ app, label: trServer(app.sale.label) }] : [])),
 );
-// Un bloc change la vente par le core : sa carte se relit
+// A block changes the sale through the core: its card is read again
 useLiveEvents(({ name, data }) => {
   if (name === 'sale.changed' && (data as { saleId: number }).saleId === props.sale.id)
     emit('changed');

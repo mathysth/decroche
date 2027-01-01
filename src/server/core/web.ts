@@ -1,4 +1,4 @@
-/** Le web, pour un module : lire des pages publiques, faire chercher l'IA, retrouver une entreprise au registre */
+/** The web, for a module: read public pages, have the AI search, find a company in the register */
 import { z } from 'zod';
 
 import { hostOf, normalizeUrl } from '../../shared/normalize.js';
@@ -61,7 +61,7 @@ export const web: CoreMethod[] = [
           const { text } = parsePage(page.body.toString('utf8'), page.url, false);
           read.push({ url: page.url, text, links: [] });
         } catch {
-          // Page secondaire illisible : les autres suffisent
+          // Unreadable secondary page: the others are enough
         }
       return read;
     },
@@ -114,7 +114,7 @@ export const web: CoreMethod[] = [
     }),
     returns: `{ company: ${COMPANY} | null; candidates: { siren: string; name: string; city: string | null; createdOn: string | null; headcount: string | null; closed: boolean; onSite: boolean }[] }`,
     run: ({ name, website }) => {
-      // Le nom du site compte aussi : l'entreprise de « Desk » peut s'appeler « Desk Community »
+      // The site name counts too: the company behind “Desk” may be called “Desk Community”
       const domain = hostOf(website)?.split('.').slice(0, -1).join('');
       return findCompany({ names: [name, ...(domain ? [domain] : [])], website });
     },

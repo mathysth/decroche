@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Comment il cherche et vérifie, à ouvrir : la confiance se gagne en le disant, pas en l'affichant partout */
+/** How it searches and verifies, opened on demand: trust is earned by saying it, not by displaying it everywhere */
 import { tr } from '../../../../sdk/ui';
 
 const STEPS = [

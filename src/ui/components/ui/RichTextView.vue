@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Lecture d'un texte mis en forme : titres, listes, gras et italique, sans jamais passer par du HTML */
+/** Reading formatted text: headings, lists, bold and italic, without ever going through HTML */
 import { computed, h, type FunctionalComponent } from 'vue';
 
 import { parseRichText, type RichSpan } from '../../../shared/rich-text';

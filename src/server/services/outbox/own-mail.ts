@@ -1,6 +1,6 @@
 /**
- * Lire et répondre depuis sa boîte. Une boîte n'est ouverte qu'à son propriétaire : même un autre administrateur n'y a
- * pas accès. Les messages restent chez l'hébergeur, rien n'est copié dans la base.
+ * Reading and replying from your mailbox. A mailbox is only open to its owner: not even another administrator has
+ * access. Messages stay at the host, nothing is copied into the database.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -20,7 +20,7 @@ import { composeEmail, domainOf, escapeHtml, textToHtml } from './message.js';
 import { listMailboxRows, preferredMailboxId, type MailboxRow } from './store.js';
 import { forgetTracked, markTrackedSent, pixelUrl, trackEmail } from './tracking.js';
 
-/** Une adresse d'où l'on peut répondre : la boîte ou un de ses alias */
+/** An address you can reply from: the mailbox or one of its aliases */
 export interface OwnAddress {
   id: number;
   address: string;
@@ -30,7 +30,7 @@ export interface OwnAddress {
 export interface OwnMailbox {
   id: number;
   address: string;
-  /** Sans celles en pause : on lit toujours la boîte, on n'écrit plus de cette adresse */
+  /** Without paused ones: the mailbox is still read, nothing more is written from this address */
   addresses: OwnAddress[];
 }
 
@@ -40,11 +40,11 @@ function ownRows(): MailboxRow[] {
   return listMailboxRows().filter((row) => row.owner_user_id === userId);
 }
 
-/** Les boîtes de la personne connectée, chacune avec ses alias */
+/** The signed-in person's mailboxes, each with its aliases */
 export function ownMailboxes(): OwnMailbox[] {
   const rows = ownRows();
   const preferred = preferredMailboxId(currentUserId());
-  // Celle de l'adresse préférée s'ouvre d'abord
+  // The one for the preferred address opens first
   const first = rows.filter((row) => row.id === preferred);
   return [...new Set([...first, ...rows].map(loginOf))].map((login) => {
     const addresses = rows.filter((row) => loginOf(row) === login);
@@ -69,7 +69,7 @@ function ownRow(id: number): MailboxRow {
   return row;
 }
 
-/** Une connexion par boîte, gardée le temps qu'on lit : se reconnecter à chaque message prendrait une seconde */
+/** One connection per mailbox, kept while reading: reconnecting for every message would take a second */
 const IDLE_MS = 2 * 60_000;
 interface Line {
   client: Promise<ImapFlow>;
@@ -90,7 +90,7 @@ function openLine(key: string, account: SmtpAccount): Line {
 
 export type OwnFolder = 'inbox' | 'sent';
 
-/** Le dossier « Envoyés » de chaque connexion, cherché une seule fois */
+/** The “Sent” folder of each connection, looked up only once */
 const sentPaths = new WeakMap<ImapFlow, string>();
 async function pathOf(client: ImapFlow, folder: OwnFolder): Promise<string> {
   if (folder === 'inbox') return 'INBOX';
@@ -119,7 +119,7 @@ async function useLine<T>(
       lock.release();
     }
   } catch (error) {
-    // La connexion gardée s'est fermée entre-temps : une nouvelle, une seule fois
+    // The kept connection closed in the meantime: a new one, only once
     const client = await line.client.catch(() => null);
     if (!kept || client?.usable) throw error;
     if (lines.get(key) === line) lines.delete(key);
@@ -138,7 +138,7 @@ async function useLine<T>(
   }
 }
 
-/** Fait quelque chose dans la boîte, dossier déjà ouvert. `run` peut être refait si la connexion se coupe. */
+/** Does something in the mailbox, folder already open. `run` may be redone if the connection drops. */
 export async function inOwnMailbox<T>(
   id: number,
   folder: OwnFolder,
@@ -155,21 +155,21 @@ export async function inOwnMailbox<T>(
 }
 
 export interface OwnReply {
-  /** Adresse d'envoi : la boîte ou un alias */
+  /** Sending address: the mailbox or an alias */
   from: number;
   to: string;
   subject: string;
   body: string;
-  /** Message-ID auquel on répond, et ceux du fil avant lui */
+  /** Message-ID being replied to, and those of the thread before it */
   inReplyTo: string | null;
   references: readonly string[];
-  /** Le message d'origine, repris sous la signature */
+  /** The original message, quoted under the signature */
   quote: { intro: string; text: string } | null;
-  /** Savoir s'il l'ouvre */
+  /** Know whether they open it */
   track: boolean;
 }
 
-/** Répond à quelqu'un qui n'est pas un client : signature, copie dans « Messages envoyés », ouverture suivie si on le veut */
+/** Replies to someone who is not a client: signature, copy in “Sent messages”, open tracked if wanted */
 export async function sendOwnReply(reply: OwnReply): Promise<void> {
   const row = ownRow(reply.from);
   if (row.active !== 1)

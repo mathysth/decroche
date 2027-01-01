@@ -1,4 +1,4 @@
-/** Allumer, éteindre, garder les données : le vrai registre avec de faux modules */
+/** Turning on, turning off, keeping data: the real registry with fake modules */
 
 import { beforeAll, expect, it, vi } from 'vitest';
 
@@ -39,7 +39,7 @@ const active = () => activeModules().map(({ manifest: { id } }) => id);
 const notes = () => db().prepare('SELECT text FROM base_notes').all().length;
 const silent = () => undefined;
 
-// Avant la première lecture de la base : leurs tables sont créées à l'ouverture
+// Before the first read of the database: their tables are created when it opens
 beforeAll(() => setRegisteredModules([base, extra, broken]));
 
 it('n’allume rien sans qu’on le demande', () => {

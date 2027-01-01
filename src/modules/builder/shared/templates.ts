@@ -1,6 +1,6 @@
 /**
- * Les modules de départ. Du vrai code, le même que celui qu'écrit l'IA : elle lit le modèle « list » comme exemple.
- * `tr` : les textes naissent dans la langue de la personne.
+ * The starter modules. Real code, the same as what the AI writes: it reads the “list” template as an example. `tr`: the
+ * texts are born in the person's language.
  */
 import type { AppFiles } from './app.js';
 
@@ -15,11 +15,11 @@ export interface Template {
   files: AppFiles;
 }
 
-/** Un texte posé dans du code : ses apostrophes ne ferment pas la chaîne */
+/** A text placed in code: its apostrophes don't close the string */
 const quoted = (text: string) => JSON.stringify(text);
 const manifestFile = (manifest: object) => `${JSON.stringify(manifest, null, 2)}\n`;
 
-/** Aucun écran : tout tient dans module.json */
+/** No screen: everything fits in module.json */
 const trade = (tr: Say): AppFiles => ({
   'module.json': manifestFile({
     name: tr('Restaurants'),
@@ -169,7 +169,7 @@ const due = computed(() => sales.data.value.reduce((sum, sale) => sum + sale.due
   };
 }
 
-/** Un tableur ou une présentation : une liste de documents, puis celui qu'on ouvre, enregistré tout seul */
+/** A spreadsheet or a presentation: a list of documents, then the one you open, saved automatically */
 function documents(
   tr: Say,
   kind: {
@@ -557,5 +557,5 @@ export const templates = (tr: Say): Template[] => [
     files: blank(tr),
   },
 ];
-/** Montré à l'IA */
+/** Shown to the AI */
 export const exampleFiles = (): AppFiles => list((text) => text);

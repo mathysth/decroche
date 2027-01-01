@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ouverture de la charte. La page s'arrête et la caméra suit le fil du combiné vers la gauche : château, péniche, halle,
- * soirée, tous dessinés par le même fil. Le logo reste le verbe, seul ce qu'on décroche change.
+ * Opening of the style guide. The page stops and the camera follows the handset cord to the left: château, barge,
+ * market hall, party, all drawn by the same cord. The logo stays the verb, only what you pick up changes.
  */
 import { computed, inject, onMounted, onUnmounted, reactive, ref } from 'vue';
 
@@ -18,26 +18,26 @@ import { SCROLLER } from './scroller';
 const calm = useMediaQuery(CALM_QUERY);
 const scroller = inject(SCROLLER)!;
 
-/** Raccord entre deux images : deux spires fondues l'une dans l'autre */
+/** Seam between two images: two coils blended into one another */
 const FADE = 42;
 
 interface Piece {
   src: string;
   alt: string;
-  /** La fin de la phrase commencée par le logo */
+  /** The end of the sentence started by the logo */
   say: string;
-  /** Met tous les fils à la même épaisseur */
+  /** Gives all the cords the same thickness */
   k: number;
-  /** Là où l'image rejoint celle de gauche : abscisse, et hauteur du fil, en pixels de l'image */
+  /** Where the image meets the one on the left: x position, and cord height, in image pixels */
   cut: number;
   left: number;
-  /** Là où elle rejoint celle de droite */
+  /** Where it meets the one on the right */
   at: number;
   right: number;
-  /** Gauche, droite et haut du dessin ; rien à montrer sans lui */
+  /** Left, right and top of the drawing; nothing to show without it */
   box: [number, number, number] | null;
 }
-/** Du fil tout droit, pris au début de l'image du combiné : il allonge la ligne là où il n'y a rien à montrer */
+/** Straight cord, taken from the start of the handset image: it extends the line where there is nothing to show */
 const PLAIN: Piece = {
   src: cord,
   alt: '',
@@ -105,7 +105,7 @@ const PIECES: Piece[] = [
 ];
 const SHOWN = PIECES.filter((piece) => piece.box);
 
-/* Les images bout à bout : chacune à gauche de la précédente, le fil à la même hauteur au raccord */
+/* The images end to end: each one left of the previous one, the cord at the same height at the seam */
 let edge = 0;
 let line = 0;
 const WORLD = PIECES.map((piece, i) => {
@@ -124,7 +124,7 @@ const section = ref<HTMLElement>();
 const size = reactive({ w: innerWidth, h: innerHeight });
 const progress = ref(0);
 
-/** Ce que voit la caméra à chaque arrêt : un point du fil, son zoom, et la hauteur du fil à l'écran */
+/** What the camera sees at each stop: a point of the cord, its zoom, and the cord's height on screen */
 const shots = computed(() => {
   const { w, h } = size;
   const tall = w / h < 1.3;
@@ -159,7 +159,7 @@ const eye = computed(() => {
   const k = progress.value - i;
   const [a, b] = [shots.value[i]!, shots.value[i + 1]!];
   const mix = (from: number, to: number) => from + (to - from) * k;
-  // On recule avant de partir, on s'approche une fois arrivé : un dessin ne passe jamais derrière le titre
+  // We step back before leaving, move closer once there: a drawing never goes behind the title
   const near = Math.min(1, Math.max(0, b.zoom < a.zoom ? k * 2.3 : k * 2.3 - 1.3));
   return {
     x: mix(a.x, b.x),
@@ -186,7 +186,7 @@ function onScroll(): void {
   const along = (scroller.value.scrollTop - section.value.offsetTop) / room;
   const raw = Math.min(1, Math.max(0, along)) * (SHOWN.length - 1 + 0.45) - 0.15;
   const at = Math.min(SHOWN.length - 1, Math.max(0, raw));
-  // On ralentit devant chaque lieu, sans jamais s'arrêter tout à fait
+  // We slow down in front of each venue, without ever quite stopping
   progress.value = at - (0.88 * Math.sin(2 * Math.PI * at)) / (2 * Math.PI);
 }
 function measure(): void {
@@ -195,7 +195,7 @@ function measure(): void {
   onScroll();
 }
 
-/* Le nom arrive raccroché, sonne, puis décroche */
+/* The name arrives hung up, rings, then picks up */
 const up = ref(calm.value);
 const ringing = ref(false);
 let timers: number[] = [];
@@ -271,7 +271,7 @@ onUnmounted(() => {
   will-change: transform;
 }
 
-/* Le mot est grand à l'ouverture, puis devient le début d'une phrase */
+/* The word is large at the opening, then becomes the start of a sentence */
 .say {
   --big: min(50vw, 98dvh);
   --small: min(29vw, 54dvh);

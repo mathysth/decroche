@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Changer son propre mot de passe : cette session reste ouverte, les autres se ferment */
+/** Change your own password: this session stays open, the others are closed */
 import { computed, reactive } from 'vue';
 
 import { tr } from '../../../shared/i18n';

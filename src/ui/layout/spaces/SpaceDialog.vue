@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un espace : son nom, son icône, la page qui l'ouvre et, pour l'équipe, à qui il sert */
+/** A space: its name, its icon, the page that opens it and, for the team, who it is for */
 import { computed, onMounted, ref } from 'vue';
 
 import { USER_ROLES, type UserRole } from '../../../shared/accounts';
@@ -18,9 +18,9 @@ import IconPicker from './IconPicker.vue';
 
 const props = defineProps<{
   owner: LayoutOwner;
-  /** Sans lui, on en crée un */
+  /** Without it, we create one */
   space?: MenuSpace;
-  /** Page à mettre dans le nouvel espace */
+  /** Page to put in the new space */
   first?: string;
 }>();
 const emit = defineEmits<{ close: [] }>();
@@ -55,7 +55,7 @@ async function submit(): Promise<void> {
   const { space } = props;
   const name = label.value.trim();
   const fields = {
-    // Celui de départ suit la langue de chacun : il n'est gardé que s'il change
+    // The original one follows each person's language: it is saved only if it changes
     ...(name !== space?.name && { label: name }),
     ...(icon.value !== space?.glyph && { icon: icon.value }),
     ...(home.value !== (space?.home ?? LAST) && { home: home.value || null }),

@@ -1,4 +1,4 @@
-/** « Trouver » tel que les autres modules s'en servent, par `core.search` */
+/** “Find” as other modules use it, through `core.search` */
 import type { SearchEngine } from '../../../sdk/server.js';
 import { salesScope } from '../../../sdk/server.js';
 

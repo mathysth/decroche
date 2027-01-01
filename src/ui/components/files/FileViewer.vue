@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un fichier en grand, sans l'enregistrer. Fenêtre native : Échap la ferme et le focus revient au fichier. */
+/** A file full size, without saving it. Native dialog: Escape closes it and focus returns to the file. */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -43,7 +43,7 @@ async function load(): Promise<void> {
 }
 onMounted(() => {
   dialog.value?.showModal();
-  // Ce qu'on ne sait pas montrer ne se télécharge pas pour rien
+  // What we can't show isn't downloaded for nothing
   if (kind.value) void load();
 });
 onBeforeUnmount(() => {

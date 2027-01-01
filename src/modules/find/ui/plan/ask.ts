@@ -1,6 +1,6 @@
 /**
- * La demande en cours d'écriture. Elle vit ici et non dans la page : on peut aller voir un client et la
- * retrouver telle quelle. Les réglages s'appliquent une fois le plan reçu, car c'est lui qui crée la recherche.
+ * The request being written. It lives here and not in the page: you can go look at a client and find it just as it was.
+ * The settings are applied once the plan is received, since that is what creates the search.
  */
 import { reactive, ref } from 'vue';
 
@@ -19,10 +19,10 @@ interface Request {
   prompt: string;
   target: number;
   models: SearchModelMode;
-  /** Dépense maximale en dollars ; null : le plafond des réglages */
+  /** Maximum spend in dollars; null: the cap from the settings */
   maxUsd: number | null;
   journey: Journey;
-  /** null : les sources cochées dans les réglages */
+  /** null: the sources ticked in the settings */
   sources: Record<DiscoverySourceId, boolean> | null;
 }
 const blank = (): Request => ({
@@ -35,17 +35,17 @@ const blank = (): Request => ({
 });
 
 export const request = reactive<Request>(blank());
-/** Demande dont le plan se prépare, vide sinon : on la retrouve en revenant sur la page */
+/** Request whose plan is being prepared, empty otherwise: it is found again when coming back to the page */
 export const planning = ref('');
 export const planError = ref('');
 
-/** L'IA remet la demande au propre */
+/** The AI is tidying up the request */
 export const improving = ref(false);
 export const improveError = ref('');
-/** Ta demande d'avant et ce que l'IA aimerait savoir en plus ; null tant que rien n'a été amélioré */
+/** Your previous request and what the AI would like to know in addition; null until something has been improved */
 export const improved = ref<{ before: string; missing: string[] } | null>(null);
 
-/** Remplace la demande par sa version améliorée ; elle reste à relire, à corriger ou à reprendre comme avant */
+/** Replaces the request with its improved version; it can still be reread, corrected or reverted to how it was */
 export async function improvePrompt(): Promise<void> {
   const before = request.prompt;
   improving.value = true;
@@ -68,7 +68,7 @@ export function restorePrompt(): void {
   improved.value = null;
 }
 
-/** Fait le plan (quelques secondes, un appel à l'IA) ; null s'il n'a pas pu, la demande reste alors écrite */
+/** Builds the plan (a few seconds, one AI call); null if it couldn't, and the request then stays written */
 export async function preparePlan(): Promise<DiscoverySearchDetail | null> {
   planning.value = request.prompt.trim();
   planError.value = '';
@@ -107,7 +107,7 @@ async function applySettings(draft: DiscoverySearchDetail): Promise<DiscoverySea
       await api.put(own, { sources, areaQuery: selection.areaQuery });
     }
   } catch (e) {
-    // Le plan est fait et payé : on le montre, les réglages se corrigent dedans
+    // The plan is built and paid for: show it, the settings are corrected inside it
     toast(
       tr('Le plan est prêt, mais un réglage n’est pas passé : {error}', { error: errorMessage(e) }),
       'danger',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ranger le menu : les espaces côte à côte, leurs pages dedans, et dessous tout ce qui est allumé. On glisse, ou on passe
- * par les menus et les flèches du clavier. Chaque geste s'enregistre tout de suite.
+ * Arrange the menu: spaces side by side, their pages inside, and below everything that is enabled. You drag, or use the
+ * menus and keyboard arrows. Each action is saved right away.
  */
 import { computed, onMounted, ref } from 'vue';
 
@@ -31,12 +31,12 @@ const props = defineProps<{ owner: LayoutOwner }>();
 
 const spaces = computed(() => spacesToArrange(props.owner));
 const placesOf = (key: string) => spaces.value.filter(({ keys }) => keys.includes(key)).length;
-/** Celles qui ne sont nulle part d'abord : c'est elles qu'on vient ranger */
+/** Those that are nowhere first: they are the ones we come to arrange */
 const tray = computed(() =>
   [...pagesFor(props.owner)].sort((a, b) => Number(!!placesOf(a.key)) - Number(!!placesOf(b.key))),
 );
 
-/* ---- À qui sert un espace de l'équipe ---- */
+/* ---- Who a team space is for ------------- */
 const ROLES: Record<UserRole, string> = {
   admin: tr('Les administrateurs'),
   sales: tr('Les commerciaux'),
@@ -54,7 +54,7 @@ const readers = ({ audience }: MenuSpace) =>
       ].join(', ')
     : '';
 
-/* ---- Glisser ---- */
+/* ---- Drag ------- */
 const root = ref<HTMLElement | null>(null);
 const announced = ref('');
 const nameOf = ({ kind, key }: Held) =>
@@ -94,8 +94,8 @@ const ghost = computed(() => {
 });
 const isHeld = (from: string, key: string) => drag.held?.from === from && drag.held.key === key;
 
-/* ---- Fenêtres et menus ---- */
-/** `space` absent : on en crée un, avec cette page dedans si on vient d'elle */
+/* ---- Dialogs and menus ---- */
+/** `space` absent: we create one, with this page in it if we come from it */
 const editing = ref<{ space?: MenuSpace; first?: string } | null>(null);
 const dressing = ref<MenuPage | null>(null);
 defineExpose({ create: () => (editing.value = {}) });
@@ -118,7 +118,7 @@ const spaceMenu = (at: number): MenuItem[] => [
     icon: 'trash',
     danger: true,
     separated: true,
-    // Le dernier ne s'enlève pas : il faut un menu
+    // The last one can't be removed: there has to be a menu
     disabled: spaces.value.length < 2,
   },
 ];
@@ -267,7 +267,7 @@ const missing = (space: MenuSpace): MenuItem[] =>
         :class="{ held: isHeld('out', page.key) }"
         :data-key="page.key"
       >
-        <!-- Au clavier, le menu fait tout : une poignée de plus ne servirait à rien -->
+        <!-- With the keyboard, the menu does everything: one more handle would be useless -->
         <Grip
           :name="page.label"
           tabindex="-1"
@@ -322,7 +322,7 @@ ul {
   list-style: none;
 }
 
-/* Côte à côte, comme des étapes */
+/* Side by side, like steps */
 .spaces {
   display: grid;
   grid-auto-columns: minmax(220px, 320px);

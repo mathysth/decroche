@@ -1,6 +1,6 @@
 /**
- * Envoi par SMTP depuis une boîte Hostinger ou Google Workspace, en TLS : identifiant = l'adresse de
- * la boîte (pas celle d'un alias), mot de passe de la boîte (Hostinger) ou mot de passe d'application (Google). En mode essai, rien ne part.
+ * Sending over SMTP from a Hostinger or Google Workspace mailbox, with TLS: username = the mailbox's address (not an
+ * alias's), the mailbox password (Hostinger) or an app password (Google). In test mode, nothing goes out.
  */
 import nodemailer from 'nodemailer';
 
@@ -10,7 +10,7 @@ import type { EmailSender, OutgoingEmail, SendResult } from './types.js';
 export interface SmtpAccount {
   provider: MailboxProvider;
   address: string;
-  /** Adresse qui ouvre la boîte ; la même que `address`, sauf pour un alias */
+  /** Address that opens the mailbox; the same as `address`, except for an alias */
   login: string;
   displayName: string;
   password: string;
@@ -33,7 +33,7 @@ const messageOf = (account: SmtpAccount, email: OutgoingEmail) => ({
   to: email.to,
   subject: email.subject,
   text: email.body,
-  // Une image collée dans la signature part jointe au message : les messageries n'affichent pas les adresses « data: »
+  // An image pasted into the signature is sent attached to the message: mail clients don't display “data:” addresses
   ...(email.html ? { html: email.html, attachDataUrls: true } : {}),
   ...(email.messageId ? { messageId: email.messageId } : {}),
   ...(email.inReplyTo ? { inReplyTo: email.inReplyTo } : {}),
@@ -41,7 +41,7 @@ const messageOf = (account: SmtpAccount, email: OutgoingEmail) => ({
   headers: { ...(email.headers ?? {}) },
 });
 
-/** Le message tel qu'il s'écrit sur le réseau, pour le ranger dans « Messages envoyés » */
+/** The message as written over the network, to file it in “Sent” */
 export async function rawMessage(account: SmtpAccount, email: OutgoingEmail): Promise<Buffer> {
   const { message } = await nodemailer
     .createTransport({ streamTransport: true, buffer: true, newline: 'windows' })

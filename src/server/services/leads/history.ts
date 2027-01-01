@@ -1,4 +1,4 @@
-/** Ce qui s'est dit avec un client, en lignes courtes pour l'IA : appels, notes, e-mails partis et reçus */
+/** What was said with a client, in short lines for the AI: calls, notes, e-mails sent and received */
 import { readStatusNote } from '../../../shared/status-notes.js';
 import { CALL_OUTCOME_LABELS, isEmailKind, type CallOutcome } from '../../../shared/types.js';
 import { db } from '../../db/index.js';
@@ -19,7 +19,7 @@ const EVENTS: Record<string, string> = {
   meeting_booked: 'Rendez-vous pris',
 };
 
-/** Du plus ancien au plus récent. Les notes gardées hors de l'IA n'y sont pas. */
+/** From oldest to newest. Notes kept out of the AI are not in it. */
 export function leadHistory(leadId: number, max = 15): string[] {
   const calls = db()
     .prepare('SELECT at, outcome, note, include_in_ai AS included FROM call_logs WHERE lead_id = ?')

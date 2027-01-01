@@ -1,4 +1,4 @@
-/** Catalogue de produits, chargé une fois pour toute l'interface, archivés compris */
+/** Product catalog, loaded once for the whole interface, archived ones included */
 import { computed, ref } from 'vue';
 
 import type { Billing, Product } from '../shared/sales';
@@ -6,7 +6,7 @@ import { api } from './api';
 import { formatShortCents } from './format';
 import { tr } from '../shared/i18n';
 
-/** Limite du serveur, par produit */
+/** Server limit, per product */
 export const MAX_FIELDS = 20;
 
 export const products = ref<Product[]>([]);
@@ -18,7 +18,7 @@ export async function loadProducts(): Promise<void> {
 
 const SUFFIX: Record<Billing, string> = { once: '', monthly: tr(' / mois'), yearly: tr(' / an') };
 
-/** « 490 € », « 400 € à 900 € », « 49 € / mois » ou « Prix à définir » */
+/** “490 €”, “400 € to 900 €”, “49 € / month” or “Price to be set” */
 export function productPriceText(product: Product): string {
   const { priceMinCents: min, priceMaxCents: max } = product;
   if (min === null) return tr('Prix à définir');

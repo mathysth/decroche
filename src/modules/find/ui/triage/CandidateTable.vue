@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Tous les candidats côte à côte : comparer, en choisir plusieurs, voir la preuve d'un critère sous sa case */
+/** All candidates side by side: compare, select several, see a criterion's evidence under its cell */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { tr, trServer, usePopover } from '../../../../sdk/ui';
@@ -34,7 +34,7 @@ watch([filter, words, sort], () => scroller.value?.scrollTo({ top: 0 }), { flush
 const cell = ref<HTMLElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
 const proof = ref<CriterionRow[]>([]);
-// Calé à droite de sa case : le panneau est plus large qu'une colonne, il sortirait de l'écran
+// Aligned to the right of its cell: the panel is wider than a column, it would go off screen
 const { open, style, show, hide } = usePopover(cell, panel, {
   align: 'end',
   matchWidth: false,

@@ -1,4 +1,4 @@
-/** Ventes, paiements reçus et devis, suivis à la main */
+/** Sales, payments received and quotes, tracked by hand */
 import {
   trackPlan,
   type PaymentPlan,
@@ -19,7 +19,7 @@ import { isModuleActive, saleModules } from '../modules/registry.js';
 interface SaleRow {
   id: number;
   lead_id: number | null;
-  /** Null : client supprimé, sa fiche ne s'ouvre plus */
+  /** Null: client deleted, their record no longer opens */
   live_lead_id: number | null;
   client_name: string;
   status: SaleStatus;
@@ -38,7 +38,7 @@ export interface SaleInput {
   notes: string | null;
 }
 
-/** Une ancienne ligne n'a ni produit ni description */
+/** An old line has neither product nor description */
 const toLine = (line: SaleLine): SaleLine => ({
   productId: line.productId ?? null,
   label: line.label,
@@ -68,7 +68,7 @@ const toSale = (row: SaleRow, payments: SalePayment[], quotes: SaleQuote[], asOf
   };
 };
 
-/** Les échéanciers notés pour cette vente, ceux des modules éteints compris */
+/** The payment schedules noted for this sale, including those of turned-off modules */
 export function plansOf(saleId: number): { moduleId: string; plan: PaymentPlan }[] {
   const rows = db()
     .prepare('SELECT module_id, plan FROM sale_plans WHERE sale_id = ?')
@@ -78,7 +78,7 @@ export function plansOf(saleId: number): { moduleId: string; plan: PaymentPlan }
     plan: JSON.parse(plan) as PaymentPlan,
   }));
 }
-/** Null : la vente redevient due en entier dès qu'elle est conclue */
+/** Null: the sale is due in full again as soon as it is closed */
 export function savePlan(saleId: number, moduleId: string, plan: PaymentPlan | null): void {
   if (plan)
     db()
@@ -110,7 +110,7 @@ function quotesOf(saleId: number): SaleQuote[] {
     .all(saleId) as unknown as SaleQuote[];
 }
 
-/** `scope` : un commercial ne voit que les ventes de ses prospects */
+/** `scope`: a salesperson only sees the sales of their leads */
 export function listSales(filter: {
   scope: number | null;
   leadId?: number;
@@ -208,7 +208,7 @@ export function addPayment(saleId: number, payment: Omit<SalePayment, 'id'>): vo
     );
 }
 
-/** Un paiement sur une de ses ventes */
+/** A payment on one of their sales */
 export const hasPaid = (leadId: number): boolean =>
   !!db()
     .prepare(
@@ -224,7 +224,7 @@ export function deletePayment(saleId: number, paymentId: number): void {
   if (!result.changes) throw new NotFoundError('Paiement introuvable');
 }
 
-/** Numéro suivant de l'année : « D-2026-001 » */
+/** Next number of the year: “D-2026-001” */
 export function nextQuoteNumber(numbers: readonly string[], year: string): string {
   const prefix = `D-${year}-`;
   const last = numbers

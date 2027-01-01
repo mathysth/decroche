@@ -1,21 +1,24 @@
 /**
- * Numéros de téléphone selon le pays. Un numéro saisi au format national se lit dans le
- * pays de l'établissement : « 06 12 34 56 78 » est français pour un studio en France, « 079 123 45 67 » suisse pour un
- * studio en Suisse, « (514) 555-0123 » nord-américain pour un studio au Canada ou aux États-Unis. Un numéro déjà
- * international (« +41 79… », « 0041 79… ») reste tel quel.
+ * Phone numbers by country. A number entered in national format is read in the establishment's country: “06 12 34 56
+ * 78” is French for a studio in France, “079 123 45 67” Swiss for a studio in Switzerland, “(514) 555-0123” North
+ * American for a studio in Canada or the United States. A number already in international form (“+41 79…”, “0041 79…”)
+ * stays as is.
  */
 import { COUNTRIES, DEFAULT_COUNTRY, type CountryCode } from './countries.js';
 
-/** Séparateurs tolérés dans une saisie : espaces, points, tirets, parenthèses */
+/** Separators tolerated in input: spaces, dots, hyphens, parentheses */
 const SEPARATORS = /[\s.()-]/g;
 
-/** Numéro national d'un pays → partie après l'indicatif (null si la saisie n'a pas la forme nationale du pays) */
+/**
+ * National number of a country → part after the dialling code (null if the input doesn't have the country's national
+ * form)
+ */
 const NATIONAL_NUMBER: Record<CountryCode, (digits: string) => string | null> = {
-  // 0 + 9 chiffres : « 06 12 34 56 78 » → 612345678
+  // 0 + 9 digits: “06 12 34 56 78” → 612345678
   FR: (digits) => (/^0\d{9}$/.test(digits) ? digits.slice(1) : null),
-  // 0 + 9 chiffres aussi : « 079 123 45 67 » → 791234567
+  // 0 + 9 digits too: “079 123 45 67” → 791234567
   CH: (digits) => (/^0\d{9}$/.test(digits) ? digits.slice(1) : null),
-  // Plan nord-américain : 10 chiffres, précédés ou non du 1 (« 1 514 555 0123 »)
+  // North American plan: 10 digits, with or without a leading 1 (“1 514 555 0123”)
   CA: nanpNational,
   US: nanpNational,
 };
@@ -24,7 +27,7 @@ function nanpNational(digits: string): string | null {
   return /^1?[2-9]\d{2}[2-9]\d{6}$/.test(digits) ? digits.slice(-10) : null;
 }
 
-/** Préfixe international composé depuis ce pays, à remplacer par « + » (« 00 » partout, « 011 » en Amérique du Nord) */
+/** International prefix dialled from this country, to be replaced by “+” (“00” everywhere, “011” in North America) */
 function internationalPrefix(digits: string, country: CountryCode): string | null {
   if (digits.startsWith('00')) return digits.slice(2);
   if ((country === 'CA' || country === 'US') && digits.startsWith('011')) return digits.slice(3);
@@ -32,9 +35,9 @@ function internationalPrefix(digits: string, country: CountryCode): string | nul
 }
 
 /**
- * Téléphone comparable d'une saisie à l'autre, lu dans le pays de l'établissement (la France par défaut) : sans
- * séparateurs, préfixe international remplacé par « + », numéro national passé au format international. Vide si ce
- * n'est pas un numéro. Un numéro inconnu du pays garde ses chiffres tels quels.
+ * Phone number comparable from one input to another, read in the establishment's country (France by default): no
+ * separators, international prefix replaced by “+”, national number converted to international format. Empty if it
+ * isn't a number. A number unknown to the country keeps its digits as is.
  */
 export function phoneKeyIn(
   phone: string | null | undefined,
@@ -51,8 +54,8 @@ export function phoneKeyIn(
 }
 
 /**
- * Numéro au format international E.164 (« +41791234567 »), lu dans le pays de l'établissement s'il est saisi au format
- * national. Vide si la saisie ne donne pas un numéro international plausible (indicatif, puis 6 à 14 chiffres).
+ * Number in E.164 international format (“+41791234567”), read in the establishment's country if entered in national
+ * format. Empty if the input doesn't give a plausible international number (dialling code, then 6 to 14 digits).
  */
 export function toE164(
   phone: string | null | undefined,
@@ -62,13 +65,14 @@ export function toE164(
   return /^\+[1-9]\d{5,14}$/.test(key) ? key : '';
 }
 
-/* --- Plan de numérotation nord-américain (+1) : Canada, États-Unis et une vingtaine d'autres pays et territoires --- */
+/* --- North American Numbering Plan (+1): Canada, United States and about twenty other countries and territories ---- */
 
 const codes = (list: string): ReadonlySet<string> => new Set(list.split(' '));
 
 /**
- * Indicatifs régionaux géographiques du Canada (fixes et mobiles). Relevés le 12/12/2026 dans les métadonnées de
- * libphonenumber-js 1.13.15 ; un nouvel indicatif ouvert par le CRTC s'ajoute ici. Les numéros non géographiques (600, 622, 633) n'en font pas partie.
+ * Geographic area codes of Canada (landlines and mobiles). Taken on 12/12/2026 from the metadata of libphonenumber-js
+ * 1.13.15; a new area code opened by the CRTC gets added here. Non-geographic numbers (600, 622, 633) are not part of
+ * it.
  */
 export const CANADA_AREA_CODES = codes(
   '204 226 236 249 250 257 263 273 289 306 343 354 365 367 368 382 403 416 418 428 431 437 438 450 468 474 506 514 519 ' +
@@ -76,9 +80,9 @@ export const CANADA_AREA_CODES = codes(
 );
 
 /**
- * Indicatifs régionaux géographiques des États-Unis (50 États et Washington, fixes et mobiles), même relevé. Hors liste :
- * numéros gratuits (800, 833…), surtaxés (900), personnels (500, 521…), et les territoires et pays des Caraïbes qui
- * partagent le +1 (Porto Rico, Jamaïque, République dominicaine…), plus chers et exposés à la fraude au SMS.
+ * Geographic area codes of the United States (50 states and Washington, landlines and mobiles), same source. Not
+ * listed: toll-free numbers (800, 833…), premium-rate (900), personal (500, 521…), and the Caribbean territories and
+ * countries that share +1 (Puerto Rico, Jamaica, Dominican Republic…), more expensive and exposed to SMS fraud.
  */
 export const US_AREA_CODES = codes(
   '201 202 203 205 206 207 208 209 210 212 213 214 215 216 217 218 219 220 223 224 225 227 228 229 231 234 235 239 240 ' +
@@ -96,7 +100,7 @@ export const US_AREA_CODES = codes(
     '945 947 948 949 951 952 954 956 959 970 971 972 973 975 978 979 980 983 984 985 986 989',
 );
 
-/** Pays d'un numéro E.164 en +1 : Canada, États-Unis, ou null (Caraïbes, numéro non géographique, mal formé) */
+/** Country of a +1 E.164 number: Canada, United States, or null (Caribbean, non-geographic number, malformed) */
 export function nanpCountry(e164: string): 'CA' | 'US' | null {
   const match = /^\+1([2-9]\d{2})[2-9]\d{6}$/.exec(e164);
   if (!match?.[1]) return null;

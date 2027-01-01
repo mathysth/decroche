@@ -1,4 +1,4 @@
-/** Lien à ajouter ou à retirer d'un prospect ou d'un candidat */
+/** Link to add to or remove from a lead or a candidate */
 import { z } from 'zod';
 
 import { normalizeUrl } from '../../shared/normalize.js';
@@ -21,7 +21,7 @@ export function parseWebsiteChange(raw: unknown): WebsiteChange {
   return { add };
 }
 
-/** Colonne `other_websites` après le changement ; refuse un lien déjà sur la fiche ou un de trop */
+/** `other_websites` column after the change; rejects a link already on the record or one too many */
 export function changedWebsites(
   main: string | null,
   others: readonly string[],

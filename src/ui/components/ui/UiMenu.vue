@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Menu d'actions : un bouton ouvre une liste `role="menu"` (changer le statut d'une sélection, actions
- * secondaires d'une ligne). ↑ ↓ pour se déplacer, Entrée pour lancer, Échap pour fermer. Le bouton se dessine dans le
- * slot `trigger` (reçoit `open` et `toggle`) ou prend `label`.
+ * Action menu: a button opens a `role="menu"` list (change the status of a selection, secondary actions of a line). ↑ ↓
+ * to move, Enter to run, Escape to close. The button is drawn in the `trigger` slot (receives `open` and `toggle`) or
+ * takes `label`.
  */
 import { nextTick, ref } from 'vue';
 
@@ -17,15 +17,15 @@ export interface MenuItem {
   hint?: string;
   danger?: boolean;
   disabled?: boolean;
-  /** Pastille de couleur (statut) devant le libellé */
+  /** Color dot (status) before the label */
   dot?: string;
-  /** Trait de séparation avant cet élément */
+  /** Separator line before this item */
   separated?: boolean;
-  /** Titre d'un groupe qui commence à cet élément */
+  /** Title of a group that starts at this item */
   group?: string;
-  /** Nombre à droite (combien de clients dans une liste) */
+  /** Number on the right (how many clients in a list) */
   count?: number;
-  /** Choix en cours : coché */
+  /** Current choice: checked */
   on?: boolean;
 }
 
@@ -38,7 +38,7 @@ const props = withDefaults(
     align?: 'start' | 'end';
     disabled?: boolean;
     buttonClass?: string;
-    /** Titre en tête de la liste */
+    /** Title at the head of the list */
     heading?: string;
   }>(),
   { align: 'start', buttonClass: 'btn' },
@@ -101,7 +101,7 @@ function onKey(event: KeyboardEvent): void {
   else if (event.key === 'Enter' || event.key === ' ') run(props.items[active.value]);
   else if (event.key === 'Escape') hide();
   else if (event.key === 'Tab') {
-    // Le bouton reprend le focus, puis Tab passe à la suite
+    // The button takes focus back, then Tab moves on
     hide();
     return;
   } else return;
@@ -173,7 +173,7 @@ function onKey(event: KeyboardEvent): void {
 </template>
 
 <style scoped>
-/* Une longue liste (les vues) défile dans le menu au lieu d'en sortir */
+/* A long list (the views) scrolls inside the menu instead of overflowing it */
 .ui-pop {
   overflow-y: auto;
 }

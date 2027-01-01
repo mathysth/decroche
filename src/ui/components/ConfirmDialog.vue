@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** La question posée par `ask()` ou `confirmAction()` (feedback.ts). App.vue la monte à l'ouverture, donc devant le reste. */
+/**
+ * The question asked by `ask()` or `confirmAction()` (feedback.ts). App.vue mounts it when it opens, so it sits in
+ * front of everything else.
+ */
 import { ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -8,7 +11,7 @@ import { closeDialog, dialog } from '../feedback';
 import { useModal } from './ui/modal';
 
 const root = ref<HTMLElement | null>(null);
-/** Le champ, la première date, sinon un bouton : celui qui ne détruit rien */
+/** The field, the first date, otherwise a button: the one that destroys nothing */
 const first = () =>
   root.value?.querySelector<HTMLElement>('textarea, input, .chip') ??
   root.value?.querySelector<HTMLElement>(dialog.danger ? '.cancel' : '.confirm');

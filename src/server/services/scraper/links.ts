@@ -1,6 +1,6 @@
 /**
- * Choix des pages internes à visiter après l'accueil : tarifs, salles, contact, mentions légales, horaires…
- * Fonctions pures, testées dans links.spec.ts.
+ * Choice of internal pages to visit after the home page: pricing, rooms, contact, legal notice, opening hours… Pure
+ * functions, tested in links.spec.ts.
  */
 
 export interface Anchor {
@@ -8,7 +8,7 @@ export interface Anchor {
   text: string;
 }
 
-/** Mots-clés cherchés dans l'URL et le texte du lien (simplifiés : minuscules, sans accents) */
+/** Keywords searched in the URL and the link text (simplified: lowercase, no accents) */
 export const LINK_KEYWORDS = [
   'tarif',
   'prix',
@@ -36,7 +36,7 @@ export const LINK_KEYWORDS = [
   'cgv',
 ] as const;
 
-/** Mots-clés prioritaires (les données qu'on veut le plus) */
+/** Priority keywords (the data we want most) */
 const PRIORITY = [
   'tarif',
   'prix',
@@ -64,7 +64,7 @@ function simplify(value: string): string {
     .toLowerCase();
 }
 
-/** Adresse décodée ; telle quelle si elle est mal encodée (« 100% », page en Latin-1) : un lien ne bloque pas la collecte */
+/** Decoded address; as is if badly encoded (“100%”, Latin-1 page): one link does not block the crawl */
 export function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -78,7 +78,7 @@ function sameSite(a: URL, b: URL): boolean {
   return strip(a.hostname) === strip(b.hostname);
 }
 
-/** Score d'un lien : nombre de mots-clés trouvés, les prioritaires comptant double ; 0 si aucun */
+/** Score of a link: number of keywords found, priority ones counting double; 0 if none */
 export function linkScore(url: URL, text: string, scoring = LEAD_SCORING): number {
   const haystack = `${simplify(safeDecode(url.pathname))} ${simplify(text)}`;
   let score = 0;
@@ -89,8 +89,8 @@ export function linkScore(url: URL, text: string, scoring = LEAD_SCORING): numbe
 }
 
 /**
- * Jusqu'à `max` liens internes du même site (www ou non), http(s), hors fichiers et ancres, sans doublon, triés par
- * score puis par ordre d'apparition. La page de départ est exclue.
+ * Up to `max` internal links of the same site (www or not), http(s), excluding files and anchors, no duplicates, sorted
+ * by score then by order of appearance. The starting page is excluded.
  */
 export function selectInternalLinks(
   base: string,
@@ -126,7 +126,7 @@ export function selectInternalLinks(
     .map((candidate) => candidate.url);
 }
 
-/** Clé d'une page : sans ancre, sans « / » final, sans www */
+/** Key of a page: no anchor, no trailing “/”, no www */
 export function normalizeForVisit(url: URL): string {
   const host = url.hostname.toLowerCase().replace(/^www\./, '');
   const path = url.pathname.replace(/\/+$/, '') || '/';

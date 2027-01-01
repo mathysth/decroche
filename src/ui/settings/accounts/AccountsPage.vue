@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Équipe : qui travaille ici, avec quels droits. Désactiver un compte lui garde ses clients et s'annule. */
+/** Team: who works here, with which rights. Deactivating an account keeps its clients and can be undone. */
 import { computed, ref } from 'vue';
 
 import type { AccountPasswordResult, AccountView, UserRole } from '../../../shared/accounts';
@@ -26,15 +26,15 @@ const { run } = useAction();
 const active = computed(() => people.value?.filter((person) => person.active) ?? []);
 const inactive = computed(() => people.value?.filter((person) => !person.active) ?? []);
 const isMe = (person: AccountView) => person.id === me.value?.id;
-/** Le serveur refuse de le rétrograder ou de le désactiver : autant le dire avant */
+/** The server refuses to demote or deactivate them: better to say so beforehand */
 const isLastAdmin = (person: AccountView) =>
   person.role === 'admin' && active.value.filter(({ role }) => role === 'admin').length === 1;
 
 const adding = ref(false);
-/** Le sien : on garde sa session, alors qu'un mot de passe donné par un administrateur les ferme toutes */
+/** Your own: your session is kept, whereas a password given by an administrator closes them all */
 const changingMine = ref(false);
 const resetting = ref<AccountView | null>(null);
-/** Mot de passe créé par le serveur, à donner à la personne */
+/** Password created by the server, to give to the person */
 const created = ref<{ person: AccountView; password: string } | null>(null);
 
 function keep(person: AccountView): void {
@@ -42,7 +42,7 @@ function keep(person: AccountView): void {
   people.value = others.some(({ id }) => id === person.id)
     ? others.map((other) => (other.id === person.id ? person : other))
     : [...others, person];
-  // « Assigné à », dans Clients, propose les mêmes personnes
+  // “Assigned to”, in Clients, offers the same people
   void loadAccountOptions().catch(() => undefined);
 }
 

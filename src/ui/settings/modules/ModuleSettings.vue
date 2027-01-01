@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Formulaire des réglages déclarés par un module : dessiné d'après son manifeste, il n'écrit aucune interface */
+/** Form for the settings declared by a module: drawn from its manifest, it writes no interface */
 import { ref, watch } from 'vue';
 
 import type { ModuleInfo } from '../../../shared/modules';
@@ -15,14 +15,14 @@ import InputCell from '../shared/InputCell.vue';
 
 const props = defineProps<{
   module: ModuleInfo;
-  /** Lance une erreur si le serveur refuse */
+  /** Throws an error if the server refuses */
   save: (values: Record<string, ModuleSettingValue>) => Promise<void>;
 }>();
-/** Interrupteur et liste : un refus s'affiche, le contrôle revient à sa valeur */
+/** Switch and list: a refusal is shown, the control returns to its value */
 const emit = defineEmits<{ pick: [values: Record<string, ModuleSettingValue>] }>();
 
 const valueOf = (setting: ModuleSetting) => props.module.values[setting.key];
-/** « 0,25 » en français, « 0.25 » en anglais ; les deux se tapent */
+/** “0,25” in French, “0.25” in English; both can be typed */
 const decimal = (value: number) =>
   value.toLocaleString(currentLocale(), { useGrouping: false, maximumFractionDigits: 10 });
 const hint = (setting: ModuleSetting) => (setting.help ? trServer(setting.help) : undefined);
@@ -39,7 +39,7 @@ async function saveNumber(setting: ModuleSetting & { type: 'number' }, typed: st
   await props.save({ [setting.key]: value });
 }
 
-/* ---- Textes longs : enregistrés en quittant le champ ---- */
+/* ---- Long texts: saved on leaving the field ------------- */
 const drafts = ref<Record<string, string>>({});
 watch(
   () => props.module.values,

@@ -1,4 +1,4 @@
-/** Une recherche se relit toutes les 3 secondes : ce qui n'a pas changé garde son objet, l'écran ne redessine que le reste */
+/** A search is reread every 3 seconds: what hasn't changed keeps its object, the screen only redraws the rest */
 import type { DiscoverySearchDetail } from '../shared/types';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

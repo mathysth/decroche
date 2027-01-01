@@ -1,4 +1,4 @@
-/** Le kit : ce que « decroche » donne aux modules écrits dans l'application. La liste et son mode d'emploi : shared/kit.ts. */
+/** The kit: what “decroche” gives to modules written in the application. The list and how to use it: shared/kit.ts. */
 import type { KitName } from '../../shared/kit';
 import { currentLocale } from '../../shared/i18n';
 import { defineAsyncComponent } from 'vue';
@@ -52,7 +52,7 @@ export const kit: Record<KitName, unknown> = {
   Status: KitStatus,
   Face,
   Html: KitHtml,
-  // Son éditeur est lourd : il n'arrive qu'avec le premier texte
+  // Its editor is heavy: it arrives only with the first text
   EditableText: defineAsyncComponent(() => import('../sales/EditableText.vue')),
   RichText: RichTextView,
   Paper: KitPaper,

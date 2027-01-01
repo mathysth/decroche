@@ -1,14 +1,14 @@
-/** Les ventes d'un client en deux ou trois phrases : ce qu'il a acheté, ce qu'il doit, ce qui attend sa réponse */
+/** A client's sales in two or three sentences: what they bought, what they owe, what awaits their answer */
 import { formatter } from '../../../shared/base';
 
 import { currentLocale, tr } from '../../../shared/i18n';
 import { isConcluded, saleTotals, type Sale, type SaleTotals } from '../../../shared/sales';
 import { leftText, totalsText } from '../../sales';
 
-/** Au-delà, la phrase ne se lit plus d'un coup */
+/** Beyond that, the sentence no longer reads at a glance */
 const NAMED = 3;
 
-/** « Site web, Abonnement et Séance photo », chacun une fois */
+/** “Website, Subscription and Photo shoot”, each once */
 function whatIn(sales: readonly Sale[]): string {
   const labels = [...new Set(sales.flatMap(({ lines }) => lines.map(({ label }) => label)))];
   const more = labels.length - NAMED;
@@ -32,8 +32,8 @@ export function soldText(sales: readonly Sale[]): string {
 
   const onceCents = sum(bought, 'onceCents');
   if (onceCents) {
-    // Vente par vente : l'une payée en trop n'efface pas ce que l'autre attend. `dueCents` n'aide pas ici : avec un
-    // échéancier, il ne compte que ce qui est déjà arrivé à terme, et un solde à venir passerait pour payé
+    // Sale by sale: one overpaid doesn't erase what another is waiting for. `dueCents` doesn't help here: with a
+    // payment schedule, it only counts what has already fallen due, and an upcoming balance would pass as paid
     const paidOnceCents = bought.map(saleTotals).reduce((total, sale) => {
       return total + Math.min(sale.onceCents, sale.paidOnceCents);
     }, 0);

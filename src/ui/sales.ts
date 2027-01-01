@@ -1,9 +1,9 @@
-/** Affichage des ventes */
+/** Sales display */
 import { currentLocale, tr } from '../shared/i18n';
 import type { LineTotals, SaleStatus, SaleTotals } from '../shared/sales';
 import { formatShortCents } from './format';
 
-/** Le point de couleur devant l'avancement */
+/** The colored dot before the progress */
 export const SALE_STATUS_DOTS: Record<SaleStatus, string> = {
   proposed: 'var(--st-rappeler)',
   sold: 'var(--st-interesse)',
@@ -13,15 +13,15 @@ export const SALE_STATUS_DOTS: Record<SaleStatus, string> = {
   lost: 'var(--st-pas_interesse)',
 };
 
-/** Jour civil du navigateur, AAAA-MM-JJ */
+/** Browser's calendar day, YYYY-MM-DD */
 export function localDay(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
-/** Dernier jour qu'on peut noter : demain, parce qu'il l'est déjà en Australie quand la journée finit ici */
+/** Latest day that can be recorded: tomorrow, because it is already tomorrow in Australia when the day ends here */
 export const latestDay = (): string => localDay(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
-/** « 490 € + 49 € / mois » */
+/** “490 € + 49 € / month” */
 export function totalsText(totals: LineTotals): string {
   const parts = [
     totals.onceCents > 0 && formatShortCents(totals.onceCents),
@@ -32,7 +32,7 @@ export function totalsText(totals: LineTotals): string {
   return parts.join(' + ') || formatShortCents(0);
 }
 
-/** Ce qu'il doit encore sur ce qui est vendu une fois : « Il reste 445 € à payer sur 890 €. » */
+/** What they still owe on what is sold once: “445 € left to pay out of 890 €.” */
 export function leftText(totals: SaleTotals): string {
   const total = formatShortCents(totals.onceCents);
   const left = totals.onceCents - totals.paidOnceCents;
@@ -45,7 +45,7 @@ export function leftText(totals: SaleTotals): string {
     : tr('Tout est payé.');
 }
 
-/** Montant en centimes → texte d'un champ : « 490 », « 490,50 » (« 490.50 » en anglais) */
+/** Amount in cents → field text: “490”, “490,50” (“490.50” in English) */
 export function eurosInput(cents: number): string {
   if (cents % 100 === 0) return String(cents / 100);
   const text = (cents / 100).toFixed(2);

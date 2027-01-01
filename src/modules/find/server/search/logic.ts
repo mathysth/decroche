@@ -1,7 +1,7 @@
 /**
- * Logique pure de la recherche de prospects : nettoyage du plan, dédoublonnage des candidats, agrégation des
- * critères en score, sources réellement consultées, exclusion pour « Trouver plus », estimation et plafond du coût.
- * Aucune dépendance à la base ni à l'API : testé dans logic.spec.ts.
+ * Pure logic of lead search: plan cleanup, candidate deduplication, aggregation of criteria into a score, sources
+ * actually consulted, exclusion for “Find more”, cost estimate and cap. No dependency on the database or the API:
+ * tested in logic.spec.ts.
  */
 import {
   type AiProvider,
@@ -28,7 +28,7 @@ import { cleanTerms } from '../sources/config.js';
 
 // --- Plan ------------------------------------------------------------------------------------------------------------
 
-/** Colonnes toujours présentes (en plus des coordonnées : site, téléphone, e-mail, Instagram, ville, Google Maps) */
+/** Columns always present (on top of the contact details: site, phone, email, Instagram, city, Google Maps) */
 export const defaultEnrichments = (): readonly DiscoveryEnrichment[] => [
   ...trade()
     .columns.filter(({ always }) => always)
@@ -61,14 +61,14 @@ const cleanLines = (values: readonly string[], max: number, maxLength: number): 
   return result;
 };
 
-/** Clé d'enrichissement : snake_case ASCII, 40 caractères au plus */
+/** Enrichment key: ASCII snake_case, 40 characters at most */
 export function enrichmentKey(raw: string): string {
   return simplifyText(raw).replace(/\s+/g, '_').slice(0, 40) || 'colonne';
 }
 
 /**
- * Plan propre et borné, qu'il vienne de Claude ou de l'utilisateur : critères dédoublonnés (1 à 8), colonnes par défaut
- * toujours présentes et clés uniques, requêtes dédoublonnées, pays en codes ISO majuscules.
+ * Clean, bounded plan, whether it comes from Claude or the user: deduplicated criteria (1 to 8), default columns always
+ * present and unique keys, deduplicated queries, countries as uppercase ISO codes.
  */
 export function normalizePlan(plan: DiscoveryPlan): DiscoveryPlan {
   const enrichments: DiscoveryEnrichment[] = [];
@@ -102,7 +102,8 @@ export function clampTarget(value: number): number {
   return Math.min(MAX_TARGET, Math.max(MIN_TARGET, Math.round(value)));
 }
 
-// --- Dédoublonnage -----------------------------------------------------------------------------------------------------
+// --- Deduplication
+// -----------------------------------------------------------------------------------------------------
 
 export interface CandidateIdentity {
   name: string;
@@ -113,8 +114,8 @@ export interface CandidateIdentity {
 }
 
 /**
- * Clés d'un candidat : site (domaine, ou facebook.com/page), téléphone (E.164) et nom + ville simplifiés. Deux candidats
- * qui partagent une clé sont le même établissement.
+ * A candidate's keys: site (domain, or facebook.com/page), phone (E.164) and simplified name + city. Two candidates
+ * that share a key are the same business.
  */
 export function candidateKeys(candidate: CandidateIdentity): string[] {
   const keys: string[] = [];
@@ -128,8 +129,8 @@ export function candidateKeys(candidate: CandidateIdentity): string[] {
 }
 
 /**
- * Sépare les candidats nouveaux des doublons (entre eux et avec les clés déjà connues). `known` est complété avec les clés
- * des nouveaux candidats.
+ * Separates new candidates from duplicates (among themselves and with already known keys). `known` is filled with the
+ * keys of the new candidates.
  */
 export function dedupeCandidates<T extends CandidateIdentity>(
   candidates: readonly T[],
@@ -149,9 +150,10 @@ export function dedupeCandidates<T extends CandidateIdentity>(
   return { fresh, duplicates };
 }
 
-// --- Sources -----------------------------------------------------------------------------------------------------------
+// --- Sources
+// -----------------------------------------------------------------------------------------------------------
 
-/** Garde les sources réellement consultées pendant l'appel (URL d'origine, dédoublonnées) ; Claude ne peut pas en inventer */
+/** Keeps the sources actually consulted during the call (original URLs, deduplicated); Claude cannot invent any */
 export function keepSeenSources(sources: readonly string[], seen: ReadonlySet<string>): string[] {
   const kept: string[] = [];
   const keys = new Set<string>();
@@ -165,8 +167,8 @@ export function keepSeenSources(sources: readonly string[], seen: ReadonlySet<st
 }
 
 /**
- * Requête qui a fait apparaître le candidat : la première requête dont un résultat est l'une de ses sources (ou une
- * page de son site). null quand il a été vu sur une page lue directement (annuaire ouvert, par exemple).
+ * Query that surfaced the candidate: the first query with a result that is one of its sources (or a page of its site).
+ * null when it was seen on a page read directly (an open directory, for example).
  */
 export function findOriginQuery(
   sources: readonly string[],
@@ -184,23 +186,23 @@ export function findOriginQuery(
   return null;
 }
 
-/** Hôte (sans www) d'une URL vue : sert à garder le site d'un candidat seulement si une page de ce site a été vue */
+/** Host (without www) of a seen URL: used to keep a candidate's site only if a page of that site was seen */
 export function seenHosts(seen: ReadonlySet<string>): Set<string> {
   return new Set([...seen].map((url) => url.split('/')[0]!));
 }
 
-// --- Critères et score -----------------------------------------------------------------------------------------------
+// --- Criteria and score ----------------------------------------------------------------------------------------------
 
 /**
- * Remet les verdicts de Claude dans l'ordre des critères de la recherche : par texte identique (simplifié), sinon par
- * position. Un critère sans verdict vaut « unclear ».
+ * Puts Claude's verdicts back in the order of the search criteria: by identical (simplified) text, otherwise by
+ * position. A criterion without a verdict counts as “unclear”.
  */
 export function alignCriteria(
   criteria: readonly string[],
   results: readonly DiscoveryCriterionResult[],
 ): DiscoveryCriterionResult[] {
   const used = new Set<number>();
-  // 1. Même texte (simplifié)
+  // 1. Same (simplified) text
   const matched = criteria.map((criterion) => {
     const index = results.findIndex(
       (result, i) => !used.has(i) && simplifyText(result.criterion) === simplifyText(criterion),
@@ -208,7 +210,7 @@ export function alignCriteria(
     if (index >= 0) used.add(index);
     return index;
   });
-  // 2. Sinon : le verdict à la même position, ou le suivant encore libre
+  // 2. Otherwise: the verdict at the same position, or the next one still free
   return criteria.map((criterion, position) => {
     let index = matched[position]!;
     if (index < 0) {
@@ -228,13 +230,14 @@ export interface FitAggregate {
   yes: number;
   no: number;
   unclear: number;
-  /** Aucun critère contredit */
+  /** No criterion contradicted */
   qualifies: boolean;
 }
 
 /**
- * Score final : celui de Claude (0–100), plafonné à 30 si un critère est contredit, et diminué de 20 % au plus selon la
- * part de critères incertains. Un verdict « no » sur un critère suffit à ne pas compter le candidat dans l'objectif.
+ * Final score: Claude's (0–100), capped at 30 if a criterion is contradicted, and lowered by up to 20% depending on the
+ * share of uncertain criteria. A “no” verdict on one criterion is enough for the candidate not to count toward the
+ * goal.
  */
 export function aggregateFit(
   results: readonly { verdict: DiscoveryVerdict }[],
@@ -252,7 +255,8 @@ export function aggregateFit(
   return { score: Math.round(score), yes, no, unclear, qualifies: no === 0 };
 }
 
-// --- « Trouver plus » ----------------------------------------------------------------------------------------------------
+// --- “Find more”
+// ---------------------------------------------------------------------------------------------------------
 
 export interface FoundEntry {
   name: string;
@@ -261,8 +265,8 @@ export interface FoundEntry {
 }
 
 /**
- * Liste d'exclusion envoyée à la découverte : les domaines d'abord (les plus fiables), puis les noms sans site. Bornée
- * pour ne pas gonfler le prompt ; les doublons qui passeraient quand même sont écartés par dedupeCandidates.
+ * Exclusion list sent to discovery: domains first (the most reliable), then names without a site. Bounded so as not to
+ * inflate the prompt; duplicates that still get through are removed by dedupeCandidates.
  */
 export function buildExclusionText(found: readonly FoundEntry[], max = 200): string {
   if (found.length === 0) return 'Aucun établissement trouvé pour l’instant.';
@@ -276,16 +280,17 @@ export function buildExclusionText(found: readonly FoundEntry[], max = 200): str
   return `${shown.map((line) => `- ${line}`).join('\n')}${rest > 0 ? `\n(et ${rest} autres déjà trouvés)` : ''}`;
 }
 
-/** Candidats demandés à un tour de découverte : de quoi couvrir le reste malgré les écarts, entre 5 et 15 */
+/** Candidates requested from a discovery round: enough to cover the rest despite discards, between 5 and 15 */
 export function discoveryBatchSize(remaining: number): number {
   return Math.min(15, Math.max(5, Math.ceil(remaining * 1.5)));
 }
 
-// --- Coût -------------------------------------------------------------------------------------------------------------
+// --- Cost
+// -------------------------------------------------------------------------------------------------------------
 
 /**
- * Profil moyen d'un appel, pour l'estimation et la réserve avant chaque appel. Ordres de grandeur prudents (contexte des
- * pages lues compris, réflexion comprise) : à recaler avec les coûts réels enregistrés dans claude_usage.
+ * Average profile of a call, for the estimate and the reserve before each call. Cautious orders of magnitude (context
+ * of pages read included, thinking included): to be recalibrated with the real costs recorded in claude_usage.
  */
 export const DISCOVERY_CALL_PROFILE: TokenUsage = {
   inputTokens: 45_000,
@@ -307,19 +312,19 @@ export const PLAN_CALL_PROFILE: TokenUsage = {
   cacheWriteTokens: 0,
   cacheReadTokens: 0,
 };
-/** Candidats nouveaux par tour de découverte, et part des candidats vérifiés qui remplissent tous les critères */
+/** New candidates per discovery round, and share of verified candidates that meet all criteria */
 export const CANDIDATES_PER_ROUND = 12;
-/** Part des candidats vérifiés « qualifiés » (critères obligatoires, contrôles et seuil de score) */
+/** Share of verified candidates that are “qualified” (mandatory criteria, checks and score threshold) */
 export const QUALIFY_RATE = 0.5;
 
 export function estimateSearchCost(input: {
   target: number;
   discoveryModel: string;
   verifyModel: string;
-  /** Claude par défaut */
+  /** Claude by default */
   discoveryProvider?: AiProvider;
   verifyProvider?: AiProvider;
-  /** Plafond appliqué à la recherche, en dollars */
+  /** Cap applied to the search, in dollars */
   capUsd: number;
   capIsCustom?: boolean;
 }): DiscoveryCostEstimate {
@@ -341,7 +346,7 @@ export function estimateSearchCost(input: {
   };
 }
 
-/** Coût moyen estimé d'un appel, en dollars : réserve gardée sous le plafond avant de le lancer */
+/** Estimated average cost of a call, in dollars: reserve kept under the cap before launching it */
 export function callReserveUsd(
   model: string,
   profile: TokenUsage,
@@ -350,14 +355,14 @@ export function callReserveUsd(
   return costUsd(model, profile, provider);
 }
 
-/** Plafond appliqué à une recherche : le sien s'il est fixé, sinon le plafond par défaut */
+/** Cap applied to a search: its own if set, otherwise the default cap */
 export function effectiveCapUsd(searchCapUsd: number | null, defaultCapUsd: number): number {
   return searchCapUsd ?? defaultCapUsd;
 }
 
 /**
- * Peut-on lancer un appel de plus sans dépasser le plafond de la recherche ? On garde la réserve d'un appel moyen : la
- * recherche s'arrête avant le plafond plutôt qu'après.
+ * Can one more call be made without exceeding the search cap? We keep the reserve of one average call: the search stops
+ * before the cap rather than after.
  */
 export function canAfford(spentUsd: number, capUsd: number, nextCallUsd: number): boolean {
   return spentUsd + nextCallUsd <= capUsd;

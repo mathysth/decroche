@@ -1,8 +1,8 @@
 /**
- * Registre des sources. Une source s'y décrit une fois (nom, besoins, place dans la fusion) et tout le reste (choix d'une
- * recherche, cache, fusion, statistiques, interface) lit cette liste. Celles d'ici s'y rangent au chargement (builtin.ts) ;
- * celles ajoutées depuis Réglages → Sources et les modules distants arrivent par `registerSourceProvider`, relu à chaque
- * usage. Aucune dépendance, testé dans registry.spec.ts.
+ * Source registry. A source is described once (name, needs, place in the merge) and everything else (choice for a
+ * search, cache, merge, statistics, interface) reads this list. The built-in ones register on load (builtin.ts); those
+ * added from Settings → Sources and remote modules come in through `registerSourceProvider`, reread on each use. No
+ * dependencies, tested in registry.spec.ts.
  */
 import type {
   FreeSourceId,
@@ -28,23 +28,23 @@ export interface SourceDefinition {
   id: string;
   name: string;
   type: SourceType;
-  /** Trouve de nouveaux clients avec `fetch` ; faux pour Google, qui complète, et pour la recherche web, à part */
+  /** Finds new clients with `fetch`; false for Google, which completes, and for web search, which is separate */
   fetch?: (query: SourceQuery) => Promise<SourceResult>;
-  /** Google : ne trouve rien seul */
+  /** Google: finds nothing on its own */
   completesOnly?: boolean;
-  /** Ne sait lire qu'une ville ou un département (`maxAreaDegrees`) */
+  /** Can only read a city or a department (`maxAreaDegrees`) */
   needsSmallArea?: boolean;
   enabledByDefault: boolean;
   availability: () => SourceAvailability | Promise<SourceAvailability>;
-  /** Sa place pour chaque donnée quand plusieurs sources la donnent : le plus petit l'emporte. Absent : elle ne la donne pas. */
+  /** Its place for each piece of data when several sources give it: the smallest wins. Absent: it does not give it. */
   rank: Partial<Record<MergeField, number>>;
-  /** Dit qu'une entreprise existe, pas comment la joindre : ses fiches seules passent après les autres */
+  /** Says that a company exists, not how to reach it: its records alone come after the others */
   registerOnly?: boolean;
-  /** Ce qui change sa réponse : la clé du cache. Jamais de clé d'API. */
+  /** What changes its response: the cache key. Never an API key. */
   cacheParams?: (query: SourceQuery) => unknown;
 }
 
-/** Sans « : », qui sépare une source de ses fiches dans la base */
+/** Without “:”, which separates a source from its records in the database */
 const SOURCE_ID = /^[a-z][a-z0-9-]{0,59}$/;
 export const isSourceId = (id: string): boolean => SOURCE_ID.test(id);
 
@@ -56,12 +56,12 @@ export function registerSource(source: SourceDefinition): void {
   if (builtin.has(source.id)) throw new Error(`Source « ${source.id} » déjà rangée`);
   builtin.set(source.id, source);
 }
-/** Une liste qui bouge pendant que l'application tourne */
+/** A list that changes while the application is running */
 export function registerSourceProvider(list: () => readonly SourceDefinition[]): void {
   providers.push(list);
 }
 
-/** Dans l'ordre d'affichage : celles d'ici, puis les tiennes */
+/** In display order: the built-in ones, then yours */
 export function allSources(): SourceDefinition[] {
   const sources = new Map(builtin);
   for (const list of providers)
@@ -79,21 +79,21 @@ export const sourceInfo = ({ id, name, type, completesOnly }: SourceDefinition):
 });
 
 let removedName: (id: string) => string | null = () => null;
-/** Une source supprimée garde son nom sur les clients qu'elle a trouvés */
+/** A deleted source keeps its name on the clients it found */
 export function provideRemovedNames(read: (id: string) => string | null): void {
   removedName = read;
 }
 export const sourceName = (id: string): string =>
   findSource(id)?.name ?? removedName(id) ?? 'Source retirée';
 
-/** Une source retirée passe après toutes les autres, sans rien perdre de ce qu'elle a donné */
+/** A removed source ranks after all the others, without losing anything it provided */
 const LAST = 1_000;
 export function rankOf(id: FreeSourceId, field: MergeField): number | null {
   const source = findSource(id);
   return source ? (source.rank[field] ?? null) : LAST;
 }
 
-/** Rang d'une source ajoutée : ses coordonnées d'abord, c'est pour elles qu'on l'a ajoutée ; les registres gardent l'adresse */
+/** Rank of an added source: its contact details first, that is why it was added; the registers keep the address */
 export const OWN_RANK: Record<MergeField, number> = {
   name: 25,
   website: 5,

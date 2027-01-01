@@ -1,14 +1,14 @@
 /**
- * Tables des modules : jouées après celles du noyau, à l'ouverture de la base et après une restauration. Un module éteint
- * garde ses tables à jour, pour se rallumer sans surprise.
+ * Module tables: run after the core's, when the database opens and after a restore. A turned-off module keeps its
+ * tables up to date, to turn back on without surprises.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
 import { registeredModules } from './registered.js';
 
 /**
- * Pour un module qui n'est plus allumé d'office : là où l'on s'en sert déjà, il le reste. À jouer comme une migration. Une
- * base neuve n'a encore aucun compte ; ce qu'un administrateur a choisi ne bouge pas.
+ * For a module that is no longer on by default: where it is already in use, it stays on. Run like a migration. A new
+ * database has no account yet; what an administrator chose does not move.
  */
 export const keepEnabled =
   (id: string) =>

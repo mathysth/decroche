@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une boîte d'envoi : est-ce qu'elle marche, puis ses quelques réglages. Son mot de passe ne s'affiche jamais. */
+/** A sending mailbox: does it work, then its few settings. Its password is never displayed. */
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -92,17 +92,17 @@ async function sendToMe(): Promise<void> {
   testEmail.value = (await run('test-email', () => sendTestEmail(id, to))) ?? testEmail.value;
 }
 
-/* ---- Mot de passe ------------------------------------------------------------------------------------------------------- */
+/* ---- Password ----------------------------------------------------------------------------------------------------------- */
 const changingPassword = ref(false);
 const password = ref('');
 
-/** Le mot de passe tapé ne reste pas en mémoire une fois la boîte de saisie fermée */
+/** The typed password does not stay in memory once the input dialog is closed */
 function closePassword(): void {
   changingPassword.value = false;
   password.value = '';
 }
 
-/** Un nouveau mot de passe se vérifie tout de suite */
+/** A new password is checked right away */
 async function savePassword(): Promise<void> {
   await patch({ appPassword: password.value });
   closePassword();
@@ -110,7 +110,7 @@ async function savePassword(): Promise<void> {
   void test();
 }
 
-/* ---- Alias --------------------------------------------------------------------------------------------------------------- */
+/* ---- Aliases ------------------------------------------------------------------------------------------------------------- */
 const aliases = computed(
   () => outbox.value?.mailboxes.filter(({ login }) => login === box.value?.address) ?? [],
 );
@@ -123,9 +123,9 @@ async function addAlias(): Promise<void> {
   toast(tr('Alias ajouté. Ouvre-le et envoie-toi un e-mail de test.'));
 }
 
-/* ---- Supprimer ----------------------------------------------------------------------------------------------------------- */
+/* ---- Delete -------------------------------------------------------------------------------------------------------------- */
 async function remove(): Promise<void> {
-  // Chaque client en cours n'a qu'un e-mail de prévu : le suivant
+  // Each client in progress has only one e-mail scheduled: the next one
   const waiting = outbox.value!.scheduled.filter(({ mailbox }) => mailbox?.id === id).length;
   const ok = await confirmAction({
     title: tr('Supprimer {address} ?', { address: box.value!.address }),

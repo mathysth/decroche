@@ -1,12 +1,12 @@
 /**
- * Foursquare OS Places (Apache 2.0). L'ancien bucket S3 public est remplacé par un catalogue Iceberg (compte et jeton
- * sur places.foursquare.com) ; la copie Hugging Face est « gated » : il faut un compte Hugging Face gratuit, accepter les
- * conditions sur https://huggingface.co/datasets/foursquare/fsq-os-places puis créer un jeton de lecture, à mettre dans
- * FSQ_HF_TOKEN. Sans jeton, la source reste désactivée.
+ * Foursquare OS Places (Apache 2.0). The old public S3 bucket is replaced by an Iceberg catalog (account and token on
+ * places.foursquare.com); the Hugging Face copy is “gated”: you need a free Hugging Face account, must accept the terms
+ * on https://huggingface.co/datasets/foursquare/fsq-os-places and then create a read token, to put in FSQ_HF_TOKEN.
+ * Without a token, the source stays disabled.
  *
- * Les fichiers Parquet (100 par publication, ≈ 11 Go) ne sont pas découpés par zone : DuckDB lit leurs statistiques
- * bbox pour ne télécharger que les groupes de lignes utiles. Si les fichiers ne sont pas triés par lieu, la première
- * lecture d'une zone peut être longue (délai maximal : 10 minutes) ; la réponse est ensuite réutilisée (cache).
+ * The Parquet files (100 per release, ≈ 11 GB) are not split by area: DuckDB reads their bbox statistics to download
+ * only the useful row groups. If the files are not sorted by location, the first read of an area can be long (maximum
+ * delay: 10 minutes); the response is then reused (cache).
  * https://docs.foursquare.com/data-products/docs/access-fsq-os-places
  */
 import { FetchError, fetchJson } from '../../../../sdk/server.js';
@@ -27,7 +27,7 @@ import { kindMatching, termsFor } from './config.js';
 const DATASET = 'foursquare/fsq-os-places';
 export const FSQ_LICENSE = 'Apache 2.0, Foursquare OS Places';
 
-/** Dernière publication (dossier release/dt=AAAA-MM-JJ), listée par l'API publique de Hugging Face (gardée 24 h) */
+/** Latest release (folder release/dt=YYYY-MM-DD), listed by the public Hugging Face API (kept 24 h) */
 export async function latestFsqRelease(): Promise<string> {
   const cached = cachedValue<string>('fsq-release', 24 * 3_600_000);
   if (cached) return cached;
@@ -44,12 +44,12 @@ export async function latestFsqRelease(): Promise<string> {
   return latest;
 }
 
-/** Requête DuckDB ; pur, testé dans foursquare.spec.ts */
+/** DuckDB query; pure, tested in foursquare.spec.ts */
 export function fsqSql(input: {
   release: string;
   bbox: readonly [number, number, number, number];
   categories: readonly string[];
-  /** Cherchés dans le nom, pour les types sans catégorie */
+  /** Searched in the name, for types with no category */
   words?: readonly string[];
 }): string {
   const [west, south, east, north] = input.bbox;
@@ -78,7 +78,7 @@ export function fsqSql(input: {
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
-/** Lignes DuckDB → fiches ; pur, testé dans foursquare.spec.ts */
+/** DuckDB rows → records; pure, tested in foursquare.spec.ts */
 export function fsqRecords(
   rows: readonly Record<string, unknown>[],
   kindOf: (labels: string[], name: string) => EntityKind | null,
@@ -126,7 +126,7 @@ export function fsqRecords(
   return records;
 }
 
-/** Jeton Hugging Face (format hf_…), jamais journalisé */
+/** Hugging Face token (hf_… format), never logged */
 export function fsqToken(): string | null {
   const token = env.fsqHfToken;
   return token && /^hf_[A-Za-z0-9]{10,}$/.test(token) ? token : null;

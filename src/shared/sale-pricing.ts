@@ -2,7 +2,7 @@ import { quoteDiscountCents, quoteDiscountSharesCents } from './base/index.js';
 
 import type { SaleLine } from './sales.js';
 
-/** Reprend les prix nets historiques et recalcule les lignes qui portent une règle de remise. */
+/** Takes over the historical net prices and recalculates the lines that carry a discount rule. */
 export function priceSaleLines(lines: SaleLine[]): SaleLine[] | null {
   const withTotal = lines.filter(({ price }) => price?.totalDiscount);
   if (withTotal.length > 1 || (withTotal.length && withTotal[0]?.billing !== 'once')) return null;

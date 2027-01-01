@@ -1,4 +1,4 @@
-/** Recevoir un PDF signé, en renvoyer un */
+/** Receive a signed PDF, send one back */
 import { raw, type Response } from 'express';
 
 import { BrowserMissingError } from '../services/browser/index.js';
@@ -28,7 +28,7 @@ export function sendPdf(res: Response, pdf: Buffer, name: string, download: bool
   res.send(pdf);
 }
 
-/** Sans Chromium sur le serveur, on le dit plutôt que « erreur interne » */
+/** Without Chromium on the server, we say so rather than “internal error” */
 export async function printed(print: () => Promise<Buffer>): Promise<Buffer> {
   try {
     return await print();

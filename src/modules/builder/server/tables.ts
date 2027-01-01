@@ -4,10 +4,10 @@ import { runningCollections, runningFiles } from './engine.js';
 
 const ABOUT =
   'collection : la sorte de donnée (« jobs »). data : JSON, à lire avec json_extract ; les montants y sont en général en centimes (cents), les jours en AAAA-MM-JJ. client_id : le client concerné, ou NULL. Une donnée sur une vente porte son numéro dans saleId.';
-/** La version en ligne, jamais le brouillon : c'est elle qui dit qui a le droit de voir */
+/** The live version, never the draft: it is what says who has the right to see */
 const CARD = `json_extract(v.files, '$."module.json"')`;
 const FRENCH = `json_extract(v.files, '$."locales/fr.json"')`;
-/** Son nom en français, même quand il est écrit dans une autre langue */
+/** Its name in French, even when it is written in another language */
 const NAME = `COALESCE(
       (SELECT t.value FROM json_each(CASE WHEN json_valid(${FRENCH}) THEN ${FRENCH} ELSE '{}' END) t
         WHERE t.key = json_extract(${CARD}, '$.name')),
@@ -25,7 +25,7 @@ const records = (admin: 0 | 1) => `SELECT r.id, r.app_id AS module,
     AND (r.sale_id IS NULL OR EXISTS (
       SELECT 1 FROM app.sales s WHERE s.id = r.sale_id AND $MINE(s.lead_id)))`;
 
-/** « competitors.prices : … » : ce que les modules allumés disent de leurs données */
+/** “competitors.prices : …”: what the enabled modules say about their data */
 const described = (admin: boolean): string => {
   const lines = runningCollections(admin).map(
     ({ module, collection, about }) =>
@@ -47,7 +47,7 @@ const describedFiles = (admin: boolean): string =>
     .map(({ module, about }) => ` module = '${module}' : ${about}.`)
     .join('');
 
-/** Les données des modules, pour l'assistant : mêmes droits que dans leurs pages */
+/** Module data, for the assistant: same rights as in their pages */
 export const tables = (): readonly AssistantTable[] => [
   {
     name: 'module_records',

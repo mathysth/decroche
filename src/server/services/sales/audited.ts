@@ -1,4 +1,4 @@
-/** Un geste sur une vente et sa ligne au journal, ensemble ou pas du tout */
+/** An action on a sale and its audit log line, together or not at all */
 import { changesBetween, type AuditAction } from '../../../shared/audit.js';
 import { audit } from '../../db/audit.js';
 import { db, transaction } from '../../db/index.js';
@@ -7,7 +7,7 @@ import { getSale, plansOf } from '../../db/sales.js';
 import { emitModuleEvent } from '../../modules/queue.js';
 import { auditedByModules } from '../../modules/registry.js';
 
-/** Ce qu'on compare : tout ce qui se change, sans les numéros internes */
+/** What we compare: everything that can be changed, without the internal ids */
 function facts(id: number) {
   const sale = getSale(id, null);
   const own = auditedByModules(id);
@@ -28,7 +28,7 @@ function facts(id: number) {
   };
 }
 
-/** `run` renvoie le numéro de la vente quand il la crée. Rien n'est noté si rien n'a changé. */
+/** `run` returns the sale's id when it creates it. Nothing is recorded if nothing changed. */
 export function auditedSale(action: AuditAction, saleId: null, run: () => number): number;
 export function auditedSale<T>(action: AuditAction, saleId: number, run: () => T): T;
 export function auditedSale<T>(action: AuditAction, saleId: number | null, run: () => T): T {

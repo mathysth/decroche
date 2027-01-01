@@ -1,7 +1,7 @@
 /**
- * Modèles proposés dans l'interface : table des prix des deux fournisseurs et modèle conseillé par tâche.
- * Les identifiants OpenAI ont été relevés le 19/12/2026 sur https://developers.openai.com/api/docs/models ; ils restent
- * modifiables dans l'interface (un modèle inconnu est compté au prix le plus élevé de son fournisseur).
+ * Models offered in the interface: price table of both providers and recommended model per task. The OpenAI identifiers
+ * were collected on 19/12/2026 from https://developers.openai.com/api/docs/models; they remain editable in the
+ * interface (an unknown model is counted at its provider's highest price).
  */
 import type { AiProvider, AiTask, ModelCatalogEntry, ModelChoice } from '../../../shared/types.js';
 import { MODEL_PRICES, OPENAI_MODEL_PRICES, type ModelPrices } from '../budget/pricing.js';
@@ -35,8 +35,8 @@ export function modelCatalog(): ModelCatalogEntry[] {
 }
 
 /**
- * Modèle conseillé par tâche quand on choisit OpenAI : même gamme de prix que le modèle Claude par défaut (Luna ≈ Haiku,
- * Sol ≈ Sonnet), Astra pour le plan (appel court, raisonnement), Sol pour la découverte (Astra coûterait 2 × Opus).
+ * Recommended model per task when OpenAI is chosen: same price range as the default Claude model (Luna ≈ Haiku, Sol ≈
+ * Sonnet), Astra for the plan (short call, reasoning), Sol for discovery (Astra would cost 2 × Opus).
  */
 export const OPENAI_SUGGESTED: Readonly<Record<AiTask, string>> = {
   extraction: 'gpt-6-luna',
@@ -47,7 +47,7 @@ export const OPENAI_SUGGESTED: Readonly<Record<AiTask, string>> = {
   learning: 'gpt-6.1-terra',
 };
 
-/** Valeurs initiales, toujours Claude : modèles du .env (EXTRACTION_MODEL, WRITING_MODEL, DISCOVERY_*) */
+/** Initial values, always Claude: models from .env (EXTRACTION_MODEL, WRITING_MODEL, DISCOVERY_*) */
 export function claudeDefaults(models: {
   extractionModel: string;
   writingModel: string;
@@ -61,8 +61,8 @@ export function claudeDefaults(models: {
     discoveryPlan: claude(models.discoveryModel),
     discoverySearch: claude(models.discoveryModel),
     verification: claude(models.discoveryVerifyModel),
-    // Reformulation des écarts en consignes, un appel court de temps en temps ; les consignes servent à toutes
-    // les recherches suivantes, d'où le modèle de rédaction plutôt que le plus économique
+    // Rewording gaps into instructions, a short call from time to time; the instructions serve all later searches,
+    // hence the writing model rather than the cheapest one
     learning: claude(models.writingModel),
   };
 }

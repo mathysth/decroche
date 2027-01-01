@@ -1,7 +1,4 @@
-/**
- * Recherche de nouveaux clients : demandes, lieux trouvés, sources ouvertes, écarts et consignes
- * apprises.
- */
+/** Search for new clients: requests, places found, open sources, rejections and learned instructions. */
 import {
   type AiProvider,
   type Journey,
@@ -15,18 +12,18 @@ import {
 import type { BusinessType } from './business-types.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Recherche de prospects à partir d'un prompt. Contrat de l'API /api/modules/find, décrit dans le README.
+// Lead search from a prompt. Contract of the /api/modules/find API, described in the README.
 
-/** Un type d'établissement, ou `both` : tous (shared/trade.ts) */
+/** A business type, or `both`: all of them (shared/trade.ts) */
 export type DiscoveryEntityType = string;
 
-/** Colonne d'enrichissement remplie pour chaque candidat (en plus des coordonnées) */
+/** Enrichment column filled in for each candidate (on top of the contact details) */
 export interface DiscoveryEnrichment {
-  /** Identifiant court (snake_case), clé dans DiscoveryItem.enrichments */
+  /** Short identifier (snake_case), key in DiscoveryItem.enrichments */
   key: string;
-  /** Libellé de la colonne, en français */
+  /** Column label, in French */
   label: string;
-  /** Ce que Claude doit trouver */
+  /** What Claude has to find */
   description: string;
 }
 
@@ -46,42 +43,42 @@ export const DISCOVERY_STATUS_LABELS: Record<DiscoverySearchStatus, string> = {
 
 export interface DiscoveryPlan {
   entityType: DiscoveryEntityType;
-  /** Zone visée, en clair (« Lyon et sa métropole ») */
+  /** Target area, in plain words (“Lyon and its metro area”) */
   geography: string;
-  /** Codes pays ISO 3166-1 alpha-2 visés */
+  /** ISO 3166-1 alpha-2 codes of the target countries */
   countries: string[];
-  /** 3 à 6 affirmations courtes et vérifiables */
+  /** 3 to 6 short, verifiable statements */
   criteria: string[];
   enrichments: DiscoveryEnrichment[];
-  /** Requêtes de recherche variées (annuaires compris) */
+  /** Varied search queries (directories included) */
   searchQueries: string[];
-  /** Ce qu'on demande aux bases gratuites quand aucun type de clients ne le dit déjà ; absent d'un plan ancien */
+  /** What we ask the free databases when no client type already says it; absent from an old plan */
   terms?: PlanTerms;
 }
 
-/** Le métier cherché, dans les mots de chaque base */
+/** The trade being searched for, in each database's own words */
 export interface PlanTerms {
-  /** « garage », « carrosserie » */
+  /** “garage”, “carrosserie” */
   words: string[];
-  /** Tags d'OpenStreetMap : « shop=car_repair » */
+  /** OpenStreetMap tags: “shop=car_repair” */
   osm: string[];
-  /** Codes d'activité français : « 45.20A » */
+  /** French activity codes: “45.20A” */
   naf: string[];
-  /** Catégories d'Overture : « automotive_repair » */
+  /** Overture categories: “automotive_repair” */
   overture: string[];
 }
 
 export interface DiscoveryCostEstimate {
-  /** Fourchette en dollars pour atteindre l'objectif */
+  /** Range in dollars to reach the goal */
   lowUsd: number;
   highUsd: number;
-  /** Nombre de recherches web estimé (10 $ les 1 000) */
+  /** Estimated number of web searches ($10 per 1,000) */
   webSearches: number;
-  /** Candidats à vérifier pour obtenir l'objectif */
+  /** Candidates to verify to reach the goal */
   candidates: number;
-  /** Plafond appliqué à cette recherche, en dollars : le sien s'il est fixé, sinon le plafond par défaut (réglage) */
+  /** Cap applied to this search, in dollars: its own if set, otherwise the default cap (setting) */
   capUsd: number;
-  /** Vrai si la recherche a son propre plafond */
+  /** True if the search has its own cap */
   capIsCustom: boolean;
 }
 
@@ -93,19 +90,19 @@ export interface DiscoverySearchSummary {
   progress: string | null;
   error: string | null;
   targetCount: number;
-  /** Dépense de la recherche, en dollars */
+  /** Spend of the search, in dollars */
   costUsd: number;
-  /** Plafond propre à la recherche, en dollars ; null = plafond par défaut (réglage discoveryMaxUsdPerSearch) */
+  /** The search's own cap, in dollars; null = default cap (discoveryMaxUsdPerSearch setting) */
   maxUsd: number | null;
   webSearches: number;
-  /** Modèles de la découverte et de la vérification, figés à la création */
+  /** Discovery and verification models, frozen at creation */
   model: string;
   verifyModel: string;
   provider: AiProvider;
   verifyProvider: AiProvider;
-  /** Recherche rejouée par celle-ci avec l'autre fournisseur ; null sinon */
+  /** Search replayed by this one with the other provider; null otherwise */
   replayOf: number | null;
-  /** Parcours donné aux prospects gardés */
+  /** Journey given to the leads that are kept */
   journey: Journey;
   counts: {
     total: number;
@@ -114,11 +111,14 @@ export interface DiscoverySearchSummary {
     rejected: number;
     duplicate: number;
     blocked: number;
-    /** Candidats en attente de décision et qualifiés (critères obligatoires remplis, aucun signal bloquant, score ≥ seuil) */
+    /** Candidates awaiting a decision and qualified (mandatory criteria met, no blocking signal, score ≥ threshold) */
     qualified: number;
-    /** Candidats en attente de décision, à vérifier à la main (incertitude ou signal à contrôler) */
+    /** Candidates awaiting a decision, to check by hand (uncertainty or signal to review) */
     toReview: number;
-    /** Candidats en attente de décision, non qualifiés (critère contredit, entreprise fermée, site injoignable sans autre preuve…) */
+    /**
+     * Candidates awaiting a decision, not qualified (criterion contradicted, business closed, site unreachable with no
+     * other evidence…)
+     */
     notQualified: number;
     verifying: number;
   };
@@ -131,9 +131,9 @@ export type DiscoveryVerdict = 'yes' | 'no' | 'unclear';
 export interface DiscoveryCriterionResult {
   criterion: string;
   verdict: DiscoveryVerdict;
-  /** Preuve courte, en français */
+  /** Short evidence, in French */
   evidence: string;
-  /** URL réellement consultées par Claude (les autres sont retirées) */
+  /** URLs actually visited by Claude (the others are removed) */
   sources: string[];
 }
 
@@ -143,8 +143,8 @@ export interface DiscoveryEnrichmentValue {
 }
 
 /**
- * Critères ajoutés à chaque recherche, en plus de ceux de l'utilisateur. Ils ne se retirent pas et sont vérifiés avec
- * preuve comme les autres. Entre les deux, celui du métier (`searchFit`) ; la zone du plan complète le dernier.
+ * Criteria added to every search, on top of the user's. They cannot be removed and are verified with evidence like the
+ * others. Between the two, the trade one (`searchFit`); the plan's area completes the last one.
  */
 export const DISCOVERY_MANDATORY_CRITERIA = {
   active: {
@@ -158,11 +158,11 @@ export const DISCOVERY_MANDATORY_CRITERIA = {
   },
 } as const;
 
-/** Qualification automatique d'un candidat vérifié (calculée à la lecture avec le seuil des réglages) */
+/** Automatic qualification of a verified candidate (computed on read with the threshold from the settings) */
 export type DiscoveryQualification = 'qualifie' | 'a_verifier' | 'non_qualifie';
 
 export interface QualificationReason {
-  /** ok : contrôle passé ; warn : à vérifier ; danger : bloquant */
+  /** ok: check passed; warn: to be checked; danger: blocking */
   tone: 'ok' | 'warn' | 'danger';
   text: string;
 }
@@ -172,9 +172,9 @@ export interface DiscoveryQualificationResult {
   reasons: QualificationReason[];
 }
 
-/** Site joignable ? (requête GET via le récupérateur protégé, redirections suivies) */
+/** Is the site reachable? (GET request through the protected fetcher, redirects followed) */
 export interface WebsiteCheck {
-  /** skipped : page de réseau social, non testée ; none : pas de site */
+  /** skipped: social network page, not tested; none: no site */
   status: 'ok' | 'unreachable' | 'skipped' | 'none';
   url: string | null;
   finalUrl: string | null;
@@ -182,9 +182,9 @@ export interface WebsiteCheck {
   detail: string | null;
 }
 
-/** Entreprise au registre français (API Recherche d'entreprises), par SIRET ou par nom + ville */
+/** Business in the French register (Recherche d'entreprises API), by SIRET or by name + city */
 export interface CompanyCheck {
-  /** skipped : hors France ; not_found : aucune correspondance sûre ; error : API injoignable */
+  /** skipped: outside France; not_found: no reliable match; error: API unreachable */
   status: 'active' | 'closed' | 'unknown' | 'not_found' | 'skipped' | 'error';
   method: 'siret' | 'name_city' | null;
   siret: string | null;
@@ -199,22 +199,22 @@ export interface CompanyCheck {
 export interface PhoneCheck {
   status: 'valid' | 'invalid' | 'none';
   raw: string | null;
-  /** Format international, quand le numéro est lisible */
+  /** International format, when the number is readable */
   e164: string | null;
   detail: string | null;
 }
 
 export interface EmailCheck {
-  /** no_mx : domaine sans serveur de messagerie ; unknown : DNS sans réponse à temps (jamais présenté comme valide) */
+  /** no_mx: domain with no mail server; unknown: no DNS answer in time (never presented as valid) */
   status: 'valid' | 'invalid' | 'no_mx' | 'unknown' | 'none';
   value: string | null;
   domain: string | null;
-  /** Serveur de messagerie principal trouvé */
+  /** Main mail server found */
   mx: string | null;
   detail: string | null;
 }
 
-/** Contrôles automatiques faits après la vérification (sans appel à Claude) */
+/** Automatic checks run after verification (without calling Claude) */
 export interface DiscoveryChecks {
   website: WebsiteCheck;
   company: CompanyCheck;
@@ -223,20 +223,20 @@ export interface DiscoveryChecks {
   checkedAt: string;
 }
 
-/** D'où vient un candidat : la requête de recherche et les pages où il est apparu la première fois */
+/** Where a candidate comes from: the search query and the pages where it first appeared */
 export interface DiscoveryProvenance {
-  /** Requête de recherche web qui a fait apparaître la première source (null : page lue directement) */
+  /** Web search query that surfaced the first source (null: page read directly) */
   query: string | null;
-  /** Pages où le candidat a été vu à la découverte */
+  /** Pages where the candidate was seen during discovery */
   sources: string[];
-  /** Tour de découverte */
+  /** Discovery round */
   round: number;
 }
 
 export type DiscoveryItemStatus = 'pending' | 'accepted' | 'rejected' | 'duplicate' | 'blocked';
 export type DiscoveryVerifyState = 'queued' | 'running' | 'done' | 'error';
 
-/** Coordonnées qu'on peut ajouter à la main sur un candidat */
+/** Contact details that can be added by hand to a candidate */
 export type ManualContactField = 'phone' | 'email';
 
 export interface DiscoveryItem {
@@ -251,29 +251,29 @@ export interface DiscoveryItem {
   email: string | null;
   instagram: string | null;
   googleMapsUrl: string | null;
-  /** Un type d'établissement, ou `other` : aucun de ceux qu'on cherche */
+  /** A business type, or `other`: none of those we're looking for */
   entityType: string | null;
-  /** Pourquoi la découverte l'a retenu */
+  /** Why discovery picked it */
   discoveryNote: string | null;
-  /** Une entrée par critère de la recherche, dans le même ordre (vide tant que la vérification n'est pas faite) */
+  /** One entry per search criterion, in the same order (empty until verification is done) */
   criteria: DiscoveryCriterionResult[];
-  /** Critères obligatoires, alignés sur DISCOVERY_MANDATORY_CRITERIA (vide pour un candidat vérifié avant) */
+  /** Mandatory criteria, aligned with DISCOVERY_MANDATORY_CRITERIA (empty for a candidate verified before) */
   mandatory: DiscoveryCriterionResult[];
-  /** Contrôles automatiques (null tant qu'ils ne sont pas faits) */
+  /** Automatic checks (null until they are done) */
   checks: DiscoveryChecks | null;
-  /** Qualification (null tant que la vérification n'est pas faite) */
+  /** Qualification (null until verification is done) */
   qualification: DiscoveryQualificationResult | null;
-  /** Trouvé via : requête et pages de la découverte */
+  /** Found via: discovery query and pages */
   foundVia: DiscoveryProvenance | null;
-  /** Pages réellement lues pendant la vérification (lecture complète, pas seulement vues dans un résultat de recherche) */
+  /** Pages actually read during verification (read in full, not just seen in a search result) */
   pagesRead: string[];
-  /** SIRET lu sur le site (mentions légales), s'il y en a un */
+  /** SIRET read on the site (legal notice), if there is one */
   siret: string | null;
-  /** Clé : DiscoveryEnrichment.key */
+  /** Key: DiscoveryEnrichment.key */
   enrichments: Record<string, DiscoveryEnrichmentValue>;
-  /** Source de chaque coordonnée (phone, email, instagram, website, googleMapsUrl) */
+  /** Source of each contact detail (phone, email, instagram, website, googleMapsUrl) */
   contactSources: Record<string, string | null>;
-  /** Coordonnées ajoutées à la main pendant la revue */
+  /** Contact details added by hand during review */
   manualFields: ManualContactField[];
   fitScore: number | null;
   fitReason: string | null;
@@ -281,85 +281,85 @@ export interface DiscoveryItem {
   verifyState: DiscoveryVerifyState;
   verifyError: string | null;
   status: DiscoveryItemStatus;
-  /** Raison d'un doublon ou d'un blocage */
+  /** Reason for a duplicate or a block */
   statusReason: string | null;
-  /** Pourquoi tu l'as écarté ; null s'il n'est pas écarté ou écarté sans raison */
+  /** Why you rejected it; null if it isn't rejected or was rejected without a reason */
   rejectReason: { code: RejectReasonCode | null; note: string | null } | null;
   leadId: number | null;
-  /** Autres sites que `website`, repris sur le prospect quand il est gardé */
+  /** Sites other than `website`, copied to the lead when it is kept */
   otherWebsites: string[];
-  /** Ce qu'on compte lui vendre, repris sur le prospect quand il est gardé */
+  /** What we plan to sell them, copied to the lead when it is kept */
   salesPlan: SalesPlan | null;
-  /** Sources de données qui ont trouvé ce candidat ; vide : trouvé par la recherche web de Claude */
+  /** Data sources that found this candidate; empty: found by Claude's web search */
   origins: DiscoveryOrigin[];
-  /** Source de chaque donnée venue des sources ouvertes (website, phone, email, address, siret, location…) */
+  /** Source of each piece of data from the open sources (website, phone, email, address, siret, location…) */
   fieldSources: Record<string, DiscoverySourceId>;
-  /** Adresse postale donnée par une source ouverte */
+  /** Postal address given by an open source */
   address: string | null;
 }
 
 export interface DiscoverySearchDetail extends DiscoverySearchSummary {
   plan: DiscoveryPlan;
-  /** Libellés des critères obligatoires, zone du plan comprise, alignés sur DiscoveryItem.mandatory */
+  /** Labels of the mandatory criteria, plan area included, aligned with DiscoveryItem.mandatory */
   mandatoryCriteria: string[];
-  /** Seuil de score pour « qualifié » (réglage) */
+  /** Score threshold for “qualified” (setting) */
   qualificationThreshold: number;
-  /** Requêtes de recherche web réellement lancées par Claude, dans l'ordre */
+  /** Web search queries actually run by Claude, in order */
   queriesRun: string[];
   rounds: number;
-  /** Recherche d'origine quand celle-ci la rejoue avec l'autre fournisseur */
+  /** Original search when this one replays it with the other provider */
   replayOfSearch: DiscoverySearchLink | null;
-  /** Recherches qui rejouent celle-ci avec l'autre fournisseur */
+  /** Searches that replay this one with the other provider */
   replays: DiscoverySearchLink[];
-  /** Coût de la recherche par fournisseur */
+  /** Cost of the search per provider */
   costByProvider: ProviderCost[];
   estimate: DiscoveryCostEstimate;
-  /** Consignes apprises figées sur la recherche et injectées dans ses prompts */
+  /** Learned instructions frozen on the search and injected into its prompts */
   learnedRules: LearnedRuleSnapshot[];
-  /** Vrai si les consignes actives ont changé depuis : la recherche garde les siennes tant que tu ne les remplaces pas */
+  /** True if the active instructions have changed since: the search keeps its own until you replace them */
   learnedRulesOutdated: boolean;
-  /** Bandeau « N nouveaux écarts : mettre à jour les consignes ? » ; null quand il n'y a rien à proposer */
+  /** Banner “N new rejections: update the instructions?”; null when there is nothing to suggest */
   learningSuggestion: number | null;
   items: DiscoveryItem[];
 }
 
-/** Lien vers une recherche rejouée ou d'origine */
+/** Link to a replayed or original search */
 export interface DiscoverySearchLink {
   id: number;
   provider: AiProvider;
   model: string;
   status: DiscoverySearchStatus;
-  /** Dépense, en dollars : sert d'estimation avant de rejouer */
+  /** Spend, in dollars: used as an estimate before replaying */
   costUsd: number;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Comparaison Claude / OpenAI sur la recherche de prospects : GET /api/modules/find/benchmark
+// Claude / OpenAI comparison on lead search: GET /api/modules/find/benchmark
 
-/** Recherches terminées ou arrêtées d'un fournisseur et d'un modèle de découverte */
+/** Finished or stopped searches of one provider and one discovery model */
 export interface DiscoveryBenchmarkGroup {
   provider: AiProvider;
-  /** Modèle de la découverte */
+  /** Discovery model */
   model: string;
-  /** Modèles de vérification utilisés par ces recherches */
+  /** Verification models used by these searches */
   verifyModels: ModelChoice[];
   searches: number;
-  /** Candidats nouveaux (hors doublons de prospects existants et contacts bloqués) */
+  /** New candidates (excluding duplicates of existing leads and blocked contacts) */
   candidates: number;
-  /** Qualification calculée, quelle que soit ta décision (gardé, écarté, en attente) */
+  /** Computed qualification, whatever your decision (kept, rejected, pending) */
   qualified: number;
   toConfirm: number;
   notQualified: number;
-  /** Candidats sans qualification (vérification en erreur ou pas encore faite) */
+  /** Candidates without a qualification (verification failed or not done yet) */
   unverified: number;
-  /** Dépense totale, plans compris, en dollars */
+  /** Total spend, plans included, in dollars */
   costUsd: number;
   costPerQualifiedUsd: number | null;
-  /** Durée moyenne, du premier au dernier appel au modèle après le plan ; null sans appel */
+  /** Average duration, from the first to the last model call after the plan; null without a call */
   avgDurationMs: number | null;
 }
 
-/** Une recherche d'une paire rejouée */
+/** One search of a replayed pair */
 export interface DiscoveryBenchmarkSide {
   searchId: number;
   provider: AiProvider;
@@ -367,11 +367,11 @@ export interface DiscoveryBenchmarkSide {
   verifyProvider: AiProvider;
   verifyModel: string;
   status: DiscoverySearchStatus;
-  /** Terminée ou arrêtée : comptée dans la comparaison */
+  /** Finished or stopped: counted in the comparison */
   finished: boolean;
   candidates: number;
   qualified: number;
-  /** Dépense hors plan (la recherche rejouée reprend le plan sans le payer), en dollars */
+  /** Spend excluding the plan (the replayed search reuses the plan without paying for it), in dollars */
   costUsd: number;
   costPerQualifiedUsd: number | null;
 }
@@ -384,13 +384,13 @@ export interface DiscoveryBenchmarkPair {
 
 export interface DiscoveryBenchmarkResponse {
   groups: DiscoveryBenchmarkGroup[];
-  /** Recherches rejouées avec l'autre fournisseur, la plus récente d'abord */
+  /** Searches replayed with the other provider, most recent first */
   pairs: DiscoveryBenchmarkPair[];
-  /** Recherches comptées (terminées ou arrêtées) */
+  /** Searches counted (finished or stopped) */
   counted: number;
-  /** Recherches en cours ou en attente, pas encore comptées */
+  /** Searches running or queued, not counted yet */
   running: number;
-  /** Recherches à lancer, interrompues ou en erreur, non comptées */
+  /** Searches not yet launched, interrupted or failed, not counted */
   other: number;
 }
 
@@ -400,10 +400,10 @@ export interface DiscoveryAcceptReport {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Sources de données gratuites : Sirene, OpenStreetMap, Overture Maps, Foursquare OS Places, Google Places
-// (quota gratuit), à côté de la recherche web de Claude. Routes /api/modules/find/sources, décrites dans le README.
+// Free data sources: Sirene, OpenStreetMap, Overture Maps, Foursquare OS Places, Google Places (free quota), alongside
+// Claude's web search. Routes /api/modules/find/sources, described in the README.
 
-/** Celles qui viennent avec l'application. Les tiennes s'y ajoutent depuis Réglages → Sources (server/sources/registry). */
+/** Those that come with the app. Yours are added to them from Settings → Sources (server/sources/registry). */
 export const DISCOVERY_SOURCES = [
   'claude',
   'sirene',
@@ -413,77 +413,77 @@ export const DISCOVERY_SOURCES = [
   'google',
 ] as const;
 export type BuiltinSourceId = (typeof DISCOVERY_SOURCES)[number];
-/** Une source, d'ici ou ajoutée : gardé avec chaque candidat trouvé, il ne change plus et ne ressert jamais */
+/** A source, built in or added: stored with each candidate found, it never changes and is never reused */
 export type DiscoverySourceId = string;
-/** Sources autres que la recherche web de l'IA */
+/** Sources other than the AI's web search */
 export type FreeSourceId = string;
 
-/** web : la recherche de l'IA ; builtin : une base d'ici ; api : une adresse que tu as donnée ; service : un module distant */
+/** web: the AI's search; builtin: a built-in database; api: an address you provided; service: a remote module */
 export type SourceType = 'web' | 'builtin' | 'api' | 'service';
 export interface SourceInfo {
   id: DiscoverySourceId;
-  /** En français pour celles d'ici : l'interface a ses propres noms */
+  /** In French for the built-in ones: the UI has its own names */
   name: string;
   type: SourceType;
-  /** Trouve de nouveaux clients. Google complète seulement ceux des autres. */
+  /** Finds new clients. Google only fills in those from the others. */
   finds: boolean;
 }
 
-/** Une fiche d'une source ouverte rattachée à un candidat */
+/** A record from an open source attached to a candidate */
 export interface DiscoveryOrigin {
   source: FreeSourceId;
-  /** Identifiant dans la source (SIRET, node/123, GERS id, fsq_place_id, place id Google) */
+  /** Identifier in the source (SIRET, node/123, GERS id, fsq_place_id, Google place id) */
   externalId: string;
-  /** Page publique de la fiche, si elle existe */
+  /** Public page of the record, if there is one */
   url: string | null;
-  /** Licence des données de cette fiche */
+  /** License of this record's data */
   license: string | null;
-  /** Catégorie dans la source (NAF, tag OSM, catégorie Overture…) */
+  /** Category in the source (NAF, OSM tag, Overture category…) */
   category: string | null;
 }
 
 export interface SireneNafRule {
-  /** Code NAF rév. 2 (« 59.20Z ») ; NAF 2025 dès que l'API l'accepte en filtre */
+  /** NAF rev. 2 code (“59.20Z”); NAF 2025 as soon as the API accepts it as a filter */
   code: string;
   label: string;
   entityType: string;
-  /** Mots cherchés dans le nom ou l'adresse (une requête par mot) ; vide : tous les établissements du code */
+  /** Words searched in the name or address (one query per word); empty: every establishment with the code */
   keywords: string[];
   enabled: boolean;
 }
 
-/** Mots d'une source pour chaque type d'établissement */
+/** A source's words for each business type */
 export type TermsByKind = Record<string, string[]>;
 
 export interface SourcesConfig {
-  /** Sources cochées par défaut pour une nouvelle recherche */
+  /** Sources ticked by default for a new search */
   enabled: Record<DiscoverySourceId, boolean>;
-  /** Types de lieux cherchés dans Sirene, OpenStreetMap, Overture et Foursquare */
+  /** Place types searched in Sirene, OpenStreetMap, Overture and Foursquare */
   placeKinds: Record<PlaceKindId, boolean>;
-  /** Codes NAF ajoutés à la main, en plus des types de lieux cochés (réglages avancés) */
+  /** NAF codes added by hand, on top of the ticked place types (advanced settings) */
   sirene: { naf: SireneNafRule[]; maxPagesPerQuery: number };
   /**
-   * Tags ajoutés à la main, en plus des types de lieux : sélecteurs Overpass « clé=valeur » ou « clé~expression » ;
-   * studio=* suppose amenity=studio. Rangés par type d'établissement, comme les catégories plus bas.
+   * Tags added by hand, on top of the place types: Overpass “key=value” or “key~expression” selectors; studio=* assumes
+   * amenity=studio. Grouped by business type, like the categories below.
    */
   osm: { tags: TermsByKind };
-  /** Catégories Overture (taxonomy.primary) ajoutées à la main ; confiance minimale des fiches Overture (0 à 1) */
+  /** Overture categories (taxonomy.primary) added by hand; minimum confidence of Overture records (0 to 1) */
   overture: { categories: TermsByKind; minConfidence: number };
-  /** Morceaux de libellés de catégories Foursquare (« Recording Studio ») ajoutés à la main */
+  /** Pieces of Foursquare category labels (“Recording Studio”) added by hand */
   foursquare: { categories: TermsByKind };
-  /** Plafond mensuel de requêtes Google (en dessous du quota gratuit de 1 000 du SKU Enterprise) */
+  /** Monthly cap on Google requests (below the Enterprise SKU's free quota of 1,000) */
   google: { monthlyCap: number };
-  /** Durée de réutilisation des réponses des sources, en jours */
+  /** How long source responses are reused, in days */
   cacheDays: number;
-  /** Côté le plus long de la zone (degrés) au-delà duquel OSM, Overture et Foursquare ne sont pas interrogés */
+  /** Longest side of the area (degrees) beyond which OSM, Overture and Foursquare are not queried */
   maxAreaDegrees: number;
 }
 
 export interface SourceAvailability {
   available: boolean;
-  /** La clé d'API à ajouter, si c'est ce qui manque */
+  /** The API key to add, if that is what's missing */
   missingKey?: string;
-  /** Pourquoi la source n'est pas utilisable (clé absente, DuckDB indisponible…) */
+  /** Why the source can't be used (missing key, DuckDB unavailable…) */
   reason: string | null;
 }
 
@@ -495,39 +495,39 @@ export interface SourcesStatus {
 export interface SourcesSettingsResponse {
   config: SourcesConfig;
   defaults: SourcesConfig;
-  /** Vrai si une configuration est enregistrée (sinon valeurs par défaut) */
+  /** True if a configuration is saved (otherwise default values) */
   stored: boolean;
   status: SourcesStatus;
-  /** Types de lieux proposés, avec leur correspondance dans chaque source */
+  /** Suggested place types, with their mapping in each source */
   placeKinds: PlaceKindInfo[];
-  /** Parmi eux, ceux que tu as écrits */
+  /** Among them, those you wrote */
   ownTypes: BusinessType[];
   sources: SourceInfo[];
 }
 
-/** Zone d'une recherche, géocodée avec Nominatim (OpenStreetMap) */
+/** Area of a search, geocoded with Nominatim (OpenStreetMap) */
 export interface ResolvedArea {
   query: string;
   label: string;
-  /** [ouest, sud, est, nord] en degrés */
+  /** [west, south, east, north] in degrees */
   bbox: [number, number, number, number];
   countryCode: string | null;
-  /** Départements français couverts (Sirene) */
+  /** French departments covered (Sirene) */
   departements: string[];
   kind: string;
 }
 
 export interface SearchSourcesSelection {
   sources: Record<DiscoverySourceId, boolean>;
-  /** Zone à géocoder à la place de la zone du plan (null : zone du plan) */
+  /** Area to geocode instead of the plan's area (null: plan area) */
   areaQuery: string | null;
 }
 
 export interface SourceRunStat {
   source: FreeSourceId;
-  /** ok : interrogée ; cached : réponse réutilisée ; skipped : non interrogée (raison) ; error */
+  /** ok: queried; cached: response reused; skipped: not queried (reason); error */
   state: 'ok' | 'cached' | 'skipped' | 'error';
-  /** Fiches reçues de la source */
+  /** Records received from the source */
   fetched: number;
   detail: string | null;
   at: string;
@@ -537,29 +537,29 @@ export interface SearchSourceStats {
   area: ResolvedArea | null;
   areaError: string | null;
   sources: SourceRunStat[];
-  /** Réserve de candidats gratuits de la recherche, après fusion */
+  /** The search's pool of free candidates, after merging */
   pool: { total: number; waiting: number; inserted: number; filtered: number; duplicates: number };
-  /** Candidats enrichis par Google pendant cette recherche */
+  /** Candidates enriched by Google during this search */
   googleEnriched: number;
   updatedAt: string | null;
 }
 
 /**
- * Résultat de « Chercher aussi dans les sources ouvertes », POST /api/modules/find/sources/searches/:id/open-data : lieux
- * trouvés après fusion, et ce qu'ils sont devenus. Rien n'est vérifié ni payé.
+ * Result of “Also search open sources”, POST /api/modules/find/sources/searches/:id/open-data: places found after
+ * merging, and what became of them. Nothing is verified or paid for.
  */
 export interface OpenDataSummary {
-  /** Lieux distincts trouvés (fiches des différentes sources fusionnées) */
+  /** Distinct places found (records from the different sources merged) */
   found: number;
-  /** Déjà candidats de cette recherche : la source est ajoutée à leur fiche */
+  /** Already candidates of this search: the source is added to their record */
   matched: number;
-  /** Nouveaux, en attente de vérification dans la réserve */
+  /** New, awaiting verification in the pool */
   waiting: number;
-  /** Déjà dans les prospects, dans une autre recherche ou dans « Ne plus contacter » */
+  /** Already in the leads, in another search or in “Do not contact” */
   elsewhere: number;
-  /** Écartés d'office : fermés, hors zone, hors du type cherché, peu fiables */
+  /** Rejected automatically: closed, outside the area, not the type searched for, unreliable */
   filtered: number;
-  /** Zone introuvable : aucune source interrogée */
+  /** Area not found: no source queried */
   areaError: string | null;
   sources: SourceRunStat[];
 }
@@ -572,12 +572,12 @@ export interface SearchSourcesResponse {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Page « Sources » : GET /api/modules/find/sources/overview, en lecture seule. Ce que chaque connecteur a apporté, son état
-// et ses limites ; les textes descriptifs (ce qu'il apporte, coût, licence) sont dans l'interface.
+// “Sources” page: GET /api/modules/find/sources/overview, read only. What each connector has brought in, its state and
+// its limits; the descriptive texts (what it brings, cost, license) are in the UI.
 
 /**
- * connected : utilisable et coché par défaut ; disabled : utilisable mais pas coché par défaut ; missing_key : variable
- * d'environnement absente ; unavailable : indisponible pour une autre raison (DuckDB absent…)
+ * connected: usable and ticked by default; disabled: usable but not ticked by default; missing_key: environment
+ * variable absent; unavailable: unavailable for another reason (DuckDB absent…)
  */
 export type SourceConnectorState = 'connected' | 'disabled' | 'missing_key' | 'unavailable';
 
@@ -587,18 +587,18 @@ export interface SourceOverviewEntry {
   type: SourceType;
   finds: boolean;
   state: SourceConnectorState;
-  /** Raison lisible quand la source n'est pas utilisable */
+  /** Readable reason when the source can't be used */
   stateDetail: string | null;
-  /** Variable du .env qu'il faut ajouter (clé manquante) */
+  /** .env variable that needs to be added (missing key) */
   missingEnv: string | null;
   enabledByDefault: boolean;
-  /** Candidats de toutes les recherches que ce connecteur a trouvés (ou complétés, pour Google) */
+  /** Candidates from all searches that this connector found (or filled in, for Google) */
   candidates: number;
-  /** Parmi eux, ceux gardés comme prospects */
+  /** Among them, those kept as leads */
   accepted: number;
-  /** Fiches de ce connecteur gardées dans notre base (source_records) ; null pour la recherche web IA */
+  /** Records from this connector kept in our database (source_records); null for the AI web search */
   records: number | null;
-  /** Dernière réponse reçue du connecteur (cache des requêtes ou dernier appel IA) */
+  /** Last response received from the connector (query cache or last AI call) */
   lastUsedAt: string | null;
 }
 
@@ -607,27 +607,27 @@ export interface SourceOverviewSearch {
   prompt: string;
   createdAt: string;
   total: number;
-  /** Candidats de la recherche par connecteur (un candidat trouvé par deux connecteurs compte pour les deux) */
+  /** Candidates of the search per connector (a candidate found by two connectors counts for both) */
   bySource: Record<DiscoverySourceId, number>;
 }
 
 export interface SourcesOverviewResponse {
   sources: SourceOverviewEntry[];
-  /** Cinq dernières recherches */
+  /** Last five searches */
   recentSearches: SourceOverviewSearch[];
   ai: {
-    /** Fournisseur et modèle de la recherche web et de la vérification */
+    /** Provider and model of the web search and verification */
     search: ModelChoice;
     verification: ModelChoice;
     anthropicConfigured: boolean;
     openaiConfigured: boolean;
-    /** Dépenses des recherches de prospects ce mois, tous fournisseurs */
+    /** Spend on lead searches this month, all providers */
     month: string;
     costUsd: number;
     calls: number;
     webSearches: number;
     budgetUsd: number;
-    /** Prix d'une recherche web, en dollars, par fournisseur */
+    /** Price of one web search, in dollars, per provider */
     webSearchUsd: Record<AiProvider, number>;
   };
   google: { month: string; used: number; cap: number; freeTier: number; enriched: number };
@@ -636,9 +636,9 @@ export interface SourcesOverviewResponse {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Écarts expliqués et consignes apprises : GET /api/modules/find/learning
+// Explained rejections and learned instructions: GET /api/modules/find/learning
 
-/** Raisons rapides proposées quand tu écartes un candidat, dans l'ordre des touches 1 à 7 */
+/** Quick reasons offered when you reject a candidate, in the order of keys 1 to 7 */
 export const REJECT_REASONS = [
   { code: 'not_target', label: tr('Pas le genre de client que je cherche') },
   { code: 'closed', label: tr('Fermé / n’existe plus') },
@@ -654,13 +654,13 @@ export const REJECT_REASON_CODES = REJECT_REASONS.map((reason) => reason.code) a
   ...RejectReasonCode[],
 ];
 
-/** Raison donnée en écartant ; code null = « Passer » (écarté sans raison) */
+/** Reason given when rejecting; code null = “Skip” (rejected without a reason) */
 export interface RejectReasonInput {
   code: RejectReasonCode | null;
   note: string | null;
 }
 
-/** Candidat tel qu'il était au moment de l'écart */
+/** Candidate as it was at the time of rejection */
 export interface RejectCandidateSnapshot {
   name: string;
   city: string | null;
@@ -668,7 +668,7 @@ export interface RejectCandidateSnapshot {
   entityType: DiscoveryItem['entityType'];
   website: string | null;
   fitScore: number | null;
-  /** Raison principale donnée par l'IA (fitReason, sinon la note de la découverte) */
+  /** Main reason given by the AI (fitReason, otherwise the discovery note) */
   aiReason: string | null;
 }
 
@@ -681,9 +681,9 @@ export interface RejectFeedback {
   note: string | null;
   candidate: RejectCandidateSnapshot;
   createdAt: string;
-  /** Candidat remis à valider ou gardé depuis : l'écart ne compte plus */
+  /** Candidate put back for review or kept since: the rejection no longer counts */
   withdrawnAt: string | null;
-  /** Déjà envoyé à l'IA dans une mise à jour des consignes acceptée */
+  /** Already sent to the AI in an accepted instructions update */
   processedAt: string | null;
 }
 
@@ -692,13 +692,13 @@ export interface LearnedRule {
   text: string;
   enabled: boolean;
   origin: 'ai' | 'manual';
-  /** Écarts dont la consigne est tirée */
+  /** Rejections the instruction is drawn from */
   feedbackIds: number[];
   createdAt: string;
   updatedAt: string;
 }
 
-/** Consigne figée sur une recherche (texte au moment du lancement) */
+/** Instruction frozen on a search (text at launch time) */
 export interface LearnedRuleSnapshot {
   id: number;
   text: string;
@@ -706,24 +706,24 @@ export interface LearnedRuleSnapshot {
 
 export type RuleChangeAction = 'keep' | 'update' | 'new' | 'remove';
 
-/** Une ligne de la proposition de l'IA, à accepter ou ajuster avant d'enregistrer */
+/** One line of the AI's proposal, to accept or adjust before saving */
 export interface RuleChange {
   action: RuleChangeAction;
-  /** Consigne existante (keep, update, remove) ; null pour une nouvelle */
+  /** Existing instruction (keep, update, remove); null for a new one */
   ruleId: number | null;
-  /** Texte proposé (pour remove : texte actuel) */
+  /** Proposed text (for remove: current text) */
   text: string;
-  /** Texte actuel, pour comparer (update, keep, remove) */
+  /** Current text, for comparison (update, keep, remove) */
   previousText: string | null;
   feedbackIds: number[];
-  /** Pourquoi, en une phrase */
+  /** Why, in one sentence */
   why: string;
 }
 
 export interface RuleProposal {
   changes: RuleChange[];
   summary: string;
-  /** Écarts envoyés à l'IA : marqués comme traités quand tu acceptes la proposition */
+  /** Rejections sent to the AI: marked as processed when you accept the proposal */
   feedbackIds: number[];
   costUsd: number;
   provider: AiProvider;
@@ -734,18 +734,18 @@ export interface RuleProposal {
 export interface LearningResponse {
   feedback: RejectFeedback[];
   rules: LearnedRule[];
-  /** Écarts avec une raison, pas encore envoyés à l'IA ni retirés */
+  /** Rejections with a reason, not yet sent to the AI or removed */
   unprocessed: number;
-  /** Bandeau de suggestion (multiple de 10 atteint et pas masqué) ; null sinon */
+  /** Suggestion banner (multiple of 10 reached and not hidden); null otherwise */
   suggestion: number | null;
-  /** Coût estimé de « Mettre à jour les consignes », en dollars */
+  /** Estimated cost of “Update instructions”, in dollars */
   estimateUsd: number;
   model: ModelChoice;
-  /** Dernière proposition de l'IA, pas encore acceptée ni abandonnée */
+  /** Latest AI proposal, neither accepted nor dropped yet */
   proposal: RuleProposal | null;
 }
 
-/** Candidat d'une recherche gardé comme ce prospect : `lead.modules.find` */
+/** Candidate of a search kept as this lead: `lead.modules.find` */
 export interface LeadOrigin {
   searchId: number;
   itemId: number;

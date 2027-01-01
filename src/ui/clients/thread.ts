@@ -1,6 +1,6 @@
 /**
- * Le fil d'un client : appels, e-mails, réponses et notes, dans l'ordre où ils se sont passés. Le reste (sa page,
- * les envois automatiques, qui le suit) tient en une ligne grise : ce n'est pas ce qu'on vient chercher.
+ * A client's thread: calls, emails, replies and notes, in the order they happened. The rest (their page, automatic
+ * sendings, who follows them) fits in one gray line: it isn't what people come looking for.
  */
 import { tr, trServer } from '../../shared/i18n';
 import { readStatusNote, type StatusNote } from '../../shared/status-notes';
@@ -18,25 +18,25 @@ export interface ThreadEntry {
   key: string;
   at: string;
   kind: 'call' | 'sent' | 'received' | 'note' | 'event';
-  /** Ce qui s'est passé ; pour un e-mail, son objet */
+  /** What happened; for an email, its subject */
   title: string;
-  /** Note prise pendant l'appel, texte de l'e-mail, ses mots à lui */
+  /** Note taken during the call, text of the email, their own words */
   text: string | null;
-  /** Quelqu'un d'autre que moi */
+  /** Someone other than me */
   by: string | null;
-  /** E-mail parti : à quelle adresse, quand il en a plusieurs */
+  /** Email sent: to which address, when they have several */
   to?: string | null;
-  /** E-mail parti de Décroche : s'il l'a ouvert */
+  /** Email sent from Décroche: whether they opened it */
   opens?: EmailOpens | null;
   icon?: IconName;
-  /** Page de ce client où mène le titre : « page », « record »… */
+  /** This client's page that the title leads to: “page”, “record”… */
   leadPage?: string;
   danger?: boolean;
-  /** Personne n'a décroché */
+  /** Nobody picked up */
   missed?: boolean;
   eventId?: number;
   statusNote?: StatusNote;
-  /** L'IA peut lire cette note */
+  /** The AI can read this note */
   includeInAi?: boolean;
   email?: boolean;
 }
@@ -53,7 +53,7 @@ const CALLS: Record<CallOutcome, string> = {
   autre: tr('Appel'),
 };
 
-/** Rien : la ligne du dessus (une réponse, un e-mail revenu) dit déjà pourquoi */
+/** Nothing: the line above (a reply, a bounced email) already says why */
 const STOPPED: Partial<Record<StopReason, string>> = {
   manual: tr('Envois arrêtés'),
   lead_closed: tr('Envois arrêtés'),
@@ -63,7 +63,7 @@ const STOPPED: Partial<Record<StopReason, string>> = {
 
 type Said = Pick<ThreadEntry, 'title'> & Partial<ThreadEntry>;
 
-/** Le serveur garde ses détails en français, collés par des points ; chaque morceau se traduit seul */
+/** The server keeps its details in French, joined by periods; each piece is translated on its own */
 const partsOf = (detail: string | null) => (detail ?? '').split(' · ').filter(Boolean);
 
 function sayEvent(event: LeadEvent): Said | null {
@@ -179,7 +179,7 @@ function isEmailEvent(kind: LeadEvent['kind']): boolean {
   );
 }
 
-/** Une seule adresse, toujours la même : inutile de le dire */
+/** A single address, always the same: no need to say it */
 const sentTo = (lead: LeadDetail, recipients: string | null | undefined): string | null =>
   recipients && (lead.emails.length > 1 || recipients !== lead.emails[0]) ? recipients : null;
 
@@ -189,7 +189,7 @@ const notMe = (name: string | null) => (name && name !== me.value?.name ? name :
 export function threadOf(lead: LeadDetail): ThreadDay[] {
   const sent = lead.texts.filter((text) => isEmailKind(text.kind) && text.sentAt);
   const sentAt = sent.map((text) => text.sentAt!);
-  /** Déjà dit par le message lui-même, ou par une autre ligne */
+  /** Already said by the message itself, or by another line */
   const isEcho = (event: LeadEvent) =>
     event.kind === 'email_sent'
       ? sentAt.some((at) => near(at, event.at))

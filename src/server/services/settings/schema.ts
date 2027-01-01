@@ -1,8 +1,7 @@
 /**
- * Réglages modifiables dans l'interface (budget du mois, plafond par défaut d'une recherche, monnaie d'affichage, taux
- * dollar → euro, seuil de qualification). Les variables d'environnement ne donnent que la valeur initiale ; une valeur
- * enregistrée dans la table settings l'emporte. Les budgets sont en dollars. Fonctions pures, testées dans
- * schema.spec.ts.
+ * Settings editable in the interface (monthly budget, default cap for a search, display currency, dollar → euro rate,
+ * qualification threshold). Environment variables only give the initial value; a value saved in the settings table
+ * wins. Budgets are in dollars. Pure functions, tested in schema.spec.ts.
  */
 import { z } from 'zod';
 
@@ -21,24 +20,24 @@ export const SETTING_KEYS = [
 ] as const satisfies readonly (keyof AppSettings)[];
 
 /**
- * Anciennes clés en euros (avant) → nouvelle clé en dollars. La migration 5 les convertit ; elles restent lues
- * (divisées par le taux) si une base n'a pas été convertie.
+ * Old keys in euros (before) → new key in dollars. Migration 5 converts them; they are still read (divided by the rate)
+ * if a database was not converted.
  */
 export const LEGACY_EUR_KEYS = {
   monthlyBudgetEur: 'monthlyBudgetUsd',
   discoveryMaxEurPerSearch: 'discoveryMaxUsdPerSearch',
 } as const;
 
-/** Score minimal par défaut pour qu'un candidat de recherche soit « qualifié » */
+/** Default minimum score for a search candidate to be “qualified” */
 export const DEFAULT_QUALIFICATION_THRESHOLD = 60;
 
-/** Plafond propre à une recherche, en dollars (mêmes bornes que le plafond par défaut) */
+/** Cap specific to one search, in dollars (same bounds as the default cap) */
 export const SearchCapSchema = z
   .number({ message: 'Plafond de la recherche : nombre attendu' })
   .min(0.1, 'Plafond de la recherche : 0,10 $ au moins')
   .max(1_000, 'Plafond de la recherche : 1 000 $ au plus');
 
-/** Délai d'un e-mail de la séquence de suivi, en jours après l'e-mail après l'appel */
+/** Delay of a follow-up sequence email, in days after the after-call email */
 const followUpDays = (label: string) =>
   z
     .number({ message: `${label} : nombre de jours attendu` })
@@ -46,7 +45,7 @@ const followUpDays = (label: string) =>
     .min(1, `${label} : 1 jour au moins`)
     .max(90, `${label} : 90 jours au plus`);
 
-/** Bornes de chaque réglage (messages en français pour l'interface) */
+/** Bounds of each setting (messages in French for the interface) */
 export const SettingsSchema = z.object({
   monthlyBudgetUsd: z
     .number({ message: 'Budget du mois : nombre attendu' })
@@ -71,14 +70,14 @@ export const SettingsSchema = z.object({
   lastMessageDays: followUpDays('Dernier message'),
 });
 
-/** Valeur texte de la table settings → valeur du réglage (nombre, ou texte pour la monnaie) */
+/** Text value from the settings table → value of the setting (number, or text for the currency) */
 function parseStored(key: keyof AppSettings, raw: string): unknown {
   return key === 'displayCurrency' ? raw : Number(raw);
 }
 
 /**
- * Valeurs effectives : la valeur enregistrée si elle est lisible et dans les bornes, sinon la valeur initiale. Une valeur
- * abîmée dans la base ne bloque donc jamais l'outil.
+ * Effective values: the saved value if it is readable and within bounds, otherwise the initial value. So a damaged
+ * value in the database never blocks the tool.
  */
 export function resolveSettings(
   stored: Readonly<Record<string, string>>,
@@ -94,7 +93,7 @@ export function resolveSettings(
     (values as unknown as Record<string, unknown>)[key] = parsed.data;
     used.push(key);
   }
-  // Anciennes clés en euros, seulement si la clé en dollars manque
+  // Old keys in euros, only if the key in dollars is missing
   for (const [legacy, key] of Object.entries(LEGACY_EUR_KEYS) as [
     keyof typeof LEGACY_EUR_KEYS,
     (typeof LEGACY_EUR_KEYS)[keyof typeof LEGACY_EUR_KEYS],

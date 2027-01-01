@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les clés dont un module a besoin. Écrites une fois, jamais relues : même l'IA ne les voit pas. */
+/** The keys a module needs. Written once, never read back: even the AI does not see them. */
 import { ref } from 'vue';
 
 import { FormDialog, UiField } from '../../../../sdk/components';

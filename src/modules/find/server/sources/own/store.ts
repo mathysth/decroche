@@ -1,4 +1,4 @@
-/** Sources ajoutées depuis Réglages → Sources : table find_own_sources. Une source supprimée ne garde que son nom. */
+/** Sources added from Settings → Sources: find_own_sources table. A deleted source only keeps its name. */
 import type { DatabaseSync } from 'node:sqlite';
 
 import {
@@ -23,7 +23,7 @@ import {
 import { fetchOwn, ownCacheParams } from './fetch.js';
 import { checkKey, checkRequest, requestOrigin } from './request.js';
 
-/** AUTOINCREMENT : un numéro ne ressert pas, les clients déjà trouvés gardent le bon nom */
+/** AUTOINCREMENT: a number is never reused, already found clients keep the right name */
 export const OWN_SOURCES_TABLE = `
   CREATE TABLE find_own_sources (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,7 +56,7 @@ interface Kept extends OwnSource {
 const idOf = (row: number): string => `own-${row}`;
 const rowOf = (id: string): number => Number(/^own-(\d{1,15})$/.exec(id)?.[1] ?? 0);
 
-/** Relues à chaque fusion : gardées en mémoire tant que la base ne change pas */
+/** Reread on every merge: kept in memory as long as the database does not change */
 const cache = new WeakMap<DatabaseSync, Kept[]>();
 function all(): Kept[] {
   const database = db();
@@ -100,13 +100,13 @@ const shown = ({ id, name, config, hasKey, keyHint, keyLost }: Kept): OwnSource 
 });
 export const listOwn = (): OwnSource[] => live().map(shown);
 export const getOwn = (id: string): OwnSource => shown(find(id));
-/** Noms de toutes, supprimées comprises, pour les clients qu'elles ont trouvés */
+/** Names of all of them, deleted included, for the clients they found */
 export const ownNames = (): Record<string, string> =>
   Object.fromEntries(all().map(({ id, name }) => [id, name]));
 
 /**
- * La clé à utiliser pour une demande. Celle qui est gardée ne part que vers le site pour lequel elle a été donnée :
- * changer l'adresse demande de la retaper, sinon un essai suffirait à l'envoyer ailleurs.
+ * The key to use for a request. The saved one only goes to the site it was given for: changing the address requires
+ * typing it again, otherwise a single test would be enough to send it elsewhere.
  */
 export function keyFor(
   config: Pick<OwnSourceConfig, 'url' | 'auth'>,
@@ -159,7 +159,7 @@ export function saveOwn(input: OwnSourceInput, id?: string): OwnSource {
   return getOwn(idOf(row));
 }
 
-/** Son nom reste, pour dire d'où viennent les clients déjà trouvés ; son adresse, sa clé et ses réponses partent */
+/** Its name stays, to say where already found clients come from; its address, key and responses go */
 export function deleteOwn(id: string): void {
   const row = rowOf(find(id).id);
   transaction(() => {

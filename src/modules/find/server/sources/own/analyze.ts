@@ -1,6 +1,6 @@
 /**
- * Lire une réponse inconnue : où est la liste, ce que contient chaque fiche, et quel champ ressemble à quoi. Ce n'est
- * qu'une proposition, corrigée d'un clic dans l'interface. Fonctions pures, testées dans analyze.spec.ts.
+ * Reading an unknown response: where the list is, what each record contains, and which field looks like what. It is
+ * only a suggestion, corrected in one click in the interface. Pure functions, tested in analyze.spec.ts.
  */
 import { simplifyText } from '../../../../../sdk/server.js';
 import {
@@ -13,7 +13,7 @@ import {
 import { cleanText, plainValue, valueAt } from './values.js';
 
 const MAX_LISTS = 5;
-/** Fiches montrées dans l'aperçu */
+/** Records shown in the preview */
 const SAMPLE = 5;
 const MAX_FIELDS = 80;
 const MAX_DEPTH = 5;
@@ -21,7 +21,7 @@ const MAX_DEPTH = 5;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Toutes les listes de fiches de la réponse */
+/** All the record lists in the response */
 function listsIn(answer: unknown): FieldPath[] {
   const found: FieldPath[] = [];
   const visit = (value: unknown, path: FieldPath) => {
@@ -36,7 +36,7 @@ function listsIn(answer: unknown): FieldPath[] {
   return found;
 }
 
-/** Chemins de tout ce qui se lit dans une fiche ; d'une liste, le premier (les deux d'une position) */
+/** Paths of everything readable in a record; for a list, the first item (both for a position) */
 function fieldsOf(item: unknown): FieldPath[] {
   const paths: FieldPath[] = [];
   const visit = (value: unknown, path: FieldPath) => {
@@ -55,7 +55,7 @@ function fieldsOf(item: unknown): FieldPath[] {
   return paths;
 }
 
-/** Noms courants de chaque chose, le plus sûr d'abord, sans espace ni accent */
+/** Common names of each thing, most reliable first, without spaces or accents */
 const NAMES: Record<OwnField, readonly string[]> = {
   name: [
     'displayname',
@@ -155,7 +155,7 @@ const LOOKS: Partial<Record<OwnField, RegExp>> = {
 };
 
 type Field = FoundList['fields'][number];
-/** Le champ qui ressemble le plus à ce qu'on cherche : son nom d'abord, puis le moins profond */
+/** The field that looks most like what we are after: its name first, then the least deep */
 function best(field: OwnField, fields: readonly Field[], taken: ReadonlySet<string>) {
   let winner: { path: FieldPath; score: number } | null = null;
   for (const { path, values } of fields) {
@@ -166,7 +166,7 @@ function best(field: OwnField, fields: readonly Field[], taken: ReadonlySet<stri
     const steps = path.filter((step) => !/^\d+$/.test(step)).map(shorten);
     const last = steps.at(-1) ?? '';
     const at = NAMES[field].indexOf(last);
-    // « name: { text: … } » : le nom est un étage plus haut
+    // “name: { text: … }”: the name is one level up
     const above = NAMES[field].indexOf(steps.at(-2) ?? '');
     const place =
       at >= 0 ? at : above >= 0 && /^(text|value|label|name|url)$/.test(last) ? above + 20 : -1;
@@ -177,7 +177,7 @@ function best(field: OwnField, fields: readonly Field[], taken: ReadonlySet<stri
   return winner?.path;
 }
 
-/** GeoJSON range une position dans une liste, longitude d'abord */
+/** GeoJSON stores a position in a list, longitude first */
 function geoJson(fields: readonly Field[]): FieldMapping {
   const of = (index: string) =>
     fields.find(
@@ -190,7 +190,7 @@ function geoJson(fields: readonly Field[]): FieldMapping {
 function propose(fields: readonly Field[]): FieldMapping {
   const mapping: FieldMapping = geoJson(fields);
   const taken = new Set<string>();
-  // L'ordre compte : « url » est d'abord le site, puis la fiche
+  // Order matters: “url” is first the site, then the record
   const order: OwnField[] = [
     'name',
     'email',
@@ -212,15 +212,15 @@ function propose(fields: readonly Field[]): FieldMapping {
     mapping[field] = path;
     taken.add(pathKey(path));
   }
-  // Une position à moitié lue ne sert à rien
+  // A half-read position is useless
   if (!mapping.latitude || !mapping.longitude) {
     delete mapping.latitude;
     delete mapping.longitude;
   }
-  // Le SIRET peut aussi servir d'identifiant
+  // The SIRET can also serve as an identifier
   const id = best('externalId', fields, new Set());
   if (id) mapping.externalId = id;
-  // Sans nom reconnu, un e-mail se voit à sa forme
+  // With no recognized name, an email can be spotted by its shape
   if (!mapping.email) {
     const email = fields.find(({ values }) =>
       values.some((value) => LOOKS.email!.test(value ?? '')),
@@ -241,7 +241,7 @@ export function analyze(answer: unknown): FoundList[] {
     }));
     return { path, count: all.length, fields, mapping: propose(fields) };
   });
-  // Une réponse d'une seule fiche, sans liste
+  // A response with a single record, no list
   if (lists.length === 0 && isObject(answer)) {
     const fields = fieldsOf(answer)
       .slice(0, MAX_FIELDS)

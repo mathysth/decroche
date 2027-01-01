@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un fichier Excel à lire : ses feuilles en onglets, ses liens s'ouvrent à côté */
+/** An Excel file to read: its sheets as tabs, its links open on the side */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 
 import { currentLocale, tr } from '../../../shared/i18n';
@@ -94,7 +94,7 @@ table {
   font-size: var(--fs-14);
 }
 
-/* Comme dans Excel, le dernier texte d'une ligne déborde sur les cases vides qui le suivent */
+/* As in Excel, the last text in a row overflows onto the empty cells after it */
 td:not([colspan]) {
   max-width: 420px;
 }

@@ -1,13 +1,13 @@
 /**
- * Travail en cours, tous services confondus. Restaurer une sauvegarde pendant qu'un travail tourne mélangerait deux
- * bases : il a lu l'ancienne et écrirait dans la nouvelle, où le même numéro désigne un autre client.
+ * Work in progress, across all services. Restoring a backup while a job is running would mix two databases: it read the
+ * old one and would write into the new one, where the same number means another client.
  *
- * Les noms sont affichés à l'admin : en minuscules, à traduire dans ui/locales/en-server.ts.
+ * Names are shown to the admin: in lowercase, to be translated in ui/locales/en-server.ts.
  */
 const running = new Map<string, number>();
 const watchers = new Map<string, () => boolean>();
 
-/** Signale un début ; renvoie la fonction à appeler une fois, à la fin */
+/** Reports a start; returns the function to call once, at the end */
 export function beginActivity(name: string): () => void {
   running.set(name, (running.get(name) ?? 0) + 1);
   let ended = false;
@@ -20,7 +20,7 @@ export function beginActivity(name: string): () => void {
   };
 }
 
-/** Signale un travail jusqu'à la fin de sa promesse, réussie ou non */
+/** Reports a job until the end of its promise, successful or not */
 export async function trackActivity<T>(name: string, promise: Promise<T>): Promise<T> {
   const end = beginActivity(name);
   try {
@@ -30,12 +30,12 @@ export async function trackActivity<T>(name: string, promise: Promise<T>): Promi
   }
 }
 
-/** Pour un service qui sait déjà s'il travaille (file de tâches…) : interrogé à chaque demande */
+/** For a service that already knows whether it is working (task queue…): queried on every request */
 export function watchActivity(name: string, isActive: () => boolean): void {
   watchers.set(name, isActive);
 }
 
-/** Noms des travaux en cours, sans doublon */
+/** Names of jobs in progress, without duplicates */
 export function activeWork(): string[] {
   const watched = [...watchers].filter(([, isActive]) => isActive()).map(([name]) => name);
   return [...new Set([...running.keys(), ...watched])];

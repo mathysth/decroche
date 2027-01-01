@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « À lui vendre » : produits du catalogue, sur un candidat comme sur un prospect */
+/** “To sell them”: catalog products, on a candidate as on a lead */
 import { computed, ref } from 'vue';
 
 import type { SalesPlan } from '../../../shared/sales';

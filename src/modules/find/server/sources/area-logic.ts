@@ -1,10 +1,10 @@
 /**
- * Zone d'une recherche : lecture d'une réponse Nominatim, départements français couverts (pour Sirene), boîte
- * englobante et distances. Fonctions pures, testées dans area-logic.spec.ts.
+ * Area of a search: reading a Nominatim response, French departments covered (for Sirene), bounding box and distances.
+ * Pure functions, tested in area-logic.spec.ts.
  */
 import type { ResolvedArea } from '../../shared/types.js';
 
-/** Départements de chaque région (codes ISO 3166-2 de Nominatim, niveau 4), pour une zone régionale */
+/** Departments of each region (Nominatim ISO 3166-2 codes, level 4), for a regional area */
 export const REGION_DEPARTEMENTS: Readonly<Record<string, readonly string[]>> = {
   'FR-ARA': ['01', '03', '07', '15', '26', '38', '42', '43', '63', '69', '73', '74'],
   'FR-BFC': ['21', '25', '39', '58', '70', '71', '89', '90'],
@@ -27,7 +27,7 @@ export const REGION_DEPARTEMENTS: Readonly<Record<string, readonly string[]>> = 
   'FR-YT': ['976'],
 };
 
-/** Département d'un code ISO 3166-2 de niveau 6 (« FR-69 », « FR-69M » pour la Métropole de Lyon, « FR-75C ») */
+/** Department from a level 6 ISO 3166-2 code (“FR-69”, “FR-69M” for the Lyon Metropolis, “FR-75C”) */
 export function departementFromIso(code: string | null | undefined): string | null {
   const match = /^FR-(2[AB]|97[1-6]|\d{2})/i.exec((code ?? '').trim());
   return match ? match[1]!.toUpperCase() : null;
@@ -38,12 +38,12 @@ export interface NominatimPlace {
   name?: string;
   addresstype?: string;
   type?: string;
-  /** [sud, nord, ouest, est] en chaînes */
+  /** [south, north, west, east] as strings */
   boundingbox?: string[];
   address?: Record<string, string>;
 }
 
-/** Réponse Nominatim → zone ; null si la réponse est inutilisable */
+/** Nominatim response → area; null if the response is unusable */
 export function areaFromNominatim(query: string, place: NominatimPlace): ResolvedArea | null {
   const box = (place.boundingbox ?? []).map(Number);
   if (box.length !== 4 || box.some((value) => !Number.isFinite(value))) return null;
@@ -69,13 +69,13 @@ export function areaFromNominatim(query: string, place: NominatimPlace): Resolve
   };
 }
 
-/** Côté le plus long de la zone, en degrés */
+/** Longest side of the area, in degrees */
 export function areaSpanDegrees(area: Pick<ResolvedArea, 'bbox'>): number {
   const [west, south, east, north] = area.bbox;
   return Math.max(east - west, north - south);
 }
 
-/** Point dans la zone, avec une marge (en degrés, ≈ 1 km pour 0,01) */
+/** Point in the area, with a margin (in degrees, ≈ 1 km for 0.01) */
 export function inArea(
   area: Pick<ResolvedArea, 'bbox'>,
   latitude: number | null,
@@ -92,7 +92,7 @@ export function inArea(
   );
 }
 
-/** Distance en mètres entre deux points (formule de haversine) */
+/** Distance in meters between two points (haversine formula) */
 export function distanceMeters(
   a: { latitude: number; longitude: number },
   b: { latitude: number; longitude: number },
@@ -106,7 +106,7 @@ export function distanceMeters(
   return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Deux boîtes [ouest, sud, est, nord] se recouvrent */
+/** Two [west, south, east, north] boxes overlap */
 export function bboxIntersects(
   a: readonly [number, number, number, number],
   b: readonly [number, number, number, number],

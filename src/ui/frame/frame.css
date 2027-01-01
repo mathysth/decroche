@@ -1,4 +1,4 @@
-/* Dans l'application, la page se pose sur le fond autour d'elle */
+/* In the application, the page sits on the background around it */
 html,
 html body {
   background: transparent;
@@ -16,7 +16,10 @@ html body {
   overflow-y: auto;
 }
 
-/* Un bloc dans une page : c'est elle qui défile. Son cadre est large comme l'écran, il s'y met à sa place (voir show.ts). */
+/*
+ * A block in a page: the page is what scrolls. Its frame is as wide as the screen, and it takes its place in it (see
+ * show.ts).
+ */
 html.block,
 html.block body {
   overflow: hidden;
@@ -29,7 +32,7 @@ html.block .module-root {
   display: block;
   width: var(--block-width);
   height: auto;
-  /* Le halo du clavier et le contour des cartes ne se coupent pas au bord */
+  /* The keyboard focus ring and card outlines aren't clipped at the edge */
   padding: 3px;
 }
 

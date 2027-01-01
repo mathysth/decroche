@@ -1,4 +1,4 @@
-/** Les ventes, pour un module : les lire, en noter, les corriger, dire quand elles se paient */
+/** Sales, for a module: read them, record them, correct them, say when they are paid */
 import { z } from 'zod';
 
 import {
@@ -80,7 +80,10 @@ function saleOf(sale: Sale) {
   };
 }
 
-/** Comme leurs écrans : un devis et un échéancier sont à l'administrateur. Un travail sans personne connectée passe. */
+/**
+ * Like their screens: quotes and payment schedules belong to the administrator. A job with nobody signed in gets
+ * through.
+ */
 function assertAdmin(): void {
   if (salesScope() !== null) throw new ForbiddenError();
 }

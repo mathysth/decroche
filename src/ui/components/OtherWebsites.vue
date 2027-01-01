@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Autres sites d'un prospect ou d'un candidat, à côté du site principal : page chez un concurrent, ancien
- * site… Avec `endpoint`, on peut en ajouter et en retirer.
+ * Other websites of a lead or a candidate, besides the main one: page on a competitor, old site… With `endpoint`, they
+ * can be added and removed.
  */
 import { ref } from 'vue';
 
@@ -15,11 +15,11 @@ import { tr } from '../../shared/i18n';
 
 const props = defineProps<{
   urls: readonly string[];
-  /** Route qui ajoute et retire un lien ; absente : lecture seule */
+  /** Route that adds and removes a link; if absent: read-only */
   endpoint?: string;
   disabled?: boolean;
 }>();
-/** Réponse de la route : la fiche à jour */
+/** Route response: the up-to-date record */
 const emit = defineEmits<{ changed: [updated: unknown] }>();
 
 const adding = ref(false);

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-/** Les deux gestes, toujours au même endroit : écarter ou garder. Un lieu déjà décidé se remet à trier. */
+/**
+ * The two actions, always in the same place: reject or keep. A place already decided can be put back up for sorting.
+ */
 import { Icon } from '../../../../sdk/components';
 import { tr } from '../../../../sdk/ui';
 import type { DiscoveryItem } from '../../shared/types';
@@ -7,11 +9,11 @@ import type { Side } from './swipe';
 
 defineProps<{
   item: DiscoveryItem;
-  /** « 3 sur 12 » */
+  /** “3 of 12” */
   place: string;
   first: boolean;
   last: boolean;
-  /** Au doigt, le bouton que la carte poussée va toucher */
+  /** On touch, the button the pushed card is about to hit */
   aim: Side | null;
 }>();
 const emit = defineEmits<{ keep: []; reject: []; restore: []; previous: []; next: [] }>();
@@ -122,7 +124,7 @@ kbd {
   }
 }
 
-/* Au pouce : deux grands boutons, la place dans la file au-dessus */
+/* For the thumb: two large buttons, the position in the queue above */
 @media (max-width: 860px) {
   .bar {
     flex-direction: column;

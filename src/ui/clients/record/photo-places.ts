@@ -1,6 +1,6 @@
 /**
- * Où va chaque photo de la fiche : avec celles de l'établissement, la première étant la principale, ou dans une
- * salle. Une même photo peut servir aux deux.
+ * Where each photo of the record goes: with the business's, the first being the main one, or into a room. The same
+ * photo can serve both.
  */
 import { tr } from '../../../shared/i18n';
 import type { LeadDetail } from '../../../shared/types';
@@ -9,11 +9,11 @@ import type { PhotoMark } from '../../modules/types';
 import { allLeadPhotos, viewerPhotos, type ViewerPhoto } from '../../photos';
 import { roomName, type RecordDraft } from './draft';
 
-/** Limites du serveur (LeadRecordSchema) */
+/** Server limits (LeadRecordSchema) */
 const MAX_STUDIO_PHOTOS = 10;
 const MAX_ROOM_PHOTOS = 5;
 
-/** `room-3` : la salle dont la clé est 3 ; vide : pas gardée */
+/** `room-3`: the room whose key is 3; empty: not kept */
 type GroupPlace = 'studio' | `room-${number}`;
 export type Place = '' | 'main' | GroupPlace;
 type Photos = Pick<RecordDraft, 'studioPhotoUrls' | 'rooms'>;
@@ -42,16 +42,16 @@ export const groupsOf = ({ studioPhotoUrls, rooms }: Photos): PhotoGroup[] => [
 
 export interface PlacedPhoto {
   url: string;
-  /** Vide : pas gardée */
+  /** Empty: not kept */
   group: GroupPlace | '';
-  /** Ce que montre son menu */
+  /** What its menu shows */
   place: Place;
-  /** Rang dans la visionneuse */
+  /** Rank in the viewer */
   index: number;
   view: ViewerPhoto;
 }
 
-/** Dans l'ordre de l'écran : celles qui sont rangées, puis toutes les autres qu'on connaît */
+/** In screen order: those that are placed, then all the other known ones */
 export function placedPhotos(
   groups: readonly PhotoGroup[],
   { record, collection }: Pick<LeadDetail, 'record' | 'collection'>,
@@ -84,7 +84,7 @@ export function placedPhotos(
   }));
 }
 
-/** Où peut aller cette photo ; un endroit plein se voit, sans se choisir */
+/** Where this photo can go; a full spot is visible but can't be chosen */
 export function placesFor(groups: readonly PhotoGroup[], url: string): SelectOption<Place>[] {
   const options = groups.flatMap(({ place, title, max, urls }): SelectOption<Place>[] => {
     const full =

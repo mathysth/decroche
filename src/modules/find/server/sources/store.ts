@@ -1,6 +1,6 @@
 /**
- * Notre base d'établissements et le cache des sources : fiches normalisées (source_records), réponses
- * réutilisées pendant cacheDays (source_queries), géocodage (geocode_cache) et compteur de quota (api_quota).
+ * Our database of businesses and the source cache: normalized records (source_records), responses reused for cacheDays
+ * (source_queries), geocoding (geocode_cache) and quota counter (api_quota).
  */
 import { createHash } from 'node:crypto';
 
@@ -12,7 +12,7 @@ import type { SourceRecord } from './types.js';
 const recordKey = (record: Pick<SourceRecord, 'source' | 'externalId'>) =>
   `${record.source}:${record.externalId}`;
 
-/** Enregistre (ou met à jour) les fiches reçues ; raw : extrait brut de la source, gardé pour plus tard */
+/** Saves (or updates) the received records; raw: raw extract from the source, kept for later */
 export function saveRecords(records: readonly SourceRecord[], raw?: (r: SourceRecord) => unknown) {
   if (records.length === 0) return;
   const now = nowIso();
@@ -62,7 +62,7 @@ export function queryKey(source: FreeSourceId, params: unknown): string {
   return `${source}:${createHash('sha256').update(JSON.stringify(params)).digest('hex').slice(0, 32)}`;
 }
 
-/** Réponse en cache encore valable : les fiches enregistrées, sinon null */
+/** Cached response still valid: the saved records, otherwise null */
 export function cachedQuery(
   key: string,
 ): { records: SourceRecord[]; detail: string | null; fetchedAt: string } | null {
@@ -108,7 +108,7 @@ export function saveQuery(input: {
     );
 }
 
-/** Petites valeurs techniques gardées longtemps (index de fichiers Overture, dernière publication Foursquare) */
+/** Small technical values kept for a long time (Overture file index, latest Foursquare release) */
 export function cachedValue<T>(key: string, maxAgeMs: number): T | null {
   const row = db()
     .prepare('SELECT result_json, fetched_at FROM geocode_cache WHERE query = ?')
@@ -128,7 +128,7 @@ export function saveValue(key: string, value: unknown): void {
 
 const GEOCODE_MAX_AGE_MS = 90 * 86_400_000;
 
-/** Zone déjà géocodée (90 jours) ; undefined si jamais demandée, null si Nominatim n'avait rien trouvé */
+/** Already geocoded area (90 days); undefined if never requested, null if Nominatim found nothing */
 export function cachedGeocode(query: string): ResolvedArea | null | undefined {
   const row = db()
     .prepare('SELECT result_json, fetched_at FROM geocode_cache WHERE query = ?')
@@ -146,7 +146,8 @@ export function saveGeocode(query: string, area: ResolvedArea | null): void {
     .run(`geo:${query}`, area ? JSON.stringify(area) : null, nowIso());
 }
 
-// --- Quota ------------------------------------------------------------------------------------------------------------
+// --- Quota
+// ------------------------------------------------------------------------------------------------------------
 
 export const currentMonth = (date = new Date()) => date.toISOString().slice(0, 7);
 
@@ -158,8 +159,8 @@ export function quotaUsed(source: FreeSourceId, month = currentMonth()): number 
 }
 
 /**
- * Réserve une requête dans le quota du mois, AVANT de l'envoyer : faux si le plafond est atteint. L'incrément est fait
- * dans une seule instruction SQL conditionnelle (aucune requête ne peut dépasser le plafond, même en parallèle).
+ * Reserves a request in the monthly quota, BEFORE sending it: false if the cap is reached. The increment is done in a
+ * single conditional SQL statement (no request can exceed the cap, even in parallel).
  */
 export function reserveQuota(source: FreeSourceId, cap: number, month = currentMonth()): boolean {
   db()

@@ -1,17 +1,17 @@
 /**
- * Réglages déclarés par un module dans son manifeste : l'application dessine le formulaire, vérifie et garde les
- * valeurs. Jamais de clé ni de mot de passe ici : tout le monde peut lire ces valeurs, un secret reste une variable
- * d'environnement. Fonctions pures, testées dans module-settings.spec.ts.
+ * Settings declared by a module in its manifest: the app draws the form, validates and keeps the values. Never a key or
+ * password here: everyone can read these values, a secret stays an environment variable. Pure functions, tested in
+ * module-settings.spec.ts.
  */
 
 export type ModuleSettingValue = string | number | boolean;
 export type ModuleSettingValues = Record<string, ModuleSettingValue>;
 
 interface Base {
-  /** Lettres et chiffres ; ne change plus une fois publiée */
+  /** Letters and digits; no longer changes once published */
   key: string;
   label: string;
-  /** Une phrase, seulement si le nom ne suffit pas */
+  /** One sentence, only if the name isn't enough */
   help?: string;
 }
 export type ModuleSetting = Base &
@@ -32,7 +32,7 @@ export const textMax = (setting: ModuleSetting & { type: 'text' | 'longtext' }):
 
 const initial = (setting: ModuleSetting): ModuleSettingValue => setting.default ?? '';
 
-/** La valeur remise au propre, ou undefined si elle ne convient pas */
+/** The cleaned-up value, or undefined if it isn't suitable */
 export function acceptSetting(
   setting: ModuleSetting,
   value: unknown,
@@ -59,7 +59,7 @@ export function acceptSetting(
   }
 }
 
-/** Toutes les valeurs, celles de départ comprises ; une valeur gardée qui ne convient plus est oubliée */
+/** All the values, starting ones included; a kept value that is no longer suitable is forgotten */
 export function settingValues(
   settings: readonly ModuleSetting[] = [],
   saved: Readonly<Record<string, unknown>> = {},
@@ -72,7 +72,7 @@ export function settingValues(
   );
 }
 
-/** Premier réglage refusé, à dire à la personne */
+/** First refused setting, to tell the person */
 export const refusedSetting = (
   settings: readonly ModuleSetting[],
   values: Readonly<Record<string, unknown>>,

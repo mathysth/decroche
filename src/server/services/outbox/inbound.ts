@@ -1,20 +1,20 @@
 /**
- * Classement des messages reçus dans les boîtes d'envoi : réponse d'un prospect, demande d'arrêt (« stop »,
- * désinscription), rebond (adresse invalide) ou réponse automatique (absence). Fonctions pures, testées dans
- * inbound.spec.ts ; la lecture IMAP et les effets sont dans poller.ts.
+ * Sorting the messages received in sending mailboxes: reply from a lead, request to stop (“stop”, unsubscribe), bounce
+ * (invalid address) or automatic reply (absence). Pure functions, tested in inbound.spec.ts; IMAP reading and effects
+ * are in poller.ts.
  */
 
 export type InboundKind = 'reply' | 'unsubscribe' | 'bounce' | 'auto_reply';
 
 export interface InboundMessage {
-  /** Adresse de l'expéditeur, en minuscules */
+  /** Sender's address, in lowercase */
   from: string | null;
   subject: string | null;
-  /** Texte du message (partie texte, ou HTML converti) */
+  /** Message text (text part, or converted HTML) */
   text: string | null;
-  /** En-têtes utiles, noms en minuscules (auto-submitted, x-failed-recipients, content-type…) */
+  /** Useful headers, names in lowercase (auto-submitted, x-failed-recipients, content-type…) */
   headers: Readonly<Record<string, string>>;
-  /** Source brute, pour les rapports de non-remise */
+  /** Raw source, for non-delivery reports */
   raw: string;
   inReplyTo: string | null;
   references: readonly string[];
@@ -31,7 +31,7 @@ export function isBounce(message: InboundMessage): boolean {
   return !!message.subject && BOUNCE_SUBJECT.test(message.subject) && !!failedRecipient(message);
 }
 
-/** Adresse refusée d'après le rapport de non-remise, en minuscules ; null si introuvable */
+/** Refused address according to the non-delivery report, in lowercase; null if not found */
 export function failedRecipient(message: Pick<InboundMessage, 'headers' | 'raw'>): string | null {
   const header = message.headers['x-failed-recipients'];
   const fromHeader = header?.split(/[\s,;]+/).find((value) => value.includes('@'));
@@ -42,7 +42,7 @@ export function failedRecipient(message: Pick<InboundMessage, 'headers' | 'raw'>
   return match ? match[1]!.toLowerCase() : null;
 }
 
-/** Les rebonds simples (rapport sans `delivery-status` lisible) seulement si le statut dit « échec » */
+/** Simple bounces (report with no readable `delivery-status`) only if the status says “failed” */
 export function isPermanentFailure(raw: string): boolean {
   const action = /^Action:\s*(\w+)/im.exec(raw)?.[1]?.toLowerCase();
   if (action) return action === 'failed';
@@ -62,11 +62,11 @@ export function isAutoReply(message: InboundMessage): boolean {
   return !!message.subject && AUTO_SUBJECT.test(message.subject.trim());
 }
 
-/** Début d'une citation dans une réponse (Gmail, Outlook, Apple Mail, en français et en anglais) */
+/** Start of a quotation in a reply (Gmail, Outlook, Apple Mail, in French and English) */
 const QUOTE_START =
   /^(>|le .{3,120} a écrit\s*:?$|on .{3,160} wrote\s*:?$|-{2,}\s*(original message|message d'origine|message original)|de\s*:\s|from\s*:\s|envoyé\s*:|sent\s*:|________________)/i;
 
-/** Nouveau texte d'une réponse, sans la citation de notre e-mail ni la signature mobile */
+/** New text of a reply, without the quotation of our e-mail or the mobile signature */
 export function replyText(text: string | null): string {
   if (!text) return '';
   const lines: string[] = [];
@@ -85,7 +85,7 @@ export function replyText(text: string | null): string {
 const STOP_LINE =
   /^(stop|unsubscribe|désinscri|desinscri|désabonn|desabonn|ne (plus )?(me |nous )?(plus )?(contacter|écrire|ecrire|recontacter)|retirez|supprimez|merci de ne plus|remove me|please remove)/i;
 
-/** Demande d'arrêt : objet « unsubscribe » (lien List-Unsubscribe) ou réponse qui commence par « stop » */
+/** Request to stop: “unsubscribe” subject (List-Unsubscribe link) or a reply starting with “stop” */
 export function isUnsubscribe(subject: string | null, newText: string): boolean {
   const cleanSubject = (subject ?? '').replace(/^\s*((re|tr|fwd?)\s*:\s*)+/i, '').trim();
   if (/^(unsubscribe|stop|désinscription|desinscription|désabonnement)$/i.test(cleanSubject))
@@ -106,7 +106,7 @@ export function classifyInbound(message: InboundMessage): InboundKind {
   return 'reply';
 }
 
-/** Message-ID cités par la réponse (In-Reply-To puis References), sous la forme `<id>` en minuscules */
+/** Message-IDs quoted by the reply (In-Reply-To then References), as `<id>` in lowercase */
 export function referencedIds(message: Pick<InboundMessage, 'inReplyTo' | 'references'>): string[] {
   const values = [message.inReplyTo, ...message.references].filter(
     (value): value is string => !!value,
@@ -115,7 +115,7 @@ export function referencedIds(message: Pick<InboundMessage, 'inReplyTo' | 'refer
   return [...new Set(ids.map((id) => id.toLowerCase()))];
 }
 
-/** Message-ID de l'e-mail d'origine joint à un rapport de non-remise */
+/** Message-ID of the original e-mail attached to a non-delivery report */
 export function embeddedMessageIds(raw: string): string[] {
   const ids = [...raw.matchAll(/^Message-ID:\s*(<[^<>\s]+>)/gim)].map((match) =>
     match[1]!.toLowerCase(),
@@ -123,13 +123,13 @@ export function embeddedMessageIds(raw: string): string[] {
   return [...new Set(ids)];
 }
 
-/** Extrait court pour le journal (300 caractères au plus, sur une ligne) */
+/** Short excerpt for the log (at most 300 characters, on one line) */
 export function excerptOf(text: string, max = 300): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** En-têtes du message (bloc avant la première ligne vide), lignes repliées réunies ; noms en minuscules, 1re valeur */
+/** Message headers (block before the first empty line), folded lines joined; names in lowercase, 1st value */
 export function parseHeaderBlock(raw: string): Record<string, string> {
   const end = raw.search(/\r?\n\r?\n/);
   const block = end === -1 ? raw : raw.slice(0, end);

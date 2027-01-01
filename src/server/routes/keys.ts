@@ -1,4 +1,4 @@
-/** Clés d'API (administrateurs) : GET /api/keys, PUT /api/keys/:name { value }, DELETE /api/keys/:name */
+/** API keys (administrators): GET /api/keys, PUT /api/keys/:name { value }, DELETE /api/keys/:name */
 import Anthropic from '@anthropic-ai/sdk';
 import { Router } from 'express';
 import OpenAI from 'openai';
@@ -10,7 +10,7 @@ import { BadRequestError, parseBody } from './http.js';
 
 export const keysRouter = Router();
 
-/** Une seule ligne, sans espace : c'est aussi ce qui part dans un en-tête HTTP */
+/** A single line, without spaces: it is also what goes into an HTTP header */
 const KeySchema = z.object({
   value: z
     .string()
@@ -20,7 +20,7 @@ const KeySchema = z.object({
     .regex(/^[\x21-\x7e]+$/),
 });
 
-/** Vrai seulement si le fournisseur la refuse. Injoignable : on garde la clé, l'erreur se verra au premier appel. */
+/** True only if the provider refuses it. Unreachable: we keep the key, the error will show on the first call. */
 async function refused(name: string, apiKey: string): Promise<boolean> {
   const options = { apiKey, timeout: 8_000, maxRetries: 0 };
   try {

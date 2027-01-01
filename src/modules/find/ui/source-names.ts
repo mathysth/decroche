@@ -1,12 +1,11 @@
 /**
- * Ce qu'on sait de chaque source : son nom, ce qu'on y trouve, son prix et sa licence. Affiché dans Réglages →
- * Sources. Les chiffres qui dépendent des réglages (plafond de Google, prix d'une recherche sur le web) sont ajoutés par la
- * page.
+ * What we know about each source: its name, what you find there, its price and its license. Shown in Settings →
+ * Sources. The figures that depend on the settings (Google cap, price of a web search) are added by the page.
  */
 import { moduleStatus, tr } from '../../../sdk/ui';
 import type { BuiltinSourceId, DiscoverySourceId } from '../shared/types';
 
-/** Nom court et lisible d'une source, sans supposer le fournisseur d'IA */
+/** Short, readable name of a source, without assuming the AI provider */
 export const SOURCE_NAMES: Record<BuiltinSourceId, string> = {
   claude: tr('Recherche web IA'),
   sirene: tr('Sirene'),
@@ -17,7 +16,7 @@ export const SOURCE_NAMES: Record<BuiltinSourceId, string> = {
 };
 export const isBuiltin = (id: DiscoverySourceId): id is BuiltinSourceId =>
   Object.hasOwn(SOURCE_NAMES, id);
-/** Une source ajoutée garde le nom que tu lui as donné, même supprimée */
+/** An added source keeps the name you gave it, even when deleted */
 export const sourceName = (id: DiscoverySourceId): string =>
   isBuiltin(id)
     ? SOURCE_NAMES[id]
@@ -25,11 +24,11 @@ export const sourceName = (id: DiscoverySourceId): string =>
       tr('Source retirée'));
 
 export interface ConnectorInfo {
-  /** Qui la tient et ce qu'elle trouve, pour quelqu'un qui ne la connaît pas */
+  /** Who runs it and what it finds, for someone who doesn't know it */
   who: string;
-  /** Ce qu'elle dit d'un lieu, en quelques mots */
+  /** What it says about a place, in a few words */
   brings: string;
-  /** Pays couverts */
+  /** Countries covered */
   coverage: string;
   cost: 'free' | 'paid' | 'quota';
   license: string;

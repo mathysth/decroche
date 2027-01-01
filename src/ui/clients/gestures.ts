@@ -1,6 +1,6 @@
 /**
- * Les gestes sur un client, les mêmes partout : liste, conversation, étapes, tableau et phrases tapées dans la
- * recherche. Chacun s'annule.
+ * The actions on a client, the same everywhere: list, conversation, stages, table and sentences typed in the search.
+ * Each one can be undone.
  */
 import { useRouter } from 'vue-router';
 
@@ -41,14 +41,14 @@ async function patch(id: number, body: object): Promise<Undoable> {
   return detail;
 }
 
-/** Prévoir, déplacer ou retirer (`at` null) un rappel ou un e-mail */
+/** Plan, move or remove (`at` null) a callback or an e-mail */
 export async function plan(
   lead: LeadSummary,
   kind: Planned,
   at: string | null,
 ): Promise<LeadDetail | null> {
   const before = kind === 'call' ? lead.nextActionAt : lead.emailDueAt;
-  // Une date choisie remplace le nouvel essai automatique après « Pas de réponse »
+  // A chosen date replaces the automatic retry after “No answer”
   const agreed =
     kind === 'call' && at && lead.role === 'pas_de_reponse'
       ? { status: 'rappeler', exact: true }
@@ -83,10 +83,10 @@ async function putBack(id: number, kind: Planned, at: string | null): Promise<vo
   }
 }
 
-/** Il a reçu le lien, ou finalement pas. Son étape ne bouge pas : intéressé ou non, il le reste. */
+/** They received the link, or didn't after all. Their stage doesn't move: interested or not, they stay so. */
 export async function setLinkSent(lead: LeadSummary, linkSent: boolean): Promise<void> {
   const name = leadName(lead);
-  // « Annuler » remet la date d'avant, pas celle d'aujourd'hui
+  // “Undo” restores the previous date, not today's
   const before = lead.linkSentAt ?? false;
   try {
     await patch(lead.id, { linkSent });
@@ -110,7 +110,7 @@ export async function setLinkSent(lead: LeadSummary, linkSent: boolean): Promise
   }
 }
 
-/** Date demandée avant de passer à un statut « à rappeler ». `ok` faux : on a annulé, rien ne change. */
+/** Date asked before switching to a “to call back” status. `ok` false: cancelled, nothing changes. */
 export async function askCallbackDate(
   status: string,
   count = 1,
@@ -126,7 +126,7 @@ export async function askCallbackDate(
   return at ? { ok: true, at } : { ok: false };
 }
 
-/** Quelqu'un d'intéressé le reste quand on doit le rappeler : seule la date change */
+/** Someone interested stays so when we have to call them back: only the date changes */
 function statusMessage(lead: LeadSummary, wanted: string): string {
   if (lead.alsoStatuses.length)
     return tr('{name} : {statuses}', {
@@ -145,7 +145,7 @@ function statusMessage(lead: LeadSummary, wanted: string): string {
   });
 }
 
-/** `status` : statut de l'admin qui imite « Ne plus contacter », posé après l'ajout à la liste */
+/** `status`: admin status that mimics “Do not contact”, set after adding to the list */
 export async function blockLead(
   id: number,
   reason: string,
@@ -157,7 +157,7 @@ export async function blockLead(
   return { detail: labelled, undo: [...undoOf(detail), ...undoOf(labelled)] };
 }
 
-/** Ne plus jamais l'appeler ni lui écrire : son adresse, son numéro et son site rejoignent la liste */
+/** Never call or write to them again: their address, number and site join the list */
 export async function forget(lead: LeadSummary, status?: string): Promise<boolean> {
   const reason = await ask({
     title: tr('Ne plus contacter {name} ?', { name: leadName(lead) }),
@@ -180,11 +180,11 @@ export async function forget(lead: LeadSummary, status?: string): Promise<boolea
   }
 }
 
-/** Gestes qui peuvent mener ailleurs : à appeler dans le `setup` d'un composant */
+/** Actions that can lead elsewhere: call in a component's `setup` */
 export function useGestures() {
   const router = useRouter();
 
-  /** Un nouveau client : ce qu'il a acheté est encore frais */
+  /** A new client: what they bought is still fresh */
   async function offerSale(lead: LeadDetail): Promise<void> {
     try {
       const sales = await api.get<Sale[]>(`/sales?leadId=${lead.id}`);
@@ -204,8 +204,8 @@ export function useGestures() {
   }
 
   /**
-   * `status` : clé d'un statut de l'admin ; `exact` : retour en arrière voulu, sans rien noter ; `add` : coché à côté des
-   * autres, sans les remplacer
+   * `status`: key of an admin status; `exact`: deliberate step back, without noting anything; `add`: checked alongside
+   * the others, without replacing them
    */
   async function setStatus(
     lead: LeadSummary,
@@ -219,7 +219,7 @@ export function useGestures() {
     if (!callback.ok) return false;
     const refused = role === 'pas_interesse';
     const before = statusesOf(lead);
-    // Rien ne s'en va : c'est un statut de plus
+    // Nothing goes away: it's one more status
     const beside = add && before.every((key) => addStatus(before, status, roleOfKey).includes(key));
     const answer = await askWithChoice({
       title: refused
@@ -254,14 +254,14 @@ export function useGestures() {
     }
   }
 
-  /** Coche ou décoche un de ses statuts : il peut en porter plusieurs */
+  /** Check or uncheck one of their statuses: they can have several */
   async function toggleStatus(lead: LeadSummary, status: string): Promise<void> {
     const current = statusesOf(lead);
     if (!current.includes(status)) {
       await setStatus(lead, status, { add: true });
       return;
     }
-    // Le seul qu'il a : il en faut toujours un
+    // The only one they have: there must always be one
     if (current.length === 1) return;
     try {
       const detail = await patch(lead.id, { removeStatus: status });
@@ -271,7 +271,10 @@ export function useGestures() {
     }
   }
 
-  /** Il n'a jamais répondu : on arrête d'attendre. Il passe à « Pas intéressé », avec la raison ; s'il l'était déjà, rien d'autre ne change. */
+  /**
+   * They never replied: stop waiting. They move to “Not interested”, with the reason; if already there, nothing else
+   * changes.
+   */
   async function closeFile(lead: LeadSummary): Promise<void> {
     const status = statuses.value.find(({ role }) => role === 'pas_interesse')?.key;
     const refused = lead.role === 'pas_interesse' || !status;
@@ -303,7 +306,7 @@ export function useGestures() {
     }
   }
 
-  /** Changer d'étape. « call » : il passe à « Contacté » grâce à un appel, dont il reste à noter l'issue. */
+  /** Change stage. “call”: they move to “Contacted” thanks to a call, whose outcome still has to be logged. */
   async function setStep(lead: LeadSummary, step: Step): Promise<'call' | 'moved' | 'same'> {
     if (step.statuses.includes(lead.status)) return 'same';
     const move = moveTo(lead, step);

@@ -12,7 +12,7 @@ import { products } from '../products';
 import { ask, matching, without, type AskContext } from './ask';
 import { dateIn, plain } from './dates-in-text';
 
-/** Un vendredi */
+/** A Friday */
 const NOW = new Date(2026, 11, 25, 12);
 const day = (offset: number, hour = 10) => new Date(2026, 11, 25 + offset, hour).toISOString();
 
@@ -61,7 +61,7 @@ const vauban = lead({
 });
 const leads: LeadSummary[] = [mirabel, alma, vauban];
 
-/** Un filtre comme en apporte un module */
+/** A filter like one a module brings */
 const CHEZ = {
   key: 'competitor',
   id: 'competitors:competitor',
@@ -142,7 +142,7 @@ describe('ask', () => {
     expect(names('vauban studio')).toEqual(['Studio Vauban']);
     for (const number of ['06 12 34 56 78', '+33 6 12 34 56 78', '0033612345678', '0612', '345678'])
       expect(names(number)).toEqual(['Villa Mirabel']);
-    // Le serveur cherche le numéro tel quel, pas ses morceaux
+    // The server searches the number as is, not its pieces
     expect(ask('+33 6 12 34 56 78', context()).words).toEqual(['+33 6 12 34 56 78']);
     expect(names('le matin')).toEqual(['Pavillon Alma']);
   });
@@ -288,9 +288,9 @@ describe('dateIn', () => {
   it('lit les dates de tous les jours', () => {
     expect(at('après-demain à 9h')).toEqual(new Date(2026, 11, 27, 9));
     expect(at('dans deux semaines')).toEqual(new Date(2027, 0, 8, 10));
-    // Dit un vendredi, « vendredi » est celui d'après
+    // Said on a Friday, “Friday” is the next one
     expect(at('vendredi matin')).toEqual(new Date(2027, 0, 1, 10));
-    // Déjà passé aujourd'hui : demain
+    // Already past today: tomorrow
     expect(at('à 9 h')).toEqual(new Date(2026, 11, 26, 9));
     expect(at('next week', 'en')).toEqual(new Date(2027, 0, 1, 10));
     expect(at('Alma')).toBeNull();
@@ -302,7 +302,7 @@ describe('dateIn', () => {
     expect(at('le 3')).toEqual(new Date(2027, 0, 3, 10));
     expect(at('3/01')).toEqual(new Date(2027, 0, 3, 10));
     expect(at('le 31/02')).toBeNull();
-    // Une heure, pas un jour du mois
+    // A time, not a day of the month
     expect(at('lundi 14 h')).toEqual(new Date(2026, 11, 28, 14));
     expect(at('January 3 at 3pm', 'en')).toEqual(new Date(2027, 0, 3, 15));
   });

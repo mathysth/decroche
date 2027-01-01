@@ -2,12 +2,12 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { tr } from '../../shared/i18n';
 
-/** La charte de la marque, chargée seulement quand on l'ouvre : ses images et ses sons sont lourds */
+/** The brand style guide, loaded only when opened: its images and sounds are heavy */
 export const brandRoutes: RouteRecordRaw[] = [
   {
     path: '/brand',
     component: () => import('./guide/BrandGuide.vue'),
-    // bare : sans la navigation, la charte prend tout l'écran
+    // bare: without navigation, the style guide takes the whole screen
     meta: { title: tr('La charte'), bare: true },
   },
 ];

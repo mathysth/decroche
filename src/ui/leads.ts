@@ -1,4 +1,4 @@
-/** Liste des prospects partagée par les vues (tableau, colonnes, à appeler, session d'appels) et petites aides */
+/** Lead list shared by the views (table, columns, to call, call session) and small helpers */
 import { ref, shallowReactive } from 'vue';
 
 import type { LeadDetail, LeadSummary } from '../shared/types';
@@ -11,7 +11,7 @@ export const leads = ref<LeadSummary[]>([]);
 export const leadsLoaded = ref(false);
 export const leadsError = ref<string | null>(null);
 
-/** Changements faits ici depuis l'ouverture : une liste demandée avant l'un d'eux est déjà périmée à son arrivée */
+/** Changes made here since opening: a list requested before one of them is already stale when it arrives */
 let edits = 0;
 let loadedAt = 0;
 
@@ -30,14 +30,14 @@ export async function loadLeads(): Promise<void> {
   }
 }
 
-/** Relit la liste si elle a plus de `seconds` secondes (retour sur l'onglet, attente) */
+/** Reloads the list if it is more than `seconds` seconds old (return to the tab, waiting) */
 export async function refreshLeads(seconds: number): Promise<void> {
   if (leadsLoaded.value && Date.now() - loadedAt > seconds * 1000) await loadLeads();
 }
 
 /**
- * Dernières fiches lues : une conversation déjà ouverte s'affiche tout de suite, et suit ce qu'on change
- * ailleurs (liste, étapes, « Annuler »).
+ * Last records read: an already opened conversation shows right away, and follows what is changed elsewhere (list,
+ * stages, “Undo”).
  */
 const DETAILS_MAX = 40;
 export const details = shallowReactive(new Map<number, LeadDetail>());
@@ -48,8 +48,8 @@ function keepDetail(detail: LeadDetail): void {
 }
 
 /**
- * Remplace un client de la liste après un geste sur lui. `read` : simplement relu, rien n'a changé ici, et la liste en
- * chemin reste bonne.
+ * Replaces a client in the list after an action on them. `read`: simply reloaded, nothing changed here, and the list on
+ * its way is still good.
  */
 export function upsertLead(detail: LeadSummary | LeadDetail, { read = false } = {}): void {
   if (!read) edits += 1;
@@ -108,12 +108,12 @@ export function removeLeadLocally(id: number): void {
   leads.value = leads.value.filter((lead) => lead.id !== id);
 }
 
-/** Fiche après une action qu'on peut annuler */
+/** Record after an action that can be undone */
 export type Undoable = LeadDetail & { undoId?: number };
 
 /**
- * `status` : clé d'un statut de l'admin ; `nextActionAt` : date du rappel (askCallbackDate) ; `exact` : étape
- * choisie exprès, même pour revenir en arrière ; `add` : coché à côté des autres, sans les remplacer
+ * `status`: key of an admin status; `nextActionAt`: callback date (askCallbackDate); `exact`: stage chosen on purpose,
+ * even to go back; `add`: checked alongside the others, without replacing them
  */
 export async function setLeadStatus(
   id: number,
@@ -142,12 +142,12 @@ export async function setLeadStatus(
   return detail;
 }
 
-/** Remet un client comme il était avant un geste */
+/** Puts a client back as they were before an action */
 export type Undo = () => Promise<LeadDetail>;
 export const undoOf = ({ id, undoId }: Undoable): Undo[] =>
   undoId ? [() => api.post<LeadDetail>(`/leads/${id}/undo/${undoId}`)] : [];
 
-/** Message avec « Annuler » : le client, ou chacun d'eux, redevient comme avant */
+/** Message with “Undo”: the client, or each of them, goes back to how it was */
 export function toastUndo(
   message: string,
   done: Undoable | readonly Undo[],
@@ -162,7 +162,7 @@ export function toastUndo(
     label: tr('Annuler'),
     run: async () => {
       let refused = '';
-      // À rebours : le dernier geste sur un client s'annule le premier
+      // In reverse: the last action on a client is undone first
       for (const undo of [...steps].reverse()) {
         try {
           upsertLead(await undo());
@@ -180,7 +180,7 @@ export function toastUndo(
   });
 }
 
-/* ---- Vus récemment : proposés par la recherche avant de taper ------------------------------------------ */
+/* ---- Recently viewed: suggested by search before typing ------------------------------------------------ */
 const RECENT_KEY = 'decroche.recentLeads';
 const RECENT_MAX = 6;
 function readRecent(): number[] {
@@ -213,7 +213,7 @@ export function hostOf(url: string | null | undefined): string {
   }
 }
 
-/** Page sans le protocole : « lamarbrerie.fr/privatisation » */
+/** Page without the protocol: “lamarbrerie.fr/privatisation” */
 export const pageLabel = (url: string) => {
   try {
     const parsed = new URL(url);
@@ -228,7 +228,7 @@ export function leadName(lead: Pick<LeadSummary, 'id' | 'name' | 'website' | 'em
   return lead.name || hostOf(lead.website) || lead.email || tr('Client {id}', { id: lead.id });
 }
 
-/** Origine regroupée pour les filtres */
+/** Origin grouped for the filters */
 export type SourceKind = 'recherche' | 'import' | 'manuel' | 'autre';
 
 export const SOURCE_LABELS: Record<SourceKind, string> = {

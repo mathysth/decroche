@@ -1,4 +1,4 @@
-/** Créer, modifier, mettre en ligne : ce que fait l'éditeur, à la main ou par l'IA */
+/** Create, edit, publish: what the editor does, by hand or with the AI */
 import {
   AppError,
   ConflictError,
@@ -44,7 +44,7 @@ import {
 
 const log = (text: string) => console.log(`[decroche] ${text}`);
 
-/** Le dernier brouillon compilé de chaque module : l'aperçu, l'éditeur et l'IA le relisent sans le refaire */
+/** The last compiled draft of each module: the preview, the editor and the AI read it again without redoing it */
 const compiled = new Map<string, { revision: number; result: Promise<Compiled> }>();
 export function compiledDraft({ id, revision, files }: AppRow): Promise<Compiled> {
   const known = compiled.get(id);
@@ -54,7 +54,7 @@ export function compiledDraft({ id, revision, files }: AppRow): Promise<Compiled
   return result;
 }
 
-/** Ce que server.js branche ; une erreur au chargement se dit comme une erreur de code */
+/** What server.js wires up; a loading error is reported like a code error */
 async function wiringOf({
   manifest,
   server,
@@ -92,7 +92,7 @@ const same = (a: AppFiles, b: AppFiles) =>
 const isChanged = ({ id, files, liveVersion }: AppRow) =>
   liveVersion !== null && !same(files, versionFiles(id, liveVersion));
 
-/** Ce qui tourne est-il encore le nôtre ? */
+/** Is what is running still ours? */
 function shippedState({ id, liveVersion }: AppRow): ShippedState | null {
   const files = shippedFiles(id);
   if (!files || liveVersion === null) return null;
@@ -124,7 +124,7 @@ export async function readDraft(id: string): Promise<AppDraft> {
   };
 }
 
-/** Pour lancer le brouillon : ses propres droits, jamais ceux de la version en ligne */
+/** To run the draft: its own permissions, never those of the live version */
 export async function draftCode(id: string): Promise<Runnable> {
   const app = getApp(id);
   const { manifest, server, code } = await compiledDraft(app);
@@ -144,7 +144,7 @@ export function writeDraft(id: string, files: AppFiles, revision: number): numbe
   return saveFiles(id, checkFiles(files), revision);
 }
 
-/** « Suivi des chantiers » → « suivi-des-chantiers », puis « -2 » s'il est pris */
+/** “Suivi des chantiers” → “suivi-des-chantiers”, then “-2” if taken */
 export function freeId(name: string): string {
   const base =
     simplifyText(name)
@@ -196,7 +196,7 @@ export async function publishApp(
   return readDraft(id);
 }
 
-/** Accepte ce que demande le brouillon, et oublie ce qu'il ne demande plus nulle part */
+/** Accepts what the draft asks for, and forgets what it no longer asks for anywhere */
 export function acceptGrant(id: string): void {
   const app = getApp(id);
   const { manifest } = readManifest(app.files);
@@ -216,7 +216,7 @@ export function acceptGrant(id: string): void {
 export async function deleteApp(id: string): Promise<void> {
   if (isShipped(id))
     throw new ConflictError('Ce module est livré avec Décroche : éteins-le plutôt.');
-  // D'abord : si le stockage ne répond pas, le module reste et on peut réessayer
+  // First: if storage does not respond, the module stays and we can try again
   await eraseFilesOfModule(getApp(id).id);
   removeApp(id);
   forgetModule(id);

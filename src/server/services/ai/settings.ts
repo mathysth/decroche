@@ -1,6 +1,6 @@
 /**
- * Lecture et écriture des modèles par tâche, dans la table settings (clés « model.<tâche> »). Lus à chaque
- * appel : un changement s'applique tout de suite, sans redémarrer.
+ * Reading and writing the models per task, in the settings table (keys “model.<tâche>”). Read on every call: a change
+ * applies right away, without restarting.
  */
 import {
   AI_TASKS,
@@ -22,7 +22,7 @@ import {
 } from './model-choice.js';
 
 export function providerAvailability(): Record<AiProvider, boolean> {
-  // Claude reste toujours proposé (le SDK peut trouver d'autres identifiants que ANTHROPIC_API_KEY)
+  // Claude is always offered (the SDK can find credentials other than ANTHROPIC_API_KEY)
   return { claude: true, openai: Boolean(apiKey('OPENAI_API_KEY')) };
 }
 
@@ -54,12 +54,12 @@ export function modelSettingsResponse(): ModelSettingsResponse {
   };
 }
 
-/** Fournisseur et modèle effectifs d'une tâche */
+/** Effective provider and model of a task */
 export function modelFor(task: AiTask): ModelChoice {
   return modelSettingsResponse().values[task];
 }
 
-/** Enregistre les choix fournis (déjà validés) ; null remet la valeur initiale */
+/** Saves the provided choices (already validated); null restores the initial value */
 export function saveModelChoices(update: Partial<Record<AiTask, ModelChoice | null>>): void {
   transaction(() => {
     for (const task of AI_TASKS) {

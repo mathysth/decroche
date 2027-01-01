@@ -1,6 +1,7 @@
 /**
- * Le contenu des fichiers déposés : dans le S3 s'il y en a un, sinon dans un dossier à côté de la base. La clé dit où il
- * est, donc brancher ou retirer le S3 ne perd rien de ce qui est déjà rangé. On ne le lit qu'à travers l'application.
+ * The content of uploaded files: in S3 if there is one, otherwise in a folder next to the database. The key says where
+ * it is, so plugging in or removing S3 loses nothing of what is already stored. It is only read through the
+ * application.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -21,7 +22,7 @@ const GONE = 'Ce fichier n’est plus dans le stockage.';
 const named = (error: unknown, name: string): boolean =>
   error instanceof Error && error.name === name;
 
-/** L'adresse et la clé restent dans le journal du serveur, jamais à l'écran */
+/** The address and the key stay in the server log, never on screen */
 function unreachable(error: unknown): never {
   console.error(
     '[decroche] Stockage des fichiers :',
@@ -30,7 +31,7 @@ function unreachable(error: unknown): never {
   throw new StateError('Le stockage des fichiers ne répond pas. Réessaie dans un instant.');
 }
 
-/* ---- À côté de la base ---------------------------------------------------------------------------------------------- */
+/* ---- Next to the database ------------------------------------------------------------------------------------------- */
 
 const disk = {
   async put(key: string, content: Buffer): Promise<void> {
@@ -54,7 +55,7 @@ const disk = {
   },
 };
 
-/* ---- Dans un S3 ----------------------------------------------------------------------------------------------------- */
+/* ---- In an S3 ------------------------------------------------------------------------------------------------------- */
 
 let client: S3Client | null = null;
 async function reach<T>(work: (s3: S3Client, Bucket: string) => Promise<T>): Promise<T> {
@@ -66,7 +67,7 @@ async function reach<T>(work: (s3: S3Client, Bucket: string) => Promise<T>): Pro
   client ??= new S3Client({
     ...options,
     credentials: { accessKeyId, secretAccessKey },
-    // Les sommes de contrôle récentes d'AWS ne sont pas comprises par tous les S3
+    // AWS's recent checksums are not understood by every S3
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
@@ -91,7 +92,7 @@ const s3: typeof disk = {
         await storage.send(put);
       } catch (error) {
         if (!named(error, 'NoSuchBucket')) throw error;
-        // Premier fichier : un stockage neuf n'a pas encore son bucket
+        // First file: a new storage does not have its bucket yet
         await storage.send(new CreateBucketCommand({ Bucket }));
         await storage.send(put);
       }
@@ -101,25 +102,25 @@ const s3: typeof disk = {
       const { Body } = await storage.send(new GetObjectCommand({ Bucket, Key }));
       return Buffer.from(await Body!.transformToByteArray());
     }),
-  // Un fichier déjà absent n'est pas une erreur
+  // A file that is already gone is not an error
   remove: (Key) =>
     reach(async (storage, Bucket) => {
       await storage.send(new DeleteObjectCommand({ Bucket, Key }));
     }),
 };
 
-/* ---- Selon la clé --------------------------------------------------------------------------------------------------- */
+/* ---- Depending on the key ------------------------------------------------------------------------------------------- */
 
-/** Un nom tiré au sort : celui du fichier n'y entre jamais */
+/** A randomly drawn name: the file's name never goes into it */
 const KEY = /^(files|documents)\/[0-9a-f-]{36}$/;
-/** Relue avant de servir : une base restaurée vient d'ailleurs, et une clé ne doit pas mener à un autre fichier */
+/** Checked again before serving: a restored database comes from elsewhere, and a key must not lead to another file */
 function storageOf(key: string): typeof disk {
   const folder = KEY.exec(key)?.[1];
   if (!folder) throw new NotFoundError(GONE);
   return folder === 'files' ? disk : s3;
 }
 
-/** Renvoie sa clé, à garder pour le relire */
+/** Returns its key, to keep in order to read it back */
 export async function putContent(content: Buffer): Promise<string> {
   const key = `${config.filesS3 ? 'documents' : 'files'}/${randomUUID()}`;
   await storageOf(key).put(key, content);

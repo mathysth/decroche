@@ -1,4 +1,4 @@
-/** Export CSV d'une liste de prospects : ceux affichés avec les filtres, dans le même ordre */
+/** CSV export of a lead list: those displayed with the filters, in the same order */
 import { formatPhone } from '../../shared/phones.js';
 import { salesPlanText, salesPlanValuesText } from '../../shared/sales.js';
 import { db } from '../db/index.js';
@@ -37,7 +37,7 @@ const HEADER = [
   'notes',
 ];
 
-/** « 2026-12-23 14:30 », heure de Paris : lu comme une date par Excel et Google Sheets */
+/** “2026-12-23 14:30”, Paris time: read as a date by Excel and Google Sheets */
 const dateTime = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Paris',
   dateStyle: 'short',

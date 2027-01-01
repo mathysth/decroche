@@ -1,10 +1,9 @@
 /**
- * Où en est un client et ce qu'il reste à faire avec lui : le même calcul pour les onglets, la
- * recherche et les listes gardées. Rien n'est enregistré : tout se déduit de son étape, de ses e-mails et de ses
- * réponses.
+ * Where a client stands and what is left to do with them: the same calculation for the tabs, the search and the saved
+ * lists. Nothing is stored: everything is derived from their stage, their emails and their replies.
  *
- * Ordre du parcours : à appeler → e-mail à envoyer → en attente de réponse → réponse reçue → client converti / clos.
- * « Aujourd'hui » n'est pas une étape mais une vue transversale : ce qui demande une action aujourd'hui.
+ * Journey order: to call → email to send → awaiting reply → reply received → converted client / closed. “Today” is not
+ * a stage but a cross-cutting view: what needs an action today.
  */
 import { isFollowUpDue } from './follow-up.js';
 import { callsFirst, shouldWriteFirst } from './outbox.js';
@@ -29,7 +28,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
 const isCallRole = (role: StatusRole) =>
   role === 'a_appeler' || role === 'pas_de_reponse' || role === 'rappeler';
 
-/** Rappel prévu avec un prospect intéressé, à faire avant tout e-mail */
+/** Callback planned with an interested prospect, to do before any email */
 export function isCallFirst(
   lead: Pick<LeadSummary, 'role' | 'nextActionAt' | 'followUp'> &
     Partial<Pick<LeadSummary, 'autoSequence'>>,
@@ -40,22 +39,22 @@ export function isCallFirst(
   return callsFirst({ role: lead.role, nextActionAt: lead.nextActionAt, emailing }, now);
 }
 
-/** Ce qu'il reste à faire avec un client. `at` null : dès que possible */
+/** What is left to do with a client. `at` null: as soon as possible */
 export type Todo =
   | { kind: 'reply' | 'call' | 'email'; at: string | null }
-  /** On lui a écrit, plus de nouvelles : le relancer ou fermer son dossier */
+  /** We wrote to them, no news since: follow up or close their file */
   | { kind: 'silent'; at: null; days: number }
   | { kind: 'meeting'; at: string; meeting: Meeting };
 
-/** Sans réponse au bout de tant de jours, il remonte tout seul */
+/** With no reply after this many days, they come back up on their own */
 export const SILENT_DAYS = 6;
 
-/** Il remonte s'il n'y a rien d'autre de prévu avec lui : une date choisie veut dire qu'on ne l'oublie pas */
+/** They come back up if nothing else is planned with them: a chosen date means they will not be forgotten */
 function silentTodo(lead: LeadSummary, now: Date): Todo | null {
   if (!lead.awaitingSince || lead.replyAt || lead.meetings.length) return null;
   if (lead.nextActionAt || lead.emailDueAt) return null;
   if (lead.autoSequence === 'active' || lead.autoSequence === 'pending_approval') return null;
-  // Un appel depuis l'e-mail repousse d'autant
+  // A call after the email pushes it back accordingly
   const since = [lead.awaitingSince, lead.lastContactAt ?? ''].sort().at(-1)!;
   const day = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
   const days = Math.round((day(now) - day(new Date(since))) / 86_400_000);
@@ -65,34 +64,34 @@ function silentTodo(lead: LeadSummary, now: Date): Todo | null {
 const meetingsOf = (lead: LeadSummary): Todo[] =>
   lead.meetings.map((meeting) => ({ kind: 'meeting', at: meeting.at, meeting }));
 
-/** Seulement ce qui a une date choisie */
+/** Only what has a chosen date */
 const dated = ({ nextActionAt, emailDueAt }: LeadSummary): Todo[] => [
   ...(nextActionAt ? [{ kind: 'call' as const, at: nextActionAt }] : []),
   ...(emailDueAt ? [{ kind: 'email' as const, at: emailDueAt }] : []),
 ];
 
 /**
- * Tout ce qu'il reste à faire, indépendamment de l'étape : un client intéressé peut être à rappeler ET attendre un
- * e-mail. Vide : rien de prévu, ou une séquence qui tourne toute seule.
+ * Everything left to do, regardless of the stage: an interested client can be due a callback AND waiting for an email.
+ * Empty: nothing planned, or a sequence running on its own.
  */
 export function todosOf(lead: LeadSummary, now = new Date()): Todo[] {
   if (lead.role === 'ne_plus_contacter') return [];
   const todos = meetingsOf(lead);
-  // Il a payé : on ne le démarche plus, mais ce qu'on a prévu avec lui et ses réponses restent à faire
+  // They paid: we no longer canvass them, but what was planned with them and their replies are still to be handled
   if (lead.role === 'converti') {
     if (lead.replyAt) todos.push({ kind: 'reply', at: null });
     return [...todos, ...dated(lead)];
   }
   const silent = silentTodo(lead, now);
   if (silent) return [silent];
-  // Pas intéressé, mais on a promis de le rappeler ou de lui écrire : seulement ce qui a une date
+  // Not interested, but we promised to call back or write: only what has a date
   if (lead.role === 'pas_interesse') {
     return [...todos, ...dated(lead)];
   }
   if (lead.replyAt) todos.push({ kind: 'reply', at: null });
 
   const writesFirst = lead.followUpStage === 'not_started' && shouldWriteFirst(lead);
-  // Une date choisie est toujours à faire. Le nouvel essai après « Pas de réponse » s'efface devant les e-mails.
+  // A chosen date is always to be done. The new attempt after “No answer” gives way to emails.
   const agreed = lead.role !== 'pas_de_reponse';
   const emailsInstead =
     !!lead.replyAt ||
@@ -117,46 +116,46 @@ export function todosOf(lead: LeadSummary, now = new Date()): Todo[] {
 const isTodoDue = (todo: Todo, now: Date) =>
   !todo.at || new Date(todo.at).getTime() <= endOfToday(now);
 
-/** À faire aujourd'hui ou en retard */
+/** To do today or overdue */
 export function dueTodos(lead: LeadSummary, now = new Date()): Todo[] {
   return todosOf(lead, now).filter((todo) => isTodoDue(todo, now));
 }
 
-/** Rappel prévu (« À rappeler »), à l'exception des clients jamais appelés */
+/** Planned callback (“Call back”), except for clients never called */
 export function hasCallback(lead: LeadSummary, now = new Date()): boolean {
   return todosOf(lead, now).some(
     (todo) => todo.kind === 'call' && (todo.at !== null || lead.role === 'rappeler'),
   );
 }
 
-/** E-mail à envoyer : dû, ou prévu à la main. Les relances à venir d'une séquence n'en sont pas encore */
+/** Email to send: due, or planned by hand. A sequence's upcoming follow-ups are not one yet */
 export function hasEmailTodo(lead: LeadSummary, now = new Date()): boolean {
   return todosOf(lead, now).some(
     (todo) => todo.kind === 'email' && (!!lead.emailDueAt || isTodoDue(todo, now)),
   );
 }
 
-/** Étape principale, pour ranger et trier : la première chose à faire, sinon où il en est */
+/** Main stage, for filing and sorting: the first thing to do, otherwise where they stand */
 export function stageOf(lead: LeadSummary, now = new Date()): Stage {
   if (lead.role === 'converti') return 'won';
   if (lead.role === 'pas_interesse' || lead.role === 'ne_plus_contacter') return 'closed';
   if (lead.replyAt) return 'replied';
-  // Statut libre : ni session d'appels ni e-mail à envoyer
+  // Custom status: neither a call session nor an email to send
   if (lead.role === 'libre') return 'other';
   if (isCallFirst(lead, now)) return 'to_call';
   if (lead.emailDueAt && isTodoDue({ kind: 'email', at: lead.emailDueAt }, now)) return 'to_email';
-  // Séquence automatique à valider dans « À envoyer »
+  // Automatic sequence to approve in “To send”
   if (lead.autoSequence === 'pending_approval') return 'to_email';
   if (lead.autoSequence === 'active') return 'waiting';
-  // Séquence à la main : relance due aujourd'hui ou en retard, sinon on attend la suivante
+  // Manual sequence: follow-up due today or overdue, otherwise we wait for the next one
   if (lead.followUp) return isFollowUpDue(lead.followUp, now) ? 'to_email' : 'waiting';
   if (lead.followUpStage === 'finished') return 'waiting';
-  // Jamais joint, e-mail demandé ou formulaire : le premier message passe avant l'appel
+  // Never reached, email requested or form: the first message comes before the call
   if (lead.followUpStage === 'not_started' && shouldWriteFirst(lead)) return 'to_email';
   if (isCallRole(lead.role)) return 'to_call';
-  // Intéressé, et il n'a pas encore le lien : le premier e-mail est à envoyer
+  // Interested, and they do not have the link yet: the first email is to be sent
   if (lead.followUpStage === 'not_started' && !lead.linkSentAt) return 'to_email';
-  // Relances arrêtées après une issue notée : rappel prévu, sinon on attend
+  // Follow-ups stopped after a logged outcome: planned callback, otherwise we wait
   return lead.nextActionAt ? 'to_call' : 'waiting';
 }
 
@@ -166,14 +165,14 @@ function endOfToday(now: Date): number {
   return end.getTime();
 }
 
-/** Jamais appelé, sans date : il attend dans « Nouveaux », pas dans « À faire » */
+/** Never called, no date: they wait in “New”, not in “To do” */
 export const isFirstCall = (lead: Pick<LeadSummary, 'role'>, todo: Todo): boolean =>
   todo.kind === 'call' && !todo.at && lead.role === 'a_appeler';
 
-/** Quand un appel ou un e-mail est prévu ; sans date, c'est pour aujourd'hui */
+/** When a call or an email is planned; with no date, it is for today */
 export const PERIODS = ['late', 'today', 'later'] as const;
 export type Period = (typeof PERIODS)[number];
-/** Null : rien de ce genre à faire avec lui, ou il n'a jamais été appelé et attend dans « Nouveaux » */
+/** Null: nothing of this kind to do with them, or they have never been called and wait in “New” */
 export function periodOf(
   lead: LeadSummary,
   kind: 'call' | 'email',
@@ -188,14 +187,13 @@ export function periodOf(
 }
 
 /**
- * À faire aujourd'hui : les réponses reçues, les e-mails et les appels prévus aujourd'hui ou en retard. Les mêmes clients
- * que l'onglet « À faire ».
+ * To do today: replies received, emails and calls planned for today or overdue. The same clients as the “To do” tab.
  */
 export function isToday(lead: LeadSummary, now = new Date()): boolean {
   return dueTodos(lead, now).some((todo) => !isFirstCall(lead, todo));
 }
 
-/** Filtres des listes : « Tous », « Aujourd'hui », puis chaque étape. Les mêmes partout, avec leur nombre. */
+/** List filters: “All”, “Today”, then each stage. The same everywhere, with their count. */
 export const SEGMENTS = ['all', 'today', ...STAGES] as const;
 export type Segment = (typeof SEGMENTS)[number];
 
@@ -208,7 +206,7 @@ export const SEGMENT_LABELS: Record<Segment, string> = {
 export function inSegment(lead: LeadSummary, segment: Segment, now = new Date()): boolean {
   if (segment === 'all') return true;
   if (segment === 'today') return isToday(lead, now);
-  // Un même client peut être à appeler et attendre un e-mail : il est dans les deux
+  // The same client can be due a call and waiting for an email: they are in both
   if (segment === 'to_call') return todosOf(lead, now).some((todo) => todo.kind === 'call');
   if (segment === 'to_email') return hasEmailTodo(lead, now);
   return stageOf(lead, now) === segment;

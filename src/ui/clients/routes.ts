@@ -5,9 +5,9 @@ import ClientsView from './ClientsView.vue';
 import ImportPage from './import/ImportPage.vue';
 
 /**
- * Une seule page montée d'un client à l'autre (viewKey) : la liste garde sa recherche et son défilement.
- * /clients : la liste ; /clients/12 : son établissement ; /clients/12/discussion : ses échanges ; /clients/12/record, /sales : ce qui se remplit à part.
- * Les modules ont leurs propres pages au même endroit (/clients/12/page).
+ * A single page mounted from one client to the next (viewKey): the list keeps its search and scroll. /clients: the
+ * list; /clients/12: their business; /clients/12/discussion: their exchanges; /clients/12/record, /sales: what is
+ * filled in separately. Modules have their own pages in the same place (/clients/12/page).
  */
 export const clientsRoutes: RouteRecordRaw[] = [
   {

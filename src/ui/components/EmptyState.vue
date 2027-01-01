@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Rien à montrer : le téléphone posé, une phrase, et de quoi continuer */
+/** Nothing to show: the phone put down, one sentence, and something to carry on with */
 import BrandMark from '../brand/BrandMark.vue';
 
 defineProps<{ title: string; text?: string }>();

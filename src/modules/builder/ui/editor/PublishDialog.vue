@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Avant la première mise en ligne, ou quand le module en demande plus : ce qu'il aura le droit de faire */
+/** Before the first publishing, or when the module asks for more: what it will be allowed to do */
 import { computed } from 'vue';
 
 import { FormDialog } from '../../../../sdk/components';

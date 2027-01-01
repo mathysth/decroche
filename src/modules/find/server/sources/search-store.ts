@@ -1,6 +1,6 @@
 /**
- * Données des sources propres à une recherche : sources choisies, statistiques du déroulé, réserve de
- * candidats gratuits (discovery_pool) et champs des candidats venus des sources (origins_json, field_sources_json…).
+ * Source data specific to a search: chosen sources, run statistics, pool of free candidates (discovery_pool) and fields
+ * of candidates that came from sources (origins_json, field_sources_json…).
  */
 import { db, nowIso } from '../../../../sdk/server.js';
 import type {
@@ -128,7 +128,7 @@ export function poolCounts(searchId: number): SearchSourceStats['pool'] {
   };
 }
 
-// --- Sources choisies et statistiques d'une recherche ----------------------------------------------------------------
+// --- Chosen sources and statistics of a search ----------------------------------------------------------------------
 
 export function storedSelection(searchId: number): Partial<SearchSourcesSelection> | null {
   const row = db()
@@ -166,7 +166,7 @@ export function storedStats(searchId: number): SearchSourceStats {
     try {
       stats = { ...stats, ...(JSON.parse(row.source_stats_json) as SearchSourceStats) };
     } catch {
-      // statistiques abîmées : on repart de zéro
+      // damaged statistics: start from zero
     }
   }
   return { ...stats, pool: poolCounts(searchId) };
@@ -178,7 +178,7 @@ export function saveStats(searchId: number, stats: SearchSourceStats): void {
     .run(JSON.stringify({ ...stats, updatedAt: nowIso() }), searchId);
 }
 
-// --- Champs d'un candidat venus des sources -------------------------------------------------------------------------
+// --- Candidate fields that came from sources ------------------------------------------------------------------------
 
 export interface ItemSourceRow {
   id: number;
@@ -246,7 +246,7 @@ export function setItemSourceFields(
     .run(...columns.map(([, value]) => value), itemId);
 }
 
-/** Prospects existants avec leurs identifiants, SIRET et nom + ville compris (dédoublonnage des sources) */
+/** Existing leads with their identifiers, SIRET and name + city included (source deduplication) */
 export function leadIdentityRows(): {
   id: number;
   name: string | null;

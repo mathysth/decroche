@@ -1,6 +1,6 @@
 /**
- * Filtres de la page Clients dits en mots : pastilles à retirer une par une, nom de la liste sur la fiche d'un
- * client, résumé d'une vue enregistrée.
+ * Filters of the Clients page said in words: pills to remove one by one, name of the list on a client's record, summary
+ * of a saved view.
  */
 import { kindLabel } from '../shared/trade';
 import {
@@ -49,7 +49,7 @@ export function assigneeLabel(value: string): string {
   return accountOptions.value.find((account) => String(account.id) === value)?.name ?? value;
 }
 
-/** « Site web : avec lien du site » */
+/** “Website: with site link” */
 function productFieldLabel(key: string): string | undefined {
   const { productId } = readProductFieldKey(key);
   const product = products.value.find((item) => item.id === productId);
@@ -57,7 +57,7 @@ function productFieldLabel(key: string): string | undefined {
   return state && `${withColon(product.name)} ${state}`;
 }
 
-/** « Sauf Lyon, Paris » */
+/** “Except Lyon, Paris” */
 export const exceptLabel = (names: readonly string[]): string =>
   tr('Sauf {names}', { names: names.join(', ') });
 
@@ -69,11 +69,11 @@ const productLabel = (id: number) => products.value.find((product) => product.id
 export interface ActiveFilter {
   key: string;
   label: string;
-  /** Les filtres sans celui-ci */
+  /** The filters without this one */
   without: ViewFilters;
 }
 
-/** Un filtre actif par ligne : « Intéressé », « À rappeler », « Lyon, Paris » */
+/** One active filter per line: “Interested”, “To call back”, “Lyon, Paris” */
 export function activeFilters(filters: ViewFilters): ActiveFilter[] {
   const list: ActiveFilter[] = [];
   const add = (key: string, label: string, change: Partial<ViewFilters>) =>

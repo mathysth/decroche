@@ -1,15 +1,15 @@
 /**
- * Google Places API (New), uniquement dans son quota gratuit, pour ENRICHIR un candidat (téléphone, site, ouvert ou
- * fermé) avant sa vérification. Désactivée sans GOOGLE_PLACES_API_KEY.
+ * Google Places API (New), only within its free quota, to ENRICH a candidate (phone, site, open or closed) before its
+ * verification. Disabled without GOOGLE_PLACES_API_KEY.
  *
- * Facturation (vérifiée sur developers.google.com/maps/documentation/places/web-service/data-fields et usage-and-billing) :
- * une requête est facturée au SKU le plus élevé des champs demandés ; websiteUri et nationalPhoneNumber /
- * internationalPhoneNumber sont des champs « Text Search Enterprise », dont le quota gratuit est de 1 000 requêtes par
- * mois. Chaque requête est réservée dans api_quota AVANT l'envoi, sous un plafond réglable de 900 au plus (800 par
- * défaut) : l'outil ne peut pas dépasser le quota gratuit.
+ * Billing (checked on developers.google.com/maps/documentation/places/web-service/data-fields and usage-and-billing): a
+ * request is billed at the highest SKU of the requested fields; websiteUri and nationalPhoneNumber /
+ * internationalPhoneNumber are “Text Search Enterprise” fields, whose free quota is 1,000 requests per month. Each
+ * request is reserved in api_quota BEFORE sending, under an adjustable cap of 900 at most (800 by default): the tool
+ * cannot exceed the free quota.
  *
- * Conditions Google : seul l'identifiant de lieu (place id) peut être gardé sans limite ; on ne garde pas la réponse
- * brute dans le cache des sources.
+ * Google terms: only the place identifier (place id) may be kept without limit; the raw response is not kept in the
+ * source cache.
  */
 import { fetchJson, HttpError, normalizePhone, simplifyText } from '../../../../sdk/server.js';
 import { env } from '../env.js';
@@ -21,7 +21,7 @@ import type { SourceRecord } from './types.js';
 const SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 export const GOOGLE_LICENSE = 'Google Maps Platform (conditions de service Google)';
 
-/** Champs demandés : tous au plus au niveau Enterprise (pas d'Atmosphere : ni avis ni note) */
+/** Requested fields: all at Enterprise level at most (no Atmosphere: neither reviews nor rating) */
 export const GOOGLE_FIELD_MASK = [
   'places.id',
   'places.displayName',
@@ -49,8 +49,8 @@ export function googleAvailable(): boolean {
 }
 
 /**
- * Le lieu Google est-il bien l'établissement cherché ? À moins de 300 m s'il a des coordonnées, et un nom proche
- * (l'un contient l'autre ou un mot significatif commun). Pur, testé dans google.spec.ts.
+ * Is the Google place really the business we are looking for? Within 300 m if it has coordinates, and a similar name
+ * (one contains the other, or a significant word in common). Pure, tested in google.spec.ts.
  */
 export function googleMatches(
   place: GooglePlace,
@@ -82,7 +82,7 @@ export function googleMatches(
   return true;
 }
 
-/** Lieu Google → fiche ; pur, testé dans google.spec.ts */
+/** Google place → record; pure, tested in google.spec.ts */
 export function googleRecord(place: GooglePlace, country: string | null): SourceRecord | null {
   const name = place.displayName?.text?.trim();
   if (!place.id || !name) return null;
@@ -116,7 +116,7 @@ export type GoogleLookup =
   | { status: 'not_found' | 'quota' | 'disabled' }
   | { status: 'error'; message: string };
 
-/** Une requête Text Search pour un candidat, si le quota du mois le permet */
+/** One Text Search request for a candidate, if the monthly quota allows it */
 export async function googleLookup(
   candidate: {
     name: string;
@@ -124,7 +124,7 @@ export async function googleLookup(
     country: string | null;
     latitude: number | null;
     longitude: number | null;
-    /** Type de Google (`car_repair`), pour préférer ce lieu à un homonyme */
+    /** Google type (`car_repair`), to prefer this place over a namesake */
     type?: string | null;
   },
   monthlyCap: number,
@@ -163,7 +163,7 @@ export async function googleLookup(
     const record = googleRecord(place, candidate.country);
     return record ? { status: 'found', record } : { status: 'not_found' };
   } catch (error) {
-    // Un type que Google ne connaît pas : on redemande sans lui
+    // A type Google does not know: we ask again without it
     if (candidate.type && error instanceof HttpError && error.status === 400)
       return googleLookup({ ...candidate, type: null }, monthlyCap);
     return { status: 'error', message: error instanceof Error ? error.message : String(error) };

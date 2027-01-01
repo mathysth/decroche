@@ -1,4 +1,4 @@
-/** Un commercial ne voit que ses propres recherches ; celles des autres répondent 404 */
+/** A salesperson only sees their own searches; other people's answer 404 */
 import {
   db,
   NotFoundError,
@@ -8,7 +8,7 @@ import {
   scopedCount,
 } from '../../../../sdk/server.js';
 
-/** Recherche accessible : un commercial ne voit que les siennes */
+/** Accessible search: a salesperson only sees their own */
 export function assertSearchAccess(id: number): void {
   const scope = salesScope();
   if (scope === null) return;
@@ -17,7 +17,7 @@ export function assertSearchAccess(id: number): void {
   if (!row || row.user_id !== scope) throw new NotFoundError('Recherche introuvable');
 }
 
-/** Candidats de recherches accessibles */
+/** Candidates of accessible searches */
 export function assertItemsAccess(ids: readonly number[]): void {
   const scope = salesScope();
   if (scope === null) return;
@@ -32,8 +32,9 @@ export function assertItemsAccess(ids: readonly number[]): void {
 }
 
 /**
- * Ce que le propriétaire d'une recherche a le droit d'apprendre d'un doublon : tout pour un admin, sinon ses propres
- * clients et recherches. C'est lui qui compte, pas le compte en cours : la raison est enregistrée, il la relira.
+ * What the owner of a search is allowed to learn about a duplicate: everything for an admin, otherwise their own
+ * clients and searches. The owner is what counts, not the current account: the reason is saved and they will read it
+ * later.
  */
 export function duplicateVisibility(searchId: number): {
   lead: (id: number) => boolean;
@@ -53,7 +54,7 @@ export function duplicateVisibility(searchId: number): {
   return { lead: (id) => leads.has(id), search: (id) => searches.has(id) };
 }
 
-/** `router.param('id', …)` : l'accès est vérifié sur l'identifiant que la route va lire, une fois décodé */
+/** `router.param('id', …)`: access is checked on the identifier the route is going to read, once decoded */
 export const searchParamGuard: ParamGuard = (_req, _res, next, value) => {
   assertSearchAccess(parseId(value));
   next();

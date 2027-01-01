@@ -1,4 +1,4 @@
-/** Les premières lignes d'une longue liste ; le reste vient après un clic sur « Tout afficher » */
+/** The first rows of a long list; the rest comes after a click on “Show all” */
 import { computed, ref } from 'vue';
 
 export function useFirst<T>(list: () => readonly T[], count: number) {

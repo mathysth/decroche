@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Créer un module : on dit ce qu'on veut, ou on part d'un exemple qui marche déjà */
+/** Create a module: say what you want, or start from an example that already works */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 

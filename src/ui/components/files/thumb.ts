@@ -1,4 +1,4 @@
-/** Le début d'un fichier en petit, comme sur la vignette d'un dossier. Gardé tant que l'onglet est ouvert. */
+/** The beginning of a file in miniature, like on a folder thumbnail. Kept as long as the tab is open. */
 import { currentLocale } from '../../../shared/i18n';
 import { openPdf } from './pdf';
 import { imageType, kindByName, THUMB_COLUMNS, type Thumb } from './preview';
@@ -67,7 +67,7 @@ async function read(name: string, url: string): Promise<Thumb | null> {
   return { kind: 'text', text: new TextDecoder().decode(bytes.subarray(0, 1200)) };
 }
 
-/** Deux à la fois : un dossier plein ne bloque ni la page ni la connexion */
+/** Two at a time: a full folder blocks neither the page nor the connection */
 let running = 0;
 const waiting: (() => void)[] = [];
 async function turn<T>(work: () => Promise<T>): Promise<T> {
@@ -81,13 +81,13 @@ async function turn<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Le contenu d'une adresse ne change jamais : lu une fois. Null : rien à montrer, l'icône suffit. */
+/** The content at an address never changes: read once. Null: nothing to show, the icon is enough. */
 const known = new Map<string, Promise<Thumb | null>>();
 export function thumbOf(name: string, url: string): Promise<Thumb | null> {
   let thumb = known.get(url);
   if (!thumb) {
     thumb = turn(() => read(name, url)).catch(() => {
-      // Le réseau a pu manquer : on réessaiera à la prochaine ouverture
+      // The network may have failed: we'll retry the next time it's opened
       known.delete(url);
       return null;
     });

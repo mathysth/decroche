@@ -1,4 +1,4 @@
-/** Fournisseurs d'IA : libellés affichés */
+/** AI providers: displayed labels */
 import type { AiProvider } from '../shared/types';
 import { tr } from '../shared/i18n';
 

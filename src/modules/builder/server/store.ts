@@ -1,4 +1,4 @@
-/** Les modules écrits dans l'application, leurs versions, leurs secrets et leur journal */
+/** Modules written in the application, their versions, secrets and log */
 import {
   ConflictError,
   currentUserId,
@@ -21,7 +21,7 @@ import {
 } from '../shared/app.js';
 import type { Wiring } from './runtime.js';
 
-/** Ce qu'une mise en ligne garde, prêt à servir */
+/** What a publishing keeps, ready to serve */
 export interface Built {
   manifest: AppManifest;
   code: AppCode;
@@ -34,7 +34,7 @@ export interface AppRow {
   revision: number;
   liveVersion: number | null;
   granted: AppGrant;
-  /** Empreinte de la version livrée avec Décroche qu'on a installée ; null : fait ici */
+  /** Fingerprint of the version shipped with Décroche that we installed; null: made here */
   shippedHash: string | null;
 }
 interface RawRow {
@@ -77,7 +77,7 @@ export function insertApp(id: string, files: AppFiles): void {
     .run(id, JSON.stringify(files), currentUserId(), now, now);
 }
 
-/** `revision` : celle qu'on a lue. Une autre personne, ou l'IA, a écrit depuis : refusé plutôt que perdu. */
+/** `revision`: the one that was read. Another person, or the AI, has written since: refused rather than lost. */
 export function saveFiles(id: string, files: AppFiles, revision: number): number {
   const { changes } = db()
     .prepare(
@@ -105,7 +105,7 @@ export function removeApp(id: string): void {
   getApp(id);
   transaction(() => {
     db().prepare('DELETE FROM builder_apps WHERE id = ?').run(id);
-    // Un autre module du même nom, plus tard, ne reçoit pas l'accord donné à celui-ci
+    // Another module with the same name, later, does not get the consent given to this one
     for (const other of listApps())
       if (other.granted.reads.includes(id))
         saveGrant(other.id, {
@@ -141,7 +141,7 @@ export function publish(id: string, files: AppFiles, built: Built, note: string)
   });
 }
 
-/** Les mêmes fichiers, préparés à nouveau */
+/** The same files, prepared again */
 export function replaceBuilt(id: string, version: number, built: Built): void {
   db()
     .prepare('UPDATE builder_versions SET built = ? WHERE app_id = ? AND version = ?')
@@ -157,7 +157,7 @@ export function builtVersion(id: string, version: number): Built | null {
   const row = versionRow(id, version);
   if (!row) return null;
   const built = JSON.parse(row.built) as Built;
-  // Mis en ligne avant qu'un module puisse lire les données d'un autre
+  // Published before a module could read another's data
   built.manifest.reads ??= [];
   built.manifest.clientFields ??= [];
   built.manifest.collections ??= {};
@@ -189,7 +189,7 @@ export const secretNames = (id: string): Set<string> =>
       }[]
     ).map(({ name }) => name),
   );
-/** Null : jamais donné, ou à retaper parce que la clé du serveur a changé */
+/** Null: never given, or to be retyped because the server's key changed */
 export function readSecret(id: string, name: string): string | null {
   const row = db()
     .prepare('SELECT sealed FROM builder_secrets WHERE app_id = ? AND name = ?')
@@ -209,11 +209,11 @@ export function saveSecret(id: string, name: string, value: string): void {
     .run(id, name, sealSecret(value));
 }
 
-/* ---- Journal de server.js ------------------------------------------------------------------------------------------------- */
+/* ---- server.js log -------------------------------------------------------------------------------------------------------- */
 
 const KEPT = 200;
 export function writeLog(id: string, level: LogLine['level'], text: string): void {
-  // Un travail peut finir après la suppression du module
+  // A job can finish after the module is deleted
   if (!findApp(id)) return;
   db()
     .prepare('INSERT INTO builder_logs (app_id, at, level, text) VALUES (?, ?, ?, ?)')

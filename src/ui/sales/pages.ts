@@ -1,4 +1,4 @@
-/** Pages de Ventes, dans l'ordre où on s'en sert ; celles des modules se glissent entre elles */
+/** Sales pages, in the order they are used; module pages slot in between them */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';

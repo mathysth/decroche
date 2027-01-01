@@ -1,4 +1,4 @@
-/** Les fenêtres de Décroche qu'un module ouvre : ce qu'il faut lire avant, puis AskedDialog.vue les montre */
+/** The Décroche dialogs a module opens: what must be read first, then AskedDialog.vue shows them */
 import { api, tr, type LeadDetail, type QuoteSeller, type Sale } from '../../../sdk/ui';
 
 export type Asked =

@@ -6,7 +6,7 @@ const at = (address: string) => ({ name: '', address });
 
 it.each([
   ['lea@alma.fr', 'lea@alma.fr', 'lea@alma.fr'],
-  // Un formulaire de site écrit de « no-reply » et donne l'adresse de la personne où répondre
+  // A website form writes from “no-reply” and gives the person's address to reply to
   ['no-reply@formulaire.fr', 'lea@alma.fr', 'lea@alma.fr'],
   ['notifications@service.fr', 'notifications@service.fr', null],
   ['nepasrepondre@banque.fr', '', null],

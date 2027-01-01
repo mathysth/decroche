@@ -1,6 +1,6 @@
 /**
- * Recherche d'un prospect ou d'un candidat, sur MiniSearch : mot par mot, sans tenir compte des tirets,
- * espaces, accents ni majuscules, une ou deux fautes de frappe acceptées dans un mot long, le nom avant le reste.
+ * Search for a prospect or a candidate, on MiniSearch: word by word, ignoring hyphens, spaces, accents and case, one or
+ * two typos accepted in a long word, the name before the rest.
  */
 import MiniSearch from 'minisearch';
 
@@ -9,12 +9,12 @@ import { splitPhones } from './phones.js';
 export interface SearchDoc {
   name?: string | null;
   city?: string | null;
-  /** Sites, e-mails, comptes, adresse… */
+  /** Websites, emails, accounts, address… */
   details?: readonly (string | null | undefined)[];
   phones?: readonly (string | null | undefined)[];
 }
 
-/** « Le-Loft de l’Œuvre » → « le loft de l oeuvre » */
+/** “Le-Loft de l’Œuvre” → “le loft de l oeuvre” */
 function simplify(text: string | null | undefined): string {
   return (
     (text ?? '')
@@ -23,7 +23,7 @@ function simplify(text: string | null | undefined): string {
       .replaceAll('æ', 'ae')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      // « Maynière » et « Mainière » se prononcent pareil
+      // “Maynière” and “Mainière” are pronounced the same
       .replaceAll('y', 'i')
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim()
@@ -31,14 +31,14 @@ function simplify(text: string | null | undefined): string {
 }
 const compact = (text: string | null | undefined) => simplify(text).replaceAll(' ', '');
 
-/** Chiffres d'un numéro, à la française : « +33 3 53 01 » et « 03.53.01 » donnent « 035301 » */
+/** Digits of a number, French style: “+33 3 53 01” and “03.53.01” give “035301” */
 export const phoneDigits = (phone: string) =>
   phone
     .trim()
     .replace(/^(?:\+|00)33[\s.()-]*0?/, '0')
     .replace(/\D/g, '');
 
-/** Prépare la recherche dans une liste ; la fonction rendue donne les éléments trouvés, le plus proche d'abord */
+/** Prepares search over a list; the returned function gives the matching items, closest first */
 export function createSearch<T>(
   items: readonly T[],
   toDoc: (item: T) => SearchDoc,
@@ -51,7 +51,7 @@ export function createSearch<T>(
       name: simplify(name),
       city: simplify(city),
       details: simplify(known.join(' ')),
-      // « leloft » trouve « Le Loft », « le loft » trouve « leloftdesquais.example »
+      // “leloft” finds “Le Loft”, “le loft” finds “leloftdesquais.example”
       compact: [name, ...known].map(compact),
       phones: phones.flatMap((phone) => splitPhones(phone ?? '')).map(phoneDigits),
     };
@@ -81,7 +81,7 @@ export function createSearch<T>(
       joined.length >= 3
         ? docs.filter((doc) => doc.compact.some((value) => value.includes(joined)))
         : [];
-    // Nom qui contient la recherche telle quelle, puis les mots retrouvés, puis les adresses de site
+    // Name that contains the search as is, then the words found, then the website addresses
     const inName = glued
       .filter((doc) => doc.compact[0]!.includes(joined))
       .sort((a, b) => a.compact[0]!.length - b.compact[0]!.length);

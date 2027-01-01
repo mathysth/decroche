@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les trois délais des relances vont ensemble : chacun doit suivre le précédent */
+/** The three follow-up delays go together: each must follow the previous one */
 import { computed, reactive } from 'vue';
 
 import { delaysProblem, type FollowUpDelays } from '../../../shared/follow-up';

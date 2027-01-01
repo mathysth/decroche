@@ -1,4 +1,4 @@
-/** Dépenses de l'IA mois par mois, le plus récent d'abord, avec la part de chaque fournisseur */
+/** AI spending month by month, most recent first, with each provider's share */
 import { formatter } from '../../../shared/base';
 
 import type { ProviderUsageMonth } from '../../../shared/types';
@@ -8,7 +8,7 @@ export interface MonthSpending {
   /** « 2026-12 » */
   month: string;
   costUsd: number;
-  /** Par rapport au mois le plus cher : longueur de la barre */
+  /** Relative to the most expensive month: length of the bar */
   share: number;
   providers: ProviderUsageMonth[];
 }
@@ -23,7 +23,7 @@ export function byMonth(usage: readonly ProviderUsageMonth[]): MonthSpending[] {
   return totals.map((total) => ({ ...total, share: highest ? total.costUsd / highest : 0 }));
 }
 
-/** « décembre », ou « décembre 2026 » avec l'année */
+/** “December”, or “December 2026” with the year */
 export function monthName(month: string, { withYear = false } = {}): string {
   return formatter(currentLocale()).date(
     `${month}-15T12:00:00Z`,

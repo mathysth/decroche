@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** « Pourquoi lui » : chaque critère avec oui, non ou pas sûr, et la phrase trouvée. Ce qui allait de soi se replie. */
+/**
+ * “Why this one”: each criterion with yes, no or not sure, and the sentence found. What went without saying is
+ * collapsed.
+ */
 import { computed } from 'vue';
 
 import { tr } from '../../../../sdk/ui';
@@ -19,7 +22,7 @@ const expected = computed(() =>
 );
 const telling = computed(() => rows.value.filter((row) => !expected.value.includes(row)));
 
-/** « En activité, loue des salles, dans la zone demandée » */
+/** “In business, rents out rooms, in the requested area” */
 const inOneLine = computed(() => {
   const [first, ...others] = expected.value.map(({ label }) => label);
   return [first, ...others.map(inside)].join(', ');

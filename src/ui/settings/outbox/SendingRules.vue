@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Quand les e-mails partent (administrateurs) : heures, relances, attente d'une réponse, mode essai. Ça se règle une
- * fois : replié, sauf en mode essai, où l'on vient surtout pour en sortir.
+ * When e-mails go out (administrators): hours, follow-ups, waiting for a reply, test mode. It is set once: collapsed,
+ * except in test mode, where people mostly come to leave it.
  */
 import { ref } from 'vue';
 
@@ -19,7 +19,7 @@ import FollowUpDialog from './FollowUpDialog.vue';
 
 const props = defineProps<{
   settings: SendingSettings;
-  /** Les heures en une phrase, lisibles sans ouvrir */
+  /** The hours in one sentence, readable without opening */
   hours: string;
   save: (fields: Partial<SendingSettings>) => Promise<void>;
 }>();

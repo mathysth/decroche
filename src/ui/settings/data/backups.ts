@@ -1,4 +1,4 @@
-/** Sauvegardes : leur nom de fichier dit d'où elles viennent, on le dit avec des mots */
+/** Backups: their file name says where they come from, we say it in words */
 import { tr } from '../../../shared/i18n';
 import type { BackupFile } from '../../../shared/types';
 

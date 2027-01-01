@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Ce que j'ai contrôlé » : son site et l'entreprise au registre. Le téléphone et l'e-mail sont dits à côté d'eux. */
+/** “What I checked”: its site and the business in the register. The phone and email are reported next to them. */
 import { computed } from 'vue';
 
 import { Fold } from '../../../../sdk/components';
@@ -34,7 +34,7 @@ const facts = computed(() => {
     ...textFact(tr('SIRET'), company?.siret),
     ...textFact(tr('Activité'), activity),
     ...textFact(tr('Adresse'), company?.address),
-    // Lu dans ses mentions légales : dit seulement s'il n'est pas celui du registre
+    // Read in its legal notice: mentioned only if it isn't the one in the register
     ...textFact(
       tr('SIRET sur son site'),
       props.item.siret === company?.siret ? null : props.item.siret,

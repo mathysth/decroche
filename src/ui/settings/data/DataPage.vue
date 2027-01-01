@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Sauvegardes et export : la base est-elle à l'abri, comment la récupérer, comment revenir en arrière */
+/** Backups and export: is the database safe, how to get it back, how to roll back */
 import { ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -53,7 +53,7 @@ const EXPORTS = [
   },
 ];
 
-/* ---- Revenir en arrière ------------------------------------------------------------------------------------------------------ */
+/* ---- Roll back --------------------------------------------------------------------------------------------------------------- */
 interface Copy {
   hint: string;
   read: () => Promise<Blob>;
@@ -86,7 +86,7 @@ const picker = ref<HTMLInputElement | null>(null);
 function pick(event: Event): void {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
-  // Sans ça, choisir deux fois le même fichier ne dit rien la deuxième fois
+  // Without this, choosing the same file twice says nothing the second time
   input.value = '';
   if (file)
     chosen.value = {
@@ -97,7 +97,7 @@ function pick(event: Event): void {
     };
 }
 
-/** Comptes, statuts, listes : tout a pu changer. L'application repart de zéro, et l'adresse dit ce qui s'est passé. */
+/** Accounts, statuses, lists: anything may have changed. The app starts over, and the address says what happened. */
 async function restore(pause: boolean): Promise<void> {
   await api.upload(`/data/restore${pause ? '?pause=1' : ''}`, await chosen.value!.read());
   window.history.replaceState(null, '', `${PAGE}?restored=${pause ? 'paused' : 'running'}`);
@@ -105,7 +105,7 @@ async function restore(pause: boolean): Promise<void> {
   await new Promise(() => undefined);
 }
 
-/** De retour d'une restauration, parfois après s'être reconnecté */
+/** Back from a restore, sometimes after signing in again */
 const { restored } = route.query;
 if (restored) void router.replace(PAGE);
 </script>

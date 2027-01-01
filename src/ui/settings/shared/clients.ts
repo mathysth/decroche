@@ -1,4 +1,4 @@
-/** Les clients dont parle un réglage : combien ils sont, et la liste de Clients qui les montre, avec les mêmes filtres */
+/** The clients a setting refers to: how many there are, and the Clients list that shows them, with the same filters */
 import type { RouteLocationRaw } from 'vue-router';
 
 import { EMPTY_FILTERS, type ViewFilters } from '../../../shared/views';

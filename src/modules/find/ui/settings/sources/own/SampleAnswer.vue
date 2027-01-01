@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une vraie réponse : les premières fiches comme elles seront gardées, puis chaque champ, à toucher pour dire ce que c'est */
+/** A real response: the first records as they will be kept, then each field, to tap to say what it is */
 import { computed, ref, watch } from 'vue';
 
 import { Icon, type MenuItem, UiField, UiMenu, UiSelect } from '../../../../../../sdk/components';
@@ -39,7 +39,7 @@ function pick(key: string): void {
 const ROWS = 3;
 const preview = computed(() => previewOf(list.value, reading.value.mapping, ROWS));
 
-/** Une réponse peut avoir quatre-vingts champs : les premiers suffisent presque toujours */
+/** A response can have eighty fields: the first ones are almost always enough */
 const FEW = 12;
 const all = ref(false);
 watch(list, () => (all.value = false));
@@ -181,7 +181,7 @@ h3 + p {
   background: var(--raised);
 }
 
-/* Le bloc coupe ce qui dépasse */
+/* The block cuts off whatever overflows */
 .pick button:focus-visible {
   outline-offset: -3px;
 }

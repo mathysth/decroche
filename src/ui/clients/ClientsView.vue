@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Clients : la liste à gauche, la conversation à droite ; ou les étapes et le tableau en pleine largeur. Une
- * seule page montée d'un client à l'autre : la recherche, le défilement et l'appel en cours restent en place.
+ * Clients: the list on the left, the conversation on the right; or the stages and the table at full width. A single
+ * page mounted from one client to another: search, scrolling and the ongoing call stay in place.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -64,7 +64,7 @@ const page = computed(() => {
   return 'info';
 });
 const opened = computed(() => !!id.value || runDone.value);
-/** Les étapes et le tableau ont toute la largeur, y compris sur téléphone. */
+/** Stages and table get the full width, including on phone. */
 const spread = computed(() => display.value !== 'chats');
 
 const openClient = (next: number, replace = false) =>
@@ -73,7 +73,7 @@ const openClient = (next: number, replace = false) =>
 const openDiscussion = (next: number, replace = false) =>
   router[replace ? 'replace' : 'push'](`/clients/${next}/discussion`);
 
-/* ---- Ce que demande l'adresse, puis la première conversation ---------------------------------------------------------- */
+/* ---- What the address asks for, then the first conversation ----------------------------------------------------------- */
 const ready = ref(viewsLoaded.value);
 if (ready.value) openFirstList();
 onMounted(async () => {
@@ -90,9 +90,9 @@ onMounted(async () => {
   ready.value = true;
 });
 
-/** Une liste à côté d'une conversation : celle-ci n'est jamais vide */
+/** A list beside a conversation: the latter is never empty */
 const beside = computed(() => !phone.value && !spread.value);
-/** Le premier de la liste ; en arrivant, celui qu'on était en train d'appeler passe avant */
+/** The first in the list; on arrival, the one being called comes first */
 function openFirst(resume = false): void {
   const calling = resume ? (runStep.value?.id ?? toNote.value[0]?.leadId) : undefined;
   const first = flat.value[0]?.id;
@@ -105,7 +105,7 @@ async function settle(): Promise<void> {
   if (Object.keys(route.query).length) {
     const wantsRun = route.query.run !== undefined;
     applyQuery(route.query);
-    // Dans « À faire », on n'enchaîne que ceux qui attendent un appel
+    // In “To do”, only those waiting for a call are chained
     const list = tab.value === 'todo' && !query.value ? due.value.call : toCall.value;
     if (!wantsRun || !(await begin(list, listTitle.value, { replace: true })))
       await router.replace('/clients');
@@ -117,7 +117,7 @@ watch(
   { immediate: true },
 );
 
-/** Une autre liste : son premier client s'ouvre, sauf si celui qu'on regarde y est aussi ou si on est en train d'écrire */
+/** Another list: its first client opens, unless the one being viewed is also in it or you are writing */
 watch([tab, viewId], () => {
   if (!beside.value || !ready.value || !leadsLoaded.value || Object.keys(route.query).length)
     return;
@@ -129,8 +129,8 @@ watch([tab, viewId], () => {
   openFirst();
 });
 
-/* ---- Appeler ------------------------------------------------------------------------------------------------------------ */
-/** Ouvre l'appel avec lui. Un autre appel à noter reste ouvert : on y revient d'un geste. */
+/* ---- Call --------------------------------------------------------------------------------------------------------------- */
+/** Opens the call with them. Another call to log stays open: one action brings you back. */
 async function take(lead: LeadSummary, number: Phone | null = null): Promise<void> {
   startCall(lead, number);
   await openDiscussion(lead.id);
@@ -141,7 +141,7 @@ function dial(lead: LeadSummary): void {
   ring(number);
   void take(lead, number);
 }
-/** Enchaîner les appels d'une liste, ou de ceux qu'on a choisis un par un. Faux : personne à appeler. */
+/** Chain the calls of a list, or of those picked one by one. False: nobody to call. */
 async function begin(
   list: readonly LeadSummary[],
   title: string,
@@ -152,14 +152,14 @@ async function begin(
   return !!next;
 }
 const beginChosen = (list: LeadSummary[], title: string) => begin(list, title, { chosen: true });
-/** On ouvre un autre client de la série : c'est son tour */
+/** Another client of the series is opened: it is their turn */
 watch(id, (next) => {
   if (next && !runDone.value) jumpTo(next);
 });
 
-/* ---- D'une fiche à l'autre, sans revenir à la liste ----------------------------------------------------------------------- */
+/* ---- From one record to the next, without going back to the list ---------------------------------------------------------- */
 const place = computed(() => placeOf(id.value));
-/** Vrai dès qu'on a vu la page sans client ouvert : le prochain s'ouvre depuis la liste */
+/** True as soon as the page was seen with no client open: the next one opens from the list */
 let fromList = false;
 watch(
   [id, listKey, ready, leadsLoaded],
@@ -172,14 +172,14 @@ watch(
   },
   { immediate: true },
 );
-/** Un autre client, à la même page (sa fiche, ses ventes, ses notes…). Le retour du navigateur mène toujours à la liste. */
+/** Another client, on the same page (their record, sales, notes…). Browser back always leads to the list. */
 async function go(next: number): Promise<void> {
   const from = place.value;
   const current = id.value;
   const section = route.params.page ? `/${String(route.params.page)}` : '';
   const { write: _write, ...kept } = route.query;
   const failure = await router.replace({ path: `/clients/${next}${section}`, query: kept });
-  // Au suivant pendant une série d'appels : on l'a passé
+  // On to the next during a call series: this one was skipped
   if (!failure && from?.calling && current && from.leads[from.at + 1]?.id === next) skip(current);
 }
 function browse(): void {
@@ -187,7 +187,7 @@ function browse(): void {
   if (next) void openClient(next.id);
 }
 
-/* ---- « Rappeler Alma lundi à 10 h », tapé dans la recherche --------------------------------------------------------------- */
+/* ---- “Call Alma back Monday at 10”, typed in the search ------------------------------------------------------------------- */
 const { setStep } = useGestures();
 async function carryOut(order: Order): Promise<void> {
   query.value = '';
@@ -200,7 +200,7 @@ async function carryOut(order: Order): Promise<void> {
   if (beside.value) await openClient(lead.id);
 }
 
-/* ---- Clavier ------------------------------------------------------------------------------------------------------------- */
+/* ---- Keyboard ------------------------------------------------------------------------------------------------------------ */
 const list = ref<InstanceType<typeof ClientList> | null>(null);
 const head = ref<InstanceType<typeof ListHead> | null>(null);
 const conversation = ref<InstanceType<typeof Conversation> | null>(null);
@@ -209,13 +209,13 @@ function move(by: 1 | -1): void {
   const next = flat.value[at < 0 ? 0 : at + by];
   if (next) void openClient(next.id, true);
 }
-/** J et K suivent la barre du haut ; sans elle, la liste */
+/** J and K follow the top bar; without it, the list */
 function step(by: 1 | -1): void {
   if (!place.value) return move(by);
   const next = place.value.leads[place.value.at + by];
   if (next) void go(next.id);
 }
-/** Les flèches descendent la liste quand on est dessus ; ailleurs, elles font défiler la conversation */
+/** Arrows move down the list when focus is on it; elsewhere, they scroll the conversation */
 const onList = ({ target }: Event) => target instanceof Element && !!target.closest('.side');
 function onKey(event: KeyboardEvent): void {
   if (!isShortcut(event)) return;
@@ -247,7 +247,7 @@ const adding = ref(false);
 </script>
 
 <template>
-  <!-- Caché, pas retiré : on revient au même endroit des étapes ou du tableau -->
+  <!-- Hidden, not removed: you come back to the same spot in the stages or the table -->
   <div v-if="spread" v-show="!opened" class="spread">
     <ListHead
       ref="head"

@@ -1,4 +1,4 @@
-/** Réglages des modules, déclarés dans leur manifeste et gardés dans la table settings (clé « module.<id> ») */
+/** Module settings, declared in their manifest and kept in the settings table (key “module.<id>”) */
 import {
   refusedSetting,
   settingValues,
@@ -21,11 +21,11 @@ function saved(id: string): Record<string, unknown> {
 const declared = (id: string) =>
   registeredModules().find(({ manifest }) => manifest.id === id)?.manifest.settings ?? [];
 
-/** Valeurs en cours, celles de départ comprises */
+/** Current values, including starting ones */
 export const moduleSettings = <T = ModuleSettingValues>(id: string): T =>
   settingValues(declared(id), saved(id)) as T;
 
-/** Change ce qui est donné ; le reste garde sa valeur */
+/** Changes what is given; the rest keeps its value */
 export function saveModuleSettings(id: string, values: Readonly<Record<string, unknown>>): void {
   const settings = declared(id);
   if (!settings.length) throw new NotFoundError('Ce module n’a pas de réglage.');

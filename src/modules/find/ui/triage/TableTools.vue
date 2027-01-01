@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Au-dessus du tableau : ce qu'on regarde, et un nom à chercher */
+/** Above the table: what you're looking at, and a name to search for */
 import { tr } from '../../../../sdk/ui';
 import PickAll from './PickAll.vue';
 import type { Table } from './table';

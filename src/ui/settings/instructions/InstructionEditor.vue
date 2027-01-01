@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Une instruction. On écrit ce qu'on veut en plus ; le texte complet et sa réécriture attendent un clic. Rien ne
- * s'enregistre tout seul : un texte à moitié écrit partirait à l'IA.
+ * One instruction. You write what you want in addition; the full text and rewriting it wait for a click. Nothing saves
+ * on its own: a half-written text would go to the AI.
  */
 import { computed, ref } from 'vue';
 
@@ -30,7 +30,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ save: [fields: Pick<AiInstruction, 'extra' | 'override'>] }>();
 
-/** Rempli une seule fois : une réponse du serveur n'efface pas ce qu'on tape pendant l'enregistrement */
+/** Filled only once: a server response does not erase what is typed during saving */
 const extra = ref('');
 const start = ref('');
 function reset(): void {
@@ -43,7 +43,7 @@ const draft = computed(() => {
   const override = normalizeInstruction(start.value);
   return {
     extra: normalizeInstruction(extra.value),
-    /** Le même texte que celui de l'application n'est pas une réécriture : il continue de suivre ses mises à jour */
+    /** The same text as the app's is not a rewrite: it keeps following the app's updates */
     override: override === props.instruction.base.trim() ? null : override,
   };
 });

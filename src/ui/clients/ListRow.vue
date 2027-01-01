@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une ligne de la boîte : qui, quoi faire, quand. Si le client a écrit, ses mots passent avant tout. */
+/** A row of the inbox: who, what to do, when. If the client wrote, their words come first. */
 import { computed, onUnmounted } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -17,9 +17,9 @@ import { datesOf, dayAndHour, isLate, lineOf, nextUp, verbOf, type RowGroup } fr
 const props = defineProps<{
   lead: LeadSummary;
   current: boolean;
-  /** Le groupe où elle se trouve : on n'y répète pas ce que dit son titre */
+  /** The group it belongs to: don't repeat what its title says */
   group?: RowGroup;
-  /** Au téléphone avec lui, ou un appel reste à noter */
+  /** On the phone with them, or a call still has to be logged */
   calling: 'live' | 'note' | null;
 }>();
 const emit = defineEmits<{ call: [] }>();
@@ -27,19 +27,19 @@ const emit = defineEmits<{ call: [] }>();
 const name = computed(() => leadName(props.lead));
 const next = computed(() => nextUp(props.lead, props.group));
 const dates = computed(() => datesOf(props.lead, props.group));
-/** On attend sa réponse : a-t-il au moins ouvert le dernier e-mail ? */
+/** We're waiting for their reply: have they at least opened the last e-mail? */
 const opened = computed(() =>
   props.lead.sentEmails && props.lead.awaitingSince ? opensText(props.lead.sentEmails.last) : '',
 );
 const line = computed(() => lineOf(props.lead, props.group, !!dates.value.length));
-/** Commencé et pas envoyé, comme dans une messagerie */
+/** Started and not sent, as in a messaging app */
 const unsent = computed(() => richTextExcerpt(unsentTo(props.lead.id)));
 const isSelected = computed(() => selected.value.has(props.lead.id));
 const callable = computed(
   () => !!props.lead.phone && !!next.value && next.value.todo.kind !== 'email' && !props.calling,
 );
 
-/* ---- Choisir plusieurs clients : la coche au survol, un appui long sur téléphone, Maj pour une suite ---- */
+/* ---- Pick several clients: the checkbox on hover, a long press on phones, Shift for a range ------------- */
 let press = 0;
 let pressed = false;
 function onTouch(): void {
@@ -147,7 +147,7 @@ function onClick(event: MouseEvent): void {
   gap: 13px;
   padding: 10px;
   border-radius: 16px;
-  scroll-margin: 42px 0 8px; /* le titre du groupe reste posé en haut */
+  scroll-margin: 42px 0 8px; /* the group title stays pinned at the top */
   -webkit-touch-callout: none;
   user-select: none;
 }
@@ -192,7 +192,7 @@ function onClick(event: MouseEvent): void {
   font-weight: 600;
 }
 
-/* Ses mots à lui */
+/* Their own words */
 .about.said {
   color: var(--text);
   font-weight: 550;
@@ -218,7 +218,7 @@ function onClick(event: MouseEvent): void {
   font-weight: 600;
 }
 
-/* La coche : au coin de la photo au survol, partout dès qu'on en a choisi un */
+/* The checkbox: on the corner of the photo on hover, everywhere once one is picked */
 .tick {
   position: absolute;
   bottom: 8px;

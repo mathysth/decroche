@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Qui c'est, qui on appelle et où : ce qu'on vérifie en premier au téléphone */
+/** Who they are, who to call and where: what you check first on the phone */
 import { computed } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -80,7 +80,7 @@ const activity = computed({
 }
 
 .fields {
-  /* Assez large pour lire une adresse e-mail en entier */
+  /* Wide enough to read an e-mail address in full */
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--s5) var(--s4);
 }

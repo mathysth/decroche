@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un type de clients à toi : son nom, les mots qui le trouvent, et comment les bases gratuites l'appellent */
+/** A client type of your own: its name, the words that find it, and what the free databases call it */
 import { reactive } from 'vue';
 
 import { ChipsInput, Fold, FormDialog, UiField } from '../../../../../sdk/components';
@@ -8,7 +8,7 @@ import { tr } from '../../../../../sdk/ui';
 import type { BusinessType, BusinessTypeInput } from '../../../shared/business-types';
 
 const props = defineProps<{
-  /** Absent : un nouveau */
+  /** Absent: a new one */
   type: BusinessType | null;
   submit: (input: BusinessTypeInput) => Promise<void>;
 }>();

@@ -1,4 +1,4 @@
-/** Fiche d'exemple pour les tests : un studio à qui il ne manque rien */
+/** Sample record for tests: a studio that lacks nothing */
 import type { LeadRecord, RecordRoom } from '../../../shared/types';
 
 export const room = (extra: Partial<RecordRoom> = {}): RecordRoom => ({
@@ -11,7 +11,7 @@ export const room = (extra: Partial<RecordRoom> = {}): RecordRoom => ({
   ...extra,
 });
 
-/** Ouvert du lundi au vendredi, de 10 h à 23 h */
+/** Open Monday to Friday, 10 am to 11 pm */
 export const record = (extra: Partial<LeadRecord> = {}): LeadRecord => ({
   activity: 'studio',
   name: 'Studio Test',

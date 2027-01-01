@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce que dit un test : envoyer et lire sont deux connexions, l'une peut marcher sans l'autre */
+/** What a test says: sending and reading are two connections, one may work without the other */
 import { computed } from 'vue';
 
 import type { MailboxTestResult } from '../../../shared/outbox';
@@ -12,7 +12,7 @@ const lines = computed(() => [
   { name: tr('Envoyer (SMTP)'), ok: props.result.smtp.ok },
   { name: tr('Lire les réponses (IMAP)'), ok: props.result.imap.ok },
 ]);
-/** Un mauvais mot de passe rate les deux avec la même phrase : une fois suffit */
+/** A wrong password fails both with the same sentence: once is enough */
 const problems = computed(() => [
   ...new Set(
     [props.result.smtp, props.result.imap]

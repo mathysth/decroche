@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ses salles et leurs tarifs : ce qu'on relit le plus au téléphone */
+/** Their rooms and rates: what gets reread most on the phone */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../../shared/i18n';
@@ -9,14 +9,14 @@ import { focusAt, removeWithUndo } from '../lines';
 import Icon from '../../../components/Icon.vue';
 import RoomCard from './RoomCard.vue';
 
-/** Limite du serveur (LeadRecordSchema) */
+/** Server limit (LeadRecordSchema) */
 const MAX_ROOMS = 20;
 
 const draft = defineModel<RecordDraft>({ required: true });
 const emit = defineEmits<{ show: [field: string] }>();
 
 const full = computed(() => draft.value.rooms.length >= MAX_ROOMS);
-/** Elle attend son nom : on y va */
+/** It's waiting for its name: we go there */
 function insert(room: RoomDraft, index: number): void {
   draft.value.rooms.splice(index, 0, room);
   emit('show', `rooms.${index}.name`);

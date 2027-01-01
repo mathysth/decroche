@@ -1,4 +1,4 @@
-/** Page Réglages → Modules : ce qui est installé, allumer, éteindre */
+/** Settings → Modules page: what is installed, turn on, turn off */
 import {
   isModuleId,
   type LeadBlocksResponse,
@@ -15,7 +15,7 @@ import { blockProviders, remoteBlocks, remoteModules, runRemoteAction } from './
 import { moduleSettings } from './settings.js';
 import { moduleRows, saveEnabled } from './state.js';
 
-/** Ce qui lui manque pour s'allumer, ou null */
+/** What it is missing to turn on, or null */
 function absentOf({ requires = [] }: ModuleManifest): string | null {
   const known = new Set(registeredModules().map(({ manifest }) => manifest.id));
   const absent = requires.find((id) => !known.has(id));
@@ -87,8 +87,8 @@ export function listModules(): ModuleInfo[] {
 }
 
 /**
- * Allumer un module allume ceux dont il a besoin. L'éteindre demande d'éteindre d'abord ceux qui s'appuient dessus : on
- * n'arrête jamais autre chose que ce qui est demandé.
+ * Turning on a module turns on those it needs. Turning it off requires first turning off those that rely on it: we
+ * never stop anything other than what is asked.
  */
 export function setModuleEnabled(id: string, enabled: boolean, log: (text: string) => void): void {
   if (remoteModules().some(({ row }) => row.id === id)) {
@@ -114,7 +114,7 @@ export function setModuleEnabled(id: string, enabled: boolean, log: (text: strin
   for (const module of activeModules()) if (!before.has(module.manifest.id)) module.start?.(log);
 }
 
-/** Un identifiant qu'aucun module, d'ici ou distant, n'a pris */
+/** An identifier no module, local or remote, has taken */
 export const isModuleIdFree = (id: string): boolean =>
   isModuleId(id) &&
   !moduleRows().has(id) &&

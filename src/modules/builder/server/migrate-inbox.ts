@@ -1,14 +1,14 @@
 /**
- * « E-mails » devient un module comme les autres (modules/inbox). Les expéditeurs dont chacun veut voir les images passent au
- * core (`mail_images`) ; l'ancienne table reste telle quelle, pour revenir en arrière. Dans le menu, la page change
- * d'adresse et garde sa place.
+ * “Emails” becomes a module like any other (modules/inbox). The senders whose images each person wants to see move to
+ * the core (`mail_images`); the old table stays as it is, so we can go back. In the menu, the page changes address and
+ * keeps its place.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
 import { menuRenamed } from './migrate-documents.js';
 
 export function inboxToCore(database: DatabaseSync): void {
-  // Une base neuve n'a jamais eu l'ancien module
+  // A fresh database never had the old module
   if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'inbox_images'").get())
     database.exec(`
       INSERT OR IGNORE INTO mail_images (user_id, address, created_at)

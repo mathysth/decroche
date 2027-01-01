@@ -1,6 +1,6 @@
 /**
- * Instructions de l'IA : tes consignes et le texte de base remplacé de chaque prompt, gardés dans la table
- * settings (clé « aiInstructions.<id> », valeur JSON). Lus à chaque appel : une modification s'applique tout de suite.
+ * AI instructions: your instructions and the replaced base text of each prompt, kept in the settings table (key
+ * “aiInstructions.<id>”, JSON value). Read on every call: a change applies right away.
  */
 import {
   AI_PROMPT_IDS,
@@ -30,7 +30,7 @@ interface StoredInstruction {
   updatedAt: string | null;
 }
 
-/** Lecture tolérante : une valeur illisible vaut « rien de modifié » */
+/** Lenient reading: an unreadable value counts as “nothing changed” */
 export function parseStoredInstruction(value: string | undefined): {
   extra: string | null;
   override: string | null;
@@ -55,8 +55,8 @@ function stored(id: string): StoredInstruction {
 }
 
 /**
- * Texte de départ d'une étape : celui d'un module allumé, qui connaît son métier, sinon le texte neutre suivi de « Mon
- * activité ».
+ * Starting text of a step: that of an enabled module, which knows its trade, otherwise the neutral text followed by “My
+ * business”.
  */
 export function basePrompt(id: PromptId, neutral: string, language: 'fr' | 'en'): string {
   const own = modulePrompt(id);
@@ -65,7 +65,7 @@ export function basePrompt(id: PromptId, neutral: string, language: 'fr' | 'en')
 }
 
 type Definition = Pick<AiInstruction, 'id' | 'language' | 'base' | 'learnedRules' | 'step'>;
-/** Étape du noyau ou d'un module */
+/** Step of the core or of a module */
 function definitionOf(id: string): Definition {
   if (id in AI_PROMPTS) return { ...AI_PROMPTS[id as AiPromptId], learnedRules: false };
   const step = moduleAiStep(id);
@@ -73,7 +73,7 @@ function definitionOf(id: string): Definition {
   const { language, base, learnedRules = false, moment, label, text, example } = step;
   return { id, language, base, learnedRules, step: { moment, label, text, example } };
 }
-/** Celles qu'on peut régler : les étapes d'un module éteint n'y sont pas */
+/** Those that can be configured: the steps of a disabled module are not among them */
 export const instructionIds = (): string[] => [
   ...AI_PROMPT_IDS,
   ...moduleAiSteps().map(({ id }) => id),
@@ -81,7 +81,7 @@ export const instructionIds = (): string[] => [
 
 const baseOf = ({ id, base, language }: Definition): string => basePrompt(id, base, language);
 
-/** Prompt système à envoyer : texte de base (ou remplacé) et tes consignes ; les consignes apprises s'ajoutent après */
+/** System prompt to send: base text (or replaced) and your instructions; learned instructions are added after */
 export function systemPrompt(id: string): string {
   const definition = definitionOf(id);
   const { extra, override } = stored(id);
@@ -107,13 +107,13 @@ export function aiInstructionsResponse(): AiInstructionsResponse {
   };
 }
 
-/** Enregistre tes consignes et le texte remplacé (déjà validés) ; deux valeurs vides effacent la ligne */
+/** Saves your instructions and the replaced text (already validated); two empty values delete the row */
 export function saveInstruction(
   id: string,
   input: { extra: string | null; override: string | null },
 ): AiInstruction {
   const extra = normalizeInstruction(input.extra);
-  // Un remplacement identique au texte de base n'en est pas un
+  // A replacement identical to the base text is not one
   const rawOverride = normalizeInstruction(input.override);
   const override = rawOverride === baseOf(definitionOf(id)).trim() ? null : rawOverride;
   if (extra === null && override === null) {

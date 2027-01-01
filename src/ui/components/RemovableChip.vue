@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Pastille d'un élément relié (produit, concurrent), avec un bouton pour le retirer */
+/** Chip for a linked item (product, competitor), with a button to remove it */
 import Icon from './Icon.vue';
 import { tr } from '../../shared/i18n';
 
@@ -52,7 +52,7 @@ button:hover:not(:disabled) {
   color: var(--text);
 }
 
-/* 44 px au doigt, sans grossir la pastille */
+/* 44 px for touch, without making the chip bigger */
 @media (max-width: 860px) {
   button::after {
     position: absolute;

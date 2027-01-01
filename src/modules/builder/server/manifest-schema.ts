@@ -1,4 +1,4 @@
-/** `module.json`, vérifié à chaque compilation. Les messages se lisent par la personne et par l'IA qui corrige. */
+/** `module.json`, checked at every compilation. The messages are read by the person and by the AI that fixes. */
 import {
   CORE_PERMISSIONS,
   RECORD_FIELD_TYPES,
@@ -58,7 +58,7 @@ const unique = <T>(items: readonly T[], key: (item: T) => string) =>
   new Set(items.map(key)).size === items.length;
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
-/** Les motifs du métier se lisent sur tous les clients : un motif cassé arrêterait la liste */
+/** Trade patterns are read across all clients: a broken pattern would stop the list */
 const Pattern = Text(300).refine((pattern) => {
   try {
     new RegExp(pattern);
@@ -68,7 +68,7 @@ const Pattern = Text(300).refine((pattern) => {
   }
 }, 'ce motif ne se lit pas');
 const KindId = z.string().regex(/^(?!my-)[a-z][a-z0-9_-]{0,39}$/, 'en minuscules, « restaurant »');
-/** Écrit tel quel dans la demande à OpenStreetMap ou à une autre base */
+/** Written as is into the request to OpenStreetMap or another database */
 const Tag = z
   .string()
   .regex(/^[\w:-]{1,60}[=~][^"\\\n;[\]]{1,200}$/, 'un tag, « amenity=restaurant »');

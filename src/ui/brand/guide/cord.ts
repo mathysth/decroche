@@ -1,9 +1,9 @@
-/** Le fil spiralé, tracé en direct : une spire après l'autre, éclairée d'en haut à gauche comme sur les images de la marque */
+/** The coiled cord, drawn live: one coil after another, lit from the top left like on the brand images */
 type Point = [number, number];
 
 const TURNS = 72;
 const PITCH = 0.56;
-/** L'ombre est posée quelques spires en avance : elle tombe sur ce que le fil recouvre, jamais sur la spire voisine */
+/** The shadow is laid a few coils ahead: it falls on what the cord covers, never on the neighboring coil */
 const AHEAD = 4;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -16,7 +16,7 @@ const SHINE = (() => {
   return half.map((v) => v / length);
 })();
 
-/** Une spire par orientation : la lumière reste à sa place quand le fil tourne */
+/** One coil per orientation: the light stays in place when the cord turns */
 function turnImages(thick: number): HTMLCanvasElement[] {
   const size = Math.ceil(thick * 1.24);
   const [along, across] = [thick * 0.318, thick * 0.5];
@@ -78,7 +78,7 @@ export interface CordKit {
   turns: HTMLCanvasElement[];
   shade: HTMLCanvasElement;
 }
-/** `thick` en pixels du canevas */
+/** `thick` in canvas pixels */
 export const cordKit = (thick: number): CordKit => ({
   turns: turnImages(thick),
   shade: shadeImage(thick),
@@ -87,10 +87,10 @@ export const cordKit = (thick: number): CordKit => ({
 export interface Cord {
   to: (x: number, y: number) => void;
   end: () => void;
-  /** Longueur déjà tirée, en épaisseurs de fil */
+  /** Length already pulled, in cord thicknesses */
   drawn: () => number;
 }
-/** Rien n'est effacé : on ajoute des spires au bout */
+/** Nothing is erased: coils are added at the end */
 export function cord(context: CanvasRenderingContext2D, thick: number, kit: CordKit): Cord {
   const pitch = thick * PITCH;
   const queue: { x: number; y: number; turn: number }[] = [];
@@ -136,7 +136,7 @@ export function cord(context: CanvasRenderingContext2D, thick: number, kit: Cord
   };
 }
 
-/** Courbe douce qui passe par tous les points, découpée en petits segments (Catmull-Rom) */
+/** Smooth curve through all points, cut into small segments (Catmull-Rom) */
 export function smooth(points: Point[], step = 14): Point[] {
   return points.slice(0, -1).flatMap((b, i) => {
     const [a, c, d] = [points[i - 1] ?? b, points[i + 1]!, points[i + 2] ?? points[i + 1]!];
@@ -154,7 +154,7 @@ export function smooth(points: Point[], step = 14): Point[] {
 }
 
 // prettier-ignore
-/** « allo » d'un seul trait. Hauteur des petites lettres : 100, ligne de base : 100. */
+/** “allo” in a single stroke. Height of the small letters: 100, baseline: 100. */
 export const ALLO: Point[] = [
   [-1600, 100], [-500, 100], [-170, 100], [-86, 90], [0, 56], [78, 14], [56, -5], [14, 8], [-10, 52], [6, 92],
   [42, 100], [76, 68], [97, 4], [95, 54], [107, 92], [142, 92], [188, 44], [222, -44], [224, -118], [200, -138],

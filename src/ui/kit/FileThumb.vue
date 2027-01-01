@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** La vignette d'un fichier de `core.files`, faite par l'application. Décorative : le nom à côté dit déjà ce que c'est. */
+/**
+ * The thumbnail of a `core.files` file, made by the application. Decorative: the name next to it already says what it
+ * is.
+ */
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 import Icon from '../components/Icon.vue';
@@ -28,7 +31,7 @@ onMounted(() => {
       if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
       observer?.disconnect();
       const { id, name, size } = props.file;
-      // Sans vignette, l'icône suffit
+      // Without a thumbnail, the icon is enough
       kitHost()
         .call('ui.fileThumb', { id, name, size })
         .then((found) => (thumb.value = found as Thumb | null))

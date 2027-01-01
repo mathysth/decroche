@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Où il cherche : la recherche web de l'IA, et des bases de lieux gratuites. Il en faut toujours une qui cherche. */
+/** Where it searches: the AI's web search, and free place databases. There must always be at least one searching. */
 import { computed } from 'vue';
 
 import { UiSwitch } from '../../../../sdk/components';
@@ -16,7 +16,7 @@ const props = defineProps<{
 }>();
 const model = defineModel<Record<DiscoverySourceId, boolean>>({ required: true });
 
-/** Ajoutée depuis : elle n'a pas encore été cochée ici */
+/** Added since: it hasn't been ticked here yet */
 const isOn = (source: DiscoverySourceId) =>
   !!model.value[source] && !!props.availability[source]?.available;
 const finders = computed(() => props.sources.filter(({ id, finds }) => finds && isOn(id)));

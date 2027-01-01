@@ -1,12 +1,11 @@
 /**
- * Qualification automatique d'un candidat de recherche, au-dessus des critères de l'utilisateur : critères
- * obligatoires, contrôles du site, de l'entreprise et des coordonnées, score. Fonctions pures, testées dans
- * rules.spec.ts.
+ * Automatic qualification of a search candidate, on top of the user's criteria: mandatory criteria, checks on the site,
+ * the company and the contact details, score. Pure functions, tested in rules.spec.ts.
  *
- * - qualifie : tous les critères obligatoires à « oui », aucun critère contredit, aucun signal bloquant, score ≥ seuil ;
- * - non_qualifie : un critère (obligatoire ou non) contredit, hors cible, entreprise fermée au registre, ou site
- *   injoignable sans aucune autre preuve d'existence ;
- * - a_verifier : tout le reste (incertitude, contact invalide, score sous le seuil…).
+ * - qualifie: every mandatory criterion is “yes”, no criterion is contradicted, no blocking signal, score ≥ threshold;
+ * - non_qualifie: a criterion (mandatory or not) is contradicted, off target, company closed in the register, or site
+ *   unreachable with no other proof that it exists;
+ * - a_verifier: everything else (uncertainty, invalid contact, score under the threshold…).
  */
 
 import { dropTrunkZero, nanpCountry, searchFit } from '../../../../sdk/server.js';
@@ -19,9 +18,9 @@ import type {
   QualificationReason,
 } from '../../shared/types.js';
 
-// --- Téléphone -------------------------------------------------------------------------------------------------------
+// --- Phone -----------------------------------------------------------------------------------------------------------
 
-/** Indicatif et forme nationale (0 + chiffres) des pays où l'on prospecte en priorité */
+/** Dialing code and national form (0 + digits) of the countries we prospect first */
 const NATIONAL_FORMATS: Record<string, { code: string; national: RegExp }> = {
   FR: { code: '33', national: /^0([1-9]\d{8})$/ },
   CH: { code: '41', national: /^0([1-9]\d{8})$/ },
@@ -29,7 +28,7 @@ const NATIONAL_FORMATS: Record<string, { code: string; national: RegExp }> = {
   LU: { code: '352', national: /^(\d{6,11})$/ },
 };
 
-/** Nombre de chiffres après l'indicatif, par indicatif connu */
+/** Number of digits after the dialing code, per known code */
 const SUBSCRIBER_LENGTH: Record<string, RegExp> = {
   '33': /^[1-9]\d{8}$/,
   '41': /^[1-9]\d{8}$/,
@@ -39,7 +38,7 @@ const SUBSCRIBER_LENGTH: Record<string, RegExp> = {
 
 const COUNTRY_OF_CODE: Record<string, string> = { '33': 'FR', '41': 'CH', '32': 'BE', '352': 'LU' };
 
-/** Indicatif d'un numéro E.164 parmi ceux qu'on connaît (le plus long d'abord) */
+/** Dialing code of an E.164 number among those we know (longest first) */
 function callingCode(e164: string): string | null {
   const digits = e164.slice(1);
   for (const code of ['352', '33', '41', '32']) if (digits.startsWith(code)) return code;
@@ -48,9 +47,9 @@ function callingCode(e164: string): string | null {
 }
 
 /**
- * Téléphone lu dans le pays du candidat : passé en E.164, puis jugé plausible (longueur selon l'indicatif, indicatif
- * régional nord-américain réel). Un numéro national d'un pays qu'on ne sait pas lire est « invalide » : on ne le
- * présente jamais comme bon.
+ * Phone number read in the candidate's country: converted to E.164, then judged plausible (length for the dialing code,
+ * real North American area code). A national number from a country we cannot read is “invalid”: we never present it as
+ * good.
  */
 export function checkPhoneNumber(
   raw: string | null | undefined,
@@ -117,9 +116,10 @@ export function checkPhoneNumber(
   return { status: 'valid', raw: value, e164, detail: null };
 }
 
-// --- E-mail ------------------------------------------------------------------------------------------------------------
+// --- Email
+// -------------------------------------------------------------------------------------------------------------
 
-/** Syntaxe d'une adresse (partie locale raisonnable, domaine avec un point et une extension alphabétique) */
+/** Syntax of an address (reasonable local part, domain with a dot and an alphabetic extension) */
 export function emailSyntax(
   raw: string | null | undefined,
 ): { email: string; domain: string } | null {
@@ -139,7 +139,7 @@ export function emailSyntax(
   return { email: value, domain: match[2]! };
 }
 
-/** Domaines d'exemple ou de remplissage : jamais de vraies boîtes */
+/** Example or filler domains: never real mailboxes */
 const PLACEHOLDER_DOMAINS = new Set([
   'example.com',
   'example.org',
@@ -153,9 +153,10 @@ export function isPlaceholderDomain(domain: string): boolean {
   return PLACEHOLDER_DOMAINS.has(domain);
 }
 
-// --- Entreprise --------------------------------------------------------------------------------------------------------
+// --- Company
+// -----------------------------------------------------------------------------------------------------------
 
-/** Libellés des codes NAF les plus fréquents chez les studios et les lieux */
+/** Labels of the most common NAF codes among studios and venues */
 const NAF_LABELS: Record<string, string> = {
   '59.20Z': 'Enregistrement sonore et édition musicale',
   '59.11A': 'Production de films et programmes pour la télévision',
@@ -185,10 +186,11 @@ export function nafLabel(code: string | null | undefined): string | null {
   return code ? (NAF_LABELS[code.toUpperCase()] ?? null) : null;
 }
 
-// --- Qualification -----------------------------------------------------------------------------------------------------
+// --- Qualification
+// -----------------------------------------------------------------------------------------------------
 
 export interface QualificationInput {
-  /** Libellés des critères obligatoires, alignés sur `mandatory` */
+  /** Labels of the mandatory criteria, aligned with `mandatory` */
   mandatoryLabels: readonly string[];
   mandatory: readonly DiscoveryCriterionResult[];
   criteria: readonly DiscoveryCriterionResult[];
@@ -219,13 +221,13 @@ function emailReason(email: EmailCheck): QualificationReason | null {
   }
 }
 
-/** Qualification et raisons lisibles, dans l'ordre : bloquants, puis à vérifier, puis contrôles passés */
+/** Qualification and readable reasons, in order: blocking, then to check, then passed checks */
 export function qualify(input: QualificationInput): DiscoveryQualificationResult {
   const danger: string[] = [];
   const warn: string[] = [];
   const ok: string[] = [];
 
-  // Critères obligatoires
+  // Mandatory criteria
   input.mandatoryLabels.forEach((label, index) => {
     const result = input.mandatory[index];
     if (!result) warn.push(`Non vérifié : ${label}`);
@@ -237,7 +239,7 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
     input.mandatoryLabels.every((_, index) => input.mandatory[index]?.verdict === 'yes');
   if (mandatoryOk) ok.push('Critères obligatoires remplis');
 
-  // Critères de l'utilisateur
+  // User's criteria
   const contradicted = input.criteria.filter((criterion) => criterion.verdict === 'no');
   for (const criterion of contradicted)
     danger.push(`Critère non rempli : ${short(criterion.criterion)}`);
@@ -247,7 +249,7 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
 
   if (input.entityType === 'other') danger.push(searchFit().outOfScope);
 
-  // Contrôles automatiques
+  // Automatic checks
   const checks = input.checks;
   let blockingFlag = false;
   if (!checks) {
@@ -260,7 +262,7 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
         `Entreprise fermée au registre${company.officialName ? ` (${company.officialName})` : ''}`,
       );
     } else if (company.status === 'closed') {
-      // Trouvée seulement par nom et ville : souvent une homonyme, jamais une raison d'écarter
+      // Found only by name and city: often a namesake, never a reason to discard
       warn.push(
         `Entreprise homonyme fermée au registre${company.officialName ? ` (${company.officialName})` : ''} : à confirmer`,
       );
@@ -323,8 +325,8 @@ export function qualify(input: QualificationInput): DiscoveryQualificationResult
 }
 
 /**
- * Avertissements qui n'empêchent pas « qualifié » : critères de l'utilisateur incertains (le score les compte déjà),
- * pas d'e-mail confirmé quand le téléphone est bon, indicatif d'un pays voisin.
+ * Warnings that do not prevent “qualified”: uncertain user criteria (the score already counts them), no confirmed email
+ * when the phone number is good, dialing code of a neighboring country.
  */
 function isSoftWarning(text: string): boolean {
   return (

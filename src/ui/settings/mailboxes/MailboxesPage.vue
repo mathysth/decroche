@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Boîtes d'envoi : d'où partent les e-mails, et si chacune marche */
+/** Sending mailboxes: where e-mails leave from, and whether each one works */
 import { computed } from 'vue';
 
 import type { OutboxResponse, PollReport, SendingSettings } from '../../../shared/outbox';
@@ -103,7 +103,9 @@ async function save(fields: Partial<SendingSettings>): Promise<void> {
           </span>
           <Icon name="chevronRight" :size="18" />
         </RouterLink>
-        <!-- Sans la clé, le serveur n'ouvre aucune boîte : il répondrait « rien de nouveau » sans avoir rien lu -->
+        <!--
+          Without the key, the server opens no mailbox: it would answer “nothing new” without having read anything
+        -->
         <div v-if="outbox!.encryptionReady" class="cell">
           <div class="label">
             {{ tr('Réponses') }}

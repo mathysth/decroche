@@ -1,4 +1,4 @@
-/** File, validation, envoi et lecture sur une vraie base jetable ; seul le SMTP est simulé */
+/** Queue, approval, sending and reading on a real throwaway database; only SMTP is simulated */
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -42,7 +42,7 @@ import {
 } from './store.js';
 
 const send = vi.spyOn(SmtpSender.prototype, 'send');
-/** Un mardi ouvré, 10 h à Paris */
+/** A business Tuesday, 10 am in Paris */
 const NOW = new Date('2027-01-12T09:00:00.000Z');
 vi.useFakeTimers({ toFake: ['Date'], now: NOW });
 afterAll(() => vi.useRealTimers());
@@ -87,7 +87,7 @@ const queued = async () => {
   expect((await enqueueLeads([leadId])).done).toEqual([leadId]);
   return emails()[0]!;
 };
-/** E-mail validé et échu */
+/** E-mail approved and due */
 const due = async () => {
   const email = await queued();
   expect((await approveEmails([email.id])).done).toEqual([email.id]);
@@ -180,7 +180,7 @@ describe('envoi', () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(emails()[0]).toMatchObject({ status: 'failed' });
     expect(emails()[0]!.error).toContain('Messages envoyés');
-    // Il était bien arrivé : la réponse « stop » compte
+    // It had arrived after all: the “stop” reply counts
     const source = `From: patron@studio.fr\r\nIn-Reply-To: ${emails()[0]!.message_id}\r\nSubject: Re: Bonjour\r\n\r\nstop\r\n`;
     const { kind } = await handleMessage(getMailboxRow(mailboxId)!, '1', 1, Buffer.from(source));
     expect(kind).toBe('unsubscribe');
@@ -237,7 +237,7 @@ describe('relances allumées après un premier e-mail envoyé à la main', () =>
     await sendDueEmails(NOW);
     expect(send).toHaveBeenCalledTimes(1);
     expect(emails()[1]!.step).toBe('follow_up_2');
-    // Quatre jours plus tard, un samedi : le lundi suivant
+    // Four days later, a Saturday: the following Monday
     expect(emails()[1]!.scheduled_for!.slice(0, 10)).toBe('2027-01-18');
   });
 
@@ -303,7 +303,7 @@ describe('messages reçus', () => {
     } finally {
       db().exec('DROP TRIGGER broken;');
     }
-    // Rien n'a été appliqué à moitié
+    // Nothing was half applied
     expect(latestSequence(leadId)!.status).toBe('active');
     expect(db().prepare('SELECT kind FROM inbound_emails').all()).toEqual([{ kind: 'unreadable' }]);
     expect((await handleMessage(mailbox, '1', 8, source)).kind).toBe('reply');

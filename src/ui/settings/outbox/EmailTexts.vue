@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les quatre e-mails d'un client tels qu'ils partiront, pour les relire avant de valider */
+/** A client's four e-mails as they will be sent, to reread them before approving */
 import { computed, ref, watch } from 'vue';
 
 import { EMAIL_KINDS, TEXT_KIND_LABELS, type LeadDetail } from '../../../shared/types';
@@ -12,7 +12,7 @@ import LoadState from '../shared/LoadState.vue';
 
 const props = defineProps<{
   leadId: number;
-  /** Quand il est arrivé dans « À valider » */
+  /** When it arrived in “To approve” */
   since: string;
 }>();
 
@@ -23,14 +23,14 @@ const emails = computed(() =>
   EMAIL_KINDS.flatMap((kind) => lead.value?.texts.find((text) => text.kind === kind) ?? []),
 );
 
-/** Une relance part dans le même fil que le premier e-mail : c'est l'objet de celui-ci qu'on lira */
+/** A follow-up goes in the same thread as the first e-mail: its subject is the one that will be read */
 function subjectOf({ kind, subject }: { kind: string; subject: string | null }): string | null {
   const [first] = emails.value;
   if (kind === 'email_after_call' || first?.kind !== 'email_after_call') return subject;
   return `Re: ${(first.subject ?? '').replace(/^\s*(re\s*:\s*)+/i, '')}`;
 }
 
-/** Les liens sont mis au moment de l'envoi ; ceux qu'on connaît déjà s'affichent */
+/** Links are inserted at sending time; those already known are shown */
 const withLinks = (body: string): string =>
   emailTokens.value.reduce(
     (text, { token, pending, value }) =>

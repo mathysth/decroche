@@ -1,7 +1,6 @@
 /**
- * Thèmes de départ des raisons de refus, insérés par la migration 14. Ensuite, la liste se gère depuis la
- * page « Refus » (renommer, accepter ou fusionner les thèmes proposés par l'IA). Aucune dépendance : la migration
- * l'importe.
+ * Starting themes for refusal reasons, inserted by migration 14. After that, the list is managed from the “Refusals”
+ * page (rename, accept or merge the themes proposed by the AI). No dependencies: the migration imports it.
  */
 export interface SeedTheme {
   slug: string;

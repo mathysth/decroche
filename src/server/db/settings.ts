@@ -1,4 +1,4 @@
-/** Réglages gardés sous une clé, en texte ou en JSON (table settings) */
+/** Settings kept under a key, as text or JSON (settings table) */
 import { db, nowIso } from './index.js';
 
 export function readSetting(key: string): string | null {
@@ -7,7 +7,7 @@ export function readSetting(key: string): string | null {
   return row?.value ?? null;
 }
 
-/** `null` : réglage effacé, retour à la valeur proposée */
+/** `null`: setting cleared, back to the suggested value */
 export function writeSetting(key: string, value: string | null): void {
   if (value === null) db().prepare('DELETE FROM settings WHERE key = ?').run(key);
   else

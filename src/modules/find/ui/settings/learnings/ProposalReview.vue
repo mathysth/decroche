@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce qu'elle a compris de tes raisons : est-ce vrai ? On décoche ce qui est faux, on corrige les mots, on garde. Rien ne
- * change avant.
+ * What it has understood from your reasons: is it true? Untick what is wrong, correct the words, keep. Nothing changes
+ * before that.
  */
 import { computed, ref } from 'vue';
 
@@ -119,7 +119,7 @@ const from = (change: RuleChange): string | undefined =>
   margin: var(--s2) 0 var(--s4);
 }
 
-/* Sous le texte de la case, pas sous la case */
+/* Under the checkbox text, not under the checkbox */
 .body {
   width: auto;
   margin-left: 30px;

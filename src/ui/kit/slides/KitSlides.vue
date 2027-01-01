@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une présentation : les diapos à gauche, celle qu'on écrit au milieu, plein écran pour la montrer, PDF pour l'envoyer */
+/** A presentation: slides on the left, the one being written in the middle, full screen to show it, PDF to send it */
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -69,7 +69,7 @@ function act(key: string): void {
   if (key === 'down' || key === 'copy') at.value = index.value + 1;
 }
 
-/* ---- Le graphique d'une diapo ---------------------------------------------------------------------------------------- */
+/* ---- The chart of a slide -------------------------------------------------------------------------------------------- */
 const values = ref<{ text: string; type: ChartType } | null>(null);
 const TYPES = [
   { value: 'bar' as const, label: tr('Barres') },
@@ -89,14 +89,14 @@ async function saveValues(): Promise<void> {
   values.value = null;
 }
 
-/* ---- Montrer ------------------------------------------------------------------------------------------------------------ */
+/* ---- Show --------------------------------------------------------------------------------------------------------------- */
 const stage = ref<HTMLElement | null>(null);
 const showing = ref(false);
 async function present(): Promise<void> {
   showing.value = true;
   await nextTick();
   stage.value?.focus();
-  // Refusé par certains téléphones : la diapo remplit quand même la page
+  // Refused by some phones: the slide still fills the page
   await stage.value?.requestFullscreen?.().catch(() => undefined);
 }
 function stop(): void {
@@ -120,7 +120,7 @@ const printing = ref(false);
 async function print(): Promise<void> {
   printing.value = true;
   await nextTick();
-  // Le temps que les graphiques se mesurent
+  // Time for the charts to measure themselves
   await new Promise((resolve) => setTimeout(resolve, 150));
   window.print();
   printing.value = false;

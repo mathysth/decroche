@@ -1,7 +1,7 @@
-/** Un fichier déposé n'importe où dans la page : lâché à côté d'une zone, le navigateur l'ouvrirait à la place de l'appli */
+/** A file dropped anywhere on the page: released next to a drop zone, the browser would open it instead of the app */
 import { onMounted, onUnmounted, ref } from 'vue';
 
-/** Vrai pendant qu'un fichier passe au-dessus de la page */
+/** True while a file is being dragged over the page */
 export function useDrop(take: (file: File | undefined) => void) {
   const dragging = ref(false);
 
@@ -11,7 +11,7 @@ export function useDrop(take: (file: File | undefined) => void) {
     dragging.value = true;
   }
   function leave(event: DragEvent): void {
-    // Passer d'un élément à un autre n'est pas quitter la page
+    // Moving from one element to another isn't leaving the page
     if (!event.relatedTarget) dragging.value = false;
   }
   function drop(event: DragEvent): void {

@@ -1,6 +1,6 @@
 /**
- * Concurrents devient un module comme les autres (modules/competitors) : ses fiches, ses prix et ses liens rejoignent
- * `builder_records`. Les anciennes tables restent telles quelles, pour revenir en arrière.
+ * Competitors becomes a module like any other (modules/competitors): its records, prices and links move to
+ * `builder_records`. The old tables stay as they are, so we can go back.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -12,7 +12,7 @@ const parsed = (text: unknown): unknown => (typeof text === 'string' ? JSON.pars
 export function competitorsToRecords(database: DatabaseSync): void {
   const all = (sql: string) => database.prepare(sql).all() as Row[];
   const competitors = all('SELECT * FROM competitors ORDER BY id');
-  /** Ancien numéro → nouveau */
+  /** Old number → new */
   const ids = new Map<number, number>();
   if (competitors.length) {
     const now = new Date().toISOString();
@@ -72,13 +72,13 @@ export function competitorsToRecords(database: DatabaseSync): void {
       );
     for (const row of all('SELECT * FROM lead_competitors'))
       add('clients', { competitorId: ids.get(Number(row.competitor_id)) }, { leadId: row.lead_id });
-    // Une fiche déjà gardée a passé ses concurrents à son client
+    // A record already kept has passed its competitors to its client
     for (const row of all(
       `SELECT links.* FROM discovery_item_competitors links
        JOIN discovery_items ON discovery_items.id = links.item_id WHERE lead_id IS NULL`,
     ))
       add('found', { foundId: row.item_id, competitorId: ids.get(Number(row.competitor_id)) }, {});
-    // Le prix est à toute l'équipe ; qui l'a dit et sa note, à ceux qui suivent ce client
+    // The price belongs to the whole team; who said it and their note, to those who follow this client
     for (const row of all('SELECT * FROM competitor_prices ORDER BY id')) {
       const competitorId = ids.get(Number(row.competitor_id));
       const at = { by: row.user_id, created: row.created_at };
@@ -100,7 +100,7 @@ export function competitorsToRecords(database: DatabaseSync): void {
     }
   }
 
-  /* Listes enregistrées : le filtre « Déjà chez » retient le nom, plus le numéro */
+  /* Saved lists: the “Already with” filter keeps the name, no longer the number */
   const FILTER = 'competitors:competitor';
   const nameOf = new Map(competitors.map(({ id, name }) => [id, String(name).slice(0, 80)]));
   const save = database.prepare('UPDATE lead_views SET filters_json = ? WHERE id = ?');
@@ -113,7 +113,7 @@ export function competitorsToRecords(database: DatabaseSync): void {
       excluded?: { modules?: Record<string, unknown[]> };
     };
     const before = JSON.stringify(filters);
-    // D'avant les modules : un champ du noyau
+    // From before modules: a core field
     if (filters.competitors) {
       if (filters.competitors.length) (filters.modules ??= {})[FILTER] ??= filters.competitors;
       delete filters.competitors;
@@ -125,7 +125,7 @@ export function competitorsToRecords(database: DatabaseSync): void {
     if (after !== before) save.run(after, id!);
   }
 
-  /* Le menu et la page d'un client gardent chaque chose à sa place */
+  /* The menu and a client's page keep everything in its place */
   database.exec(`
     UPDATE settings SET value =
         replace(replace(value, '"sales.competitors"', '"m.competitors"'), '"competitors:linked"', '"builder:competitors"')

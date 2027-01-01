@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Valeur modifiable sur place : clic pour éditer, Entrée pour enregistrer, Échap pour annuler. Au clavier, le
- * focus revient d'où il est parti. Quand le clic fait déjà autre chose (copier un numéro, ouvrir un site), le contenu va
- * dans le slot et un crayon ouvre la saisie.
+ * Value editable in place: click to edit, Enter to save, Escape to cancel. With the keyboard, focus returns to where it
+ * came from. When a click already does something else (copy a number, open a site), the content goes in the slot and a
+ * pencil opens the input.
  */
 import { nextTick, ref } from 'vue';
 
@@ -42,7 +42,7 @@ function commit(): void {
   if (draft.value.trim() !== (props.value ?? '').trim()) emit('save', draft.value.trim());
 }
 
-/** Entrée ou Échap : la saisie disparaît, sans ça le focus repartirait en haut de la page */
+/** Enter or Escape: the input disappears, and without this focus would go back to the top of the page */
 async function close(end: () => void): Promise<void> {
   end();
   await nextTick();
@@ -186,7 +186,7 @@ async function close(end: () => void): Promise<void> {
   }
 }
 
-/* 44 px au doigt, sans écarter les lignes */
+/* 44 px for touch, without spreading the lines apart */
 @media (max-width: 860px) {
   .inline-value,
   .inline-input {

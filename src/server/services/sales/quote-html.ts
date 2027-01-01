@@ -1,4 +1,4 @@
-/** Page A4 d'un devis ; fonction pure, imprimée en PDF par quote-pdf.ts */
+/** A4 page of a quote; pure function, printed to PDF by quote-pdf.ts */
 import { formatter, quoteDiscountCents } from '../../../shared/base/index.js';
 
 import {

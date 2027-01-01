@@ -1,4 +1,4 @@
-/** Contexte partagé par les onglets du panneau d'un prospect : la fiche chargée et l'exécution des actions */
+/** Context shared by the tabs of a lead's panel: the loaded record and action execution */
 import { inject, type InjectionKey, type Ref } from 'vue';
 
 import type { LeadDetail } from '../../../shared/types';
@@ -6,9 +6,9 @@ import type { LeadDetail } from '../../../shared/types';
 export interface LeadContext {
   id: Ref<number>;
   lead: Ref<LeadDetail | null>;
-  /** Nom de l'action en cours (boutons désactivés pendant ce temps) */
+  /** Name of the running action (buttons disabled meanwhile) */
   busy: Ref<string | null>;
-  /** Lance une action ; si elle renvoie la fiche, elle remplace la fiche affichée. Erreurs en toast. */
+  /** Runs an action; if it returns the record, it replaces the displayed one. Errors as toasts. */
   act: (
     name: string,
     action: () => Promise<LeadDetail | void>,

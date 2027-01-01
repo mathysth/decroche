@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Étiquettes : communes à toute l'équipe, on les crée aussi depuis les infos d'un client */
+/** Tags: shared by the whole team, they can also be created from a client's info */
 import { computed, ref } from 'vue';
 
 import type { LeadTag } from '../../../shared/tags';

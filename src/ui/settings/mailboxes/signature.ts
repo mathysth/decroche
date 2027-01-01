@@ -1,13 +1,13 @@
 /**
- * Signature collée d'une autre messagerie : on garde sa mise en page (tableaux, couleurs, logo), rien qui s'exécute. Les
- * messageries retirent de toute façon le reste.
+ * Signature pasted from another mail client: we keep its layout (tables, colors, logo), nothing that executes. Mail
+ * clients strip the rest anyway.
  */
 const KEPT = new Set(
   'A B STRONG I EM U BR P DIV SPAN TABLE TBODY THEAD TR TD TH IMG HR UL OL LI FONT SMALL SUP H1 H2 H3 H4'.split(
     ' ',
   ),
 );
-/** Retirés avec ce qu'ils contiennent ; les autres balises inconnues laissent leur contenu */
+/** Removed along with their contents; other unknown tags leave their contents */
 const DROPPED = new Set(
   'SCRIPT STYLE HEAD TITLE META LINK IFRAME OBJECT EMBED TEMPLATE SVG'.split(' '),
 );
@@ -22,13 +22,13 @@ const UNSAFE_STYLE = /url\s*\(|expression|position|@import|^\s*(?:-|mso)/i;
 
 export interface CleanSignature {
   html: string;
-  /** Images que ses clients n'auraient pas pu voir : liées à la messagerie d'où vient la signature */
+  /** Images your clients could not have seen: linked to the mail client the signature comes from */
   lostImages: number;
 }
 
 /**
- * Une signature en HTML peut ranger ses styles à part (`<style>`) : beaucoup de messageries les ignorent. Chacun est posé sur
- * les éléments qu'il vise ; ce qui est écrit sur un élément garde le dessus.
+ * An HTML signature may keep its styles apart (`<style>`): many mail clients ignore them. Each one is applied to the
+ * elements it targets; what is written on an element still wins.
  */
 function inlineStyles(page: Document): void {
   const css = [...page.querySelectorAll('style')].map((style) => style.textContent).join('\n');
@@ -45,7 +45,7 @@ function inlineStyles(page: Document): void {
     element.setAttribute('style', style + (element.getAttribute('style') ?? ''));
 }
 
-/** Du code HTML copié tel quel, et non un texte mis en forme */
+/** HTML code copied as is, not formatted text */
 export const looksLikeHtml = (text: string): boolean =>
   /^\s*<(?:!doctype|!--|[a-z][a-z0-9]*[\s>/])[\s\S]*>\s*$/i.test(text);
 
@@ -81,7 +81,7 @@ export function cleanSignature(html: string): CleanSignature {
         element.setAttribute(
           'style',
           value
-            // Un « ; » dans une adresse data: ne compte pas : la règle part en entier avec son url()
+            // A “;” inside a data: address does not count: the rule is removed entirely with its url()
             .split(/;(?![^(]*\))/)
             .filter((rule) => rule.trim() && !UNSAFE_STYLE.test(rule))
             .join(';'),
@@ -93,7 +93,7 @@ export function cleanSignature(html: string): CleanSignature {
 }
 
 const LOGO_WIDTH = 320;
-/** Un logo prêt à partir : réduit au double de sa taille affichée, pour rester net sans alourdir chaque e-mail */
+/** A logo ready to send: shrunk to twice its displayed size, to stay sharp without weighing down each e-mail */
 export async function logoHtml(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const width = Math.min(bitmap.width, LOGO_WIDTH);

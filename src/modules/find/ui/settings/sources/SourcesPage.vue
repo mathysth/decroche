@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Sources : où l'on cherche, quels clients, et ce qui manque pour chercher mieux */
+/** Sources: where we search, which clients, and what is missing to search better */
 import { computed, ref } from 'vue';
 
 import {
@@ -47,13 +47,13 @@ async function change(what: SourcesChange): Promise<boolean> {
   return !!(await run('save', () => save(what).then(() => true)));
 }
 
-/* ---- Où chercher --------------------------------------------------------------------------------------------------------- */
+/* ---- Where to search ----------------------------------------------------------------------------------------------------- */
 async function use(source: DiscoverySourceId, on: boolean): Promise<void> {
   if (await change(({ enabled }) => ({ enabled: { ...enabled, [source]: on } })))
     toast(tr('C’est noté'));
 }
 
-/* ---- Quels clients -------------------------------------------------------------------------------------------------------- */
+/* ---- Which clients -------------------------------------------------------------------------------------------------------- */
 const kinds = computed(() =>
   data.value!.settings.placeKinds.map((kind) => ({
     kind,
@@ -65,10 +65,10 @@ async function lookFor(kind: PlaceKindId, on: boolean): Promise<void> {
     toast(tr('C’est noté'));
 }
 
-/** Type en cours d'écriture ; `new` pour un nouveau */
+/** Type being written; `new` for a new one */
 const editing = ref<BusinessType | 'new' | null>(null);
 const TYPES = '/modules/find/sources/types';
-/** Il se choisit partout où l'on dit le genre d'un client */
+/** It can be picked everywhere a client's kind is stated */
 async function takeTypes(settings: SourcesSettingsResponse): Promise<void> {
   data.value = { ...data.value!, settings };
   editing.value = null;
@@ -95,8 +95,8 @@ async function removeType({ id, label }: BusinessType): Promise<void> {
   if (next) await takeTypes(next);
 }
 
-/* ---- Plus de réglages ------------------------------------------------------------------------------------------------------- */
-/** Le serveur mesure une zone en degrés ; on la dit en kilomètres */
+/* ---- More settings ---------------------------------------------------------------------------------------------------------- */
+/** The server measures an area in degrees; we state it in kilometers */
 const KM_PER_DEGREE = 111;
 
 async function reset(): Promise<void> {
@@ -255,7 +255,7 @@ async function reset(): Promise<void> {
 </template>
 
 <style scoped>
-/* Deux gestes sur une ligne : le nom ouvre la source, l'interrupteur la coupe */
+/* Two actions on one row: the name opens the source, the switch turns it off */
 .source {
   gap: 0;
   padding: 0 var(--s5) 0 0;
@@ -281,7 +281,7 @@ async function reset(): Promise<void> {
   background: var(--raised);
 }
 
-/* Le bloc coupe ce qui dépasse */
+/* The block cuts off whatever overflows */
 .open:focus-visible {
   outline-offset: -2px;
 }

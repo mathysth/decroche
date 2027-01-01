@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Étapes ou tableau sans personne : pourquoi, et de quoi en sortir. */
+/** Stages or table with no one: why, and how to get out of it. */
 import { computed } from 'vue';
 
 import { tr } from '../../../shared/i18n';

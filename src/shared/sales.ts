@@ -1,14 +1,14 @@
 import type { DiscountRule } from './base/index.js';
 /**
- * Ventes suivies à la main : ce qui a été vendu à un client (produits du catalogue ou lignes libres), ce qu'il a
- * payé, et les devis. Un simple carnet : rien n'est lu ni écrit ailleurs, et ce n'est pas une facturation.
+ * Sales tracked by hand: what was sold to a client (catalog products or free lines), what they paid, and the quotes. A
+ * simple ledger: nothing is read or written elsewhere, and this is not invoicing.
  */
 import { tr } from './i18n.js';
 
-/** Ce qu'on compte vendre à un prospect, noté avant l'appel */
+/** What we plan to sell to a prospect, noted before the call */
 export interface SalesPlan {
   productIds: number[];
-  /** Champs de ces produits remplis sur la fiche : identifiant du champ → valeur */
+  /** Fields of these products filled in on the record: field identifier → value */
   values?: Record<string, string>;
 }
 
@@ -19,9 +19,9 @@ export const PRODUCT_FIELD_TYPE_LABELS: Record<ProductFieldType, string> = {
   text: tr('Texte'),
 };
 
-/** Champ qu'un produit ajoute à la fiche des prospects à qui on compte le vendre */
+/** Field that a product adds to the record of prospects we plan to sell it to */
 export interface ProductField {
-  /** Unique dans tout le catalogue ; ne change pas quand le champ est renommé */
+  /** Unique across the whole catalog; does not change when the field is renamed */
   id: string;
   label: string;
   type: ProductFieldType;
@@ -35,10 +35,7 @@ export const BILLING_LABELS: Record<Billing, string> = {
   yearly: tr('Par an'),
 };
 
-/**
- * Produit du catalogue. Prix fixe : `priceMinCents` seul ; tranche : les deux ; les deux à null : à définir
- * avec le client.
- */
+/** Catalog product. Fixed price: `priceMinCents` alone; range: both; both null: to be defined with the client. */
 export interface Product {
   id: number;
   name: string;
@@ -46,19 +43,19 @@ export interface Product {
   priceMinCents: number | null;
   priceMaxCents: number | null;
   billing: Billing;
-  /** Plus proposé, mais les clients et ventes qui l'utilisent le gardent */
+  /** No longer offered, but the clients and sales that use it keep it */
   archived: boolean;
   fields: ProductField[];
 }
 
-/** « Abonnement, Site web » */
+/** “Subscription, Website” */
 export function salesPlanText(plan: SalesPlan, products: readonly Product[]): string {
   return plan.productIds
     .flatMap((id) => products.find((product) => product.id === id)?.name ?? [])
     .join(', ');
 }
 
-/** « Lien du site : https://…, Accès : … », champs vides exclus */
+/** “Site link: https://…, Access: …”, empty fields excluded */
 export function salesPlanValuesText(plan: SalesPlan, products: readonly Product[]): string {
   return products
     .filter((product) => plan.productIds.includes(product.id))
@@ -67,7 +64,7 @@ export function salesPlanValuesText(plan: SalesPlan, products: readonly Product[
     .join(', ');
 }
 
-/** Nouvelle ligne de vente : un prix fixe est repris, une tranche laisse le montant à saisir (null) */
+/** New sale line: a fixed price is carried over, a range leaves the amount to be entered (null) */
 export function lineFromProduct(
   product: Product,
 ): Omit<SaleLine, 'amountCents'> & { amountCents: number | null } {
@@ -80,7 +77,7 @@ export function lineFromProduct(
   };
 }
 
-/** `ended` : client parti, l'abonnement ne compte plus ; ce qui a été vendu une fois compte toujours */
+/** `ended`: client gone, the subscription no longer counts; what was sold once still counts */
 export const SALE_STATUSES = [
   'proposed',
   'sold',
@@ -103,16 +100,16 @@ export type SaleDiscount = DiscountRule & { label: string | null; description?: 
 export interface SaleLinePrice {
   grossCents: number;
   discount: SaleDiscount | null;
-  /** La règle globale est conservée sur la première ligne de paiement unique. */
+  /** The global rule is kept on the first one-off payment line. */
   totalDiscount: SaleDiscount | null;
   totalShareCents: number;
 }
 
 export interface SaleLine {
-  /** Produit du catalogue dont vient la ligne ; null : ligne libre */
+  /** Catalog product the line comes from; null: free line */
   productId: number | null;
   label: string;
-  /** Imprimée sous le libellé dans le devis */
+  /** Printed under the label in the quote */
   description: string | null;
   amountCents: number;
   billing: Billing;
@@ -122,9 +119,9 @@ export interface SaleLine {
 export interface SalePayment {
   id: number;
   amountCents: number;
-  /** Paiement d'un abonnement : il ne réduit pas le reste à payer du montant vendu une fois */
+  /** Subscription payment: it does not reduce the balance due on the one-off amount */
   recurring: boolean;
-  /** Jour civil, AAAA-MM-JJ */
+  /** Calendar day, YYYY-MM-DD */
   paidOn: string;
   note: string | null;
 }
@@ -138,34 +135,37 @@ export interface SaleQuote {
 }
 
 export interface SaleSchedule {
-  /** Dû à ce jour, moins ce qui est payé */
+  /** Due to date, minus what is paid */
   dueCents: number;
-  /** L'abonnement court en ce moment */
+  /** The subscription is currently running */
   active: boolean;
-  /** Échéance par échéance, quand elles sont connues */
+  /** Due date by due date, when they are known */
   payments?: TrackedPayment[];
 }
 
-/** Un paiement convenu */
+/** An agreed payment */
 export interface PlannedPayment {
-  /** AAAA-MM-JJ */
+  /** YYYY-MM-DD */
   dueOn: string;
   amountCents: number;
-  /** Échéance d'un abonnement : seuls les paiements d'abonnement la règlent */
+  /** Subscription due date: only subscription payments settle it */
   recurring: boolean;
   label: string | null;
 }
 export interface TrackedPayment extends PlannedPayment {
   paidCents: number;
 }
-/** Échéancier convenu avec le client. `startsOn`, `endsOn` (exclu) : quand court son abonnement ; null : sans limite. */
+/**
+ * Payment schedule agreed with the client. `startsOn`, `endsOn` (excluded): when their subscription runs; null: no
+ * limit.
+ */
 export interface PaymentPlan {
   startsOn: string | null;
   endsOn: string | null;
   payments: PlannedPayment[];
 }
 
-/** Ce qui est dû et payé à ce jour : un versement règle les échéances les plus anciennes de sa sorte */
+/** What is due and paid to date: a payment settles the oldest due dates of its kind */
 export function trackPlan(
   { startsOn, endsOn, payments }: PaymentPlan,
   received: readonly Pick<SalePayment, 'amountCents' | 'recurring' | 'paidOn'>[],
@@ -195,29 +195,29 @@ export function trackPlan(
 
 export interface Sale {
   id: number;
-  /** Null : prospect supprimé depuis */
+  /** Null: prospect deleted since */
   leadId: number | null;
   clientName: string;
   status: SaleStatus;
   soldOn: string | null;
-  /** Acompte demandé à la commande, en % de ce qui est vendu une fois (0 : aucun) */
+  /** Deposit asked on order, as a % of what is sold once (0: none) */
   depositPercent: number;
   lines: SaleLine[];
   notes: string | null;
   userName: string | null;
   payments: SalePayment[];
   quotes: SaleQuote[];
-  /** Échéancier convenu ; sans lui, tout ce qui est vendu une fois est dû dès la vente */
+  /** Agreed payment schedule; without it, everything sold once is due at the sale */
   schedule?: SaleSchedule | null;
-  /** Ce que chaque module allumé sait de cette vente */
+  /** What each enabled module knows about this sale */
   modules?: Record<string, unknown>;
 }
 
-/** Textes d'un devis que l'IA peut proposer, et leur longueur */
+/** Quote texts the AI can suggest, and their length */
 export const QUOTE_TEXT_LIMITS = { quoteDetails: 5000, lineDescription: 2000 } as const;
 export type QuoteTextField = keyof typeof QUOTE_TEXT_LIMITS;
 
-/** Émetteur du devis */
+/** Quote issuer */
 export interface QuoteSeller {
   name: string;
   legalForm: string;
@@ -225,7 +225,7 @@ export interface QuoteSeller {
   siret: string;
   email: string;
   phone: string;
-  /** Mention de TVA imprimée sous le total */
+  /** VAT notice printed under the total */
   vatNote: string;
 }
 
@@ -236,7 +236,7 @@ export interface QuoteClient {
   siret: string | null;
 }
 
-/** Contenu figé d'un devis : modifier la vente ensuite ne le change pas */
+/** Frozen content of a quote: changing the sale afterwards does not change it */
 export interface QuoteContent {
   seller: QuoteSeller;
   client: QuoteClient;
@@ -264,7 +264,7 @@ export function depositCents(onceCents: number, percent: number): number {
 }
 
 const CONCLUDED: readonly SaleStatus[] = ['sold', 'in_progress', 'delivered', 'ended'];
-/** Vente conclue : elle compte dans les montants */
+/** Closed sale: it counts in the amounts */
 export function isConcluded(status: SaleStatus): boolean {
   return CONCLUDED.includes(status);
 }
@@ -277,7 +277,7 @@ const paid = (sale: Sale, recurring: boolean) =>
 export interface SaleTotals extends LineTotals {
   paidOnceCents: number;
   paidRecurringCents: number;
-  /** Reste à encaisser, selon l’échéancier s’il y en a un */
+  /** Left to collect, per the payment schedule if there is one */
   dueCents: number;
 }
 
@@ -294,19 +294,19 @@ export function saleTotals(sale: Sale): SaleTotals {
 }
 
 export interface SalesSummary {
-  /** Vendu une fois ce mois-ci, hors abonnements */
+  /** Sold once this month, excluding subscriptions */
   soldMonthCents: number;
   soldCents: number;
   collectedMonthCents: number;
   collectedCents: number;
   dueCents: number;
-  /** Abonnements en cours, ramenés au mois */
+  /** Running subscriptions, brought back to a monthly amount */
   recurringMonthlyCents: number;
-  /** Clients qui en ont au moins un */
+  /** Clients who have at least one */
   subscribers: number;
 }
 
-/** `month` : AAAA-MM */
+/** `month`: YYYY-MM */
 export function salesSummary(sales: readonly Sale[], month: string): SalesSummary {
   const summary: SalesSummary = {
     soldMonthCents: 0,
@@ -331,14 +331,14 @@ export function salesSummary(sales: readonly Sale[], month: string): SalesSummar
     const recurring = totals.monthlyCents + Math.round(totals.yearlyCents / 12);
     if (sale.status !== 'ended' && sale.schedule?.active !== false && recurring > 0) {
       summary.recurringMonthlyCents += recurring;
-      // Un client supprimé depuis n'a plus que son nom
+      // A client deleted since only has their name left
       subscribers.add(sale.leadId ?? sale.clientName);
     }
   }
   return { ...summary, subscribers: subscribers.size };
 }
 
-/** « 1 490,50 € » → 149050 ; null si ce n'est pas un montant positif ou nul */
+/** “1 490,50 €” → 149050; null if it is not a positive or zero amount */
 export function parseEuros(value: string): number | null {
   const text = value.replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.');
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return null;

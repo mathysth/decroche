@@ -1,7 +1,7 @@
 /**
- * Envoi des e-mails de prospection. ManualSender : l'e-mail s'ouvre dans la messagerie du fondateur et il le marque
- * envoyé à la main (toujours disponible). SmtpSender : l'outil envoie lui-même depuis une boîte Google
- * Workspace préchauffée (Inboxkit), avec son mot de passe d'application, en SMTP.
+ * Sending prospecting emails. ManualSender: the email opens in the founder's mail client and they mark it as sent by
+ * hand (always available). SmtpSender: the tool sends by itself from a warmed-up Google Workspace mailbox (Inboxkit),
+ * with its app password, over SMTP.
  */
 
 export interface OutgoingEmail {
@@ -9,7 +9,7 @@ export interface OutgoingEmail {
   to: string;
   subject: string;
   body: string;
-  /** Envoi automatique : partie HTML, en-têtes du fil et de désinscription */
+  /** Automatic sending: HTML part, thread and unsubscribe headers */
   html?: string;
   messageId?: string;
   inReplyTo?: string | null;
@@ -18,16 +18,16 @@ export interface OutgoingEmail {
 }
 
 export type SendResult =
-  /** L'outil prépare l'e-mail, le fondateur l'envoie lui-même puis le marque envoyé */
+  /** The tool prepares the email, the founder sends it themselves then marks it as sent */
   | { mode: 'manual'; mailtoUrl: string }
-  /** Envoyé par l'outil */
+  /** Sent by the tool */
   | { mode: 'sent'; providerMessageId: string; sentAt: string }
-  /** Mode essai : tout est prêt, rien n'est parti */
+  /** Test mode: everything is ready, nothing went out */
   | { mode: 'dry_run'; providerMessageId: string; sentAt: string };
 
 export interface EmailSender {
   readonly id: 'manual' | 'smtp';
-  /** true si send() envoie vraiment l'e-mail (sinon il faut le marquer envoyé à la main) */
+  /** true if send() really sends the email (otherwise it has to be marked as sent by hand) */
   readonly automatic: boolean;
   send(email: OutgoingEmail): Promise<SendResult>;
 }

@@ -1,6 +1,6 @@
 /**
- * Ce que l'application sait faire, méthode par méthode. Chacune passe par les mêmes fonctions que les écrans : mêmes
- * vérifications, mêmes droits (un commercial ne voit que ses clients), même journal, mêmes événements.
+ * What the application can do, method by method. Each goes through the same functions as the screens: same checks, same
+ * permissions (a salesperson only sees their clients), same log, same events.
  */
 import { z } from 'zod';
 
@@ -37,7 +37,7 @@ import { files } from './files.js';
 import { web } from './web.js';
 
 const Id = z.number().int().positive();
-/** Un moment entier passe aussi : seul son jour compte */
+/** A full timestamp is accepted too: only its day counts */
 const Day = z
   .string()
   .max(40)
@@ -59,7 +59,7 @@ const slice = <T>(items: readonly T[], { limit, offset }: { limit: number; offse
 const CLIENT =
   '{ id: number; name: string; city: string | null; website: string | null; email: string | null; phone: string | null; contactName: string | null; activity: string | null; status: string; statusLabel: string; statusColor: string; role: string; tags: string[]; assignedTo: { id: number; name: string } | null; nextActionAt: string | null; emailDueAt: string | null; lastContactAt: string | null; updatedAt: string; source: string | null }';
 
-/** La couleur de son point, comme dans la liste des clients */
+/** The color of its dot, as in the client list */
 function statusColor(key: string): string {
   const status = listStatuses().find((other) => other.key === key);
   return status ? dotOf(status) : 'var(--muted)';
@@ -91,7 +91,7 @@ function clientOf(lead: LeadSummary, tags: ReadonlyMap<number, string>) {
     source: lead.source,
   };
 }
-/** Ni déjà client, ni opposé à tout contact */
+/** Neither already a client, nor opposed to any contact */
 const isProspect = ({ id, role }: LeadSummary): boolean =>
   role !== 'converti' &&
   role !== 'ne_plus_contacter' &&
@@ -282,7 +282,7 @@ const clients: CoreMethod[] = [
   }),
 ];
 
-/* ---- Appels ------------------------------------------------------------------------------------------------------- */
+/* ---- Calls -------------------------------------------------------------------------------------------------------- */
 
 const calls: CoreMethod[] = [
   defineMethod({
@@ -365,7 +365,7 @@ const calls: CoreMethod[] = [
   }),
 ];
 
-/* ---- L'équipe ----------------------------------------------------------------------------------------------- */
+/* ---- The team ----------------------------------------------------------------------------------------------- */
 
 const others: CoreMethod[] = [
   defineMethod({

@@ -1,6 +1,6 @@
 /**
- * Étiquettes des clients, chargées une fois pour toute l'interface. Communes à tous les comptes : une étiquette
- * créée depuis un client apparaît partout (liste, filtres, Réglages → Étiquettes).
+ * Client tags, loaded once for the whole interface. Shared by all accounts: a tag created from a client appears
+ * everywhere (list, filters, Settings → Tags).
  */
 import { ref } from 'vue';
 
@@ -18,14 +18,14 @@ export async function loadTags(): Promise<void> {
   setTags((await api.get<{ tags: LeadTag[] }>('/tags')).tags);
 }
 
-/** Étiquettes connues d'un client, dans l'ordre alphabétique de la liste */
+/** Known tags of a client, in the list's alphabetical order */
 export function tagsOf(ids: readonly number[]): LeadTag[] {
   return tags.value.filter((tag) => ids.includes(tag.id));
 }
 
-/** Crée un tag (ou retrouve celui du même nom) et renvoie son identifiant */
+/** Creates a tag (or finds the one with the same name) and returns its id */
 export async function createTag(label: string): Promise<number> {
-  // Un nouveau tag prend la couleur suivante de la palette
+  // A new tag takes the next color in the palette
   const { color, background } = STATUS_PALETTE[tags.value.length % STATUS_PALETTE.length]!;
   const result = await api.post<{ tags: LeadTag[]; id: number }>('/tags', {
     label,

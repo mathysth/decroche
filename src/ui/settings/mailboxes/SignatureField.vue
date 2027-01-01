@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** La signature d'une boîte : collée depuis une autre messagerie avec sa mise en page, écrite ici, ou importée en HTML */
+/** A mailbox signature: pasted from another mail client with its layout, written here, or imported as HTML */
 import { nextTick, onMounted, ref } from 'vue';
 
 import type { MailboxSignature } from '../../../shared/outbox';
@@ -16,7 +16,7 @@ const paper = ref<HTMLElement | null>(null);
 const picker = ref<HTMLInputElement | null>(null);
 const filePicker = ref<HTMLInputElement | null>(null);
 const codeField = ref<HTMLTextAreaElement | null>(null);
-/** Le HTML pendant qu'on le modifie ; null : on voit le rendu */
+/** The HTML while it is being edited; null: the rendering is shown */
 const code = ref<string | null>(null);
 const saved = ref('');
 const changed = ref(false);
@@ -59,7 +59,7 @@ onMounted(async () => {
   try {
     const { html } = await api.get<MailboxSignature>(`/outbox/signatures/${props.mailboxId}`);
     paper.value!.innerHTML = cleanSignature(html).html;
-    // Le navigateur peut réécrire le HTML : on compare à ce qu'il en a fait
+    // The browser may rewrite the HTML: we compare with what it made of it
     saved.value = cleanSignature(paper.value!.innerHTML).html;
     ready.value = true;
     look();
@@ -87,7 +87,7 @@ function insert(html: string): void {
 
 function onPaste(event: ClipboardEvent): void {
   const text = event.clipboardData?.getData('text/plain') ?? '';
-  // Copié d'un éditeur de code, il arrive aussi en texte coloré : c'est le code qu'on veut
+  // Copied from a code editor, it also arrives as colored text: the code is what we want
   const html = looksLikeHtml(text) ? text : event.clipboardData?.getData('text/html');
   const image = [...(event.clipboardData?.files ?? [])].find(({ type }) =>
     type.startsWith('image/'),
@@ -213,7 +213,7 @@ async function save(): Promise<void> {
   resize: vertical;
 }
 
-/* Comme dans l'e-mail : papier blanc et police de messagerie, quel que soit le thème */
+/* As in the e-mail: white paper and mail client font, whatever the theme */
 .paper {
   min-height: 120px;
   padding: 14px 16px;

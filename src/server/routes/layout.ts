@@ -1,4 +1,4 @@
-/** Place des onglets, des blocs et du menu : celle de l'équipe, changée par un administrateur, et la sienne */
+/** Position of tabs, blocks and menu: the team's, changed by an administrator, and your own */
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 
@@ -32,11 +32,11 @@ layoutRouter.get('/', (_req, res) => {
   res.json(layouts());
 });
 
-/** Sur la valeur décodée, la même que plus bas : une route « /team » à part se contournerait avec « /%74eam » */
+/** On the decoded value, the same as below: a separate “/team” route could be bypassed with “/%74eam” */
 const adminUnlessMine: RequestHandler = (req, res, next) =>
   req.params.owner === 'mine' ? next() : requireAdmin(req, res, next);
 
-/** Sans compte, « la mienne » ne doit jamais devenir celle de l'équipe */
+/** Without an account, “mine” must never become the team's */
 function ownerId(owner: LayoutOwner): number | null {
   if (owner === 'team') return null;
   const id = currentUserId();

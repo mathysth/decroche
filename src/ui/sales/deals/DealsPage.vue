@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ventes : où est l'argent et quoi relancer. Le geste suivant se fait sur la ligne, sans ouvrir le client. */
+/** Sales: where the money is and what to follow up. The next action is done on the row, without opening the client. */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -32,7 +32,7 @@ const sales = ref<Sale[] | null>(null);
 const error = ref('');
 let turn = 0;
 async function load(): Promise<void> {
-  // Deux gestes rapprochés : seule la dernière réponse compte
+  // Two actions close together: only the last response counts
   const mine = ++turn;
   error.value = '';
   try {
@@ -44,10 +44,10 @@ async function load(): Promise<void> {
 }
 onMounted(load);
 const { dialog, busy, act, dialogDone } = useSaleActions(() => Promise.all([load(), loadLeads()]));
-/** Une vente s'enregistre en entier : sur une liste qu'on n'a pas pu relire, un geste effacerait le précédent */
+/** A sale is saved as a whole: on a list that could not be reread, an action would erase the previous one */
 const frozen = computed(() => busy.value || !!error.value);
 
-/* ---- Rangées par ce qu'il y a à faire --------------------------------------------------------------------------------- */
+/* ---- Arranged by what needs doing ------------------------------------------------------------------------------------- */
 const inGroup = (group: DealGroup) => (sales.value ?? []).filter((sale) => groupOf(sale) === group);
 const waiting = computed(() =>
   [
@@ -71,7 +71,7 @@ const closed = computed(() =>
 const summary = computed(() => salesSummary(sales.value ?? [], localDay().slice(0, 7)));
 const answer = computed(() => headline(summary.value.dueCents, inGroup('quoted').length));
 
-/* ---- Noter une vente d'ici --------------------------------------------------------------------------------------------- */
+/* ---- Record a sale from here ------------------------------------------------------------------------------------------- */
 const picking = ref(false);
 const signedQuotes = ref(false);
 const withQuote = ref(false);
@@ -90,7 +90,7 @@ function sold(sale: Sale): void {
   void load();
 }
 
-/* ---- Ce qui sert rarement ----------------------------------------------------------------------------------------------- */
+/* ---- What is rarely used ------------------------------------------------------------------------------------------------ */
 const seller = ref<QuoteSeller | null>(null);
 const menu = computed<MenuItem[]>(() => [
   ...(isAdmin.value
@@ -255,7 +255,7 @@ function sellerSaved(): void {
 }
 
 @media (max-width: 1100px) {
-  /* La phrase sur toute la largeur, les boutons dessous */
+  /* The sentence across the full width, the buttons below */
   .answered :deep(.page-head) {
     flex-wrap: wrap;
   }

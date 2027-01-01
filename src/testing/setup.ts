@@ -1,11 +1,11 @@
-/** Avant chaque fichier de test : un dossier de données jetable, jamais celui de ~/.decroche */
+/** Before each test file: a throwaway data folder, never the ~/.decroche one */
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'decroche-test-'));
 
-/** Node n'a pas de `localStorage` : les modules de l'interface le lisent dès leur chargement */
+/** Node has no `localStorage`: the interface modules read it as soon as they load */
 const kept = new Map<string, string>();
 globalThis.localStorage ??= {
   get length() {

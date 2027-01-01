@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * La charte de Décroche, gardée dans le code : blanche et calme, verte seulement quand il y a quelqu'un au bout
- * du fil. Elle prend tout l'écran et défile dans sa propre zone. Les règles pour coder sont dans docs/design-notes.md.
+ * Décroche's style guide, kept in the code: white and calm, green only when there is someone on the other end of the
+ * line. It takes the whole screen and scrolls in its own area. The coding rules are in docs/design-notes.md.
  */
 import { onMounted, provide, ref } from 'vue';
 
@@ -22,7 +22,7 @@ import { ring, tone } from './sound';
 
 const zone = ref<HTMLElement>();
 provide(SCROLLER, zone);
-/** Seule cette zone défile : elle prend le focus, pour que les flèches et la barre d'espace marchent tout de suite */
+/** Only this area scrolls: it takes focus, so that the arrow keys and space bar work right away */
 const focusZone = () => zone.value?.focus({ preventScroll: true });
 onMounted(focusZone);
 
@@ -38,7 +38,7 @@ const PARTS = [
   { id: 'end', name: tr('Raccrocher') },
 ];
 
-/** Le mot de la marque au milieu d'une phrase : elle ne se découpe pas au même endroit dans les deux langues */
+/** The brand word in the middle of a sentence: it does not split at the same spot in both languages */
 const around = (text: string) => text.split('*') as [string, string];
 const LINES = [
   around(tr('Le téléphone sonne : {word}.', { word: '*' })),
@@ -199,7 +199,9 @@ function toTop(): void {
   line-height: 1.55;
 }
 
-/* Le focus y arrive par le sommaire, pas par la touche Tab : un contour autour de tout l'écran ne dirait rien */
+/*
+ * Focus gets there through the table of contents, not the Tab key: an outline around the whole screen would say nothing
+ */
 .guide:focus,
 .guide :deep(section:focus) {
   outline: none;
@@ -252,7 +254,7 @@ function toTop(): void {
   opacity: 0;
 }
 
-/* ---- L'idée ---- */
+/* ---- The idea --- */
 .idea {
   display: grid;
   gap: 0.12em;
@@ -295,7 +297,7 @@ function toTop(): void {
   margin: 9vh 0 0 auto;
 }
 
-/* ---- Le fil ---- */
+/* ---- The line --- */
 .cord {
   padding: 0 16px 22vh;
 }
@@ -321,7 +323,7 @@ function toTop(): void {
   padding: 44px calc(var(--edge) - 16px) 0;
 }
 
-/* ---- L'appli ---- */
+/* ---- The app ---- */
 .inside {
   display: grid;
   justify-items: center;
@@ -372,7 +374,7 @@ function toTop(): void {
   font-size: var(--fs-18);
 }
 
-/* ---- La voix ---- */
+/* ---- The voice --- */
 .voice {
   display: grid;
   justify-items: center;
@@ -403,7 +405,7 @@ function toTop(): void {
   color: var(--muted);
 }
 
-/* Ici la bulle parle au nom de la marque : verte, et non menthe comme dans l'application */
+/* Here the bubble speaks in the brand's name: green, not mint as in the app */
 .talk .me {
   margin-bottom: 18px;
   border-bottom-right-radius: 0.35em;
@@ -412,7 +414,7 @@ function toTop(): void {
   font-weight: 550;
 }
 
-/* ---- Raccrocher ---- */
+/* ---- Hang up ------- */
 .end {
   display: grid;
   place-content: center;
@@ -482,7 +484,7 @@ function toTop(): void {
     padding-top: 14vh;
   }
 
-  /* L'ordinateur sort de l'écran par la droite, le téléphone passe devant */
+  /* The computer leaves the screen to the right, the phone moves to the front */
   .shots {
     width: 100vw;
     margin-inline: calc(50% - 50vw);

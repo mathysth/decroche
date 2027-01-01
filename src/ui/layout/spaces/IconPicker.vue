@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une icône parmi celles proposées. Flèches pour se déplacer, Tab pour sortir. */
+/** An icon among those offered. Arrows to move, Tab to leave. */
 import { computed, ref } from 'vue';
 
 import Icon, { type IconName } from '../../components/Icon.vue';
@@ -9,7 +9,7 @@ const props = defineProps<{ label: string }>();
 const model = defineModel<IconName>({ required: true });
 
 const root = ref<HTMLElement | null>(null);
-/** Celle d'un module peut ne pas être dans la liste : elle vient devant */
+/** A module's icon may not be in the list: it goes first */
 const first = model.value;
 const choices = computed(() =>
   ICON_CHOICES.some(({ name }) => name === first)
@@ -19,7 +19,7 @@ const choices = computed(() =>
 
 function onKey(event: KeyboardEvent): void {
   const buttons = [...root.value!.querySelectorAll<HTMLElement>('button')];
-  // Une rangée plus bas : autant de boutons que sur la première ligne
+  // One row down: as many buttons as on the first line
   const row = buttons.filter((button) => button.offsetTop === buttons[0]!.offsetTop).length;
   const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row }[event.key];
   if (!by) return;

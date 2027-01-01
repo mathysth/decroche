@@ -1,7 +1,7 @@
 /**
- * Lire une réponse JSON à une adresse tapée par quelqu'un : mêmes garde-fous que pour une page (url-safety), à chaque
- * redirection aussi. Une clé ne quitte jamais le site pour lequel elle a été donnée. Les erreurs ne citent que le nom du
- * site : l'adresse complète peut porter une clé.
+ * Reading a JSON response from an address typed by someone: same safeguards as for a page (url-safety), on every
+ * redirect too. A key never leaves the site it was given for. Errors only name the site: the full address may carry a
+ * key.
  */
 import { Agent, fetch, type Response } from 'undici';
 
@@ -15,15 +15,15 @@ const MAX_REDIRECTS = 3;
 export interface JsonRequest {
   method?: 'GET' | 'POST';
   headers?: Readonly<Record<string, string>>;
-  /** Déjà en JSON */
+  /** Already JSON */
   body?: string;
-  /** La demande porte une clé, dans un en-tête ou dans l'adresse */
+  /** The request carries a key, in a header or in the address */
   secret?: boolean;
   timeoutMs?: number;
   maxBytes?: number;
 }
 
-/** Ce que devient la demande après une redirection ; lève si elle emmènerait la clé ailleurs. Pur, testé. */
+/** What the request becomes after a redirect; throws if it would take the key elsewhere. Pure, tested. */
 export function redirectTarget(
   from: URL,
   location: string,

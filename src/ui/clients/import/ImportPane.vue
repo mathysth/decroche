@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Importer des clients : un fichier déposé ou choisi, ou du texte collé, dans la même zone. On dit ce qu'on a
- * reconnu avant d'importer, puis ce que chaque ligne est devenue.
+ * Import clients: a file dropped or chosen, or pasted text, in the same area. We say what was recognized before
+ * importing, then what became of each line.
  */
 import { computed, nextTick, ref } from 'vue';
 
@@ -22,12 +22,12 @@ import ImportResult from './ImportResult.vue';
 import { decodeFile, isUsable, readImport } from './read-import';
 import { useDrop } from './use-drop';
 
-/** D'où on vient, sur téléphone */
+/** Where we came from, on phones */
 defineProps<{ back: string; backLabel: string }>();
 
-/** Le serveur laisse tomber les lignes au-delà : il faut le dire avant */
+/** The server drops lines beyond that: it has to be said beforehand */
 const MAX_ROWS = 5000;
-/** Au-delà, le serveur refuse l'envoi */
+/** Beyond that, the server refuses the upload */
 const MAX_BYTES = 10_000_000;
 
 const FIELDS = {
@@ -48,9 +48,9 @@ const error = ref('');
 const report = ref<ImportReport | null>(null);
 const adding = ref(false);
 
-/* ---- Ce qu'on me donne --------------------------------------------------------------------------------------------------- */
+/* ---- What I'm given ------------------------------------------------------------------------------------------------------ */
 const field = ref<HTMLTextAreaElement | null>(null);
-/** Dernier fichier choisi : la lecture d'un plus ancien ne compte plus */
+/** Last chosen file: reading an older one no longer counts */
 let turn = 0;
 function clear(): void {
   turn += 1;
@@ -66,7 +66,7 @@ async function take(file: File | undefined): Promise<void> {
     error.value = tr('{name} est trop lourd pour moi. Coupe-le en deux.', { name });
     return;
   }
-  // Un dossier lâché ici ne se lit pas
+  // A folder dropped here isn't read
   const bytes = await file.arrayBuffer().catch(() => null);
   if (mine !== turn) return;
   const content = bytes && decodeFile(bytes);
@@ -85,7 +85,7 @@ function choose(event: Event): void {
 
 const dragging = useDrop((file) => void take(file));
 
-/* ---- Ce que j'y lis ------------------------------------------------------------------------------------------------------ */
+/* ---- What I read in it --------------------------------------------------------------------------------------------------- */
 const reading = computed(() => readImport(text.value));
 const rows = computed(() => reading.value?.rows.length ?? 0);
 const usable = computed(() => !!reading.value && rows.value > 0 && isUsable(reading.value));
@@ -102,7 +102,7 @@ const seen = computed(() => {
     fields: inWords(reading.value.fields.map((name) => FIELDS[name])),
   });
 });
-/** La première ligne telle qu'elle sera rangée : une colonne prise pour une autre se voit tout de suite */
+/** The first line as it will be stored: a column mistaken for another shows right away */
 const first = computed(() => {
   const row = reading.value?.kind === 'table' ? reading.value.rows[0] : undefined;
   return [row?.name, hostOf(row?.website), row?.email, displayPhone(row?.phone), row?.city]
@@ -110,7 +110,7 @@ const first = computed(() => {
     .join(', ');
 });
 
-/* ---- Ce que ça donne ----------------------------------------------------------------------------------------------------- */
+/* ---- What it gives ------------------------------------------------------------------------------------------------------- */
 async function submit(): Promise<void> {
   if (!reading.value || !usable.value || busy.value) return;
   const { kind, text: content } = reading.value;

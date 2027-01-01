@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une consigne : on la coupe, on la corrige sur place, et on voit les lieux écartés d'où elle vient */
+/** An instruction: turn it off, correct it in place, and see the rejected places it comes from */
 import { computed, nextTick, ref } from 'vue';
 
 import { type MenuItem, UiMenu, UiSwitch } from '../../../../../sdk/components';
@@ -10,7 +10,7 @@ import { placeLink, whyRejected } from './rejection';
 
 const props = defineProps<{
   rule: LearnedRule;
-  /** Lieux encore dans l'historique : les plus anciens n'y sont plus */
+  /** Places still in the history: the oldest ones are no longer there */
   sources: RejectFeedback[];
   rename: (text: string) => Promise<boolean>;
 }>();
@@ -44,7 +44,7 @@ async function edit(): Promise<void> {
   field.value?.focus();
 }
 
-/** Le champ disparaît : le clavier reprend là où on l'avait ouvert */
+/** The field disappears: the keyboard resumes where it was opened from */
 async function close(): Promise<void> {
   draft.value = null;
   await nextTick();

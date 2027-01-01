@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** La note à partir de laquelle un lieu trouvé est retenu */
+/** The score from which a found place is retained */
 import { InputCell } from '../../../../sdk/components';
 import { tr, wholeNumber, type BudgetSlotProps } from '../../../../sdk/ui';
 

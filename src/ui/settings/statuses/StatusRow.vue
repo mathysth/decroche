@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un statut : sa place, sa couleur, son nom, ce qu'il déclenche. Seuls ceux qu'on a créés se suppriment. */
+/** A status: its position, its color, its name, what it triggers. Only those you created can be deleted. */
 import { computed } from 'vue';
 
 import { FREE_ROLE, originalColor, type StatusDef } from '../../../shared/statuses';
@@ -25,7 +25,7 @@ const emit = defineEmits<{
 }>();
 
 const name = computed(() => statusLabel(props.status.key));
-/** Deux statuts partagent l'étape « Contacté », deux autres « Perdu » : le nom seul ne le dit pas */
+/** Two statuses share the “Contacted” stage, two others “Lost”: the name alone does not say it */
 const step = computed(() => {
   const { label } = stepOf(props.status.key);
   return label === name.value ? null : label;
@@ -89,7 +89,7 @@ const step = computed(() => {
   padding-right: var(--s1);
 }
 
-/* Le nombre de clients passe sous le nom, aligné dessus : il ne reste pas assez de place à côté */
+/* The number of clients moves under the name, aligned with it: there is not enough room beside it */
 @media (max-width: 860px) {
   .status {
     flex-wrap: wrap;

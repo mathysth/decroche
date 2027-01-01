@@ -1,6 +1,6 @@
 /**
- * Module Trouver : recherches de nouveaux clients par l'IA et dans les sources ouvertes, tri des lieux
- * trouvés, consignes apprises. Ses premières tables viennent des migrations du noyau, d'avant qu'il soit un module.
+ * Find module: searches for new clients by the AI and in open sources, sorting of found places, learned instructions.
+ * Its first tables come from the core migrations, from before it was a module.
  */
 import { defineServerModule, watchActivity } from '../../../sdk/server.js';
 import { manifest } from '../shared/manifest.js';
@@ -31,7 +31,7 @@ export default defineServerModule({
   status: () => ({
     foursquare: Boolean(env.fsqHfToken),
     google: Boolean(env.googlePlacesApiKey),
-    // Leurs noms, pour dire à chacun d'où vient un client
+    // Their names, to tell everyone where a client comes from
     sources: {
       ...ownNames(),
       ...Object.fromEntries(

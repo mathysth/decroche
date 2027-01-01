@@ -1,9 +1,9 @@
-/** Ce qu'on vient de coller : une adresse, un numéro, un site ou un SIRET, et comment le retrouver dans la liste */
+/** What was just pasted: an address, a number, a website or a SIRET, and how to find it in the list */
 import type { DncEntry, DncKind } from '../../../shared/types';
 import { fold } from '../../components/ui/popover';
 import { displayPhone } from '../../format';
 
-/** Null tant que ça ne ressemble à rien qu'on puisse bloquer : c'est alors une simple recherche */
+/** Null as long as it does not look like anything that can be blocked: it is then a simple search */
 export function guessKind(text: string): DncKind | null {
   const value = text.trim();
   const digits = value.replace(/[\s.()-]/g, '');
@@ -17,7 +17,7 @@ export function guessKind(text: string): DncKind | null {
 export const readable = ({ kind, value }: Pick<DncEntry, 'kind' | 'value'>): string =>
   kind === 'phone' ? displayPhone(value) : value;
 
-/** « 0612 » retrouve « +33612345678 » : les chiffres se comparent sans espace ni zéro devant */
+/** “0612” finds “+33612345678”: digits are compared without spaces or leading zero */
 export function matches(entry: DncEntry, text: string): boolean {
   const query = fold(text.trim());
   if (fold(`${readable(entry)} ${entry.value} ${entry.reason ?? ''}`).includes(query)) return true;

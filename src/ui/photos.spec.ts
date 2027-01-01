@@ -31,7 +31,7 @@ const collection: CollectionSummary = {
       source: 'img',
       pageUrl: 'https://studio.fr/nos-salles.html',
     },
-    // Collecte d'avant Pas de page
+    // Collection from before Pas de page
     { url: 'https://studio.fr/old.jpg', alt: null, width: null, height: null, source: 'og' },
   ],
 };

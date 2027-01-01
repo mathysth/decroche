@@ -1,6 +1,6 @@
 /**
- * Collecte du site d'un prospect : l'accueil, puis jusqu'à 8 pages internes utiles, texte limité à ~40 000
- * caractères au total. Le texte de chaque page est gardé en base (table pages).
+ * Crawl of a lead's website: the home page, then up to 8 useful internal pages, text limited to ~40,000 characters in
+ * total. The text of each page is kept in the database (pages table).
  */
 import type { CollectionSummary, PhotoCandidate } from '../../../shared/types.js';
 import { fetchHtml } from './fetcher.js';

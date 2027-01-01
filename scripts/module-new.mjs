@@ -1,6 +1,6 @@
 /**
- * Nouveau module prêt à remplir : `pnpm module:new meteo "Météo" "Le temps qu’il fait chez tes clients."`
- * Il est éteint par défaut : on l'allume dans Réglages → Modules. Guide : docs/modules/.
+ * New module ready to fill in: `pnpm module:new meteo "Météo" "Le temps qu’il fait chez tes clients."` It is off by
+ * default: turn it on in Settings → Modules. Guide: docs/modules/.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

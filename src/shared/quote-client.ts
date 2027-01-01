@@ -1,7 +1,10 @@
 import type { QuoteClient } from './sales.js';
 import type { LeadDetail } from './types.js';
 
-/** Ce qu'on imprime du client sur un devis ou un contrat : son nom et son adresse officiels d'abord, à corriger avant de créer */
+/**
+ * What gets printed about the client on a quote or contract: their official name and address first, to be fixed before
+ * creating
+ */
 export function quoteClientOf(lead: LeadDetail): QuoteClient {
   const { record, siretCheck, company } = lead;
   return {

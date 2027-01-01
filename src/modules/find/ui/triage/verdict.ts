@@ -1,7 +1,7 @@
 /**
- * Verdict d'un candidat en mots simples : une phrase, et ce qu'il faut vérifier quand il reste un
- * doute. Calculé à partir des raisons du serveur (services/qualification/rules.ts qualify), dans leur ordre : bloquantes,
- * à vérifier, puis contrôles passés. Fonctions pures, testées dans verdict.spec.ts.
+ * Verdict on a candidate in simple words: one sentence, and what to check when a doubt remains. Computed from the
+ * server's reasons (services/qualification/rules.ts qualify), in their order: blocking, to check, then checks passed.
+ * Pure functions, tested in verdict.spec.ts.
  */
 import {
   capitalize,
@@ -19,14 +19,14 @@ import { knownAs } from './known';
 
 export interface VerdictLine {
   tone: QualificationReason['tone'];
-  /** Phrase courte, sans point final (« Ne loue pas de salle au public ») */
+  /** Short sentence, without a final period (“Doesn't rent out rooms to the public”) */
   text: string;
-  /** Ce qu'il faut faire pour lever le doute, avec son point */
+  /** What to do to clear up the doubt, with its period */
   action: string | null;
 }
 type Wording = Omit<VerdictLine, 'tone'>;
 
-/** Critères vérifiés pour toutes les recherches (DISCOVERY_MANDATORY_CRITERIA), reconnus au début de leur libellé */
+/** Criteria verified for every search (DISCOVERY_MANDATORY_CRITERIA), recognised by the start of their label */
 const MANDATORY = [
   {
     prefix: 'Établissement en activité',
@@ -43,7 +43,7 @@ const MANDATORY = [
     check: tr('Vérifie son adresse : elle doit être dans la zone demandée.'),
   },
 ];
-/** Entre les deux, le critère du métier, écrit par un module */
+/** Between the two, the trade criterion, written by a module */
 const mandatoryOf = (text: string) =>
   MANDATORY.find(({ prefix }) => text.startsWith(prefix)) ??
   knownFits()
@@ -55,9 +55,9 @@ const mandatoryOf = (text: string) =>
       check: trServer(fit.check),
     }))[0];
 
-/* ---- Nettoyage du texte ------------------------------------------------------------------------------------------ */
+/* ---- Text cleanup ------------------------------------------------------------------------------------------------ */
 
-/** Morceau technique : code NAF ou APE, SIREN, SIRET (on le retire de la phrase affichée) */
+/** Technical fragment: NAF or APE code, SIREN, SIRET (removed from the displayed sentence) */
 const TECHNICAL = /\b(?:NAF|APE|SIREN|SIRET)\b/i;
 
 const withPeriod = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
@@ -65,17 +65,17 @@ const withPeriod = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`
 const trimEnd = (text: string) => text.replace(/[,;:\s]+$/, '');
 
 /**
- * Texte de l'IA rendu lisible : sans notes entre parenthèses, sans phrases ni morceaux de phrase (séparés par « ; »)
- * qui citent un code (NAF, SIRET…), espaces remis en ordre, majuscule au début et point final. Rend le texte sans
- * parenthèses s'il ne reste rien d'autre.
+ * AI text made readable: without notes in parentheses, without sentences or sentence fragments (separated by “;”) that
+ * quote a code (NAF, SIRET…), spacing tidied, capital at the start and final period. Returns the text without
+ * parentheses if nothing else is left.
  */
 export function plainText(raw: string | null | undefined): string {
   if (!raw) return '';
   let text = raw.replace(/\s+/g, ' ').trim();
-  // Parenthèses imbriquées : on retire de l'intérieur vers l'extérieur
+  // Nested parentheses: removed from the inside out
   for (let guard = 0; guard < 5 && /\([^()]*\)/.test(text); guard++)
     text = text.replace(/\s*\([^()]*\)/g, '');
-  // Parenthèse ouverte et jamais fermée (texte tronqué par le serveur) : on coupe avant
+  // Parenthesis opened and never closed (text truncated by the server): cut before it
   const withoutParens = text.replace(/\s*\([^)]*$/, '').trim();
 
   const sentences = withoutParens
@@ -95,8 +95,8 @@ export function plainText(raw: string | null | undefined): string {
 }
 
 /**
- * Libellé court d'un critère : le nom court des critères vérifiés partout, sinon la première partie (avant « ( » ou
- * « : », puis avant une virgule si c'est encore long).
+ * Short label of a criterion: the short name of the criteria verified everywhere, otherwise the first part (before “(”
+ * or “:”, then before a comma if still long).
  */
 export function shortCriterion(label: string): string {
   const mandatory = mandatoryOf(label);
@@ -112,11 +112,11 @@ export function shortCriterion(label: string): string {
   return `${trimEnd(short.slice(0, cut > 24 ? cut : 64))}…`;
 }
 
-/** Un libellé repris au milieu d'une phrase : « Hors zone » → « hors zone » */
+/** A label reused in the middle of a sentence: “Hors zone” → “hors zone” */
 export const inside = (label: string): string =>
   label.charAt(0).toLocaleLowerCase(currentLocale()) + label.slice(1);
 
-/** Pourquoi on l'a écarté : la raison choisie, ou tes mots s'ils disent tout ; vide sans raison */
+/** Why it was rejected: the chosen reason, or your words if they say it all; empty without a reason */
 export function whyRejected({ code, note }: RejectReasonInput): string {
   const label = code && !(code === 'other' && note) ? rejectLabel(code) : '';
   return [label, note && quoted(note)].filter(Boolean).join(', ');
@@ -126,14 +126,14 @@ export function whyRejected({ code, note }: RejectReasonInput): string {
 
 type Judged = Pick<DiscoveryItem, 'qualification' | 'criteria'>;
 
-/** Raison du serveur, traduite si elle est connue */
+/** Server reason, translated if it is known */
 const serverText = (text: string) => trServer(plainText(text).replace(/\.$/, ''));
 
 function dangerWording(text: string, item: Judged): Wording {
   const mandatory = mandatoryOf(text);
   if (mandatory) return { text: mandatory.no, action: null };
   if (text.startsWith('Critère non rempli : ')) {
-    // Le serveur coupe un long critère : on retrouve le vrai
+    // The server truncates a long criterion: recover the real one
     const start = text.slice('Critère non rempli : '.length).replace(/…$/, '').trim();
     const full = item.criteria.find(({ criterion }) => criterion.startsWith(start))?.criterion;
     return {
@@ -210,11 +210,11 @@ const lineOf = ({ tone, text }: QualificationReason, item: Judged): VerdictLine 
   ...(tone === 'danger' ? dangerWording(text, item) : warnWording(text)),
 });
 
-/** Doutes qui n'empêchent pas de convenir (même règle que rules.ts isSoftWarning) */
+/** Doubts that don't prevent suiting (same rule as rules.ts isSoftWarning) */
 const isSoft = ({ text }: QualificationReason) =>
   /critères? incertains?$/.test(text) || /^(?:E-mail non confirmé|Indicatif |Numéro )/.test(text);
 
-/** Déjà dit plus bas sur la carte : chaque critère avec sa preuve, chaque contact avec sa validité */
+/** Already said lower on the card: each criterion with its evidence, each contact with its validity */
 const isShownBelow = ({ text }: QualificationReason) =>
   !!mandatoryOf(text) ||
   /critères? incertains?$/.test(text) ||
@@ -222,7 +222,7 @@ const isShownBelow = ({ text }: QualificationReason) =>
     text,
   );
 
-/** Raison principale : la première qui bloque, sinon le premier vrai doute */
+/** Main reason: the first blocking one, otherwise the first real doubt */
 function mainReason({ qualification }: Judged): QualificationReason | undefined {
   const reasons = qualification?.reasons ?? [];
   if (qualification?.status === 'non_qualifie')
@@ -231,7 +231,7 @@ function mainReason({ qualification }: Judged): QualificationReason | undefined 
   return doubts.find((reason) => !isSoft(reason)) ?? doubts[0];
 }
 
-/** Le verdict en une phrase ; null tant que la vérification n'est pas faite */
+/** The verdict in one sentence; null until verification is done */
 export function verdictOf(item: Judged): VerdictLine | null {
   const status = item.qualification?.status;
   if (!status) return null;
@@ -248,7 +248,7 @@ export function verdictOf(item: Judged): VerdictLine | null {
       };
 }
 
-/** Les autres alertes à connaître avant de décider, sans répéter le verdict ni ce que la carte montre plus bas */
+/** The other warnings to know before deciding, without repeating the verdict or what the card shows further down */
 export function alertsOf(item: Judged): VerdictLine[] {
   const { qualification } = item;
   const main = qualification?.status === 'qualifie' ? undefined : mainReason(item);
@@ -257,12 +257,12 @@ export function alertsOf(item: Judged): VerdictLine[] {
     .map((reason) => lineOf(reason, item));
 }
 
-/* ---- Dans le tableau ---------------------------------------------------------------------------------------------- */
+/* ---- In the table ------------------------------------------------------------------------------------------------- */
 
 export interface Standing {
   tone: Tone;
   text: string;
-  /** Pourquoi, en plus petit */
+  /** Why, in smaller text */
   why: string | null;
 }
 const FITS = {
@@ -271,7 +271,7 @@ const FITS = {
   non_qualifie: { tone: 'danger', text: tr('Ne convient pas') },
 } as const;
 
-/** Où en est un candidat, en deux mots */
+/** Where a candidate stands, in two words */
 export function standingOf(
   item: Judged & Pick<DiscoveryItem, 'status' | 'statusReason' | 'rejectReason' | 'verifyState'>,
   active: boolean,

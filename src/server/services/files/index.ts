@@ -1,4 +1,4 @@
-/** Les fichiers que gardent les modules. Un fichier rangé chez un client suit ses droits, comme leurs données. */
+/** The files that modules keep. A file stored under a client follows its rights, like their data. */
 import {
   fileName,
   FILES_PER_MODULE,
@@ -30,7 +30,7 @@ const toFile = ({ authorId, author, key: _key, ...file }: Row): ModuleFile => ({
   addedBy: authorId === null ? null : { id: authorId, name: author ?? '' },
 });
 
-/** Les plus récents d'abord ; sans client, tous ceux que ce compte peut voir */
+/** Most recent first; without a client, all those this account can see */
 export function listFiles(moduleId: string, clientId?: number): ModuleFile[] {
   const rows = db()
     .prepare(
@@ -43,7 +43,7 @@ export function listFiles(moduleId: string, clientId?: number): ModuleFile[] {
   return (rows as unknown as Row[]).map(toFile);
 }
 
-/** Celui d'un autre module, ou d'un client qu'on ne suit pas, n'existe pas */
+/** One belonging to another module, or to a client we don't follow, does not exist */
 function findFile(moduleId: string, id: number): Row {
   const row = db()
     .prepare(`${SELECT} WHERE f.module_id = ? AND f.id = ?`)
@@ -53,7 +53,7 @@ function findFile(moduleId: string, id: number): Row {
   return row;
 }
 
-/** `files` de module.json : ce que son auteur réserve, depuis une page */
+/** `files` in module.json: what its author reserves, from a page */
 export interface Asker {
   moduleId: string;
   fileRules?: FileRules;
@@ -75,7 +75,7 @@ function assertMay(
     );
 }
 
-/** Son droit de déposer ici, vérifié avant de recevoir le contenu */
+/** Their right to upload here, checked before receiving the content */
 export function assertMayAdd(asker: Asker, clientId: number | null): void {
   if (clientId !== null) assertLeadAccess(clientId);
   assertMay(asker, null, { clientId, authorId: null });
@@ -104,13 +104,13 @@ export async function addFile(
       .run(asker.moduleId, clientId, name, content.length, key, currentUserId(), nowIso());
     return toFile(findFile(asker.moduleId, Number(lastInsertRowid)));
   } catch (error) {
-    // Client effacé pendant l'envoi : pas de contenu que personne ne retrouverait
+    // Client erased during the upload: no content that nobody would ever find
     await removeContent(key).catch(() => undefined);
     throw error;
   }
 }
 
-/** Le contenu ne bouge jamais : seuls changent son nom et le client chez qui il est rangé */
+/** The content never moves: only its name and the client it is stored under change */
 export function updateFile(
   asker: Asker,
   { id, name, clientId }: { id: number; name?: string; clientId?: number | null },
@@ -134,7 +134,7 @@ export async function readFile(
   return { name, content: await readContent(key) };
 }
 
-/** Le contenu d'abord : s'il résiste, le fichier reste dans la liste et on peut réessayer */
+/** The content first: if it resists, the file stays in the list and we can try again */
 async function erase({ id, key }: Pick<Row, 'id' | 'key'>): Promise<void> {
   await removeContent(key);
   db().prepare('DELETE FROM module_files WHERE id = ?').run(id);
@@ -151,9 +151,9 @@ async function eraseWhere(column: 'lead_id' | 'module_id', value: number | strin
     .all(value) as unknown as Pick<Row, 'id' | 'key'>[];
   for (const file of files) await erase(file);
 }
-/** Avant d'effacer un client pour de bon : ceux de tous les modules */
+/** Before erasing a client for good: those of all modules */
 export const eraseFilesOfLead = (leadId: number): Promise<void> => eraseWhere('lead_id', leadId);
-/** Avant de désinstaller un module */
+/** Before uninstalling a module */
 export const eraseFilesOfModule = (moduleId: string): Promise<void> =>
   eraseWhere('module_id', moduleId);
 export const countFiles = (moduleId: string): number =>

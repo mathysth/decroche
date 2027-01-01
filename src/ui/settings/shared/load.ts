@@ -1,7 +1,7 @@
 /**
- * Lecture d'une page de réglages : ses données, ou l'erreur que `LoadState` montre avec « Réessayer ». Une page peut se
- * relire toutes les trente secondes pendant qu'on y change un réglage : une réponse partie avant ce changement est jetée,
- * elle remettrait l'ancienne valeur à l'écran.
+ * Reading a settings page: its data, or the error that `LoadState` shows with “Retry”. A page may reread itself every
+ * thirty seconds while a setting is being changed on it: a response sent before that change is discarded, it would put
+ * the old value back on screen.
  */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 

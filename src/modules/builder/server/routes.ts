@@ -1,6 +1,6 @@
 /**
- * Adresses du créateur de modules. Tout le monde ouvre un module en ligne et appelle le core à travers lui, avec ses propres
- * droits ; écrire, essayer et mettre en ligne est réservé aux administrateurs.
+ * Module builder routes. Everyone opens a live module and calls the core through it, with their own rights; writing,
+ * trying and publishing are reserved for administrators.
  */
 import { setTimeout } from 'node:timers/promises';
 import { raw, type Request, type Response } from 'express';
@@ -51,14 +51,14 @@ const Call = z.object({ method: z.string().max(80), input: z.unknown().optional(
 const Files = z.record(z.string().max(120), z.string().max(LIMITS.fileBytes));
 const Revision = z.number().int().positive();
 
-/** Une réponse au fil de l'eau ; `stop` : à la fermeture */
+/** A streamed answer; `stop`: on close */
 function stream(res: Response) {
   res.writeHead(200, {
     'content-type': 'text/event-stream; charset=utf-8',
     'cache-control': 'no-store',
     'x-accel-buffering': 'no',
   });
-  // Tant que rien ne s'écrit, un relais pourrait couper
+  // As long as nothing is written, a proxy could cut the connection
   const alive = setInterval(() => res.write(': ok\n\n'), 15_000);
   res.on('close', () => clearInterval(alive));
   return {
@@ -72,7 +72,7 @@ function stream(res: Response) {
   };
 }
 
-/* ---- Les fichiers d'un module (`core.files`) : leur contenu passe par la page qui l'entoure, pas par son code ---- */
+/* ---- A module's files (`core.files`): their content goes through the surrounding page, not through its code ------ */
 
 const FileQuery = z.object({
   name: z.string().min(1).max(1000),
@@ -86,7 +86,7 @@ const AttachmentPlace = z.object({
   index: Whole,
 });
 const fileBody = raw({ type: 'application/octet-stream', limit: FILE_BYTES });
-/** `callerFor` : le module en ligne, ou le brouillon de l'éditeur, avec les mêmes fichiers */
+/** `callerFor`: the live module, or the editor's draft, with the same files */
 function fileRoutes(
   router: ReturnType<typeof createRouter>,
   path: string,
@@ -102,7 +102,7 @@ function fileRoutes(
     const content = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
     res.json({ value: await addFile(caller, { name, clientId, content }) });
   });
-  /** Toujours enregistré, jamais ouvert par le navigateur : un fichier peut contenir n'importe quoi */
+  /** Always saved, never opened by the browser: a file can contain anything */
   const save = (res: Response, { name, content }: { name: string; content: Buffer }) =>
     res
       .attachment(name)
@@ -112,14 +112,14 @@ function fileRoutes(
   router.get(`${path}/files/:file`, async (req, res) => {
     save(res, await readFile(await callerFor(req), parseId(req.params.file)));
   });
-  /** Une pièce jointe d'un e-mail (`mail.get`) : sa boîte, son dossier, son message, son rang */
+  /** An email attachment (`mail.get`): its mailbox, folder, message and position */
   router.get(`${path}/mail/:boxId/:folder/:uid/:index`, async (req, res) => {
     const { index, ...place } = parseBody(AttachmentPlace, req.params);
     save(res, await readAttachment(await callerFor(req), place, index));
   });
 }
 
-/* ---- Un module en ligne ------------------------------------------------------------------------------------------- */
+/* ---- A live module ------------------------------------------------------------------------------------------------ */
 
 const live = (id: string) => {
   const app = runningApp(id);
@@ -128,7 +128,7 @@ const live = (id: string) => {
 };
 routes.get('/live/:id', (req, res) => {
   const { version, built } = live(String(req.params.id));
-  // Un module mis en ligne avant que son code les porte n'a ses permissions que dans son manifeste
+  // A module published before its code carried them only has its permissions in its manifest
   res.json({ version, code: { ...built.code, permissions: built.manifest.permissions } });
 });
 routes.post('/live/:id/call', async (req, res) => {
@@ -137,7 +137,7 @@ routes.post('/live/:id/call', async (req, res) => {
   res.json({ value: (await callApp(method, input, caller)) ?? null });
 });
 fileRoutes(routes, '/live/:id', (req) => callerOf(codeOf(live(String(req.params.id)))));
-/** Valeurs des filtres qu'ils ajoutent à la liste des clients */
+/** Values of the filters they add to the client list */
 routes.get('/fields', (_req, res) => {
   res.json(
     Object.fromEntries(
@@ -149,16 +149,16 @@ routes.get('/fields', (_req, res) => {
     ),
   );
 });
-/** Ce qui se passe, pour les pages de modules ouvertes */
+/** What is happening, for open module pages */
 routes.get('/events', (_req, res) => {
-  // D'abord : sans compte, la réponse est encore une erreur ordinaire
+  // First: without an account, the response is still an ordinary error
   let send: (event: unknown) => void = () => undefined;
   const stop = listen((event) => send(event));
   send = stream(res).send;
   res.on('close', stop);
 });
 
-/* ---- L'éditeur ----------------------------------------------------------------------------------------------------- */
+/* ---- The editor ---------------------------------------------------------------------------------------------------- */
 
 const drafts = createRouter();
 routes.use('/apps', requireAdmin, drafts);
@@ -173,7 +173,7 @@ drafts.post('/', async (req, res) => {
   );
   res.json(await createApp(name, files));
 });
-/** Un module reçu : aucun droit n'est accepté d'avance, et rien n'est en ligne */
+/** A received module: no permission is accepted in advance, and nothing is live */
 drafts.post('/import', async (req, res) => {
   const { name, files } = parseBody(
     z.object({
@@ -207,7 +207,7 @@ drafts.get('/:id/export', async (req, res) => {
   res.setHeader('content-disposition', `attachment; filename="${app.id}.decroche.json"`).json(file);
 });
 
-/** Modules que l'IA est en train d'écrire : personne d'autre n'y touche pendant ce temps */
+/** Modules the AI is writing: nobody else touches them in the meantime */
 const writing = new Set<string>();
 function assertFree(id: string): void {
   if (writing.has(id))
@@ -262,7 +262,7 @@ drafts.put('/:id/enabled', (req, res) => {
 drafts.get('/:id/versions', (req, res) => {
   res.json(listVersions(getApp(req.params.id).id));
 });
-/** Une ancienne version revient dans le brouillon : on la regarde avant de la remettre en ligne */
+/** An old version comes back into the draft: we look at it before publishing it again */
 drafts.post('/:id/versions/:version/restore', async (req, res) => {
   const { version, revision } = parseBody(
     z.object({ version: z.coerce.number().int().positive(), revision: Revision }),
@@ -270,7 +270,7 @@ drafts.post('/:id/versions/:version/restore', async (req, res) => {
   );
   res.json(await replaceFiles(req.params.id, versionFiles(req.params.id, version), revision));
 });
-/** La version de Décroche revient dans le brouillon, elle aussi à regarder avant de la mettre en ligne */
+/** Décroche's version comes back into the draft, also to be looked at before publishing it */
 drafts.post('/:id/original', async (req, res) => {
   const { revision } = parseBody(z.object({ revision: Revision }), req.body);
   const files = shippedFiles(req.params.id);
@@ -281,7 +281,7 @@ drafts.get('/:id/logs', (req, res) => {
   res.json(readLogs(getApp(req.params.id).id));
 });
 
-/* ---- Demander à l'IA --------------------------------------------------------------------------------------------------- */
+/* ---- Ask the AI -------------------------------------------------------------------------------------------------------- */
 
 drafts.post('/:id/turns/:turn/undo', async (req, res) => {
   const { turn, revision } = parseBody(
@@ -316,12 +316,12 @@ drafts.post('/:id/ask', async (req, res) => {
   if (!claudeConfigured())
     throw new BadRequestError('Ajoute d’abord ta clé de Claude dans Réglages → Modèles et budget.');
   assertBudgetAvailable();
-  // Celle qu'on vient d'arrêter met un instant à finir
+  // The one just stopped takes a moment to finish
   for (let wait = 0; writing.has(id) && wait < 20; wait += 1) await setTimeout(100);
   assertFree(id);
   writing.add(id);
   const stop = new AbortController();
-  // Onglet fermé ou « Arrêter » : on ne paie pas la suite
+  // Tab closed or “Stop”: we don't pay for the rest
   res.on('close', () => stop.abort());
   const { send, end } = stream(res);
   try {
@@ -334,7 +334,7 @@ drafts.post('/:id/ask', async (req, res) => {
       send: send as (event: BuildEvent) => void,
     });
   } catch (error) {
-    // La réponse a commencé : plus de statut HTTP à donner. L'interface relit le module.
+    // The answer has started: no HTTP status left to give. The UI reloads the module.
     console.error('[builder]', error);
   } finally {
     writing.delete(id);

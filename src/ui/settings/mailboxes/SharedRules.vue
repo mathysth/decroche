@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qui vaut pour toutes les boîtes, réglé une fois pour ne pas passer pour un robot aux yeux de Google */
+/** What applies to all mailboxes, set once so you do not look like a robot to Google */
 import type { SendingSettings } from '../../../shared/outbox';
 import { tr } from '../../../shared/i18n';
 import Fold from '../../components/Fold.vue';

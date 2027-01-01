@@ -1,10 +1,10 @@
-/** Pages des modules : posées une fois au démarrage, et comme absentes quand leur module est éteint */
+/** Module pages: registered once at startup, and treated as missing when their module is off */
 import type { Router } from 'vue-router';
 
 import { isModuleOn, registeredUiModules } from './registry';
 import type { SalesPage, SettingsPage } from './types';
 
-/** « 12 » dans l'adresse est un identifiant */
+/** “12” in the address is an identifier */
 const numbered = (params: Record<string, unknown>) =>
   Object.fromEntries(
     Object.entries(params).map(([key, value]) => [

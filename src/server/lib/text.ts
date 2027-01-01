@@ -1,6 +1,6 @@
-/** Petites remises au propre de ce que l'IA renvoie */
+/** Small cleanups of what the AI returns */
 
-/** Espaces réunis, longueur bornée ; null si c'est vide */
+/** Spaces collapsed, bounded length; null if empty */
 export const clip = (value: string | null | undefined, max: number): string | null => {
   const trimmed = value?.replace(/\s+/g, ' ').trim();
   return trimmed ? trimmed.slice(0, max) : null;

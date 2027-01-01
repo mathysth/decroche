@@ -34,7 +34,7 @@ export const en: Record<string, string> = {
     'Once live, this opens another page of Décroche.',
   '« {name} » n’existe pas dans le core.': '“{name}” does not exist in the core.',
   'Quel client ?': 'Which client?',
-  // Créer
+  // Create
   'Créer un module': 'Create a module',
   'Ce fichier n’est pas un module de Décroche.': 'This file is not a Décroche module.',
   'Ce fichier est trop lourd.': 'This file is too large.',
@@ -105,7 +105,7 @@ export const en: Record<string, string> = {
   'Ce qui la nomme, puis où elle en est': 'What names it, then where it stands',
   'Nouveau module': 'New module',
   'Modifier le module': 'Edit the module',
-  // La liste
+  // The list
   Brouillon: 'Draft',
   'Des changements ne sont pas encore en ligne': 'Some changes are not live yet',
   'Exporter le module': 'Export the module',
@@ -118,7 +118,7 @@ export const en: Record<string, string> = {
   'Son code et ses versions s’effacent.': 'Its code and its versions are erased.',
   '{name} est supprimé': '{name} is deleted',
   'Faits ici': 'Made here',
-  // Ses droits
+  // Its permissions
   'Lire tes clients': 'Read your clients',
   'Ajouter et modifier tes clients': 'Add and edit your clients',
   'Lire tes ventes et tes paiements': 'Read your sales and payments',
@@ -130,7 +130,7 @@ export const en: Record<string, string> = {
   'Parler au site {host}': 'Talk to the site {host}',
   'Lire les données de « {name} », sans pouvoir y toucher':
     'Read the data of “{name}”, without changing it',
-  // Avec l'IA
+  // With AI
   'Dis ce que tu veux voir ou suivre. Le module se construit à côté.':
     'Say what you want to see or track. The module takes shape beside it.',
   'Ensuite, demande ce qui manque : une colonne, un graphique, une autre page.':
@@ -151,7 +151,7 @@ export const en: Record<string, string> = {
   'Écrit {file}': 'Writing {file}',
   'Regarde tes données': 'Looking at your data',
   'Vérifie que tout marche': 'Checking that everything works',
-  // Le code
+  // The code
   'Ce fichier existe déjà.': 'This file already exists.',
   'Un nom sans espace, qui finit par {types}.': 'A name without spaces, ending in {types}.',
   'Nouveau fichier': 'New file',
@@ -161,7 +161,7 @@ export const en: Record<string, string> = {
   'L’IA écrit, tu pourras corriger après.': 'The AI is writing, you can edit afterwards.',
   'Renommer le fichier': 'Rename the file',
   'Par exemple pages/Stats.vue': 'For example pages/Stats.vue',
-  // L'éditeur
+  // The editor
   'Avec l’IA': 'With AI',
   Code: 'Code',
   Aperçu: 'Preview',
@@ -208,7 +208,7 @@ export const en: Record<string, string> = {
   'Elles restent sur le serveur. Ni l’IA ni les pages du module ne les lisent.':
     'They stay on the server. Neither the AI nor the module’s pages can read them.',
   'Déjà en place': 'Already set',
-  // Les modules de départ
+  // The starter modules
   'Tableau de bord': 'Dashboard',
   'Les ventes et les appels des derniers mois, en un coup d’œil.':
     'Sales and calls of the last months, at a glance.',

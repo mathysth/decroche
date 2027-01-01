@@ -1,4 +1,7 @@
-/** Sous /api/modules/find. Un commercial y a ses recherches ; les réglages et les consignes sont à l'administrateur. */
+/**
+ * Under /api/modules/find. A salesperson has their searches there; settings and instructions belong to the
+ * administrator.
+ */
 import { createRouter, requireAdmin } from '../../../../sdk/server.js';
 import { learningRouter } from './learning.js';
 import { ownSourcesRouter } from './own-sources.js';

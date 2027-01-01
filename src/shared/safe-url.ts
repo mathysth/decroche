@@ -1,7 +1,6 @@
 /**
- * Liens construits à partir de données venues du web ou de Claude : seules les adresses http(s) sont gardées, pour
- * qu'une valeur comme « javascript:… » ne puisse jamais finir dans un href (XSS). Partagé par le serveur et l'interface,
- * testé dans safe-url.spec.ts.
+ * Links built from data coming from the web or from Claude: only http(s) addresses are kept, so that a value like
+ * “javascript:…” can never end up in an href (XSS). Shared by the server and the interface, tested in safe-url.spec.ts.
  */
 export function safeUrl(value: string | null | undefined): string | null {
   const raw = (value ?? '').trim();
@@ -14,7 +13,7 @@ export function safeUrl(value: string | null | undefined): string | null {
   }
 }
 
-/** Compte Instagram : « @pseudo » (pseudo valide) ou lien http(s) ; null sinon */
+/** Instagram account: “@pseudo” (valid handle) or http(s) link; null otherwise */
 export function safeInstagram(value: string | null | undefined): string | null {
   const raw = (value ?? '').trim();
   const handle = raw.replace(/^@/, '');
@@ -22,7 +21,7 @@ export function safeInstagram(value: string | null | undefined): string | null {
   return safeUrl(raw);
 }
 
-/** Lien cliquable vers un compte Instagram, ou null */
+/** Clickable link to an Instagram account, or null */
 export function instagramHref(value: string | null | undefined): string | null {
   const safe = safeInstagram(value);
   if (!safe) return null;

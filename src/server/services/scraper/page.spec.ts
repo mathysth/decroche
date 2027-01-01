@@ -15,7 +15,7 @@ describe('parsePage', () => {
     expect(page.text).toContain('Bonjour\ntoi');
   });
 
-  // Sans limite, chacune de ces pages fige le serveur plusieurs secondes, voire des heures
+  // Without a limit, each of these pages freezes the server for several seconds, or even hours
   it.each([
     ['imbriquée', '<div>'.repeat(200_000)],
     ['imbriquée par des balises mal fermées', '<b><div></b>'.repeat(100_000)],

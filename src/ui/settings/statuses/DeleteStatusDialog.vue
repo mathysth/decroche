@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Supprimer un statut créé ici : il faut dire où vont ses clients, et ce que deviennent les listes qui l'utilisent */
+/** Delete a status created here: you must say where its clients go, and what happens to the lists that use it */
 import { computed, ref } from 'vue';
 
 import type { StatusDef } from '../../../shared/statuses';

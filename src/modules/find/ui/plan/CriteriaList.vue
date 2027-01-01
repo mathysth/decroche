@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qui compte pour toi : une phrase par ligne, à corriger sur place. Entrée ouvre la ligne suivante. */
+/** What matters to you: one sentence per line, edited in place. Enter opens the next line. */
 import { nextTick, ref } from 'vue';
 
 import { Icon } from '../../../../sdk/components';
@@ -16,7 +16,7 @@ async function focusLine(index: number): Promise<void> {
   list.value?.querySelectorAll('textarea')[index]?.focus();
 }
 function set(index: number, text: string): void {
-  // Une seule phrase par critère : un retour à la ligne collé devient une espace
+  // A single sentence per criterion: a pasted line break becomes a space
   model.value = model.value.map((line, i) => (i === index ? text.replace(/\s*\n\s*/g, ' ') : line));
 }
 function addAfter(index: number): void {
@@ -27,7 +27,7 @@ function addAfter(index: number): void {
 function remove(index: number): void {
   model.value = model.value.toSpliced(index, 1);
 }
-/** Effacer une ligne vide ramène à la fin de la précédente */
+/** Deleting an empty line goes back to the end of the previous one */
 function onBackspace(event: KeyboardEvent, index: number): void {
   if (model.value[index] || model.value.length === 1) return;
   event.preventDefault();
@@ -92,7 +92,7 @@ textarea {
   field-sizing: content;
 }
 
-/* Le champ ne grandit pas tout seul partout : deux lignes et une poignée */
+/* The field doesn't grow on its own everywhere: two lines and a handle */
 @supports not (field-sizing: content) {
   textarea {
     min-height: 62px;

@@ -24,7 +24,7 @@ export async function suggestClientFilters(
   const statuses = listStatuses().map(({ key, label, role }) => ({ key, label, role }));
   const tags = listTags(scope).map(({ id, label }) => ({ id, label }));
   const extra = moduleAiFilters().map(({ key, about, options }, index) => ({
-    // Une clé avec « : » n'est pas acceptée partout dans un format imposé
+    // A key with “:” is not accepted everywhere in an imposed format
     field: `extra_${index + 1}`,
     key,
     about,
@@ -40,7 +40,7 @@ export async function suggestClientFilters(
   const sorts = moduleSorts();
   const { data } = await structuredCall({
     ...modelFor('extraction'),
-    // L'ordre se choisit dans une liste : une clé inventée ne trierait rien
+    // The order is chosen from a list: a made-up key would sort nothing
     schema: ViewFiltersSchema.omit({ modules: true, excluded: true }).extend({
       ...Object.fromEntries(
         extra.map(({ field, about }) => [
@@ -71,7 +71,7 @@ export async function suggestClientFilters(
       products,
       assignees,
       sorts,
-      // Un numéro par valeur : l'IA n'écrit jamais une clé
+      // A number per value: the AI never writes a key
       extra: extra.map(({ options, ...rest }) => ({
         ...rest,
         options: options.map(({ name }, index) => ({ id: index + 1, name })),

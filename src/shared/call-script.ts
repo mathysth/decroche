@@ -1,10 +1,10 @@
 /**
- * Script d'appel structuré : ouverture, raison de l'appel, questions, proposition, objections, conclusion.
+ * Structured call script: opening, reason for the call, questions, offer, objections, closing.
  *
- * Le script reste stocké en texte brut (table texts), modifiable à la main : chaque partie commence par une ligne
- * « ## Titre », une phrase par ligne. Les objections s'écrivent « • « Objection » » suivie de lignes « → réponse ».
- * formatCallScript écrit ce texte côté serveur ; parseCallScript le relit dans l'interface pour l'afficher en carte.
- * Un ancien script sans titres (avant) n'est pas reconnu : l'interface l'affiche tel quel.
+ * The script is still stored as plain text (texts table), editable by hand: each section starts with a “## Title” line,
+ * one sentence per line. Objections are written “• “Objection”” followed by “→ answer” lines. formatCallScript writes
+ * this text on the server side; parseCallScript reads it back in the interface to show it as a card. An old script
+ * without titles (before) is not recognised: the interface shows it as is.
  */
 import type { TextLanguage } from './types.js';
 
@@ -37,7 +37,7 @@ export const CALL_SCRIPT_TITLES: Record<TextLanguage, Record<CallScriptSectionId
   },
 };
 
-/** Sortie du modèle : uniquement des chaînes et des listes de chaînes (schéma strict sans champ facultatif) */
+/** Model output: only strings and lists of strings (strict schema with no optional field) */
 export interface CallScriptOutput {
   opener: string[];
   reason: string[];
@@ -53,14 +53,14 @@ export interface CallScriptObjection {
 }
 
 export interface CallScriptSection {
-  /** null : titre inconnu, ajouté à la main */
+  /** null: unknown title, added by hand */
   id: CallScriptSectionId | null;
   title: string;
   lines: string[];
   objections: CallScriptObjection[];
 }
 
-/** Une phrase par ligne : coupe après . ? ! … suivis d'une majuscule, sans toucher aux abréviations courtes */
+/** One sentence per line: splits after . ? ! … followed by a capital letter, without touching short abbreviations */
 export function splitSentences(text: string): string[] {
   return text
     .split('\n')
@@ -78,7 +78,7 @@ const unquote = (text: string) =>
     .replace(/[»"”\s]+$/u, '')
     .trim();
 
-/** Texte éditable du script ; l'ouverture garde une variante par ligne (sans redécoupage) */
+/** Editable text of the script; the opening keeps one variant per line (no re-splitting) */
 export function formatCallScript(output: CallScriptOutput, language: TextLanguage): string {
   const titles = CALL_SCRIPT_TITLES[language];
   const blocks: string[] = [];
@@ -110,7 +110,7 @@ function sectionId(title: string): CallScriptSectionId | null {
   return null;
 }
 
-/** Relit le texte du script ; null quand il n'a aucun titre « ## » (ancien script, texte libre) */
+/** Reads the script text back; null when it has no “##” title (old script, free text) */
 export function parseCallScript(body: string): CallScriptSection[] | null {
   const sections: CallScriptSection[] = [];
   let current: CallScriptSection | null = null;
@@ -136,7 +136,7 @@ export function parseCallScript(body: string): CallScriptSection[] | null {
     current.lines.push(line.replace(/^[•\-*]\s+/, ''));
   }
   if (sections.length === 0) return null;
-  // Texte écrit à la main avant le premier titre : gardé dans une partie sans titre
+  // Text written by hand before the first title: kept in a section without a title
   const preamble = body.slice(0, body.search(/^\s*#{2,3}\s/m)).trim();
   if (preamble)
     sections.unshift({ id: null, title: '', lines: splitSentences(preamble), objections: [] });

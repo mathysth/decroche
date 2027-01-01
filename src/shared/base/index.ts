@@ -1,4 +1,4 @@
-/** Outils généraux de l'application, sans dépendance : langues, formats, pays, téléphones, remises. */
+/** General tools of the app, with no dependencies: languages, formats, countries, phone numbers, discounts. */
 export * from './countries.js';
 export * from './discounts.js';
 export * from './format.js';

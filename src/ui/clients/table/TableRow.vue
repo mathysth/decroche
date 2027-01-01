@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une ligne du tableau : un clic ouvre le client, le combiné l'appelle, les champs se remplissent sur place. */
+/** A table row: a click opens the client, the phone button calls them, fields are filled in place. */
 import { computed } from 'vue';
 
 import { contactNameOf } from '../../../shared/contacts';
@@ -31,25 +31,25 @@ const props = defineProps<{ lead: LeadSummary; columns: Column[] }>();
 const emit = defineEmits<{
   open: [];
   call: [];
-  /** Cocher ; `range` : depuis la dernière coche */
+  /** Check; `range`: from the last checked box */
   pick: [range: boolean];
-  /** Écrire le même champ pour le client d'après, ou celui d'avant */
+  /** Write the same field for the next client, or the previous one */
   next: [filling: Filling, by: 1 | -1];
 }>();
 
 const name = computed(() => leadName(props.lead));
 const isSelected = computed(() => selected.value.has(props.lead.id));
-/** Un numéro, et jamais « Ne plus contacter » */
+/** A number, and never “Do not contact” */
 const canCall = computed(() => callable([props.lead]).length > 0);
 const step = computed(() => stepOf(props.lead.status));
-/** Un statut ajouté par l'admin garde son nom ; ceux d'origine sont résumés par leur étape */
+/** A status added by the admin keeps its name; the original ones are summed up by their stage */
 const stepText = computed(() =>
   isBaseStatus(props.lead.status) ? step.value.label : statusLabel(props.lead.status),
 );
 
-/** À part : ce qu'on écrit pendant un appel ne redessine pas les lignes */
+/** Kept apart: what is typed during a call doesn't redraw the rows */
 const call = computed(() => callText(props.lead.id));
-/** « 2 j de retard : rappeler, puis lui écrire » */
+/** “2 d late: call back, then write to them” */
 const todo = computed(() => {
   const next = nextUp(props.lead);
   if (call.value || !next) return dated(call.value || waiting());
@@ -66,28 +66,28 @@ function waiting(): string {
   return followUpStage === 'finished' ? tr('Il a répondu ?') : '';
 }
 
-/** Un site à lui : une page Instagram n'en est pas un, comme dans le filtre « Sans site » */
+/** A site of their own: an Instagram page isn't one, as in the “No website” filter */
 const site = computed(() => (hasOwnWebsite(props.lead) ? props.lead.website : null));
 const reading = computed(
   () => props.lead.jobState === 'queued' || props.lead.jobState === 'running',
 );
 
-/** On écrivait encore dans une cellule : ce clic la referme, il n'ouvre pas un client en plus */
+/** We were still typing in a cell: this click closes it, it doesn't also open a client */
 let wasWriting = false;
 function onPress(event: MouseEvent): void {
   wasWriting = !!editing.value;
-  // Maj + clic coche plusieurs lignes, sans sélectionner leur texte
+  // Shift + click checks several rows, without selecting their text
   if (event.shiftKey) event.preventDefault();
 }
 function onClick(event: MouseEvent): void {
-  // Un lien, un bouton, une coche : chacun a déjà son geste
+  // A link, a button, a checkbox: each already has its action
   if (wasWriting || (event.target as Element).closest('a, button')) return;
   if (event.shiftKey) emit('pick', true);
-  // Un texte qu'on vient de sélectionner pour le copier n'ouvre rien
+  // Text just selected to copy it opens nothing
   else if (!window.getSelection()?.toString()) emit('open');
 }
 function onName(event: MouseEvent): void {
-  // Cmd ou Ctrl : dans un nouvel onglet, comme n'importe quel lien
+  // Cmd or Ctrl: in a new tab, like any link
   if (event.metaKey || event.ctrlKey) return;
   event.preventDefault();
   if (event.shiftKey) emit('pick', true);
@@ -106,7 +106,7 @@ function onName(event: MouseEvent): void {
     <template v-for="column in columns" :key="column.key">
       <td v-if="column.key === 'name'">
         <div class="who">
-          <!-- La case ne dit pas si Maj est enfoncée : on prend le clic avant elle -->
+          <!-- The checkbox doesn't say whether Shift is pressed: we catch the click before it -->
           <span @click.capture.stop="emit('pick', $event.shiftKey)">
             <UiCheckbox :model-value="isSelected" :aria-label="tr('Choisir {name}', { name })" />
           </span>
@@ -211,7 +211,7 @@ function onName(event: MouseEvent): void {
 </template>
 
 <style scoped>
-/* La largeur vient de l'en-tête : ce qui dépasse se coupe, dans FieldCell et PlanCell aussi */
+/* The width comes from the header: what overflows is cut off, in FieldCell and PlanCell too */
 td {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -222,7 +222,7 @@ td:first-child {
   padding-left: 28px;
 }
 
-/* Le combiné reste à l'écran quand on défile de côté, comme le nom */
+/* The phone button stays on screen when scrolling sideways, like the name */
 .end {
   position: sticky;
   z-index: 1;
@@ -268,7 +268,7 @@ td:first-child {
   margin-left: 12px;
 }
 
-/* Sur deux lignes s'il le faut : c'est ce qu'on vient lire */
+/* On two lines if needed: it's what you come to read */
 .todo {
   color: var(--text-2);
   line-height: 1.35;
@@ -307,7 +307,7 @@ td:first-child {
   text-underline-offset: 3px;
 }
 
-/* Discret : le vert reste au bouton d'une conversation */
+/* Understated: green stays reserved for a conversation's button */
 .call {
   display: grid;
   place-items: center;

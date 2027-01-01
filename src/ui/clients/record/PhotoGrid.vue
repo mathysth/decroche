@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Des photos et, sous chacune, où elle va. La page où je l'ai trouvée dit souvent de quelle salle il s'agit. */
+/** Photos and, under each, where it goes. The page where I found it often says which room it is. */
 import { ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -12,7 +12,7 @@ defineProps<{ photos: PlacedPhoto[]; groups: PhotoGroup[] }>();
 const emit = defineEmits<{ open: [index: number]; move: [photo: PlacedPhoto, to: Place] }>();
 
 const root = ref<HTMLElement | null>(null);
-/** Une photo déplacée laisse sa place à la suivante : au clavier, on continue de ranger */
+/** A moved photo leaves its place to the next one: with the keyboard, you keep sorting */
 function move(photo: PlacedPhoto, to: Place, rank: number): void {
   emit('move', photo, to);
   void focusAt(root.value, '.ui-select', rank);

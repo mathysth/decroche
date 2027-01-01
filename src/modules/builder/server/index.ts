@@ -1,7 +1,7 @@
 /**
- * Créateur de modules : du vrai code, écrit par l'IA ou à la main dans l'application. Un module en ligne entre dans le registre
- * comme ceux de src/modules (engine.ts). Il n'a pas accès au serveur : son interface tourne dans une page isolée, son
- * `server.js` dans un bac à sable (runtime.ts), et tout passe par le core (methods.ts).
+ * Module builder: real code, written by the AI or by hand in the application. A live module joins the registry like
+ * those in src/modules (engine.ts). It has no access to the server: its UI runs in an isolated page, its `server.js` in
+ * a sandbox (runtime.ts), and everything goes through the core (methods.ts).
  */
 import {
   claudeConfigured,

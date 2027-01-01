@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le signe : posé, un téléphone ; décroché, un « é ». `still` : positions en attributs, pour l'export SVG. */
+/** The sign: on the hook, a phone; off the hook, an “é”. `still`: positions as attributes, for SVG export. */
 import { CUP, CUP_TURN, HANDLE, HANDLE_STROKE, LETTER_E, LIFT, LIFT_ATTR, STROKE } from './word';
 
 withDefaults(defineProps<{ size?: number; up?: boolean; ringing?: boolean; still?: boolean }>(), {

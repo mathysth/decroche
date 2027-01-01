@@ -1,8 +1,8 @@
 /**
- * Mise en forme d'un e-mail envoyé par l'outil : texte brut + HTML, image d'un module dans le premier e-mail,
- * ligne « répondez stop », en-tête List-Unsubscribe en mailto (l'outil est derrière un mot de passe : pas de lien de
- * désinscription public), relances dans le même fil (Re:, In-Reply-To, References). L'image de suivi
- * s'ajoute au départ (deliver.ts), aucun lien n'est réécrit. Fonctions pures, testées dans message.spec.ts.
+ * Formatting of an e-mail sent by the tool: plain text + HTML, a module's image in the first e-mail, “reply stop” line,
+ * List-Unsubscribe header as mailto (the tool is behind a password: no public unsubscribe link), follow-ups in the same
+ * thread (Re:, In-Reply-To, References). The tracking image is added on sending (deliver.ts), no link is rewritten.
+ * Pure functions, tested in message.spec.ts.
  */
 import { STOP_FOOTER } from '../../../shared/email-tracking.js';
 import type { EmailKind, TextLanguage } from '../../../shared/types.js';
@@ -10,22 +10,22 @@ import type { EmailImage } from '../../modules/types.js';
 
 export interface ComposeInput {
   step: EmailKind | 'free';
-  /** Objet et corps prêts (liens déjà remplacés) */
+  /** Subject and body ready (links already replaced) */
   subject: string;
   body: string;
-  /** Objet du premier e-mail de la séquence, pour les relances (« Re: … ») */
+  /** Subject of the first e-mail of the sequence, for follow-ups (“Re: …”) */
   firstSubject: string | null;
   language: TextLanguage;
-  /** Image d'un module, dans le premier e-mail seulement */
+  /** A module's image, in the first e-mail only */
   image: EmailImage | null;
   from: { address: string; displayName: string };
   to: string;
   messageId: string;
-  /** Message-ID des e-mails déjà partis de la séquence, du plus ancien au plus récent */
+  /** Message-IDs of the sequence's e-mails already sent, from oldest to newest */
   previousMessageIds: readonly string[];
-  /** Signature de l'adresse d'envoi, en HTML */
+  /** Signature of the sending address, in HTML */
   signature?: string | null;
-  /** Dernière ligne « répondez stop » (oui par défaut) */
+  /** Last “reply stop” line (yes by default) */
   stopLine?: boolean;
 }
 
@@ -41,7 +41,7 @@ export interface ComposedEmail {
   headers: Record<string, string>;
 }
 
-/** Objet d'une relance : « Re: » + objet du premier e-mail (un seul « Re: ») */
+/** Subject of a follow-up: “Re: ” + subject of the first e-mail (a single “Re:”) */
 export function threadSubject(
   step: ComposeInput['step'],
   subject: string,
@@ -59,7 +59,7 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Texte brut → HTML sobre : paragraphes, retours à la ligne, liens cliquables tels quels */
+/** Plain text → simple HTML: paragraphs, line breaks, clickable links as is */
 export function textToHtml(text: string): string {
   return text
     .replace(/\r\n/g, '\n')
@@ -85,7 +85,7 @@ const ENTITIES: Record<string, string> = {
   '&#39;': "'",
   '&amp;': '&',
 };
-/** Une signature pour la version en texte brut de l'e-mail : ses lignes, sans mise en forme */
+/** A signature for the plain text version of the e-mail: its lines, without formatting */
 export function htmlToText(html: string): string {
   return html
     .replace(/\s+/g, ' ')
@@ -99,7 +99,9 @@ export function htmlToText(html: string): string {
     .join('\n');
 }
 
-/** Texte d'un message reçu. Avec une image dans le corps, mailparser ne donne que le HTML : le texte en est tiré. */
+/**
+ * Text of a received message. With an image in the body, mailparser only gives the HTML: the text is extracted from it.
+ */
 export function receivedText(mail: { text?: string; html?: string | false }): string | null {
   if (mail.text?.trim()) return mail.text;
   if (!mail.html) return null;
@@ -113,17 +115,17 @@ function imageHtml(image: EmailImage, language: TextLanguage): string {
     : `<p style="margin:0 0 14px">${img}</p>`;
 }
 
-/** Adresse de la boîte d'envoi pour List-Unsubscribe : une réponse « unsubscribe » est lue comme un « stop » */
+/** Sending mailbox address for List-Unsubscribe: an “unsubscribe” reply is read as a “stop” */
 export function listUnsubscribe(address: string): string {
   return `<mailto:${address}?subject=unsubscribe>`;
 }
 
-/** Domaine de l'adresse d'envoi, pour fabriquer les Message-ID */
+/** Domain of the sending address, to build Message-IDs */
 export function domainOf(address: string): string {
   return address.split('@')[1]?.toLowerCase() || 'localhost';
 }
 
-/** Image d'un pixel en fin de message, dont le chargement dit qu'il a été ouvert */
+/** Image of a pixel at the end of the message, whose loading says it was opened */
 export function withPixel(html: string, url: string): string {
   return `${html}\n<img src="${escapeHtml(url)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">`;
 }

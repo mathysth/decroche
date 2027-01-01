@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Coordonnées imprimées sur les devis, à remplir une fois */
+/** Contact details printed on quotes, to fill in once */
 import { reactive } from 'vue';
 
 import { tr } from '../../../shared/i18n';

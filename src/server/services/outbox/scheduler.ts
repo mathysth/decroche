@@ -1,9 +1,9 @@
 /**
- * Envoi des e-mails programmés, toutes les minutes, un passage à la fois. Tout l'état est en base : après un
- * redémarrage, les e-mails échus partent au passage suivant. Avant chaque envoi : séquence toujours en cours, prospect
- * ni clos ni dans « Ne plus contacter », pause générale, fenêtre d'envoi, plafond du jour et écart minimal de la boîte.
- * Tout est vérifié une seconde fois après la préparation du message, qui peut durer.
- * Un e-mail à la fois par boîte et par passage : jamais de rafale, même après une pause.
+ * Sending of scheduled e-mails, every minute, one pass at a time. All the state is in the database: after a restart,
+ * due e-mails go out on the next pass. Before each sending: sequence still ongoing, lead neither closed nor in “Do not
+ * contact”, global pause, sending window, the day's cap and the mailbox's minimum gap. Everything is checked a second
+ * time after the message is prepared, which can take a while. One e-mail at a time per mailbox and per pass: never a
+ * burst, even after a pause.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -52,7 +52,7 @@ const RETRY_DELAY_MS = 15 * 60_000;
 
 const log = (message: string) => console.log(`[decroche] envoi : ${message}`);
 
-/** E-mails échus dont la boîte est active, les plus anciens d'abord */
+/** Due e-mails whose mailbox is active, oldest first */
 function dueEmails(now: Date): OutgoingRow[] {
   return db()
     .prepare(
@@ -89,8 +89,8 @@ interface Ready {
 }
 
 /**
- * Cet e-mail peut-il partir maintenant ? Tout est relu en base : appelé avant et après la préparation du message, qui
- * peut attendre un service extérieur. Sinon null, après avoir annulé ou reporté ce qui devait l'être.
+ * Can this e-mail go out now? Everything is read again from the database: called before and after preparing the
+ * message, which may wait for an external service. Otherwise null, after cancelling or postponing what had to be.
  */
 function readyToSend(id: number, now: Date): Ready | null {
   const settings = sendingSettings();
@@ -137,7 +137,7 @@ function readyToSend(id: number, now: Date): Ready | null {
   return { email, sequence, lead, mailbox };
 }
 
-/** Note un e-mail parti (ou simulé) et programme la suite, d'un bloc */
+/** Records a sent (or simulated) e-mail and schedules the next one, as one block */
 function recordSent(
   { email, lead, mailbox }: Ready,
   { subject, to }: { subject: string; to: string },
@@ -147,7 +147,7 @@ function recordSent(
   transaction(() => {
     updateOutgoing(email.id, { status: 'sent', sent_at: result.sentAt, error: null });
     const sequence = getSequenceRow(email.sequence_id);
-    // Prospect supprimé pendant l'envoi
+    // Lead deleted during the sending
     if (!sequence) return;
     if (!sequence.started_at) updateSequence(sequence.id, { started_at: result.sentAt });
     if (result.mode === 'sent') {
@@ -169,7 +169,10 @@ function recordSent(
   });
 }
 
-/** L'e-mail est parti mais son suivi n'a pas pu être écrit : il reste « envoyé », la suite s'arrête, rien ne repart */
+/**
+ * The e-mail went out but its tracking could not be written: it stays “sent”, the sequence stops, nothing goes out
+ * again
+ */
 function recordSentOnly({ email }: Ready, sentAt: string): void {
   transaction(() => {
     updateOutgoing(email.id, { status: 'sent', sent_at: sentAt, error: null });
@@ -186,7 +189,7 @@ function recordSentOnly({ email }: Ready, sentAt: string): void {
   });
 }
 
-/** Panne passagère : nouvel essai plus tard, sauf si les envois ont été arrêtés pendant la tentative */
+/** Temporary failure: new attempt later, unless sending was stopped during the attempt */
 function retryLater(email: OutgoingRow, message: string, now: Date): void {
   if (getSequenceRow(email.sequence_id)?.status === 'active')
     updateOutgoing(email.id, {
@@ -197,7 +200,7 @@ function retryLater(email: OutgoingRow, message: string, now: Date): void {
   else updateOutgoing(email.id, { status: 'canceled', error: 'Envois arrêtés' });
 }
 
-/** Traite un e-mail échu ; true s'il a été envoyé (ou simulé) */
+/** Processes a due e-mail; true if it was sent (or simulated) */
 async function processDue(id: number, now: Date): Promise<boolean> {
   const due = readyToSend(id, now);
   if (!due) return false;
@@ -207,13 +210,13 @@ async function processDue(id: number, now: Date): Promise<boolean> {
     resolved = await resolvedEmail(due.lead.id, due.email.step);
   } catch (error) {
     if (error instanceof EmailNotReadyError) {
-      // Arrêté pendant l'attente : ce n'est plus un échec d'envoi
+      // Stopped during the wait: it is no longer a sending failure
       if (readyToSend(id, now)) fail(due.email, error.message);
       return false;
     }
     throw error;
   }
-  // Pendant l'attente : arrêt, réponse, « Ne plus contacter », pause, adresse corrigée…
+  // During the wait: stop, reply, “Do not contact”, pause, corrected address…
   const ready = readyToSend(id, now);
   if (!ready || emailToWrite(ready.lead) !== resolved.to) return false;
   const { email, sequence, lead, mailbox } = ready;
@@ -229,14 +232,14 @@ async function processDue(id: number, now: Date): Promise<boolean> {
     (item) => item.status === 'sent' && item.id !== email.id,
   );
   const first = previous.find((item) => item.step === 'email_after_call');
-  // Le premier est parti avant cette suite : la relance rejoint quand même son fil
+  // The first one went out before this sequence: the follow-up still joins its thread
   const earlier = first ? [] : threadIds(lead.id);
   const firstSubject = first
     ? first.subject
     : earlier.length
       ? (getTexts(lead.id).find((text) => text.kind === 'email_after_call')?.subject ?? null)
       : null;
-  // Nouvel essai : même Message-ID, la messagerie du client reconnaît un doublon
+  // New attempt: same Message-ID, the client's mail app recognizes a duplicate
   const messageId = email.message_id ?? `<${randomUUID()}@${domainOf(mailbox.address)}>`;
   const composed = composeEmail({
     step: email.step,
@@ -312,7 +315,7 @@ async function processDue(id: number, now: Date): Promise<boolean> {
     fail(email, 'Envoi manuel inattendu');
     return false;
   }
-  // Hors du try de l'envoi : une erreur d'écriture ne doit jamais faire repartir un e-mail déjà remis
+  // Outside the sending try: a write error must never cause an already delivered e-mail to go out again
   try {
     recordSent(ready, { subject: composed.subject, to: resolved.to }, result, tracked?.id ?? null);
   } catch (error) {
@@ -327,7 +330,7 @@ async function processDue(id: number, now: Date): Promise<boolean> {
 
 let running = false;
 
-/** Un passage : séquences terminées, puis les e-mails échus (un par boîte) */
+/** One pass: finished sequences, then due e-mails (one per mailbox) */
 export async function sendDueEmails(now = new Date()): Promise<void> {
   if (running) return;
   running = true;
@@ -354,8 +357,8 @@ export async function sendDueEmails(now = new Date()): Promise<void> {
 }
 
 /**
- * Au démarrage : un e-mail resté « en cours d'envoi » a peut-être été envoyé avant l'arrêt. Il n'est jamais renvoyé
- * seul : il passe en échec, à vérifier dans la boîte d'envoi puis « Réessayer » si besoin.
+ * On startup: an e-mail left “being sent” may have been sent before the stop. It is never resent automatically: it goes
+ * to failed, to be checked in the sending mailbox, then “Retry” if needed.
  */
 export function markInterruptedSends(): void {
   const rows = db()

@@ -1,9 +1,9 @@
 /**
- * Fusion des fiches des sources ouvertes en candidats : un établissement = un candidat, avec la source de
- * chaque donnée et la liste des fiches qui l'ont trouvé. Deux fiches désignent le même établissement si elles partagent
- * un SIRET, un site (siteKey) ou un téléphone (E.164) à moins de 5 km, ou un nom proche tout près l'un de l'autre.
- * Puis pré-filtre gratuit (fermé, hors zone, studio de radio…) et score de priorité avant la vérification payante.
- * Fonctions pures, testées dans merge.spec.ts.
+ * Merging open source records into candidates: one business = one candidate, with the source of each piece of data and
+ * the list of records that found it. Two records refer to the same business if they share a SIRET, a site (siteKey) or
+ * a phone number (E.164) within 5 km, or a similar name very close to each other. Then a free pre-filter (closed,
+ * outside the area, radio studio…) and a priority score before the paid verification. Pure functions, tested in
+ * merge.spec.ts.
  */
 import {
   kindLabel,
@@ -21,7 +21,7 @@ import { distanceMeters, inArea } from './area-logic.js';
 import { findSource, type MergeField, rankOf, sourceName } from './registry.js';
 import type { EntityKind, SourceRecord } from './types.js';
 
-/** Candidat fusionné, prêt à entrer dans la réserve d'une recherche */
+/** Merged candidate, ready to enter a search's pool */
 export interface MergedCandidate {
   name: string;
   entityType: EntityKind | null;
@@ -37,16 +37,16 @@ export interface MergedCandidate {
   longitude: number | null;
   siret: string | null;
   closed: boolean;
-  /** Source qui le dit fermé */
+  /** Source that says it is closed */
   closedBy: FreeSourceId | null;
   confidence: number | null;
   fieldSources: Partial<Record<MergeField, FreeSourceId>>;
   origins: DiscoveryOrigin[];
 }
 
-// --- Similarité des noms ------------------------------------------------------------------------------------------------
+// --- Name similarity ------------------------------------------------------------------------------------------------
 
-/** Mots trop génériques pour distinguer deux établissements */
+/** Words too generic to tell two businesses apart */
 const GENERIC = new Set([
   'le',
   'la',
@@ -88,8 +88,8 @@ export function nameTokens(name: string): string[] {
 }
 
 /**
- * Similarité de deux noms, de 0 à 1 : 1 si mêmes mots significatifs ; 0,9 si l'un contient l'autre (5 lettres au
- * moins) ; sinon indice de Jaccard sur les mots significatifs.
+ * Similarity of two names, from 0 to 1: 1 if same significant words; 0.9 if one contains the other (5 letters at
+ * least); otherwise Jaccard index on the significant words.
  */
 export function nameSimilarity(a: string, b: string): number {
   const left = simplifyText(a);
@@ -105,7 +105,7 @@ export function nameSimilarity(a: string, b: string): number {
   return common / (tokensA.size + tokensB.size - common);
 }
 
-// --- Regroupement ---------------------------------------------------------------------------------------------------
+// --- Grouping -------------------------------------------------------------------------------------------------------
 
 const hasPoint = (record: SourceRecord) => record.latitude !== null && record.longitude !== null;
 
@@ -119,7 +119,7 @@ function closeEnough(a: SourceRecord, b: SourceRecord, meters: number): boolean 
   );
 }
 
-/** Même établissement d'après le nom et la position (ou la ville sans coordonnées) */
+/** Same business according to name and position (or city without coordinates) */
 export function sameByName(a: SourceRecord, b: SourceRecord): boolean {
   const similarity = nameSimilarity(a.name, b.name);
   if (hasPoint(a) && hasPoint(b)) {
@@ -160,7 +160,7 @@ class UnionFind {
   }
 }
 
-/** Identifiants forts d'une fiche : SIRET, site, téléphone */
+/** Strong identifiers of a record: SIRET, site, phone */
 export function recordIdentifiers(record: SourceRecord): {
   siret: string | null;
   site: string | null;
@@ -174,7 +174,7 @@ export function recordIdentifiers(record: SourceRecord): {
   };
 }
 
-/** Regroupe les fiches qui désignent le même établissement (indices des fiches par groupe) */
+/** Groups the records that refer to the same business (record indexes per group) */
 export function clusterRecords(records: readonly SourceRecord[]): number[][] {
   const union = new UnionFind(records.length);
   const ids = records.map(recordIdentifiers);
@@ -188,7 +188,7 @@ export function clusterRecords(records: readonly SourceRecord[]): number[][] {
       if (other === undefined) bySiret.set(siret, index);
       else union.union(other, index);
     }
-    // Site ou téléphone partagé (chaîne, agence…) : seulement à moins de 5 km
+    // Shared site or phone (chain, agency…): only within 5 km
     for (const [map, key] of [
       [bySite, site],
       [byPhone, phone],
@@ -201,7 +201,7 @@ export function clusterRecords(records: readonly SourceRecord[]): number[][] {
       map.set(key, others);
     }
   });
-  // Nom et position : comparaison avec les voisins d'une grille de ≈ 1 km
+  // Name and position: comparison with the neighbors of a ≈ 1 km grid
   const grid = new Map<string, number[]>();
   const cell = (lat: number, lon: number) => `${Math.floor(lat * 100)}:${Math.floor(lon * 100)}`;
   const byCity = new Map<string, number[]>();
@@ -221,7 +221,7 @@ export function clusterRecords(records: readonly SourceRecord[]): number[][] {
       byCity.set(key, [...(byCity.get(key) ?? []), index]);
     }
   });
-  // Une fiche sans coordonnées rejoint un groupe localisé de même nom et même ville
+  // A record without coordinates joins a located group with the same name and city
   records.forEach((record, index) => {
     if (hasPoint(record)) return;
     const name = simplifyText(record.name);
@@ -241,10 +241,10 @@ export function clusterRecords(records: readonly SourceRecord[]): number[][] {
   return [...groups.values()];
 }
 
-// --- Fusion ---------------------------------------------------------------------------------------------------------
+// --- Merging --------------------------------------------------------------------------------------------------------
 
 type Rank = typeof rankOf;
-/** Le rang d'une source ajoutée se relit dans la base : une seule fois par fusion */
+/** The rank of an added source is reread from the database: only once per merge */
 function rememberedRank(): Rank {
   const known = new Map<string, number | null>();
   return (source, field) => {
@@ -254,7 +254,7 @@ function rememberedRank(): Rank {
   };
 }
 
-/** La source la mieux placée qui donne cette donnée ; à rang égal, la première reçue */
+/** The best placed source that gives this data; at equal rank, the first received */
 function pick<K extends keyof SourceRecord>(
   group: readonly SourceRecord[],
   field: MergeField,
@@ -273,7 +273,7 @@ function pick<K extends keyof SourceRecord>(
     : { value: null, source: null, record: null };
 }
 
-/** Fiches d'un même établissement → candidat, avec la source de chaque donnée */
+/** Records of the same business → candidate, with the source of each piece of data */
 export function mergeGroup(group: readonly SourceRecord[], rank: Rank = rankOf): MergedCandidate {
   const fieldSources: Partial<Record<MergeField, FreeSourceId>> = {};
   const take = <K extends keyof SourceRecord>(
@@ -314,7 +314,7 @@ export function mergeGroup(group: readonly SourceRecord[], rank: Rank = rankOf):
   return {
     name: name.value ?? group[0]!.name,
     entityType:
-      // Plusieurs avis : l'ordre des types tranche
+      // Several opinions: the order of the types decides
       leadKinds().find(({ id }) => kinds.has(id))?.id ?? [...kinds][0] ?? null,
     categories: [
       ...new Set(
@@ -339,7 +339,7 @@ export function mergeGroup(group: readonly SourceRecord[], rank: Rank = rankOf):
   };
 }
 
-/** Toutes les fiches → candidats fusionnés */
+/** All records → merged candidates */
 export function mergeRecords(records: readonly SourceRecord[]): MergedCandidate[] {
   const rank = rememberedRank();
   return clusterRecords(records).map((indexes) =>
@@ -350,7 +350,7 @@ export function mergeRecords(records: readonly SourceRecord[]): MergedCandidate[
   );
 }
 
-/** Ajoute à un candidat les fiches d'un autre (même établissement) sans écraser ses données */
+/** Adds another candidate's records to a candidate (same business) without overwriting its data */
 export function absorb(target: MergedCandidate, other: MergedCandidate): MergedCandidate {
   const known = new Set(target.origins.map((origin) => `${origin.source}:${origin.externalId}`));
   const merged: MergedCandidate = {
@@ -372,9 +372,9 @@ export function absorb(target: MergedCandidate, other: MergedCandidate): MergedC
   return merged;
 }
 
-// --- Identité face aux candidats et prospects existants --------------------------------------------------------------
+// --- Identity against existing candidates and leads -----------------------------------------------------------------
 
-/** Clés compatibles avec candidateKeys (site:, phone:, name:nom|ville) + siret: */
+/** Keys compatible with candidateKeys (site:, phone:, name:name|city) + siret: */
 export function mergedKeys(candidate: MergedCandidate): string[] {
   const keys: string[] = [];
   if (candidate.siret) keys.push(`siret:${candidate.siret}`);
@@ -387,11 +387,12 @@ export function mergedKeys(candidate: MergedCandidate): string[] {
   return keys;
 }
 
-// --- Pré-filtre et priorité -------------------------------------------------------------------------------------------
+// --- Pre-filter and priority
+// ------------------------------------------------------------------------------------------
 
 /**
- * Raison d'écarter un candidat avant toute vérification payante, ou null s'il mérite d'être vérifié : fermé selon une
- * source, sans nom, hors zone, hors du type cherché, écarté par un module, confiance trop faible.
+ * Reason to discard a candidate before any paid verification, or null if it deserves to be verified: closed according
+ * to a source, no name, outside the area, not the searched type, discarded by a module, confidence too low.
  */
 export function prefilterReason(
   candidate: MergedCandidate,
@@ -411,7 +412,7 @@ export function prefilterReason(
   return null;
 }
 
-/** Priorité de vérification (plus haut d'abord) : plusieurs sources, site, téléphone, SIRET, confiance */
+/** Verification priority (highest first): several sources, site, phone, SIRET, confidence */
 export function candidateScore(candidate: MergedCandidate): number {
   const sources = new Set(candidate.origins.map((origin) => origin.source)).size;
   let score = sources * 20;
@@ -424,7 +425,7 @@ export function candidateScore(candidate: MergedCandidate): number {
   return Math.round(score * 10) / 10;
 }
 
-/** Note de découverte lisible : sources et catégories */
+/** Readable discovery note: sources and categories */
 export function discoveryNoteOf(candidate: MergedCandidate): string {
   const parts = candidate.origins.map(
     (origin) => `${sourceName(origin.source)}${origin.category ? ` (${origin.category})` : ''}`,

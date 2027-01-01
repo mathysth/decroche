@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Statut d'un client : un point de la couleur choisie par l'admin, et son nom */
+/** Status of a client: a dot in the color chosen by the admin, and its name */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -7,7 +7,7 @@ import { statusDot, statusLabel } from '../statuses';
 
 const props = defineProps<{ status: string; short?: boolean }>();
 
-/** Version courte des statuts d'origine aux noms longs, tant que l'admin ne les a pas renommés */
+/** Short version of the original statuses with long names, as long as the admin hasn't renamed them */
 const SHORT: Record<string, [string, string]> = {
   pas_de_reponse: [tr('Appelé (pas de réponse)'), tr('Pas de réponse')],
   rappeler: [tr('Rappeler le…'), tr('À rappeler')],

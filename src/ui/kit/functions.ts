@@ -1,4 +1,4 @@
-/** Les fonctions du kit : lire, écouter, savoir où l'on est, écrire un montant ou une date (liste dans shared/kit.ts) */
+/** The kit functions: read, listen, know where you are, write an amount or a date (list in shared/kit.ts) */
 import { computed, effectScope, onScopeDispose, ref, shallowReadonly, watch, type Ref } from 'vue';
 
 import { DATE_STYLES, formatter, type DateStyle } from '../../shared/base';
@@ -10,18 +10,18 @@ import { context, keptValues, kitHost, type KitEvent } from './host';
 
 type CoreCall = (input?: unknown) => Promise<unknown>;
 export type Core = CoreCall & { [name: string]: Core };
-/** `core.clients.list({ … })` : chaque nom ajoute un morceau, l'appel part */
+/** `core.clients.list({ … })`: each name adds a piece, the call goes out */
 function space(path: string): Core {
   return new Proxy((() => undefined) as unknown as Core, {
     get: (_, key) =>
-      // `then` : sans ça, un `await core.clients` attendrait pour toujours
+      // `then`: without this, an `await core.clients` would wait forever
       typeof key === 'string' && key !== 'then' ? space(path ? `${path}.${key}` : key) : undefined,
     apply: (_, __, [input]: [unknown]) => kitHost().call(path, input ?? {}),
   });
 }
 export const core = space('');
 
-/** S'arrête avec la vue qui écoute */
+/** Stops with the view that is listening */
 export function on(name: string, run: (event: KitEvent) => void): () => void {
   const stop = kitHost().on(name, run);
   onScopeDispose(stop, true);
@@ -32,7 +32,7 @@ export function useAsync<T>(read: () => Promise<T>, start: T | null = null) {
   const data = ref(start) as Ref<T | null>;
   const error = ref('');
   const loading = ref(true);
-  /** Si deux lectures se croisent, la plus ancienne ne remplace pas la plus récente */
+  /** If two reads cross, the older one doesn't replace the newer */
   let latest = 0;
   async function reload(): Promise<void> {
     const mine = (latest += 1);
@@ -53,9 +53,9 @@ export function useAsync<T>(read: () => Promise<T>, start: T | null = null) {
 }
 
 export const useClient = () => computed(() => context.value.client);
-/** Dans le bloc `found` : l'entreprise trouvée à l'écran, et le client qu'elle est devenue */
+/** In the `found` block: the found company on screen, and the client it became */
 export const useFound = () => computed(() => context.value.found);
-/** Dans le bloc `sale` : la vente à l'écran */
+/** In the `sale` block: the sale on screen */
 export const useSale = () => computed(() => context.value.sale);
 export const useSettings = () => computed(() => context.value.settings);
 export const usePlace = () =>
@@ -65,16 +65,16 @@ export const usePlace = () =>
     query: shallowReadonly(context.value.query),
   }));
 
-/** Quitter la page avec un texte pas enregistré : l'application demande avant */
+/** Leaving the page with unsaved text: the application asks first */
 export function useUnsaved(dirty: () => boolean): void {
   const tell = (on: boolean) => void kitHost().call('ui.unsaved', { on });
-  // Tout de suite : ce qui suit un enregistrement peut changer de page
+  // Right away: what follows a save may change page
   watch(dirty, tell, { flush: 'sync', immediate: true });
   onScopeDispose(() => tell(false));
 }
 
 const kepts = new Map<string, Ref<unknown>>();
-/** La même ref partout pour une clé : elle survit à la vue qui l'a demandée */
+/** The same ref everywhere for a key: it outlives the view that asked for it */
 export function kept<T>(key: string, start: T): Ref<T> {
   const known = kepts.get(key);
   if (known) return known as Ref<T>;
@@ -92,7 +92,7 @@ export function kept<T>(key: string, start: T): Ref<T> {
       },
       { deep: true },
     );
-    // Changé dans un autre onglet
+    // Changed in another tab
     watch(
       () => keptValues[key],
       (next) => {
@@ -104,12 +104,12 @@ export function kept<T>(key: string, start: T): Ref<T> {
   return value;
 }
 
-/** Le texte dans la langue de la personne, tiré de `locales/<langue>.json`, avec ses valeurs */
+/** The text in the person's language, taken from `locales/<langue>.json`, with its values */
 export const t = (text: string, values?: Record<string, unknown>): string =>
-  // Un message du serveur se reconnaît malgré ses valeurs ; en français, il n'y a rien à traduire
+  // A server message is recognized despite its values; in French, there is nothing to translate
   values || currentLocale() === 'fr' ? tr(text, values) : trServer(text);
 
-/* ---- Écrire ------------------------------------------------------------------------------------------------------- */
+/* ---- Write -------------------------------------------------------------------------------------------------------- */
 
 const fmt = () => formatter(currentLocale());
 type Maybe<T> = T | null | undefined | '';
@@ -118,7 +118,7 @@ const has = <T>(value: Maybe<T>): value is T =>
 
 export const money = (cents: Maybe<number>): string =>
   has(cents) ? fmt().cents(Number(cents), { trimZeroCents: true }) : '';
-/** « 12,50 » tapé dans un champ → 1250 ; null si ce n'est pas un montant */
+/** “12,50” typed in a field → 1250; null if it isn't an amount */
 export const cents = (text: string): number | null => parseEuros(String(text ?? ''));
 export const number = (value: Maybe<number>, digits?: number): string =>
   has(value)
@@ -135,7 +135,7 @@ export const percent = (value: Maybe<number>): string =>
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 function dated(value: Maybe<string | number | Date>, write: (day: Date, utc: boolean) => string) {
   if (!has(value)) return '';
-  // Un jour n'a pas d'heure : à midi UTC, il reste le même partout
+  // A day has no time: at noon UTC, it stays the same everywhere
   const plain = typeof value === 'string' && DAY.test(value);
   const day = new Date(plain ? `${value}T12:00:00Z` : value);
   return Number.isNaN(day.getTime()) ? String(value) : write(day, plain);
@@ -154,7 +154,7 @@ export const dateTime = (value: Maybe<string | number | Date>): string =>
       ? fmt().date(day, 'short', { timeZone: 'UTC' })
       : `${fmt().date(day, 'short')}, ${fmt().time(day)}`,
   );
-/** « aujourd’hui », « hier », « il y a 3 jours », « dans 2 mois » */
+/** “today”, “yesterday”, “3 days ago”, “in 2 months” */
 export function ago(value: Maybe<string | number | Date>): string {
   if (!has(value)) return '';
   const midnight = (day: Date) => Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
@@ -166,7 +166,7 @@ export function ago(value: Maybe<string | number | Date>): string {
     ? words.format(Math.round(days / 30.4), 'month')
     : words.format(Math.round(days / 365), 'year');
 }
-/** « hier à 14 h 30 », « lundi 28 décembre à 10 h » */
+/** “yesterday at 14 h 30”, “Monday 28 December at 10 h” */
 export function moment(value: Maybe<string | number | Date>): string {
   if (!has(value)) return '';
   const at = new Date(value);
@@ -185,7 +185,7 @@ export function moment(value: Maybe<string | number | Date>): string {
       : fmt().time(when);
   return tr('{day} à {hour}', { day, hour });
 }
-/** Des octets en « 340 Ko » ou « 1,2 Mo » */
+/** Bytes as “340 Ko” or “1,2 Mo” */
 export const fileSize = (bytes: Maybe<number>): string =>
   has(bytes) ? formatBytes(Number(bytes)) : '';
 export const month = (value: Maybe<string>, style?: 'short'): string =>

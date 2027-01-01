@@ -1,6 +1,6 @@
 /**
- * Ce qu'un module peut brancher côté serveur. Tout est facultatif sauf le manifeste. Le noyau appelle ces
- * points d'entrée seulement quand le module est allumé ; il ne connaît aucun module par son nom.
+ * What a module can plug in on the server side. Everything is optional except the manifest. The core calls these entry
+ * points only when the module is on; it knows no module by name.
  */
 import type { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
@@ -20,47 +20,47 @@ import type { QuoteSeller, SalePayment, SaleSchedule } from '../../shared/sales.
 import type { SearchEngine } from '../core/search.js';
 import type { EmailKind, LeadRecord, PlaceKindInfo, TextLanguage } from '../../shared/types.js';
 
-/** Une étape jouée une seule fois par base, dans l'ordre du tableau. Publiée, elle ne change plus : on en ajoute une. */
+/** A step run only once per database, in array order. Once published, it never changes: a new one is added. */
 export type ModuleMigration = string | ((database: DatabaseSync) => void);
 
-/** Textes de base de l'IA remplaçables : ceux de « Instructions de l'IA », et les aides qui n'ont pas de réglage */
+/** Replaceable base AI texts: those of “AI instructions”, and the helpers that have no setting */
 export type PromptId = AiPromptId | 'improve_request' | (string & {});
 
-/** Un filtre de la liste des clients, pour la recherche écrite à l'IA. Même `key` que celui de l'interface (`filters`). */
+/** A client list filter, for the search written to the AI. Same `key` as the interface's (`filters`). */
 export interface AiFilter {
   key: string;
-  /** Ce qu'il choisit : « concurrents chez qui est le client » */
+  /** What it selects: “competitors the client is with” */
   about: string;
-  /** `scope` : compte dont on ne voit que les clients ; null pour un administrateur */
+  /** `scope`: account whose clients are the only ones seen; null for an administrator */
   options: (scope: number | null) => { id: number | string; name: string }[];
 }
 
-/** Une étape de l'IA propre au module, avec ses réglages dans « Instructions de l'IA ». Lue avec `systemPrompt(id)`. */
+/** An AI step specific to the module, with its settings in “AI instructions”. Read with `systemPrompt(id)`. */
 export interface AiStep {
-  /** Gardé avec tes consignes : il ne change plus */
+  /** Kept with your instructions: it no longer changes */
   id: string;
   language: 'fr' | 'en';
   base: string;
-  /** Les consignes tirées de tes choix s'ajoutent après */
+  /** Instructions drawn from your choices are added afterwards */
   learnedRules?: boolean;
-  /** Où la ranger dans la page : quand tu appelles, quand l'IA écrit, cherche, lit ou fait le point */
+  /** Where to file it in the page: when you call, when the AI writes, searches, reads or takes stock */
   moment: AiMoment;
   label: string;
   text: string;
-  /** Une consigne possible, montrée dans le champ vide */
+  /** A possible instruction, shown in the empty field */
   example: string;
 }
 
 export interface EmailToken {
-  /** Repère écrit dans le texte : `{{lien_de_la_page}}` */
+  /** Placeholder written in the text: `{{lien_de_la_page}}` */
   token: string;
-  /** Vraie valeur, demandée au moment de l'envoi. Lève EmailNotReadyError si l'e-mail ne peut pas partir. */
+  /** Real value, requested at send time. Throws EmailNotReadyError if the email cannot go out. */
   resolve: (leadId: number) => string | Promise<string>;
-  /** Pour l'IA qui écrit un e-mail : ce que donne ce lien. Null : pas utilisable pour ce client. */
+  /** For the AI writing an email: what this link gives. Null: not usable for this client. */
   about?: (leadId: number) => string | null;
 }
 
-/** Image glissée dans le premier e-mail d'une séquence automatique */
+/** Image slipped into the first email of an automatic sequence */
 export interface EmailImage {
   url: string;
   width: number;
@@ -71,39 +71,44 @@ export interface EmailImage {
 
 export interface ServerModule {
   manifest: ModuleManifest;
-  /** Tables du module, préfixées par son identifiant */
+  /** Module tables, prefixed by its identifier */
   migrations?: readonly ModuleMigration[];
-  /** Sous /api/modules/<id>, derrière la session et la protection CSRF */
+  /** Under /api/modules/<id>, behind the session and CSRF protection */
   routes?: Router;
-  /** Sous /api/leads/:id/modules/<id>, une fois vérifié que le compte a accès à ce client (voir leadRouter) */
+  /**
+   * Under /api/leads/:id/modules/<id>, once it has been checked that the account has access to this client (see
+   * leadRouter)
+   */
   leadRoutes?: Router;
   lead?: {
-    /** Données du client pour l'interface du module : `lead.modules.<id>` */
+    /** Client data for the module's interface: `lead.modules.<id>` */
     detail?: (leadId: number) => unknown;
-    /** Valeurs simples pour la liste : `lead.facts.<id>`. Appelé pour chaque client : une lecture indexée au plus. */
+    /** Simple values for the list: `lead.facts.<id>`. Called for each client: one indexed read at most. */
     facts?: (leadId: number) => ModuleFacts | null;
-    /** Avant d'afficher sa fiche : rafraîchir ce qui expire. Ne doit jamais bloquer longtemps ni lever. */
+    /** Before showing their record: refresh what expires. Must never block for long or throw. */
     beforeOpen?: (leadId: number) => Promise<void>;
-    /** Avant de l'effacer pour de bon, 30 jours après sa suppression : retirer ce qui est gardé ailleurs */
+    /** Before permanently deleting it, 30 days after its deletion: remove what is kept elsewhere */
     beforeDelete?: (leadId: number) => Promise<void>;
-    /** Il est déjà client grâce à ce module : le suivi ne change plus son étape et ne le relance plus */
+    /**
+     * They are already a client thanks to this module: tracking no longer changes their stage or follows up with them
+     */
     isWon?: (leadId: number) => boolean;
-    /** Blocs affichés sur sa fiche sans écrire d'interface */
+    /** Blocks shown on their record without writing an interface */
     blocks?: (leadId: number) => LeadBlock[] | Promise<LeadBlock[]>;
-    /** Sa note sur 100, pour la colonne « Score » et le tri. Appelé pour chaque client : une lecture indexée au plus. */
+    /** Their score out of 100, for the “Score” column and sorting. Called for each client: one indexed read at most. */
     score?: (leadId: number) => number | null;
-    /** Bouton d'un de ces blocs */
+    /** Button of one of these blocks */
     runAction?: (leadId: number, actionId: string) => void | Promise<void>;
   };
-  /** Ce que le module ajoute à une vente */
+  /** What the module adds to a sale */
   sale?: {
-    /** Pour son interface : `sale.modules.<id>`. Appelé pour chaque vente : une lecture indexée au plus. */
+    /** For its interface: `sale.modules.<id>`. Called for each sale: one indexed read at most. */
     detail?: (saleId: number) => unknown;
-    /** Dates de paiement convenues : elles disent ce qui est dû à la place du calcul simple. `asOf` : AAAA-MM-JJ */
+    /** Agreed payment dates: they say what is due instead of the simple calculation. `asOf`: YYYY-MM-DD */
     schedule?: (saleId: number, payments: SalePayment[], asOf: string) => SaleSchedule | null;
     /**
-     * Ses valeurs, comparées avant et après chaque geste pour le journal, et ce qu'il faut noter à côté. Appelé même
-     * éteint : le journal ne perd rien. Leurs noms sont dans l'interface du module (`journal`).
+     * Its values, compared before and after each action for the log, and what should be noted alongside. Called even
+     * when off: the log loses nothing. Their names are in the module's interface (`journal`).
      */
     audited?: (saleId: number) => {
       values: Record<string, unknown>;
@@ -111,74 +116,80 @@ export interface ServerModule {
     } | null;
   };
   ai?: {
-    /** Remplacent les textes neutres du noyau ; tes consignes et tes réécritures passent toujours après */
+    /** Replace the core's neutral texts; your instructions and rewrites still come after */
     prompts?: Partial<Record<PromptId, string>>;
-    /** Étapes ajoutées par le module : leur texte et leurs réglages dans « Instructions de l'IA » */
+    /** Steps added by the module: their text and settings in “AI instructions” */
     steps?: readonly AiStep[];
-    /** Filtres que la recherche écrite de la liste des clients peut poser */
+    /** Filters that the client list's written search can set */
     filters?: readonly AiFilter[];
-    /** Rôle de chaque e-mail selon la situation */
+    /** Role of each email depending on the situation */
     emailBrief?: (kind: EmailKind, context: EmailContext) => string;
-    /** Dernière retouche d'un e-mail proposé (un lien obligatoire oublié…) */
+    /** Last touch-up of a proposed email (a forgotten mandatory link…) */
     finishEmail?: (body: string) => string;
-    /** Consignes apprises, ajoutées après les étapes qui les lisent (`learnedRules`), et la page où elles se corrigent */
+    /**
+     * Learned instructions, added after the steps that read them (`learnedRules`), and the page where they are
+     * corrected
+     */
     learnedRules?: { list: () => string[]; page: string };
-    /** Un appel vient de coûter à une recherche. Appelé même éteint : ce qui tourne encore se paie. */
+    /** A call has just cost a search money. Called even when off: what is still running is still paid for. */
     spent?: (cost: { searchId: number; usd: number; eur: number; webSearches: number }) => void;
-    /** Ce qu'on sait du client, ajouté à ce que l'IA lit pour écrire */
+    /** What we know about the client, added to what the AI reads to write */
     recordFacts?: (record: LeadRecord) => Record<string, unknown>;
-    /** Données du module que l'assistant peut lire pour répondre */
+    /** Module data the assistant can read to answer */
     tables?: readonly AssistantTable[];
     /**
-     * Ce que l'assistant peut proposer de faire ici. Rien ne se passe avant un clic ; `run` tourne alors avec le compte de la
-     * personne, et vérifie ses droits comme une route.
+     * What the assistant can offer to do here. Nothing happens before a click; `run` then runs with the person's
+     * account, and checks its permissions like a route.
      */
     actions?: readonly (Omit<ModuleActionInfo, 'module'> & {
       run: (input: Record<string, unknown>) => Promise<unknown>;
     })[];
   };
   search?: {
-    /** Il cherche de nouveaux clients : `core.search` passe par lui */
+    /** It looks for new clients: `core.search` goes through it */
     engine?: SearchEngine;
   };
   /**
-   * Types d'établissements écrits dans les réglages du module et gardés dans ses tables : le type, et où le trouver dans
-   * les bases ouvertes. Relus à chaque usage : garde-les en mémoire. Ceux du manifeste sont fixes.
+   * Venue types written in the module's settings and kept in its tables: the type, and where to find it in the open
+   * databases. Reread on each use: keep them in memory. Those in the manifest are fixed.
    */
   businessTypes?: () => readonly { kind: LeadKind; target: PlaceKindInfo }[];
   email?: {
     tokens?: readonly EmailToken[];
     image?: (leadId: number) => EmailImage | null;
   };
-  /** Ordres que son interface ajoute à la liste des clients : la recherche par l'IA peut les choisir */
+  /** Sort orders its interface adds to the client list: the AI search can choose them */
   sorts?: readonly { key: string; description: string }[];
-  /** Colonnes ajoutées à l'export complet des clients */
+  /** Columns added to the full client export */
   exportColumns?: readonly {
     header: string;
     value: (leadId: number) => string | number | null | undefined;
   }[];
-  /** Valeurs proposées tant que rien n'est réglé */
+  /** Values suggested as long as nothing is set */
   defaults?: { senderName?: string; seller?: Partial<QuoteSeller> };
-  /** Réagit à ce que le noyau ou un autre module annonce */
+  /** Reacts to what the core or another module announces */
   on?: ModuleListeners;
-  /** Tout ce qui est annoncé, quel que soit le nom : pour le faire suivre. Sinon, `on`. */
+  /** Everything that is announced, whatever the name: to forward it. Otherwise, `on`. */
   onAny?: (event: ModuleEvent) => void | Promise<void>;
-  /** Fonctions prêtées aux autres modules. Elles tournent pour le compte en cours : vérifie ses droits comme une route. */
+  /** Functions lent to other modules. They run for the current account: check its permissions like a route. */
   services?: Partial<DecrocheServices>;
-  /** Complète une valeur d'un autre module */
+  /** Completes a value from another module */
   hooks?: ModuleHooks;
-  /** Au démarrage, base ouverte ; appelé seulement si le module est allumé */
+  /** At startup, database open; called only if the module is on */
   start?: (log: (message: string) => void) => void;
   /**
-   * Au démarrage et après une restauration : la base peut contenir un travail commencé par un serveur qui n'existe plus.
-   * Appelé aussi quand le module est éteint.
+   * At startup and after a restore: the database may contain a job started by a server that no longer exists. Also
+   * called when the module is off.
    */
   resume?: () => void;
-  /** État lu par l'interface du module (`moduleStatus('<id>')`) : configuration présente ou non… Jamais de secret. */
+  /**
+   * State read by the module's interface (`moduleStatus('<id>')`): whether configuration is present or not… Never a
+   * secret.
+   */
   status?: () => unknown;
 }
 
-/** Garde les types sans rien changer : `export default defineServerModule({ … })` */
+/** Keeps the types without changing anything: `export default defineServerModule({ … })` */
 export function defineServerModule(module: ServerModule): ServerModule {
   return module;
 }

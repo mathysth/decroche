@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Mon compte, ouvert à tous. Seul un administrateur change un nom ; l'e-mail, lui, ne se change nulle part. */
+/** My account, open to all. Only an administrator changes a name; the e-mail cannot be changed anywhere. */
 import { ref } from 'vue';
 
 import type { AccountView } from '../../../shared/accounts';

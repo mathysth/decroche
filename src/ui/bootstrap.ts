@@ -14,13 +14,13 @@ import OfflineView from './views/OfflineView.vue';
 import './styles/tokens.css';
 import './styles/app.css';
 
-/** Sans session, seule la page de connexion est montée (ni routeur, ni appels à l'API) */
+/** Without a session, only the login page is mounted (no router, no API calls) */
 async function start(): Promise<void> {
   let state: AuthState;
   try {
     state = await api.get<AuthState>('/auth/state');
   } catch {
-    // Pendant une mise en ligne, par exemple : la session est peut-être encore bonne
+    // During publishing, for example: the session may still be good
     createApp(OfflineView).mount('#app');
     return;
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Clients supprimés : 30 jours pour en récupérer un. Un commercial voit ceux qui lui étaient confiés. */
+/** Deleted clients: 30 days to recover one. A salesperson sees those that were assigned to them. */
 import { TRASH_DAYS, type TrashedClient } from '../../../shared/audit';
 import { tr } from '../../../shared/i18n';
 import { api } from '../../api';

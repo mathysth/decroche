@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les versions mises en ligne, ou le journal du module, dans une fenêtre */
+/** The published versions, or the module's log, in a dialog */
 import { ref } from 'vue';
 
 import { LoadState } from '../../../../sdk/components';

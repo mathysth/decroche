@@ -1,6 +1,6 @@
 /**
- * L'IA écrit un module : elle lit et change ses fichiers, regarde les vraies données, compile, corrige, puis dit ce qu'elle
- * a fait. Chaque appel compte dans le budget IA du mois ; une demande a son propre plafond (réglage `maxCost`).
+ * The AI writes a module: it reads and changes its files, looks at the real data, compiles, fixes, then says what it
+ * did. Each call counts toward the month's AI budget; a request has its own cap (setting `maxCost`).
  */
 import type Anthropic from '@anthropic-ai/sdk';
 
@@ -32,7 +32,7 @@ import { waitForPage } from './seen.js';
 import { finishTurn, listTurns, startTurn } from './turns.js';
 
 const MAX_REQUESTS = 40;
-/** Une fois le plafond atteint, de quoi finir proprement ce qui est commencé */
+/** Once the cap is reached, enough to properly finish what is started */
 const PURPOSE = 'builder';
 
 const Path = z.string().refine(isFilePath, 'ce chemin n’est pas valable');
@@ -74,7 +74,7 @@ const TOOLS: Anthropic.Tool[] = (Object.keys(INPUTS) as ToolName[]).map((name) =
   name,
   description: DESCRIPTIONS[name],
   input_schema: z.toJSONSchema(INPUTS[name], { io: 'input' }) as Anthropic.Tool.InputSchema,
-  // Un long fichier arrive au fil de l'écriture ; son entrée est donc vérifiée ici, avec zod
+  // A long file arrives as it is written; its input is therefore checked here, with zod
   eager_input_streaming: true,
 }));
 
@@ -108,7 +108,7 @@ export async function write({
   const { maxCost } = moduleSettings<{ maxCost: number }>('builder');
   let files: AppFiles = { ...before };
   let revision = first.revision;
-  /** Écrit depuis le dernier check */
+  /** Written since the last check */
   let unchecked = false;
   const steps: string[] = [];
   let questions: AppQuestion[] = [];
@@ -320,7 +320,7 @@ export async function write({
       record(message.usage, message.usage.output_tokens);
       return message;
     } catch (failure) {
-      // Arrêtée en route, elle est quand même facturée : ce qui est écrit s'estime à trois lettres par jeton
+      // Stopped midway, it is still billed: what is written is estimated at three letters per token
       const usage = stream.currentMessage?.usage;
       if (usage) record(usage, Math.max(usage.output_tokens, Math.ceil(written / 3)));
       throw failure;
@@ -339,7 +339,7 @@ export async function write({
       if (last && costUsd >= maxCost)
         error = 'Le plafond de coût d’une demande est atteint : ce qui est écrit est gardé.';
       if (message.stop_reason === 'max_tokens') {
-        // Un fichier coupé au milieu ne s'écrit pas
+        // A file cut off in the middle is not written
         messages.push(
           { role: 'assistant', content: message.content as Anthropic.ContentBlockParam[] },
           {
@@ -369,7 +369,7 @@ export async function write({
         }
       }
       if (!calls.length) {
-        // Elle croit avoir fini sans avoir vérifié
+        // It thinks it is done without having checked
         if (!unchecked) break;
         const report = await check();
         if (!report.broken) break;
@@ -380,7 +380,7 @@ export async function write({
         if (unchecked) await check();
         break;
       }
-      // Sa réponse revient telle quelle, réflexion comprise : l'API l'exige pour continuer
+      // Its answer goes back as is, thinking included: the API requires it to continue
       messages.push(
         { role: 'assistant', content: message.content as Anthropic.ContentBlockParam[] },
         { role: 'user', content: results },

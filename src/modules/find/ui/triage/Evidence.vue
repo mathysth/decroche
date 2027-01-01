@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un critère, sa réponse, et la phrase trouvée avec la page où elle est */
+/** A criterion, its answer, and the sentence found with the page it is on */
 import { pageLabel, tr } from '../../../../sdk/ui';
 import type { CriterionRow } from './candidate';
 import { VERDICTS } from './checks';

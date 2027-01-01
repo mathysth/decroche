@@ -1,6 +1,6 @@
 /**
- * Valeurs reçues d'une source ajoutée ou d'un module distant : rien n'y est sûr. Chaque valeur est remise au propre,
- * raccourcie ou écartée avant d'entrer dans la base. Fonctions pures, testées dans values.spec.ts.
+ * Values received from an added source or a remote module: nothing in them is safe. Each value is cleaned up, shortened
+ * or discarded before entering the database. Pure functions, tested in values.spec.ts.
  */
 import { createHash } from 'node:crypto';
 
@@ -14,7 +14,7 @@ import {
 import type { FieldMapping, FieldPath, OwnField } from '../../../shared/own-sources.js';
 import type { SourceRecord } from '../types.js';
 
-/** Valeur à ce chemin ; seulement ce que la réponse contient vraiment, jamais ce que JavaScript y ajoute */
+/** Value at this path; only what the response really contains, never what JavaScript adds to it */
 export function valueAt(source: unknown, path: FieldPath): unknown {
   let value = source;
   for (const step of path) {
@@ -25,7 +25,7 @@ export function valueAt(source: unknown, path: FieldPath): unknown {
   return value;
 }
 
-/** Texte, nombre, ou le premier d'une liste ; le reste ne se lit pas */
+/** Text, number, or the first of a list; the rest cannot be read */
 export function plainValue(value: unknown): string | null {
   if (Array.isArray(value)) return value.length ? plainValue(value[0]) : null;
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : null;
@@ -36,7 +36,7 @@ export function plainValue(value: unknown): string | null {
 export function cleanText(value: unknown, max: number): string | null {
   const text = plainValue(value)
     ?.slice(0, max * 4)
-    // Caractères invisibles et changements de sens d'écriture, qui peuvent maquiller un nom
+    // Invisible characters and writing direction changes, which can disguise a name
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ')
     .trim()
     .slice(0, max)
@@ -47,7 +47,7 @@ export function cleanText(value: unknown, max: number): string | null {
 function webAddress(value: unknown): string | null {
   const text = cleanText(value, 500);
   if (!text) return null;
-  // « exemple.fr » passe, « Voir le site » non
+  // “exemple.fr” passes, “Voir le site” does not
   if (!/^https?:\/\//i.test(text) && !/^[\p{L}\d-]+(\.[\p{L}\d-]+)+([/?#]|$)/u.test(text))
     return null;
   const url = safeUrl(normalizeUrl(text));
@@ -71,7 +71,7 @@ export function readMapping(item: unknown, mapping: FieldMapping): RawLead {
   );
 }
 
-/** Une fiche propre ; null sans nom */
+/** A clean record; null without a name */
 export function toRecord(
   raw: RawLead,
   from: { source: string; name: string; kind: string | null; country: string | null },
@@ -80,7 +80,7 @@ export function toRecord(
   if (!name) return null;
   const latitude = coordinate(raw.latitude, 90);
   const longitude = coordinate(raw.longitude, 180);
-  // 0, 0 est au milieu de l'océan : une position absente mal écrite
+  // 0, 0 is in the middle of the ocean: a missing position badly written
   const placed = latitude !== null && longitude !== null && (latitude !== 0 || longitude !== 0);
   const country = cleanText(raw.country, 60)?.toUpperCase() ?? null;
   const siret = normalizeSiret(cleanText(raw.siret, 30));

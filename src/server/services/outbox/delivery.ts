@@ -1,19 +1,19 @@
-/** Échec SMTP : refusé pour de bon, ou coupé sans qu'on sache si le message est arrivé ? Fonction pure. */
+/** SMTP failure: refused for good, or cut off without knowing whether the message arrived? Pure function. */
 
 interface SmtpFailure {
   code?: string;
-  /** Dernière commande SMTP ; nodemailer note « CONN » pour toute coupure de la connexion, même en plein message */
+  /** Last SMTP command; nodemailer records “CONN” for any connection drop, even in the middle of a message */
   command?: string;
-  /** Réponse du serveur : il a parlé, donc on sait */
+  /** Server response: it spoke, so we know */
   responseCode?: number;
-  /** Appel système en échec : « connect » et « getaddrinfo » précèdent toute transmission */
+  /** Failed system call: “connect” and “getaddrinfo” precede any transmission */
   syscall?: string;
   timeoutType?: string;
 }
 
 /**
- * Vrai si le message a pu être remis malgré l'erreur : ne jamais le renvoyer tout seul. Dans le doute, vrai : un e-mail
- * à vérifier à la main vaut mieux que le même reçu deux fois.
+ * True if the message may have been delivered despite the error: never resend it automatically. When in doubt, true: an
+ * e-mail to check by hand is better than the same one received twice.
  */
 export function deliveryUnknown(error: unknown): boolean {
   if (!error || typeof error !== 'object') return true;

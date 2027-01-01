@@ -1,6 +1,6 @@
 /**
- * Sauvegardes de la base : copie cohérente avec VACUUM INTO, automatique une fois par jour dans DATA_DIR/backups
- * (14 gardées de chaque sorte), téléchargement et restauration depuis l'interface.
+ * Database backups: consistent copy with VACUUM INTO, automatic once a day in DATA_DIR/backups (14 kept of each kind),
+ * download and restore from the interface.
  */
 import {
   copyFileSync,
@@ -30,7 +30,7 @@ function stamp(date = new Date()): string {
   return date.toISOString().replace(/[:.]/g, '-');
 }
 
-/** Copie cohérente de la base ouverte dans `target` (qui ne doit pas exister) */
+/** Consistent copy of the open database into `target` (which must not exist) */
 export function snapshotTo(target: string): void {
   if (existsSync(target)) rmSync(target);
   db().exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
@@ -57,7 +57,7 @@ export function listBackups(): BackupFile[] {
     });
 }
 
-/** Chemin d'une sauvegarde existante (nom vérifié : pas de « ../ ») */
+/** Path of an existing backup (name checked: no “../”) */
 export function backupPath(name: string): string | null {
   if (!/^decroche-[\w-]+\.sqlite$/.test(name)) return null;
   const path = join(backupsDir(), name);
@@ -75,7 +75,7 @@ function removeDatabaseFiles(path: string): void {
   for (const suffix of ['', '-wal', '-shm']) rmSync(`${path}${suffix}`, { force: true });
 }
 
-/** Met `source` (même dossier, fermée) à la place de la base et l'ouvre */
+/** Puts `source` (same folder, closed) in place of the database and opens it */
 function swapDatabase(source: string): void {
   closeDatabase();
   const target = dbPath();
@@ -86,7 +86,7 @@ function swapDatabase(source: string): void {
 
 const incomingPath = () => `${dbPath()}.incoming`;
 
-/** Copie de `uploaded` à côté de la base, migrée et sans aucune session ouverte : prête à prendre sa place */
+/** Copy of `uploaded` next to the database, migrated and with no open session: ready to take its place */
 function prepareIncoming(uploaded: string): string {
   const incoming = incomingPath();
   removeDatabaseFiles(incoming);
@@ -94,7 +94,7 @@ function prepareIncoming(uploaded: string): string {
   try {
     const database = openDatabase(incoming);
     try {
-      // Un ancien cookie rouvrirait sinon une session fermée depuis, ou celle d'un compte supprimé
+      // Otherwise an old cookie would reopen a session closed since, or that of a deleted account
       database.exec('DELETE FROM sessions; PRAGMA wal_checkpoint(TRUNCATE);');
     } finally {
       database.close();
@@ -106,7 +106,7 @@ function prepareIncoming(uploaded: string): string {
   return incoming;
 }
 
-/** Remet la sauvegarde `name` telle quelle, sessions comprises : la restauration n'a pas eu lieu */
+/** Puts back the backup `name` as is, sessions included: the restore did not happen */
 export function putBack(name: string): void {
   const incoming = incomingPath();
   removeDatabaseFiles(incoming);
@@ -115,9 +115,9 @@ export function putBack(name: string): void {
 }
 
 /**
- * Remplace la base par le fichier `uploaded`, en sauvegardant d'abord la base actuelle ; renvoie le nom de cette
- * sauvegarde. Tout ce qui peut échouer (fichier abîmé, migration) se joue sur une copie, avant de toucher à la base ; si
- * la nouvelle ne s'ouvre quand même pas, l'ancienne revient.
+ * Replaces the database with the `uploaded` file, backing up the current database first; returns the name of that
+ * backup. Everything that can fail (damaged file, migration) happens on a copy, before touching the database; if the
+ * new one still won't open, the old one comes back.
  */
 export function restoreFrom(uploaded: string): string {
   if (!isDecrocheDatabase(uploaded)) throw new InvalidBackupError();
@@ -136,7 +136,7 @@ export function restoreFrom(uploaded: string): string {
   }
 }
 
-/** Au plus une par jour : des redémarrages répétés chasseraient les anciennes */
+/** At most one per day: repeated restarts would push out the old ones */
 export function backUpOncePerDay(now = new Date()): string | null {
   const names = existsSync(backupsDir()) ? readdirSync(backupsDir()) : [];
   return hasAutomaticBackup(names, now) ? null : createBackup(AUTO_LABEL);
@@ -154,6 +154,6 @@ export function startAutomaticBackups(log: (message: string) => void): void {
     }
   };
   run();
-  // Chaque heure : la date change pendant que le serveur tourne, et un échec est retenté
+  // Every hour: the date changes while the server is running, and a failure is retried
   setInterval(run, HOUR_MS).unref();
 }

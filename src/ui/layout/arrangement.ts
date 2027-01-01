@@ -1,4 +1,4 @@
-/** Place des onglets, des blocs et du menu, lue au démarrage : celle de l'équipe, puis ce que la personne a changé */
+/** Position of the tabs, blocks and menu, read at startup: the team's, then what the person changed */
 import { shallowRef } from 'vue';
 
 import {
@@ -21,7 +21,7 @@ export async function loadLayout(): Promise<void> {
   layouts.value = await api.get<Layouts>('/layout');
 }
 
-/** `null` : retour à la disposition de l'équipe, ou à celle de départ pour l'équipe */
+/** `null`: back to the team's layout, or to the initial one for the team */
 export async function saveLayout(
   owner: LayoutOwner,
   area: LayoutArea,
@@ -32,7 +32,7 @@ export async function saveLayout(
   });
 }
 
-/** Tout, ce qui est caché compris : pour la page qui range */
+/** Everything, hidden included: for the arranging page */
 export function arranged<T extends Placed>(
   owner: LayoutOwner,
   area: LayoutArea,
@@ -41,12 +41,12 @@ export function arranged<T extends Placed>(
   const team = arrange(items, layouts.value.team[area], area);
   return owner === 'team' ? team : arrange(team, layouts.value.mine[area], area);
 }
-/** Ce qu'on montre à la personne, dans l'ordre et avec les noms choisis */
+/** What we show the person, in the chosen order and with the chosen names */
 export const visible = <T extends Placed>(area: LayoutArea, items: readonly T[]) =>
   arranged('mine', area, items).filter(({ hidden }) => !hidden);
 
-/* ---- Le menu (menu.ts) : il bouge tout de suite, l'enregistrement suit ---------------------------------------------- */
-/** Ce qui reste à envoyer : seul le dernier état compte, les flèches du clavier en donnent beaucoup */
+/* ---- The menu (menu.ts): it moves right away, the save follows ------------------------------------------------------ */
+/** What remains to be sent: only the last state counts, keyboard arrows produce many */
 const waiting = new Map<LayoutOwner, SpacesLayout | null>();
 let sending = false;
 
@@ -54,7 +54,7 @@ function put(owner: LayoutOwner, fields: Partial<Layout>): void {
   layouts.value = { ...layouts.value, [owner]: { ...layouts.value[owner], ...fields } };
 }
 
-/** `null` : retour au menu de l'équipe, ou à celui de départ pour l'équipe */
+/** `null`: back to the team's menu, or to the initial one for the team */
 export async function saveSpaces(owner: LayoutOwner, spaces: SpacesLayout | null): Promise<void> {
   put(owner, { spaces: spaces ?? undefined, nav: undefined, sales: undefined });
   waiting.set(owner, spaces);
@@ -74,7 +74,7 @@ export async function saveSpaces(owner: LayoutOwner, spaces: SpacesLayout | null
   }
 }
 
-/** Ces pages ne sont plus nouvelles pour cette personne. Un échec les laisse nouvelles une fois de plus, sans plus. */
+/** These pages are no longer new for this person. A failure leaves them new one more time, no more. */
 export function saveSeen(keys: string[]): void {
   put('mine', { seen: [...(layouts.value.mine.seen ?? []), ...keys] });
   void api.put('/layout/seen', { keys }).catch(() => undefined);

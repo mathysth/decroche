@@ -1,9 +1,8 @@
 /**
- * Lecture des boîtes d'envoi en IMAP, toutes les 5 minutes et à la demande : chaque nouveau message de la
- * boîte de réception est classé (réponse, « stop », rebond, réponse automatique) puis rattaché à l'e-mail envoyé qu'il
- * cite (In-Reply-To / References, sinon l'adresse de l'expéditeur, l'adresse refusée pour un rebond). Idempotent : le
- * dernier UID lu est gardé par boîte (avec son UIDVALIDITY) et chaque message n'est traité qu'une fois. Les messages
- * ne sont ni déplacés ni marqués lus.
+ * Reading the sending mailboxes over IMAP, every 5 minutes and on demand: each new inbox message is classified (reply,
+ * “stop”, bounce, automatic reply) then attached to the sent e-mail it quotes (In-Reply-To / References, otherwise the
+ * sender's address, or the refused address for a bounce). Idempotent: the last UID read is kept per mailbox (with its
+ * UIDVALIDITY) and each message is processed only once. Messages are neither moved nor marked as read.
  */
 import { simpleParser } from 'mailparser';
 
@@ -48,14 +47,14 @@ interface Handled {
   kind: InboundKind | 'ignored';
 }
 
-/** Ce qu'on tire d'un message, sans toucher à la base */
+/** What we get from a message, without touching the database */
 interface ReadMessage {
   message: InboundMessage;
   messageId: string | null;
   receivedAt: string | null;
 }
 
-/** Message que mailparser refuse : en-têtes et texte lus tels quels, pour ne pas manquer un « stop » ou une réponse */
+/** Message that mailparser rejects: headers and text read as is, so as not to miss a “stop” or a reply */
 export function readRoughly(raw: string): ReadMessage {
   const headers = parseHeaderBlock(raw);
   const bodyStart = raw.search(/\r?\n\r?\n/);
@@ -98,7 +97,7 @@ async function readMessage(source: Buffer): Promise<ReadMessage> {
   }
 }
 
-/** Effets d'un message et sa trace, d'un bloc : interrompu, il sera relu en entier au passage suivant */
+/** Effects of a message and its trace, as one block: if interrupted, it will be read again in full on the next pass */
 function applyMessage(
   mailbox: MailboxRow,
   uidValidity: string,
@@ -115,13 +114,13 @@ function applyMessage(
     else if (readInAnotherMailbox(mailbox.id, messageId)) kind = 'ignored';
     else if (kind === 'bounce') {
       bounced = failedRecipient(message);
-      // Retard de remise (le serveur réessaie) : rien à faire
+      // Delivery delay (the server retries): nothing to do
       if (!isPermanentFailure(raw)) kind = 'ignored';
       else
         target =
           (bounced ? emailByRecipient(bounced) : null) ??
           emailByMessageIds(embeddedMessageIds(raw));
-      // Parti à plusieurs adresses : sans savoir laquelle est refusée, on n'en bloque aucune
+      // Sent to several addresses: without knowing which one is refused, we block none
       if (target && !bounced && !target.to_address.includes(',')) bounced = target.to_address;
     } else {
       target = emailByMessageIds(referencedIds(message)) ?? (from ? emailByRecipient(from) : null);
@@ -139,7 +138,7 @@ function applyMessage(
       messageId,
       kind: target ? kind : `unmatched_${kind}`,
       from,
-      // Le courrier des autres ne regarde pas Décroche : il n'en garde pas le texte
+      // Other people's mail is none of Décroche's business: it does not keep its text
       subject: target ? message.subject : null,
       excerpt: (target && excerpt) || null,
       leadId: target?.lead_id ?? null,
@@ -150,10 +149,10 @@ function applyMessage(
   });
 }
 
-/** Contrainte, type ou taille refusés (codes SQLite) : la faute au message, pas à la base */
+/** Constraint, type or size refused (SQLite codes): the message's fault, not the database's */
 const MESSAGE_SQLITE_ERRORS = [18, 19, 20];
 
-/** Base occupée, pleine, fermée… : le message n'y est pour rien, il faudra le relire */
+/** Database busy, full, closed…: the message is not to blame, it will have to be read again */
 export function isDatabaseOutage(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const { code, errcode } = error as { code?: unknown; errcode?: unknown };
@@ -165,8 +164,8 @@ export function isDatabaseOutage(error: unknown): boolean {
 }
 
 /**
- * Traite un message. S'il fait échouer l'outil à lui seul, il est noté illisible et la lecture continue : sinon il
- * bloquerait la boîte pour toujours. Une panne de base remonte : le message sera relu, aucun « stop » n'est perdu.
+ * Processes a message. If it makes the tool fail on its own, it is noted as unreadable and reading continues: otherwise
+ * it would block the mailbox forever. A database failure propagates: the message will be read again, no “stop” is lost.
  */
 export async function handleMessage(
   mailbox: MailboxRow,
@@ -206,7 +205,7 @@ export async function handleMessage(
 async function pollMailbox(mailbox: MailboxRow, report: PollReport): Promise<void> {
   let account: ReturnType<typeof mailboxAccount> | undefined;
   try {
-    // Un mot de passe illisible (la clé a changé) se voit comme les autres échecs
+    // An unreadable password (the key has changed) shows up like other failures
     account = mailboxAccount(mailbox);
     await withImap(account, async (client) => {
       const lock = await client.getMailboxLock('INBOX');
@@ -214,7 +213,8 @@ async function pollMailbox(mailbox: MailboxRow, report: PollReport): Promise<voi
         const box = client.mailbox;
         if (!box) throw new Error('Boîte de réception introuvable');
         const uidValidity = String(box.uidValidity);
-        // UIDVALIDITY changé (boîte recréée) : on relit depuis l'ajout de la boîte, les doublons sont ignorés
+        // UIDVALIDITY changed (mailbox recreated): we read again from when the mailbox was added, duplicates are
+        // ignored
         let last = mailbox.imap_uid_validity === uidValidity ? mailbox.imap_last_uid : 0;
         const found =
           last === 0
@@ -264,7 +264,7 @@ async function pollMailbox(mailbox: MailboxRow, report: PollReport): Promise<voi
 
 let running: Promise<PollReport> | null = null;
 
-/** Relève toutes les boîtes (actives ou en pause : les réponses comptent toujours), une relève à la fois */
+/** Checks all mailboxes (active or paused: replies still count), one check at a time */
 export function pollMailboxes(): Promise<PollReport> {
   if (running) return running;
   const poll = async () => {

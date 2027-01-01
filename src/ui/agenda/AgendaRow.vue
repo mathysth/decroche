@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une chose à faire : l'heure, avec qui, comment le joindre, et le geste qui la règle sans changer de page. */
+/** One thing to do: the time, with whom, how to reach them, and the action that settles it without changing page. */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -45,7 +45,7 @@ const when = computed(() => {
   return late.value ? shortDay(at) : hourOf(at);
 });
 
-/** Quand on lui a écrit, et l'appel qu'il y a eu depuis */
+/** When we wrote to them, and the call there has been since */
 const written = computed(() => {
   const { awaitingSince, lastCallAt, sentEmails } = lead.value;
   if (!awaitingSince) return '';
@@ -58,7 +58,7 @@ const written = computed(() => {
     .join(', ');
 });
 
-/** « Rappeler Anne, 06 12 34 56 78 » : à qui on parle se lit avant de composer */
+/** “Call Anne back, 06 12 34 56 78”: who you are talking to is read before dialing */
 const what = computed(() => {
   if (meeting.value)
     return [tr('Rendez-vous'), meeting.value.contactName, placeText(meeting.value)]
@@ -86,7 +86,7 @@ function call(): void {
 }
 const join = computed(() => meeting.value && linkOf(meeting.value));
 
-/* ---- Le reste : déplacer, retirer ---- */
+/* ---- The rest: move, remove ---------- */
 const MOVE = 'move:';
 const menu = computed<MenuItem[]>(() => {
   const link: MenuItem = {
@@ -256,7 +256,7 @@ async function pick(key: string): Promise<void> {
 </template>
 
 <style scoped>
-/* La ligne s'adapte à la place qu'elle a, pas à l'écran */
+/* The line adapts to the space it has, not to the screen */
 li {
   container-type: inline-size;
 }

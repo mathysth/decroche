@@ -1,9 +1,9 @@
-/** Raccourcis de la page, coupés pendant une saisie et tant qu'une fenêtre ou un menu est ouvert */
+/** Page shortcuts, disabled during typing and while a dialog or menu is open */
 import { onMounted, onUnmounted } from 'vue';
 
 import { isShortcut } from '../../../../sdk/ui';
 
-/** `run` rend vrai quand la touche a servi ; une lettre arrive en minuscule */
+/** `run` returns true when the key was used; a letter arrives in lowercase */
 export function useKeys(run: (key: string) => boolean): void {
   function onKey(event: KeyboardEvent): void {
     const { key } = event;

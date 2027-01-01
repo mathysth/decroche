@@ -1,6 +1,6 @@
 /**
- * Quel lieu est ouvert, lequel vient après, et ce qu'on décide. L'adresse suit (`?item=34`), mais le lieu ouvert
- * est retenu ici : la page passe au suivant sans attendre une navigation.
+ * Which place is open, which comes next, and what is decided. The address follows (`?item=34`), but the open place is
+ * held here: the page moves to the next one without waiting for a navigation.
  */
 import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -12,10 +12,10 @@ import type { Decision, Decisions } from './decisions';
 import { nextAfter, queueOf } from './queue';
 import { isDecidable, type Table } from './table';
 
-/** De quel côté la carte s'en va */
+/** Which side the card leaves by */
 export type Exit = 'left' | 'right' | 'still';
 
-/** Un double clic, ou un doigt trop rapide, ne décide pas aussi du suivant, qu'on n'a pas encore vu */
+/** A double click, or a too-quick finger, doesn't also decide on the next one, which hasn't been seen yet */
 const TOO_SOON_MS = 300;
 
 export function useTriage(items: Ref<DiscoveryItem[]>, table: Table, decisions: Decisions) {
@@ -24,7 +24,7 @@ export function useTriage(items: Ref<DiscoveryItem[]>, table: Table, decisions: 
 
   const inTable = computed(() => route.query.view !== 'one');
   const queue = computed(() => queueOf(items.value));
-  /** Les lieux qu'on parcourt : la file, ou les lignes du tableau dans leur ordre */
+  /** The places being gone through: the queue, or the table rows in their order */
   const list = computed(() => (inTable.value ? table.rows.value : queue.value));
 
   const openId = ref<number | null>(null);
@@ -38,7 +38,7 @@ export function useTriage(items: Ref<DiscoveryItem[]>, table: Table, decisions: 
       items.value.find(({ id }) => id === openId.value) ??
       (inTable.value ? null : (queue.value[0] ?? null)),
   );
-  // Un lieu ouvert le reste : un nouveau venu mieux noté ne prend pas sa place sous les yeux
+  // An open place stays open: a better-scored newcomer doesn't take its place before your eyes
   watch(current, (item) => item && (openId.value = item.id), { immediate: true });
 
   const exit = ref<Exit>('still');
@@ -50,7 +50,7 @@ export function useTriage(items: Ref<DiscoveryItem[]>, table: Table, decisions: 
     void router.replace({ query: { ...route.query, item: item ? String(item.id) : undefined } });
   }
 
-  /* ---- Décider, puis passer au suivant qui reste à trier. Rend faux si le geste ne veut rien dire ici. ---- */
+  /* ---- Decide, then move to the next one still to sort. Returns false if the action means nothing here. --- */
   function decide(kind: Decision['kind']): boolean {
     const item = current.value;
     if (!item || Date.now() - shownAt < TOO_SOON_MS) return false;
@@ -73,7 +73,7 @@ export function useTriage(items: Ref<DiscoveryItem[]>, table: Table, decisions: 
     return !!next;
   }
 
-  /* ---- « 3 sur 12 » : ceux qu'on vient de trier comptent encore ---- */
+  /* ---- “3 of 12”: those just sorted still count -------------------- */
   const seen = reactive(new Set<number>());
   watch(queue, (waiting) => waiting.forEach(({ id }) => seen.add(id)), { immediate: true });
   const place = computed(() => {

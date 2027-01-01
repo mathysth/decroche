@@ -91,7 +91,7 @@ export function readClient(id: number): string {
   return JSON.stringify(sheet).slice(0, 40_000);
 }
 
-/** Vérifie ce que l'IA propose avant de l'afficher : une action impossible lui revient, avec la raison */
+/** Checks what the AI proposes before showing it: an impossible action goes back to it, with the reason */
 export function checkActions(input: unknown, admin: boolean): AssistantAction[] {
   const parsed = ProposalSchema.safeParse(input);
   if (!parsed.success)
@@ -154,7 +154,7 @@ export function findModuleAction({ module, action }: InModule, admin: boolean) {
   return found;
 }
 
-/** Vérifie les valeurs, et les rend avec les mots du module : la personne lit ce qui sera vraiment écrit */
+/** Checks the values, and returns them in the module's words: the person reads what will really be written */
 export function moduleCard(proposed: InModule, admin: boolean): ModuleCard {
   const { label, to, input: fields } = findModuleAction(proposed, admin);
   const { input } = proposed;

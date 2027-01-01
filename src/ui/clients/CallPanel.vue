@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Pendant l'appel : son numéro, quoi dire, ce qu'il faut retenir, puis la suite en deux gestes. Le fil reste
- * lisible au-dessus. Quand on enchaîne les appels, enregistrer mène au client suivant.
+ * During the call: their number, what to say, what to remember, then the next step in two actions. The thread stays
+ * readable above. When chaining calls, saving leads to the next client.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -41,7 +41,7 @@ import { advance, back, finishRun, forgetOutcome, run, runStep } from './run';
 import WhenChips from './WhenChips.vue';
 import { AI_MAY_READ, momentInText, opening } from './words';
 
-/** Son script est-il ouvert à côté ? */
+/** Is their script open on the side? */
 const script = defineModel<boolean>('script', { default: false });
 
 const ctx = useLead();
@@ -49,19 +49,19 @@ const router = useRouter();
 const lead = computed(() => ctx.lead.value as LeadDetail);
 const form = computed(() => callWith(lead.value.id));
 const phones = computed(() => phonesOf(lead.value));
-/** La personne au bout du numéro composé, sinon son contact, sinon le lieu */
+/** The person at the dialed number, otherwise their contact, otherwise the venue */
 const person = computed(() => {
   const dialled = form.value?.phone;
   const phone = dialled ? phones.value.find(({ label }) => label === dialled) : phones.value[0];
   return phone?.name ?? lead.value.contactName?.trim();
 });
 const who = computed(() => person.value || leadName(lead.value));
-/** « Ne plus contacter » : dans une série commencée avant, il ne reste qu'à passer */
+/** “Do not contact”: in a series started earlier, all that is left is to skip */
 const blocked = computed(() => lead.value.blockedBy.length > 0);
-/** Sur téléphone, son nom est déjà juste au-dessus : le numéro prend sa place */
+/** On phone, their name is already just above: the number takes its place */
 const narrow = useMediaQuery(PHONE_QUERY);
 
-/* ---- Composer ------------------------------------------------------------------------------------------------------- */
+/* ---- Dial ----------------------------------------------------------------------------------------------------------- */
 const numbers = computed<MenuItem[]>(() =>
   phones.value.map(({ dial, label, name, hint }) => ({
     key: dial,
@@ -98,7 +98,7 @@ watch(
     const tick = () => (seconds.value = Math.max(0, Math.floor((Date.now() - at) / 1000)));
     tick();
     clock = window.setInterval(tick, 1000);
-    // On revient sur un appel en cours : il ne sonne plus
+    // Coming back to an ongoing call: it no longer rings
     if (Date.now() - at > 1500) return;
     ringing.value = true;
     quiet = window.setTimeout(() => (ringing.value = false), 1100);
@@ -109,14 +109,14 @@ watch(
 const time = computed(() => {
   const two = (value: number) => String(value).padStart(2, '0');
   const minutes = Math.floor(seconds.value / 60);
-  // Un appel oublié une heure : on lit des heures, pas « 74 minutes »
+  // A call forgotten for an hour: we show hours, not “74 minutes”
   const clock = minutes < 60 ? `${minutes}` : `${Math.floor(minutes / 60)}:${two(minutes % 60)}`;
   return `${clock}:${two(seconds.value % 60)}`;
 });
 
-/* ---- Les appels enchaînés ------------------------------------------------------------------------------------------- */
+/* ---- Chained calls -------------------------------------------------------------------------------------------------- */
 const inRun = computed(() => runStep.value?.id === lead.value.id);
-/** Issue déjà notée : celle de ce client dans la série, ou celle qu'on vient d'enregistrer */
+/** Outcome already logged: this client's in the series, or the one just saved */
 const saved = ref<Outcome | null>(null);
 const noted = computed(() => {
   const outcome = saved.value ?? (inRun.value ? runStep.value?.outcome : null);
@@ -135,7 +135,7 @@ async function next(): Promise<void> {
   if (noted.value) await go(advance(step.outcome ?? 'skipped', step.undoId));
   else if (await leaveCall(lead.value.id)) await go(advance('skipped'));
 }
-/** Ce qui est commencé ici reste ouvert : on y revient */
+/** What is started here stays open: you come back to it */
 async function previous(): Promise<void> {
   if (!run.value?.at || saving.value) return;
   const id = back();
@@ -146,7 +146,7 @@ async function close(): Promise<void> {
   if ((await leaveCall(lead.value.id)) && wasInRun && finishRun()) await go(null);
 }
 
-/* ---- Enregistrer ---------------------------------------------------------------------------------------------------- */
+/* ---- Save ----------------------------------------------------------------------------------------------------------- */
 const saving = ref(false);
 async function save(): Promise<void> {
   const current = form.value;
@@ -168,7 +168,7 @@ async function save(): Promise<void> {
     saved.value = null;
   }
 }
-/** L'issue était fausse : on l'annule, et ce qu'on avait écrit revient */
+/** The outcome was wrong: it is cancelled, and what had been written comes back */
 async function redo(): Promise<void> {
   const { id } = lead.value;
   const undoId = runStep.value?.undoId;
@@ -181,15 +181,15 @@ async function redo(): Promise<void> {
   }
 }
 
-/* ---- La suite ------------------------------------------------------------------------------------------------------- */
-/** La date de l'e-mail se lit en mots ; on la touche pour la changer */
+/* ---- What comes next ------------------------------------------------------------------------------------------------ */
+/** The email date reads in words; tap it to change it */
 const datesEmail = ref(false);
 const emailWhen = computed(() => {
   const at = form.value && fromLocalInput(form.value.emailAt);
   return at ? momentInText(at) : '';
 });
 
-/* ---- Clavier -------------------------------------------------------------------------------------------------------- */
+/* ---- Keyboard ------------------------------------------------------------------------------------------------------- */
 function onKey(event: KeyboardEvent): void {
   if (isSave(event) && !event.defaultPrevented && !isBusy()) {
     event.preventDefault();
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
   stopClock();
   window.removeEventListener('keydown', onKey);
 });
-/** Avant l'éditeur de texte, qui prendrait ⌘ Entrée pour un retour à la ligne */
+/** Before the text editor, which would take ⌘ Enter for a line break */
 function onFormKey(event: KeyboardEvent): void {
   if (isSave(event)) {
     event.preventDefault();
@@ -441,7 +441,7 @@ function onFormKey(event: KeyboardEvent): void {
   }
 }
 
-/* Le seul vert de l'écran : ici on téléphone */
+/* The only green on the screen: here we make calls */
 header {
   display: flex;
   flex: none;
@@ -606,7 +606,7 @@ header :is(button):focus-visible {
   padding-bottom: var(--edge);
 }
 
-/* Enregistrer reste à portée quand l'écran est trop petit pour tout montrer */
+/* Save stays within reach when the screen is too small to show everything */
 .foot {
   position: sticky;
   bottom: 0;
@@ -662,7 +662,7 @@ header :is(button):focus-visible {
     flex: 1;
   }
 
-  /* À trois, les deux petits passent au-dessus */
+  /* With three, the two small ones go above */
   .foot .btn.ghost:first-child:nth-last-child(3),
   .foot .btn.ghost:first-child:nth-last-child(3) + .btn {
     flex: 1 1 40%;

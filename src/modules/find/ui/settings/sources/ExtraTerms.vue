@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on demande en plus à une base de lieux, avec ses mots à elle : tags d'OpenStreetMap, catégories des autres */
+/** What we additionally ask a place database, in its own words: OpenStreetMap tags, categories for the others */
 import { computed } from 'vue';
 
 import { kindPlural, leadKinds, tr } from '../../../../../sdk/ui';
@@ -20,7 +20,7 @@ const HELP: Record<TaggedSource, string> = {
   overture: tr('Des catégories, en minuscules et en anglais, comme music_venue.'),
   foursquare: tr('Un morceau du nom de la catégorie, comme Concert Hall.'),
 };
-/** Autant que le serveur en accepte */
+/** As many as the server accepts */
 const MAX = { osm: 15, overture: 30, foursquare: 30 } as const;
 
 const extra = computed(() => extraOf(props.source, props.config));

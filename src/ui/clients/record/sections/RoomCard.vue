@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une salle. Quand il y en a beaucoup, elle tient sur une ligne et s'ouvre d'un clic. */
+/** A room. When there are many, it fits on one line and opens with a click. */
 import { computed, nextTick, ref } from 'vue';
 
 import { formatter } from '../../../../shared/base';
@@ -23,9 +23,9 @@ import PriceLines from './PriceLines.vue';
 const props = defineProps<{
   index: number;
   country: string;
-  /** Assez de salles pour les replier */
+  /** Enough rooms to collapse them */
   foldable: boolean;
-  /** Plus de place pour une salle de plus */
+  /** No space for one more room */
   full: boolean;
 }>();
 const room = defineModel<RoomDraft>({ required: true });
@@ -35,7 +35,7 @@ const name = computed(() => roomName(room.value, props.index));
 const field = computed(() => `rooms.${props.index}`);
 const open = computed(() => !props.foldable || room.value.open);
 
-/** « 8 personnes, 25 m², 3 tarifs dès 12 € » */
+/** “8 people, 25 m², 3 rates from 12 €” */
 const facts = computed(() => {
   const { capacity, surface, prices } = room.value;
   const [people, size] = [readCount(capacity), readCount(surface)];
@@ -60,7 +60,7 @@ const facts = computed(() => {
     .join(', ');
 });
 
-/** Le bouton qui déplie laisse sa place à celui qui replie : le focus suit */
+/** The expand button gives way to the collapse one: focus follows */
 const toggler = ref<HTMLElement | null>(null);
 async function toggle(): Promise<void> {
   room.value.open = !room.value.open;

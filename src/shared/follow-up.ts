@@ -1,7 +1,6 @@
 /**
- * Séquence de suivi par e-mail d'un prospect : e-mail après l'appel (jour 0), relance 1, relance 2 et dernier
- * message à des délais réglables. Partagé par le serveur et l'interface ; fonctions pures, testées dans
- * follow-up.spec.ts.
+ * Email follow-up sequence of a lead: after-call email (day 0), follow-up 1, follow-up 2 and last message at adjustable
+ * delays. Shared by the server and the interface; pure functions, tested in follow-up.spec.ts.
  */
 import {
   EMAIL_KINDS,
@@ -27,7 +26,7 @@ export const DEFAULT_FOLLOW_UP_DELAYS: FollowUpDelays = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Délais croissants et raisonnables ; message d'erreur en français sinon */
+/** Increasing and reasonable delays; error message in French otherwise */
 export function delaysProblem(delays: FollowUpDelays): string | null {
   const { followUpDays1: a, followUpDays2: b, lastMessageDays: c } = delays;
   if (![a, b, c].every((value) => Number.isInteger(value) && value >= 1 && value <= 90))
@@ -39,9 +38,9 @@ export function delaysProblem(delays: FollowUpDelays): string | null {
   return null;
 }
 
-/** Jour d'envoi de chaque e-mail, compté depuis l'e-mail après l'appel */
+/** Sending day of each email, counted from the after-call email */
 export function followUpOffsets(delays: FollowUpDelays): Record<EmailKind, number> {
-  // Des délais enregistrés dans le désordre ne cassent pas l'ordre de la séquence
+  // Delays saved out of order don't break the order of the sequence
   const first = Math.max(1, delays.followUpDays1);
   const second = Math.max(first + 1, delays.followUpDays2);
   const last = Math.max(second + 1, delays.lastMessageDays);
@@ -49,7 +48,7 @@ export function followUpOffsets(delays: FollowUpDelays): Record<EmailKind, numbe
 }
 
 export interface FollowUpInput {
-  /** Date d'envoi de chaque e-mail déjà parti */
+  /** Sending date of each email already sent */
   sentAt: Partial<Record<EmailKind, string | null>>;
   stoppedAt: string | null;
   outcome: FollowUpOutcome | null;
@@ -73,7 +72,7 @@ export function followUpState(input: FollowUpInput): FollowUpState {
   return { ...base, stage: 'active', next: { kind: pending.kind, dueAt: pending.dueAt! } };
 }
 
-/** À relancer aujourd'hui : prochaine relance prévue aujourd'hui ou en retard */
+/** To follow up today: next follow-up due today or overdue */
 export function isFollowUpDue(next: NextFollowUp | null, now = new Date()): boolean {
   if (!next) return false;
   const end = new Date(now);
@@ -82,8 +81,8 @@ export function isFollowUpDue(next: NextFollowUp | null, now = new Date()): bool
 }
 
 /**
- * Statut, prochaine action et arrêt de la séquence après une issue. Une réponse (positive, négative, rendez-vous)
- * arrête la séquence ; « pas de réponse » ne l'arrête qu'après le dernier message.
+ * Status, next action and stopping of the sequence after an outcome. A response (positive, negative, appointment) stops
+ * the sequence; “no answer” only stops it after the last message.
  */
 export function afterFollowUpOutcome(
   outcome: FollowUpOutcome,

@@ -1,6 +1,6 @@
 /**
- * Les conversations avec l'assistant. Elles vivent ici et non dans la page : on peut aller voir un client pendant qu'il
- * répond, et la même conversation s'ouvre en grand ou à côté d'une fiche.
+ * Conversations with the assistant. They live here and not in the page: you can go and look at a client while it
+ * answers, and the same conversation opens full size or beside a record.
  */
 import { computed, reactive, ref, shallowRef } from 'vue';
 
@@ -39,7 +39,7 @@ export async function loadConversations(): Promise<void> {
   }
 }
 
-/** Échanges déjà lus, par conversation */
+/** Exchanges already read, per conversation */
 const threads = reactive(new Map<number, AssistantTurn[]>());
 export const threadOf = (id: number | null): AssistantTurn[] | undefined =>
   id === null ? [] : threads.get(id);
@@ -52,13 +52,13 @@ export async function openThread(id: number): Promise<void> {
   threads.set(id, turns);
 }
 
-/** Question commencée, gardée d'une page à l'autre */
+/** Question being typed, kept from one page to another */
 export const question = kept('assistant', (value) => (typeof value === 'string' ? value : ''));
-/** La conversation ouverte à côté des pages (⌘J) */
+/** The conversation open beside the pages (⌘J) */
 export const besideId = ref<number | null>(null);
 
-/* ---- Poser une question --------------------------------------------------------------------------------------------- */
-/** Conversation où il est en train de répondre ; une seule à la fois */
+/* ---- Ask a question ------------------------------------------------------------------------------------------------- */
+/** Conversation it is currently answering; only one at a time */
 export const answering = ref<number | null>(null);
 const starting = ref(false);
 export const busy = computed(() => starting.value || answering.value !== null);
@@ -66,7 +66,7 @@ const current = shallowRef<AbortController | null>(null);
 export const stopAnswer = (): void => current.value?.abort();
 
 const blank = (text: string): AssistantTurn => ({
-  // Pas encore de numéro : le serveur le donne en commençant
+  // No number yet: the server gives it when starting
   id: 0,
   question: text,
   answer: '',
@@ -78,7 +78,7 @@ const blank = (text: string): AssistantTurn => ({
   createdAt: new Date().toISOString(),
 });
 
-/** `onStart` reçoit le numéro de la conversation, nouvelle ou non. Lève une erreur si elle n'a pas pu commencer. */
+/** `onStart` receives the conversation's number, new or not. Throws an error if it could not start. */
 export async function askAssistant(
   conversationId: number | null,
   text: string,
@@ -101,7 +101,7 @@ export async function askAssistant(
   }
   const thread = threads.get(id)!;
   thread.push(blank(text));
-  // Relu dans la liste : c'est cette version-là que Vue suit
+  // Read back from the list: that is the version Vue tracks
   const turn = thread.at(-1)!;
   answering.value = id;
   onStart(id);
@@ -114,7 +114,7 @@ export async function askAssistant(
         question: text,
         leadId,
         language: currentLocale(),
-        // Le fuseau de l'appareil, pas un format d'affichage
+        // The device's time zone, not a display format
 
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
@@ -136,7 +136,7 @@ export async function askAssistant(
     else {
       turn.state = 'failed';
       turn.error = errorMessage(error);
-      // Refusée avant de commencer : la question n'est gardée nulle part, on la rend
+      // Refused before starting: the question is kept nowhere, we give it back
       if (!turn.id && error instanceof ApiError) {
         thread.pop();
         throw error;
@@ -157,10 +157,10 @@ export async function removeConversation(id: number): Promise<void> {
   if (besideId.value === id) besideId.value = null;
 }
 
-/* ---- Ce qu'il propose de faire -------------------------------------------------------------------------------------- */
+/* ---- What it proposes to do ----------------------------------------------------------------------------------------- */
 async function settle(turn: AssistantTurn, index: number, result: Omit<ProposedAction, 'action'>) {
   Object.assign(turn.actions[index]!, { outcome: undefined, to: undefined }, result);
-  // L'action est faite : ne pas pouvoir le noter ne doit pas la faire passer pour ratée
+  // The action is done: failing to record that must not make it look like it failed
   await api
     .patch(`/modules/assistant/turns/${turn.id}/actions/${index}`, result)
     .catch(() => undefined);
@@ -168,7 +168,7 @@ async function settle(turn: AssistantTurn, index: number, result: Omit<ProposedA
 
 export const working = reactive(new Set<ProposedAction>());
 
-/** Fait l'action ; rend l'adresse à ouvrir quand la suite se passe ailleurs */
+/** Performs the action; returns the address to open when the rest happens elsewhere */
 export async function doAction(turn: AssistantTurn, index: number): Promise<string | null> {
   const proposed = turn.actions[index]!;
   if (working.has(proposed) || proposed.state === 'done') return null;

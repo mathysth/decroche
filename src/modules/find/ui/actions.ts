@@ -1,4 +1,4 @@
-/** Ce qu'on demande au serveur sur une recherche. Chaque réponse est son nouvel état. */
+/** What we ask the server about a search. Each response is its new state. */
 import { useRouter } from 'vue-router';
 
 import { api, confirmAction, toast, tr } from '../../../sdk/ui';
@@ -10,7 +10,7 @@ import type { OpenSearch } from './use-search';
 
 type Task = () => Promise<DiscoverySearchDetail>;
 
-/** `settle` envoie d'abord ce qui attend à l'écran, une décision ou une ligne du plan ; faux si le plan n'est pas passé */
+/** `settle` first sends what is pending on screen, a decision or a plan line; false if the plan didn't go through */
 export function useActions(
   id: number,
   { detail, act, attempt, update }: OpenSearch,
@@ -22,7 +22,7 @@ export function useActions(
     await settle();
     return act(task);
   }
-  /** Chercher avec un plan pas enregistré rapporterait autre chose que ce qui est écrit : on ne part pas */
+  /** Searching with an unsaved plan would bring back something other than what is written: don't start */
   const launch = async (task: Task) => (await settle()) && act(task);
 
   async function copy(action: 'copy-plan' | 'replay'): Promise<void> {
@@ -37,7 +37,7 @@ export function useActions(
 
   return {
     copyPlan: () => copy('copy-plan'),
-    /** Lance, ou reprend là où elle s'était arrêtée */
+    /** Launches, or resumes where it stopped */
     run: () => launch(() => api.post(`${own}/run`)),
     stop: () => send(() => api.post(`${own}/stop`)),
     setCap: (maxUsd: number | null) => send(() => api.put(`${own}/cap`, { maxUsd })),
@@ -50,7 +50,7 @@ export function useActions(
         return api.post(`${own}/more`, { count });
       }),
 
-    /** Relit et rejuge, contre un peu d'argent ; sans liste, tous ceux qui n'ont pas pu être vérifiés */
+    /** Rereads and re-judges, for a little money; without a list, all those that couldn't be verified */
     reverify: (ids?: number[]) =>
       send(async () => {
         const { count, search } = await api.post<{ count: number; search: DiscoverySearchDetail }>(
@@ -61,7 +61,7 @@ export function useActions(
         return search;
       }),
 
-    /** Site, registre, numéro, e-mail : gratuit */
+    /** Site, register, number, email: free */
     recheck: async (itemId: number) => {
       const done = await send(async () => {
         await api.post('/modules/find/items/recheck', { ids: [itemId] });
@@ -70,14 +70,14 @@ export function useActions(
       if (done) toast(tr('Recontrôlé'));
     },
 
-    /** « Plus tard », quand il propose de tirer des consignes des refus */
+    /** “Later”, when it offers to draw instructions from the refusals */
     learnLater: () =>
       send(async () => {
         await api.post('/modules/find/learning/suggestion/dismiss');
         return api.get(own);
       }),
 
-    /** La même demande avec l'autre IA : une nouvelle recherche, à lancer quand on veut */
+    /** The same request with the other AI: a new search, to launch whenever you like */
     replay: () => copy('replay'),
 
     remove: async () => {

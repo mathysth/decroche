@@ -1,6 +1,6 @@
 /**
- * Collecte des prospects en tâche de fond : lecture du site, extraction de la fiche par Claude, vérification du SIRET.
- * L'état et l'étape de chaque prospect sont en base (job_state, job_step, job_error), l'interface les interroge.
+ * Lead collection as a background task: reading the site, record extraction by Claude, SIRET check. The state and step
+ * of each lead are in the database (job_state, job_step, job_error), the interface queries them.
  */
 import { getLeadRow, getPages, leadCollection, replacePages, updateLead } from '../../db/leads.js';
 import { db } from '../../db/index.js';
@@ -23,7 +23,7 @@ export const queue = new TaskQueue(2, (key, error) => {
     try {
       updateLead(id, { job_state: 'error', job_step: null, job_error: errorText(error) });
     } catch {
-      // prospect supprimé entre-temps
+      // lead deleted in the meantime
     }
   }
 });
@@ -81,7 +81,7 @@ async function runJob(leadId: number, kind: JobKind): Promise<void> {
     updateLead(leadId, { siret_check_json: JSON.stringify(check) });
   }
   step('Recherche de son entreprise');
-  // Registre public : son échec ne gêne pas la lecture du site
+  // Public register: its failure does not hinder reading the site
   await linkLeadCompany(leadId).catch((error: unknown) =>
     console.error('Entreprise du prospect', error),
   );
@@ -99,7 +99,7 @@ export function enqueueJob(leadId: number, kind: JobKind): boolean {
   return queue.push(key, () => runJob(leadId, kind));
 }
 
-/** Au démarrage : relance les collectes interrompues par un arrêt du serveur */
+/** On startup: restarts collections interrupted by a server stop */
 export function resumeInterruptedJobs(): void {
   const rows = db()
     .prepare("SELECT id FROM live_leads AS leads WHERE job_state IN ('queued', 'running')")

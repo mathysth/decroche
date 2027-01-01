@@ -32,7 +32,7 @@ export function budgetSummary(now = new Date()): BudgetSummary {
   return { month: monthKey(now), calls: row.calls, ...state };
 }
 
-/** Refuse un nouvel appel à un modèle (Claude ou OpenAI) quand le budget du mois est atteint */
+/** Refuses a new call to a model (Claude or OpenAI) when the month's budget is reached */
 export function assertBudgetAvailable(): void {
   const summary = budgetSummary();
   if (summary.exhausted) throw new BudgetExceededError(summary);
@@ -40,17 +40,17 @@ export function assertBudgetAvailable(): void {
 
 export function recordUsage(input: {
   leadId: number | null;
-  /** Recherche de prospects concernée */
+  /** Lead search concerned */
   searchId?: number | null;
   purpose: string;
   model: string;
   usage: TokenUsage;
-  /** Fournisseur de l'appel (Claude par défaut) */
+  /** Provider of the call (Claude by default) */
   provider?: AiProvider;
 }): number {
   const provider = input.provider ?? 'claude';
   const usd = costUsd(input.model, input.usage, provider);
-  // cost_eur reste rempli (ancien affichage, exports) ; la référence est cost_usd
+  // cost_eur is still filled in (old display, exports); the reference is cost_usd
   const eur = costEur(input.model, input.usage, currentSettings().usdToEur, provider);
   const searchId = input.searchId ?? null;
   const webSearches = input.usage.webSearchRequests ?? 0;
@@ -79,7 +79,7 @@ export function recordUsage(input: {
   return usd;
 }
 
-/** Coût IA d'un prospect (Claude et OpenAI), en dollars */
+/** AI cost of a lead (Claude and OpenAI), in dollars */
 export function leadCostUsd(leadId: number): number {
   const row = db()
     .prepare('SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM claude_usage WHERE lead_id = ?')
@@ -87,7 +87,7 @@ export function leadCostUsd(leadId: number): number {
   return row.cost;
 }
 
-/** Dépenses par mois civil en dollars, du plus ancien au plus récent (12 derniers mois au plus) */
+/** Spending per calendar month in dollars, from oldest to newest (last 12 months at most) */
 export function monthlyUsage(limit = 12): UsageMonth[] {
   const rows = db()
     .prepare(
@@ -99,7 +99,7 @@ export function monthlyUsage(limit = 12): UsageMonth[] {
   return rows.reverse();
 }
 
-/** Dépenses par mois civil et par fournisseur, du plus ancien au plus récent */
+/** Spending per calendar month and per provider, from oldest to newest */
 export function monthlyUsageByProvider(limitMonths = 12): ProviderUsageMonth[] {
   const rows = db()
     .prepare(
@@ -114,7 +114,7 @@ export function monthlyUsageByProvider(limitMonths = 12): ProviderUsageMonth[] {
   return rows;
 }
 
-/** Coût d'une recherche de prospects par fournisseur */
+/** Cost of a lead search per provider */
 export function searchCostByProvider(searchId: number): ProviderCost[] {
   return db()
     .prepare(

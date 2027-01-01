@@ -1,6 +1,6 @@
 /**
- * Écrire à un client : un texte se propose, se change, part depuis la messagerie, puis rejoint le fil. Les
- * brouillons restent quand on passe d'un client à l'autre ou qu'on ferme l'onglet, et s'enregistrent tout seuls.
+ * Write to a client: a text is suggested, edited, sent from the mail app, then joins the thread. Drafts stay when
+ * moving from one client to another or closing the tab, and save themselves.
  */
 import { computed, ref } from 'vue';
 
@@ -32,32 +32,32 @@ import { workday } from './dates-in-text';
 import { plan } from './gestures';
 import { fromWords, toWords } from './links';
 
-/** Un des quatre messages préparés, ou un message libre (une réponse, un mot en plus) */
+/** One of the four prepared messages, or a free message (a reply, an extra note) */
 export type Written = EmailKind | 'free';
 
 export interface Draft {
   kind: Written;
   subject: string;
-  /** Les liens y sont écrits en toutes lettres */
+  /** Links are written out in words there */
   body: string;
-  /** Ce que le serveur a gardé : on ne réenregistre que ce qui a changé */
+  /** What the server kept: only what changed is saved again */
   saved: string;
-  /** Liens du texte de départ : on prévient si l'un d'eux disparaît */
+  /** Links of the starting text: warn if one of them disappears */
   links: string[];
-  /** Ouvert dans la messagerie, ou copié pour le formulaire de son site : il reste à dire si c'est parti */
+  /** Opened in the mail app, or copied for their website's form: still to be said whether it went out */
   out: { how: 'mail' | 'form'; formUrl: string | null; callBack: boolean } | null;
-  /** Le texte d'avant la dernière réécriture par l'IA, pour y revenir */
+  /** The text before the last AI rewrite, to go back to it */
   before?: { subject: string; body: string } | null;
-  /** On a choisi de ne pas savoir s'il l'ouvre */
+  /** We chose not to know whether they open it */
   untracked?: boolean;
 }
 
-/** Les quatre messages attendent ton accord, ou partent tout seuls */
+/** The four messages await your approval, or go out on their own */
 export function isAutomatic(lead: Pick<LeadDetail, 'autoSequenceDetail'>): boolean {
   const status = lead.autoSequenceDetail?.status;
   return status === 'pending_approval' || status === 'active';
 }
-/** Le prochain message de la suite ; après elle, ou quand il a répondu, un message libre */
+/** The next message of the sequence; after it, or when they have replied, a free message */
 export function nextMessage(lead: LeadDetail): Written {
   if (lead.replyAt) return 'free';
   if (lead.sequence.next) return lead.sequence.next.kind;
@@ -65,20 +65,20 @@ export function nextMessage(lead: LeadDetail): Written {
   return lead.sequence.stage === 'not_started' && !over ? 'email_after_call' : 'free';
 }
 
-/* ---- Brouillons, un par message et par client ----------------------------------------------------------------------- */
+/* ---- Drafts, one per message and per client ------------------------------------------------------------------------- */
 const keyOf = (id: number | string, kind: Written) => `${id}/${kind}`;
 const versionOf = ({ subject, body }: Draft) => `${subject}\n${body}`;
-/** Écrit et pas encore enregistré, ou parti sans qu'on ait dit si c'était envoyé */
+/** Typed and not yet saved, or gone without saying whether it was sent */
 const isUnfinished = (draft: Draft) => !!draft.out || versionOf(draft) !== draft.saved;
 
 interface Mails {
   drafts: Record<string, Draft>;
-  /** Le message ouvert avec chaque client */
+  /** The message open with each client */
   opened: Record<string, Written>;
-  /** Les adresses choisies pour chaque client, quand il en a plusieurs */
+  /** The addresses chosen for each client, when they have several */
   to?: Record<string, string[]>;
 }
-/** D'une visite à l'autre, il reste ce qu'on a écrit. Un texte prêt se relit sur le serveur. */
+/** From one visit to the next, what was typed remains. A ready text is reread from the server. */
 const mails = kept<Mails>('mails', (value) => {
   const { drafts = {}, opened = {}, to = {} } = (value ?? {}) as Partial<Mails>;
   const left = Object.fromEntries(
@@ -94,16 +94,19 @@ const mails = kept<Mails>('mails', (value) => {
     to,
   };
 });
-/** Boîte choisie pour écrire à un client, quand il y en a plusieurs */
+/** Mailbox chosen to write to a client, when there are several */
 const chosenBoxes = ref<Record<number, number>>({});
-/** Une note, ou un script d'appel, qu'on n'a pas fini d'écrire */
+/** A note, or a call script, not finished yet */
 export const notes = keptTexts('notes');
 export const notesExcludedFromReview = keptTexts('notes-excluded-from-review');
 export const scripts = keptTexts('scripts');
-/** Ce qu'on veut dire à l'IA pour le prochain e-mail */
+/** What we want to tell the AI for the next e-mail */
 const asks = keptTexts('mail-asks');
 
-/** Un message écrit ailleurs (l'assistant) attend dans sa conversation ; ce qu'on y avait commencé reste à un clic */
+/**
+ * A message written elsewhere (the assistant) waits in its conversation; what had been started there stays one click
+ * away
+ */
 export function placeDraft(id: number, text: { subject: string; body: string }): void {
   const current = mails.value.drafts[keyOf(id, 'free')];
   const body = toWords(text.body);
@@ -119,28 +122,28 @@ export function placeDraft(id: number, text: { subject: string; body: string }):
   mails.value.opened[id] = 'free';
 }
 
-/** On écrit à ce client, ou sur lui : on ne quitte pas sa conversation sans raison */
+/** We're writing to this client, or about them: don't leave their conversation without reason */
 export function isWriting(id: number): boolean {
   const { drafts, opened } = mails.value;
   const kind = opened[id];
   const draft = kind && drafts[keyOf(id, kind)];
   return !!notes.value[id]?.trim() || id in scripts.value || (!!draft && isUnfinished(draft));
 }
-/** Ce qu'on lui a commencé sans l'envoyer, pour le retrouver dans la liste */
+/** What was started for them without sending, to find it in the list */
 export function unsentTo(id: number): string {
   return (notes.value[id] || unsentMail(id)?.body || '').trim();
 }
-/** Le message libre commencé pour lui, sans ses notes */
+/** The free message started for them, without their notes */
 export function unsentMail(id: number): { subject: string; body: string } | null {
   const free = mails.value.drafts[keyOf(id, 'free')];
   return free && !free.out && free.body.trim() ? free : null;
 }
 
-/** Enregistrements l'un après l'autre, client par client */
+/** Saves one after another, client by client */
 const saving = new Map<number, Promise<boolean>>();
 async function save(id: number, draft: Draft): Promise<boolean> {
   const version = versionOf(draft);
-  // Un message libre n'existe qu'une fois parti ; un texte vidé n'efface pas celui qui était prêt
+  // A free message only exists once sent; an emptied text doesn't erase the one that was ready
   if (draft.kind === 'free' || version === draft.saved || !draft.body.trim()) return true;
   try {
     const detail = await api.put<LeadDetail>(`/leads/${id}/texts/${draft.kind}`, {
@@ -157,7 +160,7 @@ async function save(id: number, draft: Draft): Promise<boolean> {
   }
 }
 
-/* ---- Le ton préféré : le dernier choisi ------------------------------------------------------------------------------ */
+/* ---- Preferred tone: the last one chosen ----------------------------------------------------------------------------- */
 const TONE_KEY = 'decroche.tone';
 const readTone = (): EmailVariant => {
   const stored = localStorage.getItem(TONE_KEY);
@@ -165,7 +168,7 @@ const readTone = (): EmailVariant => {
 };
 const tone = ref<EmailVariant>(readTone());
 
-/** Liens présents dans un texte en cours d'écriture */
+/** Links present in a text being written */
 const tokensIn = (body: string) => emailTokens.value.filter(({ words }) => body.includes(words));
 
 interface Prepared {
@@ -177,7 +180,7 @@ interface Prepared {
 
 export function useMail() {
   const ctx = useLead();
-  /** La saisie ne s'affiche qu'une fois la fiche lue */
+  /** The input only shows once the record has been read */
   const lead = computed(() => ctx.lead.value as LeadDetail);
   const path = () => `/leads/${ctx.id.value}`;
 
@@ -186,26 +189,29 @@ export function useMail() {
   const context = computed(() => emailContextOf(lead.value));
 
   const automatic = computed(() => isAutomatic(lead.value));
-  /** Ce qu'on lui écrirait maintenant ; pendant les envois automatiques, autre chose que les quatre messages */
+  /** What we would write to them now; during automatic sending, something other than the four messages */
   const target = computed<Written>(() => (automatic.value ? 'free' : nextMessage(lead.value)));
   const kind = computed<Written>(() => mails.value.opened[ctx.id.value] ?? target.value);
   const draftFor = (wanted: Written) => mails.value.drafts[keyOf(ctx.id.value, wanted)];
   const draft = computed(() =>
     ctx.id.value in mails.value.opened ? (draftFor(kind.value) ?? null) : null,
   );
-  /** Ce message partira tout seul : on le relit, on ne l'envoie pas */
+  /** This message will go out on its own: you reread it, you don't send it */
   const locked = computed(() => automatic.value && kind.value !== 'free');
-  /** Premier message collé dans le formulaire de son site */
+  /** First message pasted into their website's form */
   const viaForm = computed(
     () => kind.value === 'email_after_call' && lead.value.journey === 'form_first',
   );
 
-  /* ---- À qui ---- */
-  /** Celles choisies ; sinon l'adresse du dernier e-mail, pour que la suite arrive au même endroit ; sinon la principale */
+  /* ---- To whom --- */
+  /**
+   * The chosen ones; otherwise the last e-mail's address, so the follow-up lands in the same place; otherwise the main
+   * one
+   */
   const recipients = computed<string[]>(() => {
     const { emails, events, id } = lead.value;
     const onRecord = (list: string[] = []) => list.filter((address) => emails.includes(address));
-    // Les envois automatiques vont toujours à l'adresse principale
+    // Automatic sending always goes to the main address
     if (locked.value) return emails.slice(0, 1);
     const chosen = onRecord(mails.value.to?.[id]);
     if (chosen.length) return chosen;
@@ -216,8 +222,8 @@ export function useMail() {
     mails.value.to = { ...mails.value.to, [ctx.id.value]: addresses };
   }
 
-  /* ---- D'où ---- */
-  /** Boîte connectée d'où part ce message ; aucune : il part de sa messagerie, ou du formulaire de son site */
+  /* ---- From where --- */
+  /** Connected mailbox this message is sent from; none: it goes from their own mail app, or their website's form */
   const from = computed(() => {
     const { sendFrom, id } = lead.value;
     if (viaForm.value) return null;
@@ -227,7 +233,7 @@ export function useMail() {
     chosenBoxes.value = { ...chosenBoxes.value, [ctx.id.value]: boxId };
   }
 
-  /* ---- Ouvrir, garder, fermer ---- */
+  /* ---- Open, keep, close --------- */
   function load(wanted: Written): Draft {
     const text = textOf(wanted);
     const lastSubject = lead.value.texts
@@ -250,12 +256,12 @@ export function useMail() {
     mails.value.opened[ctx.id.value] = wanted;
     return draftFor(wanted) ?? load(wanted);
   }
-  /** Pour le relire : un brouillon resté vide laisse la place au texte prêt */
+  /** To reread it: a draft left empty gives way to the ready text */
   function reopen(wanted: Written = target.value): Draft {
     const current = open(wanted);
     return current.body.trim() || current.out || !textOf(wanted) ? current : load(wanted);
   }
-  /** Enregistre ce qui a changé ; faux si le serveur n'a pas répondu */
+  /** Saves what changed; false if the server didn't reply */
   function persist(): Promise<boolean> {
     const [id, current] = [ctx.id.value, draft.value];
     if (!current) return Promise.resolve(true);
@@ -275,7 +281,7 @@ export function useMail() {
     }
   }
 
-  /* ---- Dire ce qu'on veut : un site internet à vendre, une relance, « plus court »… ---- */
+  /* ---- Say what you want: a website to sell, a follow-up, “shorter”… ------------------- */
   const wish = computed({
     get: () => asks.value[ctx.id.value] ?? '',
     set: (text: string) => {
@@ -285,14 +291,14 @@ export function useMail() {
   });
   const language = ref<'' | 'fr' | 'en'>('');
   /**
-   * L'IA reprend le texte ouvert, ou en écrit un. Écrit depuis rien, c'est un message libre : un e-mail pour vendre un site
-   * internet ne lance pas les relances de la suite.
+   * The AI reworks the open text, or writes one. Written from nothing, it is a free message: an e-mail to sell a
+   * website doesn't start the sequence's follow-ups.
    */
   async function ask(instruction: string): Promise<boolean> {
     const id = ctx.id.value;
     const rewrites = !!draft.value?.body.trim();
     const current = rewrites ? draft.value! : open('free');
-    // Sa réponse attend : le fil garde son objet
+    // Their reply is waiting: the thread keeps its subject
     const answers = !rewrites && !!lead.value.replyAt && !!current.subject.trim();
     const done = await ctx.act('ask', async () => {
       const text = await api.post<{ subject: string; body: string }>(
@@ -321,7 +327,7 @@ export function useMail() {
     void persist();
   }
 
-  /* ---- Les quatre messages de la suite ---- */
+  /* ---- The four messages of the sequence --- */
   const isEdited = (current: Draft) =>
     !!current.body.trim() &&
     (versionOf(current) !== current.saved || !!textOf(current.kind)?.edited);
@@ -355,7 +361,7 @@ export function useMail() {
       return api.post<LeadDetail>(`${path()}/texts/${wanted}/choose`, { variant: as });
     });
     if (!done) return false;
-    // Écrit pendant ce temps, en revenant sur ce client : ce texte passe avant la proposition
+    // Typed in the meantime, on returning to this client: that text takes precedence over the suggestion
     const latest = draftFor(wanted);
     if (latest && versionOf(latest) !== before)
       toast(tr('Ton texte est gardé. La proposition t’attend dans « Autre version ».'), 'info');
@@ -363,7 +369,7 @@ export function useMail() {
     return true;
   }
 
-  /** Les messages pas encore écrits, l'un après l'autre */
+  /** Messages not written yet, one after another */
   const preparing = ref<{ done: number; total: number } | null>(null);
   async function prepareAll(): Promise<boolean> {
     await persist();
@@ -382,13 +388,13 @@ export function useMail() {
       }
     });
     preparing.value = null;
-    // Un brouillon resté vide laisse la place au texte tout juste écrit
+    // A draft left empty gives way to the freshly written text
     if (draft.value && !draft.value.body.trim()) load(draft.value.kind);
     return done;
   }
 
-  /* ---- Ce qui empêche d'envoyer, ou qu'il vaut mieux relire ---- */
-  /** Un lien qui ne mène nulle part, ou pas d'adresse où écrire */
+  /* ---- What prevents sending, or is worth rereading ------------ */
+  /** A link that leads nowhere, or no address to write to */
   const problem = computed<'address' | { text: string; link?: MenuLink } | null>(() => {
     for (const { problem } of tokensIn(draft.value?.body ?? '')) {
       const found = problem?.(lead.value);
@@ -396,7 +402,7 @@ export function useMail() {
     }
     return !recipients.value.length && !viaForm.value ? 'address' : null;
   });
-  /** Écrit pour une autre situation : il pourrait parler d'un appel qui n'a pas eu lieu, ou l'inverse */
+  /** Written for another situation: it could mention a call that didn't happen, or the reverse */
   const stale = computed(() => {
     const text = draft.value && textOf(draft.value.kind);
     if (!text || text.sentAt || !isWrittenForOtherContext(text.context, context.value)) return '';
@@ -408,7 +414,7 @@ export function useMail() {
       );
     return tr('Ce texte a été écrit pour une autre situation. Relis-le ou prends-en un autre.');
   });
-  /** Un lien attendu a disparu du texte : ce qu'on en dit, et les mots à remettre */
+  /** An expected link has disappeared from the text: what we say about it, and the words to put back */
   const lostLink = computed(() => {
     const current = draft.value;
     for (const { token, words, lost } of emailTokens.value) {
@@ -418,9 +424,9 @@ export function useMail() {
     }
     return null;
   });
-  /** Tel qu'il le recevra : les vrais liens à la place des mots */
+  /** As they will receive it: the real links in place of the words */
   const received = computed(() => withLinks(draft.value?.body ?? '').trim());
-  /** Pose un lien là où ça se lit bien : seul sur sa ligne, avant la signature */
+  /** Inserts a link where it reads well: alone on its line, before the signature */
   function addLink(words: string): void {
     const current = draft.value ?? open();
     const paragraphs = current.body.trimEnd().split(/\n{2,}/);
@@ -436,8 +442,8 @@ export function useMail() {
     draft.value.links = [];
   }
 
-  /* ---- Envoyer ---- */
-  /** Un lien peut ne durer qu'un temps : son module en refait un s'il manque ou s'il est dépassé */
+  /* ---- Send ------- */
+  /** A link may only last a while: its module makes a new one if it's missing or expired */
   async function freshLinks(body: string): Promise<void> {
     for (const { prepare } of tokensIn(body)) {
       const detail = await prepare?.(lead.value);
@@ -450,7 +456,7 @@ export function useMail() {
       text,
     );
 
-  /** Vrai s'il est parti d'ici ; sinon il reste à l'envoyer ailleurs, puis à le confirmer */
+  /** True if it went out from here; otherwise it still has to be sent elsewhere, then confirmed */
   async function send(callBack = false): Promise<boolean> {
     const current = draft.value;
     const box = from.value;
@@ -488,7 +494,7 @@ export function useMail() {
     return true;
   }
 
-  /** Dans sa messagerie, ou à coller dans le formulaire de son site : on ne saura pas s'il l'ouvre */
+  /** In their mail app, or to paste into their website's form: we won't know whether they open it */
   async function sendElsewhere(callBack = false): Promise<void> {
     const current = draft.value;
     if (!current?.body.trim() || problem.value || locked.value) return;
@@ -520,7 +526,7 @@ export function useMail() {
     window.location.href = `mailto:${address}?subject=${encodeURIComponent(subject.trim())}&body=${text}`;
   }
 
-  /** C'est parti : le message rejoint le fil */
+  /** Sent: the message joins the thread */
   async function markSent(): Promise<boolean> {
     const current = draft.value;
     if (!current?.body.trim() || !(await persist())) return false;
@@ -563,7 +569,7 @@ export function useMail() {
     });
   }
 
-  /** Les quatre messages partent tout seuls, aux bonnes dates, depuis une boîte d'envoi */
+  /** The four messages go out on their own, on the right dates, from a sending mailbox */
   async function letGo(): Promise<void> {
     if (!(await persist())) return;
     if (EMAIL_KINDS.some((item) => !textOf(item)) && !(await prepareAll())) return;
@@ -576,7 +582,7 @@ export function useMail() {
     if (done) forgetDraft();
   }
 
-  /** Le premier e-mail est parti : les relances de ce client s'allument quand on le demande */
+  /** The first e-mail went out: this client's follow-ups turn on when asked */
   async function startFollowUps(): Promise<void> {
     if (EMAIL_KINDS.some((item) => !textOf(item)) && !(await prepareAll())) return;
     const done = await ctx.act(

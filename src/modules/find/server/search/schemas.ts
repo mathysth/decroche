@@ -1,6 +1,6 @@
 /**
- * Schémas des trois étapes : plan (sortie structurée), candidats et vérification (entrées des outils submit_*, en JSON
- * Schema strict écrit à la main, puis revalidées avec zod).
+ * Schemas of the three stages: plan (structured output), candidates and verification (inputs of the submit_* tools, as
+ * strict hand-written JSON Schema, then revalidated with zod).
  */
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { EVERY_KIND, leadKinds, OTHER_KIND } from '../../../../sdk/server.js';
 
 const kindIds = (): string[] => leadKinds().map(({ id }) => id);
-/** « studio : studio de musique… ; venue : … » */
+/** “studio: studio de musique… ; venue: …” */
 const aboutKinds = (): string =>
   leadKinds()
     .map(({ id, about }) => `${id}: ${about}`)
@@ -16,7 +16,7 @@ const aboutKinds = (): string =>
 
 // --- Plan (structuredCall) -------------------------------------------------------------------------------------------
 
-/** Construit à chaque appel : les types viennent des modules allumés */
+/** Built on each call: the types come from the enabled modules */
 export const planOutputSchema = () =>
   z.object({
     entityType: z
@@ -35,13 +35,13 @@ export const planOutputSchema = () =>
     }),
   });
 
-/** La demande remise au propre, et ce qui la rendrait plus précise */
+/** The cleaned-up request, and what would make it more precise */
 export const ImprovedRequestSchema = z.object({
   prompt: z.string(),
   missing: z.array(z.string()),
 });
 
-// --- Candidats (submit_candidates) ---------------------------------------------------------------------------------
+// --- Candidates (submit_candidates) --------------------------------------------------------------------------------
 
 const nullableString = { type: ['string', 'null'] } as const;
 const stringList = { type: 'array', items: { type: 'string' } } as const;
@@ -95,7 +95,7 @@ export const CandidatesSchema = z.object({
 });
 export type DiscoveredCandidate = z.infer<typeof CandidatesSchema>['candidates'][number];
 
-// --- Vérification (submit_verification) ------------------------------------------------------------------------------
+// --- Verification (submit_verification) ------------------------------------------------------------------------------
 
 export const CONTACT_FIELDS = [
   'website',
@@ -137,8 +137,8 @@ export const submitVerificationTool = () => ({
           },
         },
       },
-      // Liste des seules coordonnées trouvées, sans valeur nulle : l'API refuse plus de 16 champs « union » (nullable)
-      // dans un schéma strict ; 8 coordonnées × (valeur, source) nullables dépassaient la limite
+      // List of only the contact details found, with no null values: the API rejects more than 16 “union” (nullable)
+      // fields in a strict schema; 8 contact details × nullable (value, source) exceeded the limit
       contact: {
         type: 'array',
         description:
@@ -190,7 +190,8 @@ export const VerificationSchema = z.object({
       }),
     )
     .max(20),
-  // Reçu en liste (voir submitVerificationTool), rendu sous la forme d'avant : chaque coordonnée, null si absente
+  // Received as a list (see submitVerificationTool), returned in the previous shape: every contact detail, null if
+  // absent
   contact: z
     .array(
       z.object({

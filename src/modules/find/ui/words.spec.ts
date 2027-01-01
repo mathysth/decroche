@@ -200,7 +200,7 @@ describe('countsAfter', () => {
     const items = [
       item('pending', 'qualifie'),
       item('pending', null, 'error'),
-      // Pas encore relu, déjà gardé en cours de vérification, et relu alors qu'il ne convenait pas
+      // Not yet reread, already kept while being verified, and reread although it didn't suit
       item('pending', null, 'queued'),
       item('accepted', null, 'running'),
       item('pending', 'non_qualifie', 'queued'),
@@ -216,7 +216,7 @@ describe('isSpent', () => {
       status: error ? 'stopped_budget' : 'stopped',
       error,
       costUsd,
-      // 10 centimes par lieu
+      // 10 cents per place
       estimate: { capUsd, highUsd: 4, candidates: 40 },
     } as Parameters<typeof isSpent>[0]);
 

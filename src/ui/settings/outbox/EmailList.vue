@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une suite d'e-mails sous un titre : les premiers, puis tous d'un clic */
+/** A series of e-mails under a heading: the first ones, then all in one click */
 import type { OutgoingEmailView } from '../../../shared/outbox';
 import { tr } from '../../../shared/i18n';
 import { useFirst } from '../shared/first';

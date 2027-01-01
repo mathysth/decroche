@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Plus de réglages » d'une demande : rien d'obligatoire, tout a déjà une bonne valeur */
+/** “More settings” of a request: nothing is required, everything already has a good value */
 import { computed, onMounted, ref } from 'vue';
 
 import { JourneyField, UiField, UiSelect } from '../../../../sdk/components';

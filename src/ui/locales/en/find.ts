@@ -1,4 +1,4 @@
-/** Trouver : recherches, candidats, import */
+/** Find: searches, candidates, import */
 export const find: Record<string, string> = {
   'Retour aux clients': 'Back to clients',
   'Appeler les nouveaux': 'Call the new ones',

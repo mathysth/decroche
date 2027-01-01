@@ -37,7 +37,7 @@ const PAGES = [
 const FOLLOW = [page('support', 'follow'), page('reviews', 'follow')];
 const shape = (spaces: readonly Space[]) =>
   Object.fromEntries(spaces.map(({ id, keys }) => [id, keys]));
-/** Ce que fait l'interface : lire, changer, retenir */
+/** What the interface does: read, change, remember */
 const arranged = (
   pages: readonly SpacePage[],
   change: (spaces: Space[]) => Space[],
@@ -125,7 +125,7 @@ describe('menuOf', () => {
       sell: ['sales.deals', 'sales.contracts', 'sales.expenses'],
     });
     expect(spaces[1]?.label).toBe('Argent');
-    // Reprendre celui de l'équipe : ses propres choix s'en vont, rien d'autre
+    // Going back to the team's: their own choices go away, nothing else
     expect(shape(menuOf(PAGES, { team: later }, LINA).spaces).prospect).toContain('find');
   });
   it('ne montre un espace réservé qu’à ceux qu’il nomme', () => {
@@ -140,7 +140,7 @@ describe('menuOf', () => {
       seenBy({ id: 3, role: 'sales' }),
       seenBy({ id: 1, role: 'admin' }),
     ]).toEqual([false, true, true]);
-    // Celui qui range pour l'équipe voit tout
+    // Whoever arranges for the team sees everything
     expect(seenBy()).toBe(true);
     expect(isFor({}, LINA)).toBe(true);
   });
@@ -153,7 +153,7 @@ describe('menuOf', () => {
       );
     const team = arranged(PAGES, (spaces) => without('find', 'prospect')(last(spaces)));
     const off = PAGES.filter(({ key }) => !['find', 'sales.contracts'].includes(key));
-    // On range pendant qu'il est éteint
+    // We rearrange while it is turned off
     const later = arranged(off, without('agenda', 'prospect'), { team });
     const { spaces } = menuOf(PAGES, { team: later });
     expect(shape(spaces).sell?.at(-1)).toBe('sales.contracts');

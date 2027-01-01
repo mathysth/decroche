@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * Icônes au trait (tracés repris de Lucide, licence ISC), une taille et une épaisseur pour toute l'interface. Pas de
- * dépendance : seules les icônes utilisées sont ici.
+ * Line icons (paths taken from Lucide, ISC license), one size and one stroke width for the whole interface. No
+ * dependency: only the icons used are here.
  */
 const PATHS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -129,7 +129,7 @@ const PATHS = {
 } as const;
 
 export type IconName = keyof typeof PATHS;
-/** Un nom gardé en base peut venir d'une autre version */
+/** A name stored in the database may come from another version */
 export const isIcon = (name: string | undefined): name is IconName => !!name && name in PATHS;
 </script>
 

@@ -1,6 +1,6 @@
 /**
- * Migrations de la base SQLite, jouées dans l'ordre au démarrage (et après une restauration). Une migration publiée ne
- * change plus : on en ajoute une nouvelle.
+ * SQLite database migrations, run in order at startup (and after a restore). A published migration never changes: a new
+ * one is added.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -11,11 +11,11 @@ export interface Migration {
   version: number;
   name: string;
   sql: string;
-  /** Étape en code, jouée après le SQL dans la même transaction (conversion qui dépend du .env, par exemple) */
+  /** Step in code, run after the SQL in the same transaction (a conversion that depends on the .env, for example) */
   after?: (database: DatabaseSync) => void;
 }
 
-/** Taux dollar → euro en vigueur : réglage enregistré, sinon .env (USD_TO_EUR) ou 0,92 */
+/** Current dollar → euro rate: saved setting, otherwise .env (USD_TO_EUR) or 0.92 */
 function storedUsdToEur(database: DatabaseSync): number {
   const row = database.prepare("SELECT value FROM settings WHERE key = 'usdToEur'").get() as
     { value: string } | undefined;
@@ -24,8 +24,8 @@ function storedUsdToEur(database: DatabaseSync): number {
 }
 
 /**
- * Le dollar devient la monnaie de référence. Coût de chaque recherche en dollars (somme exacte des appels
- * enregistrés, sinon conversion de l'ancien montant en euros) et budgets enregistrés convertis en dollars.
+ * The dollar becomes the reference currency. Cost of each search in dollars (exact sum of recorded calls, otherwise
+ * conversion of the old amount in euros) and saved budgets converted to dollars.
  */
 function moneyInUsd(database: DatabaseSync): void {
   const rate = storedUsdToEur(database);
@@ -55,8 +55,8 @@ function moneyInUsd(database: DatabaseSync): void {
   }
 }
 
-/** Marque d'une base de l'outil de prospection (table meta), vérifiée avant une restauration */
-/** Thèmes de départ des raisons de refus, dans l'ordre d'affichage */
+/** Mark of a database of the prospecting tool (meta table), checked before a restore */
+/** Starting themes for refusal reasons, in display order */
 function seedRefusalThemes(database: DatabaseSync): void {
   const now = new Date().toISOString();
   const insert = database.prepare(
@@ -69,7 +69,7 @@ function seedRefusalThemes(database: DatabaseSync): void {
 }
 
 export const APP_MARKER = 'decroche';
-/** Bases créées avant que l'application ait son propre dépôt : elles se restaurent toujours */
+/** Databases created before the application had its own repository: they can still be restored */
 export const LEGACY_APP_MARKER = 'cabine-prospector';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -332,7 +332,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Appels à OpenAI en plus de Claude ; les lignes existantes sont des appels à Claude
+    // Calls to OpenAI in addition to Claude; existing rows are calls to Claude
     version: 7,
     name: 'ai-providers',
     sql: `
@@ -342,7 +342,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Une recherche rejouée avec l'autre fournisseur garde le lien vers la recherche d'origine
+    // A search replayed with the other provider keeps the link to the original search
     version: 8,
     name: 'search-replay',
     sql: `
@@ -351,8 +351,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Raison donnée en écartant un candidat, historique des écarts et consignes apprises injectées dans les
-    // prompts ; chaque recherche fige les consignes en vigueur (texte + empreinte) pour garder un cache stable
+    // Reason given when dismissing a candidate, history of dismissals and learned instructions injected into the
+    // prompts; each search freezes the instructions in force (text + hash) to keep the cache stable
     version: 9,
     name: 'reject-feedback-and-learned-rules',
     sql: `
@@ -390,8 +390,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Journal des événements d'un prospect autres que les appels. Le numéro 9
-    // n'existe pas ; les migrations sont jouées par numéro, un trou ne gêne pas.
+    // Log of a lead's events other than calls. Number 9 does not exist; migrations are run by number, so a gap does no
+    // harm.
     version: 10,
     name: 'lead-events',
     sql: `
@@ -406,7 +406,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Trois propositions par e-mail, proposition choisie, fin de la séquence de relances
+    // Three proposals per email, chosen proposal, end of the follow-up sequence
     version: 11,
     name: 'email-variants-and-follow-up',
     sql: `
@@ -426,9 +426,9 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Envoi automatique depuis des boîtes Google Workspace préchauffées (Inboxkit) et lecture des réponses.
-    // Parcours du prospect (appeler ou écrire d'abord), boîtes d'envoi (mot de passe d'application chiffré en
-    // AES-256-GCM), séquences validées dans « À envoyer », un e-mail par étape, messages reçus (une ligne par UID lu).
+    // Automatic sending from warmed-up Google Workspace mailboxes (Inboxkit) and reading of replies. Lead journey (call
+    // or write first), sending mailboxes (app password encrypted with AES-256-GCM), sequences approved in “To send”,
+    // one email per step, received messages (one row per UID read).
     version: 13,
     name: 'automatic-email-sending',
     sql: `
@@ -521,9 +521,9 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Comptes utilisateurs (admin, commercial) et sessions à la place du mot de passe partagé. Les prospects
-    // sont attribués à un compte ; appels, événements, validations d'envoi, textes modifiés et recherches retiennent
-    // leur auteur. Les lignes existantes sont attribuées au premier admin quand il est créé (services/accounts).
+    // User accounts (admin, salesperson) and sessions instead of the shared password. Leads are assigned to an account;
+    // calls, events, send approvals, edited texts and searches keep track of their author. Existing rows are assigned
+    // to the first admin when it is created (services/accounts).
     version: 14,
     name: 'user-accounts',
     sql: `
@@ -563,8 +563,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Raisons de refus (note d'origine gardée telle quelle, phrase de l'IA, thèmes, citation exacte), thèmes
-    // gérés (dont ceux proposés par l'IA, en attente), synthèses gardées avec leur date et messages de recontact
+    // Refusal reasons (original note kept as is, AI's sentence, themes, exact quote), managed themes (including those
+    // proposed by the AI, pending), summaries kept with their date, and recontact messages
     version: 15,
     name: 'refusal-reasons',
     sql: `
@@ -639,8 +639,8 @@ export const MIGRATIONS: readonly Migration[] = [
     after: seedRefusalThemes,
   },
   {
-    // Une issue notée dans la session d'appels (appel, « ne plus contacter ») peut être annulée. On garde ce
-    // qu'il faut pour tout remettre comme avant : statut, date de rappel, séquence d'e-mails, raison du refus, liste.
+    // An outcome logged in the call session (call, “do not contact”) can be undone. We keep what is needed to put
+    // everything back as before: status, callback date, email sequence, refusal reason, list.
     version: 16,
     name: 'lead-undo',
     sql: `
@@ -657,7 +657,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Vues enregistrées de la page Prospects, propres à chaque compte (onglets, filtres, vue par défaut)
+    // Saved views of the Prospects page, specific to each account (tabs, filters, default view)
     version: 17,
     name: 'lead-views',
     sql: `
@@ -678,8 +678,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Statuts gérés par l'admin. Chacun se comporte comme l'un des 8 statuts d'origine (role) ; l'appli pose
-    // le statut « automatique » d'un comportement (appel noté, e-mail parti…). Les clés d'origine ne changent pas.
+    // Statuses managed by the admin. Each behaves like one of the 8 original statuses (role); the app sets a behavior's
+    // “automatic” status (call logged, email sent…). The original keys do not change.
     version: 18,
     name: 'lead-statuses',
     sql: `
@@ -708,7 +708,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Tags libres posés sur les prospects (« a déjà un logiciel de réservation »…), communs à tous les comptes
+    // Free tags put on leads (“already has booking software”…), shared by all accounts
     version: 19,
     name: 'lead-tags',
     sql: `
@@ -730,7 +730,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Concurrents (fiche, offre), leurs clients parmi les prospects et les prix relevés chez eux
+    // Competitors (record, offer), their clients among the leads and the prices noted at their business
     version: 20,
     name: 'competitors',
     sql: `
@@ -765,7 +765,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Un candidat d'une recherche peut être marqué « chez un concurrent » avant d'être gardé
+    // A search candidate can be marked “with a competitor” before being kept
     version: 21,
     name: 'discovery-item-competitor',
     sql: `
@@ -773,7 +773,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // L'IA lit le site du concurrent et remplit sa fiche (fonctionnalités, pages lues, dernière erreur)
+    // The AI reads the competitor's website and fills in its record (features, pages read, last error)
     version: 22,
     name: 'competitor-analysis',
     sql: `
@@ -784,7 +784,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // La liste des prospects cherche leurs candidats par lead_id, sans index jusqu'ici
+    // The lead list looks up their candidates by lead_id, with no index until now
     version: 23,
     name: 'discovery-items-lead-index',
     sql: `
@@ -793,7 +793,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Pourquoi des établissements choisissent ce concurrent, et les signaux qui le montrent
+    // Why venues choose this competitor, and the signals that show it
     version: 24,
     name: 'competitor-reasons',
     sql: `
@@ -803,7 +803,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Prix affichés sur le site du concurrent, avec leur page (vide : prix noté par quelqu'un)
+    // Prices displayed on the competitor's website, with their page (empty: price noted by someone)
     version: 25,
     name: 'competitor-public-prices',
     sql: `
@@ -811,8 +811,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Ventes suivies à la main (lignes, paiements reçus) et devis. Supprimer un prospect garde ses ventes ;
-    // supprimer une vente garde ses devis, pour ne jamais redonner un numéro déjà utilisé
+    // Sales tracked by hand (lines, payments received) and quotes. Deleting a lead keeps their sales; deleting a sale
+    // keeps its quotes, so a number already used is never given again
     version: 26,
     name: 'sales',
     sql: `
@@ -853,7 +853,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Ce qu'on compte vendre, noté dès la revue d'un candidat puis repris sur le prospect (JSON SalesPlan)
+    // What we expect to sell, noted as early as a candidate's review and then carried over to the lead (SalesPlan JSON)
     version: 27,
     name: 'sales-plan',
     sql: `
@@ -862,7 +862,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Catalogue de produits à relier aux prospects. Les choix d'avant (JSON { kinds, note }) sont gardés en note
+    // Product catalog to link to leads. Earlier choices (JSON { kinds, note }) are kept as a note
     version: 28,
     name: 'products',
     sql: `
@@ -894,7 +894,7 @@ export const MIGRATIONS: readonly Migration[] = [
     },
   },
   {
-    // Un établissement peut être chez plusieurs concurrents ; celui déjà noté est repris
+    // A venue can be with several competitors; the one already noted is carried over
     version: 29,
     name: 'several-competitors',
     sql: `
@@ -922,7 +922,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Autres sites que le principal (page chez un concurrent…), tableau JSON d'adresses
+    // Websites other than the main one (page on a competitor…), JSON array of addresses
     version: 30,
     name: 'other-websites',
     sql: `
@@ -931,13 +931,13 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Entreprise du concurrent, informations légales et comptes publiés (CompanyInfo en JSON)
+    // The competitor's company, legal information and published accounts (CompanyInfo as JSON)
     version: 31,
     name: 'competitor-company',
     sql: 'ALTER TABLE competitors ADD COLUMN company_json TEXT;',
   },
   {
-    // Situation pour laquelle un e-mail a été rédigé (EmailContext) ; NULL pour les textes d'avant
+    // Situation an email was drafted for (EmailContext); NULL for older texts
     version: 32,
     name: 'text-context',
     sql: `
@@ -946,8 +946,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Champs propres à chaque produit, remplis sur la fiche. « Site web » reçoit « Lien du site », qui reprend
-    // les adresses saisies avec `siteUrl`
+    // Fields specific to each product, filled in on the record. “Website” receives “Site link”, which takes over the
+    // addresses entered with `siteUrl`
     version: 33,
     name: 'product-fields',
     sql: `
@@ -966,14 +966,14 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Entreprise du prospect, informations légales et comptes publiés (CompanyInfo en JSON)
+    // The lead's company, legal information and published accounts (CompanyInfo as JSON)
     version: 34,
     name: 'lead-company',
     sql: 'ALTER TABLE leads ADD COLUMN company_json TEXT;',
   },
   {
-    // « Rappeler » n'efface plus « Intéressé ». Les intéressés sortis de leur statut par un rappel le
-    // retrouvent ; la date posée à l'instant de l'appel « Intéressé » n'est pas un rappel, elle est retirée.
+    // “Call back” no longer erases “Interested”. Interested leads moved out of their status by a callback get it back;
+    // a date set at the very moment of the “Interested” call is not a callback, it is removed.
     version: 35,
     name: 'keep-interested',
     sql: `
@@ -993,8 +993,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // E-mail à envoyer, prévu à la main, en plus d'un rappel. La vue « Aujourd'hui » ne s'ouvre plus toute
-    // seule en arrivant sur Clients : elle cachait les autres.
+    // Email to send, planned by hand, in addition to a callback. The “Today” view no longer opens by itself on arriving
+    // at Clients: it hid the others.
     version: 36,
     name: 'email-todo',
     sql: `
@@ -1141,8 +1141,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Une seule séquence d'e-mails ouverte par prospect. Deux mises en file au même moment en créaient deux :
-    // la plus récente reste, les autres sont arrêtées et gardées avec leurs e-mails déjà partis.
+    // A single open email sequence per lead. Two queued at the same time created two: the most recent one stays, the
+    // others are stopped and kept with their already sent emails.
     version: 47,
     name: 'one-open-sequence',
     sql: `
@@ -1169,7 +1169,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Un client supprimé reste récupérable 30 jours, et ce qui touche aux ventes et aux suppressions est noté
+    // A deleted client stays recoverable for 30 days, and anything affecting sales and deletions is logged
     version: 48,
     name: 'trash-and-audit-log',
     sql: `
@@ -1199,8 +1199,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Le lien envoyé devient un fait à part : on peut l'avoir envoyé à quelqu'un d'intéressé comme à quelqu'un qui ne
-    // l'est pas. Les rendez-vous ont leur table, et chaque numéro peut porter le nom de la personne qui répond.
+    // The sent link becomes a separate fact: it may have been sent to someone interested as well as to someone who is
+    // not. Appointments have their own table, and each number can carry the name of the person who answers.
     version: 49,
     name: 'link-sent-meetings-contact-names',
     sql: `
@@ -1258,8 +1258,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Un client peut être « Pas intéressé » et « Contacté par e-mail » : le statut reste le principal, les autres sont à
-    // côté. Et on retient depuis quand on attend sa réponse, pour ne pas l'oublier.
+    // A client can be “Not interested” and “Contacted by email”: the status stays the main one, the others sit
+    // alongside. And we remember since when we have been waiting for their reply, so as not to forget them.
     version: 50,
     name: 'several-statuses',
     sql: `
@@ -1285,7 +1285,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Boîtes Hostinger à côté de Google, et chaque e-mail parti de Décroche avec ses ouvertures
+    // Hostinger mailboxes alongside Google, and each email sent from Décroche with its opens
     version: 51,
     name: 'sent-emails',
     sql: `
@@ -1313,8 +1313,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Alias : on écrit d'une adresse, on se connecte avec celle de la vraie boîte. Null : c'est la même. Et la signature
-    // de chaque adresse, en HTML.
+    // Alias: you write from one address, you sign in with that of the real mailbox. Null: it is the same. And each
+    // address's signature, in HTML.
     version: 52,
     name: 'mailbox-login-and-signature',
     sql: `
@@ -1323,7 +1323,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // L'adresse d'où chacun écrit par défaut
+    // The address each person writes from by default
     version: 53,
     name: 'preferred-mailbox',
     sql: `
@@ -1331,7 +1331,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // À qui est chaque boîte : lui seul peut lire ses messages. Celles d'avant vont au premier administrateur.
+    // Who each mailbox belongs to: only they can read its messages. Older ones go to the first administrator.
     version: 54,
     name: 'mailbox-owner',
     sql: `
@@ -1341,7 +1341,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Une réponse à quelqu'un qui n'est pas un client se suit aussi : elle n'a pas de client
+    // A reply to someone who is not a client is tracked too: it has no client
     version: 55,
     name: 'sent-emails-without-client',
     sql: `
@@ -1372,7 +1372,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Suivre l'ouverture se choisit : e-mail par e-mail, et pour toute une suite automatique
+    // Open tracking is a choice: email by email, and for a whole automatic sequence
     version: 56,
     name: 'open-tracking-choice',
     sql: `
@@ -1381,7 +1381,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Le journal : chaque ouverture, pas seulement la première et la dernière
+    // The log: every open, not only the first and the last
     version: 57,
     name: 'open-log',
     sql: `
@@ -1398,7 +1398,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Clés d'API tapées dans l'application, chiffrées (services/secrets)
+    // API keys typed in the application, encrypted (services/secrets)
     version: 58,
     name: 'api-keys',
     sql: `
@@ -1412,14 +1412,14 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Les mots du métier cherché, trouvés par le plan : { words, osm, naf, overture }
+    // The words of the searched trade, found by the plan: { words, osm, naf, overture }
     version: 59,
     name: 'discovery-search-terms',
     sql: 'ALTER TABLE discovery_searches ADD COLUMN terms_json TEXT;',
   },
   {
-    // « Client converti » : il a payé. `converted_from` : ses statuts d'avant, si son paiement est retiré. Le même que dans
-    // l'outil d'où vient Décroche, avec son numéro : une base de là-bas l'a déjà et le saute.
+    // “Converted client”: they paid. `converted_from`: their previous statuses, in case their payment is removed. Same
+    // as in the tool Décroche comes from, with its number: a database from there already has it and skips it.
     version: 1001,
     name: 'converted-clients',
     sql: `
@@ -1438,8 +1438,8 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // « Client gagné » devient « Client converti ». Sous un autre nom (« Compte repris »), il ne dit pas qu'on a été payé :
-    // il reste, comme un statut libre.
+    // “Won client” becomes “Converted client”. Under another name (“Account taken over”), it does not say we were paid:
+    // it stays, as a free status.
     version: 60,
     name: 'won-is-converted',
     sql: `
@@ -1464,7 +1464,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Échéancier convenu pour une vente, noté par un module. Éteint, le sien ne compte plus ; allumé, il revient.
+    // Payment schedule agreed for a sale, noted by a module. Off, its schedule no longer counts; on, it comes back.
     version: 61,
     name: 'sale-plans',
     sql: `
@@ -1477,7 +1477,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Les fichiers des modules, sous le nom du leur. Leur contenu est ailleurs (services/files).
+    // Modules' files, under the name of their module. Their contents are elsewhere (services/files).
     version: 63,
     name: 'module-files',
     sql: `
@@ -1497,7 +1497,7 @@ export const MIGRATIONS: readonly Migration[] = [
     `,
   },
   {
-    // Les expéditeurs dont chacun a choisi de voir les images : les autres restent bloquées
+    // The senders whose images each person chose to see: others stay blocked
     version: 62,
     name: 'mail-images',
     sql: `

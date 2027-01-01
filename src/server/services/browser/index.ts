@@ -1,7 +1,7 @@
 /**
- * Lancement de Chromium headless : PDF des devis et des contrats, images des modules. Aucun téléchargement automatique : on essaie, dans l'ordre,
- * CHROMIUM_PATH, le Chromium attendu par playwright-core, un autre Chromium déjà présent dans le cache de Playwright
- * (version voisine), puis le Google Chrome installé. Sinon, BrowserMissingError explique comment l'installer.
+ * Launching headless Chromium: quote and contract PDFs, module images. No automatic download: we try, in order,
+ * CHROMIUM_PATH, the Chromium expected by playwright-core, another Chromium already in Playwright's cache (neighboring
+ * version), then the installed Google Chrome. Otherwise, BrowserMissingError explains how to install it.
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -32,7 +32,7 @@ function playwrightCacheDir(): string {
   return join(homedir(), '.cache', 'ms-playwright');
 }
 
-/** Exécutables possibles dans un dossier du cache Playwright (headless shell d'abord : plus léger) */
+/** Possible executables in a folder of the Playwright cache (headless shell first: lighter) */
 function executablesIn(dir: string, name: string): string[] {
   const shell = name.startsWith('chromium_headless_shell-');
   const candidates = shell
@@ -55,7 +55,7 @@ function executablesIn(dir: string, name: string): string[] {
   return candidates.map((file) => join(dir, name, file)).filter((file) => existsSync(file));
 }
 
-/** Chromium déjà téléchargés par une autre installation de Playwright, du plus récent au plus ancien */
+/** Chromium builds already downloaded by another Playwright install, from newest to oldest */
 export function cachedChromiums(): string[] {
   const dir = playwrightCacheDir();
   let names: string[];

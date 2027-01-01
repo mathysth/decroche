@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les blocs des modules sur une entreprise trouvée, dans « Préparer l'appel » */
+/** Module blocks on a found company, in “Prepare the call” */
 import { computed } from 'vue';
 
 import { trServer } from '../../../sdk/ui';

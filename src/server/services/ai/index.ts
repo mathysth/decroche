@@ -1,6 +1,6 @@
 /**
- * Point d'entrée des appels aux modèles : même interface pour Claude et OpenAI, le fournisseur choisi par
- * tâche décide de l'implémentation. Le chemin Claude est inchangé (services/claude.ts, ai/web-agent.ts).
+ * Entry point for model calls: same interface for Claude and OpenAI, the provider chosen per task decides the
+ * implementation. The Claude path is unchanged (services/claude.ts, ai/web-agent.ts).
  */
 import type { z } from 'zod';
 
@@ -16,14 +16,14 @@ import { structuredCallOpenAi, webAgentCallOpenAi } from './openai.js';
 export type { StructuredCall, WebAgentCall, WebAgentResult };
 export { modelFor } from './settings.js';
 
-/** Une sortie structurée (schéma zod) ; Claude quand provider est absent */
+/** A structured output (zod schema); Claude when provider is absent */
 export function structuredCall<S extends z.ZodType>(
   call: StructuredCall<S> & { provider?: AiProvider },
 ): Promise<{ data: z.infer<S>; costUsd: number }> {
   return call.provider === 'openai' ? structuredCallOpenAi(call) : structuredCallClaude(call);
 }
 
-/** Boucle avec la recherche web, terminée par l'outil submit_* ; Claude quand provider est absent */
+/** Loop with web search, ended by the submit_* tool; Claude when provider is absent */
 export function webAgentCall<T>(
   call: WebAgentCall<T> & { provider?: AiProvider },
 ): Promise<WebAgentResult<T>> {

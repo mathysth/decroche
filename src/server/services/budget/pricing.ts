@@ -1,16 +1,16 @@
 /**
- * Prix de l'API Claude (tarifs publics Anthropic, en dollars par million de jetons, relevés le 19/12/2026) et de l'API
- * OpenAI, et calcul du coût d'un appel. Fonctions pures, testées dans pricing.spec.ts.
+ * Prices of the Claude API (Anthropic public rates, in dollars per million tokens, collected on 19/12/2026) and of the
+ * OpenAI API, and computation of a call's cost. Pure functions, tested in pricing.spec.ts.
  */
 import type { AiProvider } from '../../../shared/types.js';
 
 export interface ModelPrices {
   input: number;
   output: number;
-  /** Écriture dans le cache (5 min) : 1,25 × l'entrée */
+  /** Cache write (5 min): 1.25 × input */
   cacheWrite: number;
   cacheRead: number;
-  /** Au-delà de ce nombre de jetons d'entrée, prix multipliés (Claude Haiku 5.5 : × 5 au-delà de 100 000) */
+  /** Beyond this number of input tokens, prices are multiplied (Claude Haiku 5.5: × 5 beyond 100,000) */
   longContext?: { threshold: number; multiplier: number; outputMultiplier?: number };
 }
 
@@ -26,13 +26,13 @@ export const MODEL_PRICES: Readonly<Record<string, ModelPrices>> = {
   'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
 };
 
-/** Modèle inconnu : on compte au prix le plus élevé de la table, pour ne jamais sous-estimer le budget */
+/** Unknown model: counted at the highest price in the table, so the budget is never underestimated */
 export const FALLBACK_PRICES: ModelPrices = MODEL_PRICES['claude-opus-5-5']!;
 
 /**
- * Prix de l'API OpenAI, relevés le 19/12/2026 sur https://developers.openai.com/api/docs/pricing (niveau
- * standard, invites de 272 000 jetons d'entrée au plus). Écriture dans le cache (30 min, facturée à partir de GPT-5.6) :
- * 1,25 × l'entrée. Au-delà de 272 000 jetons d'entrée, entrée et cache × 2, sortie × 1,5 pour toute la requête.
+ * OpenAI API prices, collected on 19/12/2026 from https://developers.openai.com/api/docs/pricing (standard tier,
+ * prompts of at most 272,000 input tokens). Cache write (30 min, billed from GPT-5.6 on): 1.25 × input. Beyond 272,000
+ * input tokens, input and cache × 2, output × 1.5 for the whole request.
  */
 const OPENAI_LONG_CONTEXT = { threshold: 272_000, multiplier: 2, outputMultiplier: 1.5 };
 
@@ -65,16 +65,16 @@ export const OPENAI_MODEL_PRICES: Readonly<Record<string, ModelPrices>> = {
     cacheRead: 0.4,
     longContext: OPENAI_LONG_CONTEXT,
   },
-  // Modèles plus anciens encore proposés (pas d'écriture de cache facturée avant GPT-5.6)
+  // Older models still offered (no billed cache write before GPT-5.6)
   'gpt-5.6-luna': { input: 0.2, output: 1.2, cacheWrite: 0.25, cacheRead: 0.02 },
   'gpt-5.4-mini': { input: 0.75, output: 4.5, cacheWrite: 0.75, cacheRead: 0.075 },
   'gpt-5.4-nano': { input: 0.2, output: 1.25, cacheWrite: 0.2, cacheRead: 0.02 },
 };
 
-/** Modèle OpenAI inconnu : compté au prix le plus élevé (GPT-6.3 Astra) */
+/** Unknown OpenAI model: counted at the highest price (GPT-6.3 Astra) */
 export const OPENAI_FALLBACK_PRICES: ModelPrices = OPENAI_MODEL_PRICES['gpt-6.3-astra']!;
 
-/** Le modèle a-t-il un prix connu ? (sinon il est compté au prix le plus élevé du fournisseur) */
+/** Does the model have a known price? (otherwise it is counted at the provider's highest price) */
 export function hasKnownPrices(model: string, provider: AiProvider = 'claude'): boolean {
   return provider === 'openai' ? model in OPENAI_MODEL_PRICES : model in MODEL_PRICES;
 }
@@ -84,12 +84,12 @@ export function pricesFor(model: string, provider: AiProvider = 'claude'): Model
   return MODEL_PRICES[model] ?? FALLBACK_PRICES;
 }
 
-/** Recherche web de Claude : 10 $ les 1 000 recherches, en plus des jetons (web fetch : jetons seulement) */
+/** Claude web search: $10 per 1,000 searches, on top of tokens (web fetch: tokens only) */
 export const WEB_SEARCH_USD_PER_SEARCH = 10 / 1000;
 
 /**
- * Recherche web d'OpenAI (outil web_search) : 10 $ les 1 000 appels, le contenu des recherches étant facturé en jetons
- * d'entrée au prix du modèle (déjà compris dans usage.input_tokens).
+ * OpenAI web search (web_search tool): $10 per 1,000 calls, search content being billed as input tokens at the model's
+ * price (already included in usage.input_tokens).
  */
 export const OPENAI_WEB_SEARCH_USD_PER_CALL = 10 / 1000;
 
@@ -98,16 +98,16 @@ export function webSearchUsd(provider: AiProvider = 'claude'): number {
 }
 
 export interface TokenUsage {
-  /** Jetons d'entrée hors cache */
+  /** Uncached input tokens */
   inputTokens: number;
   outputTokens: number;
   cacheWriteTokens: number;
   cacheReadTokens: number;
-  /** Recherches web facturées pendant l'appel (usage.server_tool_use.web_search_requests) */
+  /** Web searches billed during the call (usage.server_tool_use.web_search_requests) */
   webSearchRequests?: number;
 }
 
-/** Coût d'un appel en dollars (recherches web comprises) ; Claude par défaut */
+/** Cost of a call in dollars (web searches included); Claude by default */
 export function costUsd(model: string, usage: TokenUsage, provider: AiProvider = 'claude'): number {
   const prices = pricesFor(model, provider);
   const totalInput = usage.inputTokens + usage.cacheWriteTokens + usage.cacheReadTokens;
@@ -133,7 +133,7 @@ export function costEur(
   return costUsd(model, usage, provider) * usdToEur;
 }
 
-/** Premier jour du mois (UTC) d'une date, au format ISO : début de la période du budget */
+/** First day of a date's month (UTC), in ISO format: start of the budget period */
 export function monthStart(date: Date): string {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString();
 }
@@ -143,7 +143,7 @@ export function monthKey(date: Date): string {
   return monthStart(date).slice(0, 7);
 }
 
-/** État du budget du mois, en dollars */
+/** State of the month's budget, in dollars */
 export interface BudgetState {
   spentUsd: number;
   budgetUsd: number;

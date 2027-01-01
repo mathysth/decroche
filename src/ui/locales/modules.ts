@@ -1,8 +1,8 @@
-/** Traductions apportées par les modules : `src/modules/<id>/ui/locales/en.ts` suffit, rien n'est à inscrire ici */
+/** Translations brought by modules: `src/modules/<id>/ui/locales/en.ts` is enough, nothing to register here */
 interface ModuleTexts {
-  /** Textes de ses écrans */
+  /** Texts of its screens */
   en?: Readonly<Record<string, string>>;
-  /** Messages de son serveur et textes de son manifeste */
+  /** Messages from its server and texts from its manifest */
   enServer?: Readonly<Record<string, string>>;
 }
 

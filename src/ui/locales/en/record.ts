@@ -1,4 +1,4 @@
-/** Clients : la fiche d’un client et ses ventes */
+/** Clients: a client's record and their sales */
 export const record: Record<string, string> = {
   'Son site': 'Their website',
   'Je ne suis sûr qu’à {percent} % de ce que j’ai lu sur son site : relis tout.':

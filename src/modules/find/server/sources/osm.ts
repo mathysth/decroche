@@ -1,8 +1,8 @@
 /**
- * OpenStreetMap via l'API Overpass (gratuite, sans clé, monde entier). Tags vérifiés sur le wiki OSM et taginfo :
- * amenity=studio + studio=audio (documenté ; studio=music, recording, musical_instrument_practice moins fréquents),
- * amenity=music_venue (« in use »), amenity=events_venue (de facto), amenity=conference_centre, amenity=nightclub,
- * amenity=arts_centre. Données © contributeurs OpenStreetMap, licence ODbL 1.0.
+ * OpenStreetMap through the Overpass API (free, no key, worldwide). Tags checked on the OSM wiki and taginfo:
+ * amenity=studio + studio=audio (documented; studio=music, recording, musical_instrument_practice less common),
+ * amenity=music_venue (“in use”), amenity=events_venue (de facto), amenity=conference_centre, amenity=nightclub,
+ * amenity=arts_centre. Data © OpenStreetMap contributors, ODbL 1.0 license.
  * https://wiki.openstreetmap.org/wiki/Overpass_API  https://wiki.openstreetmap.org/wiki/Key:studio
  */
 import { fetchJson, HttpError, normalizeSiret, throttled } from '../../../../sdk/server.js';
@@ -20,7 +20,7 @@ import {
 
 export const OSM_LICENSE = 'ODbL 1.0, © contributeurs OpenStreetMap';
 
-/** Instances publiques, essayées dans l'ordre (la principale répond parfois 502/504 quand elle est chargée) */
+/** Public instances, tried in order (the main one sometimes answers 502/504 when loaded) */
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
@@ -36,7 +36,7 @@ export interface OverpassElement {
   tags?: Record<string, string>;
 }
 
-/** « clé=valeur » ou « clé~expression » → filtre Overpass ; studio=* suppose amenity=studio */
+/** “key=value” or “key~expression” → Overpass filter; studio=* implies amenity=studio */
 export function selectorFilter(selector: string): string | null {
   const match = /^([a-z0-9_:]+)(=|~)(.+)$/i.exec(selector.trim());
   if (!match) return null;
@@ -46,10 +46,10 @@ export function selectorFilter(selector: string): string | null {
   return key === 'studio' ? `["amenity"="studio"]${filter}` : filter;
 }
 
-/** Un lieu d'activité, pas une rue ni un arrêt de bus qui porte le même mot */
+/** A place of business, not a street or a bus stop with the same word */
 const ACTIVITY = '[~"^(amenity|shop|office|craft|leisure|tourism|healthcare)$"~"."]';
 
-/** Requête Overpass pour une zone [ouest, sud, est, nord] ; pur, testé dans osm.spec.ts */
+/** Overpass query for a [west, south, east, north] area; pure, tested in osm.spec.ts */
 export function overpassQuery(
   bbox: readonly [number, number, number, number],
   selectors: readonly string[],
@@ -75,7 +75,7 @@ const first = (tags: Record<string, string>, keys: string[]): string | null => {
   return null;
 };
 
-/** Le sélecteur choisit-il cet élément ? Même lecture que selectorFilter */
+/** Does the selector pick this element? Same reading as selectorFilter */
 export function selects(selector: string, tags: Record<string, string>): boolean {
   const match = /^([a-z0-9_:]+)(=|~)(.+)$/i.exec(selector.trim());
   if (!match) return false;
@@ -86,12 +86,12 @@ export function selects(selector: string, tags: Record<string, string>): boolean
   try {
     return new RegExp(value).test(tag);
   } catch {
-    // Expression qu'Overpass comprend et pas JavaScript : Overpass a déjà choisi
+    // Expression that Overpass understands and JavaScript does not: Overpass has already chosen
     return true;
   }
 }
 
-/** « amenity=music_venue », et le détail d'un studio */
+/** “amenity=music_venue”, and the detail of a studio */
 function categoryOf(tags: Record<string, string>): string {
   if (tags.amenity === 'studio') return `amenity=studio, studio=${tags.studio ?? '?'}`;
   const key = ['amenity', 'shop', 'office', 'craft', 'leisure', 'tourism', 'healthcare'].find(
@@ -100,7 +100,7 @@ function categoryOf(tags: Record<string, string>): string {
   return key ? `${key}=${tags[key]}` : 'amenity=?';
 }
 
-/** Éléments Overpass → fiches (sans nom : ignoré) ; pur, testé dans osm.spec.ts */
+/** Overpass elements → records (no name: ignored); pure, tested in osm.spec.ts */
 export function osmRecords(
   elements: readonly OverpassElement[],
   area: Parameters<typeof inArea>[0],
@@ -164,7 +164,7 @@ async function runOverpass(query: string): Promise<OverpassElement[]> {
       return data.elements ?? [];
     } catch (error) {
       lastError = error;
-      // Instance surchargée ou indisponible : on essaie la suivante ; une requête refusée (400) ne changerait pas
+      // Instance overloaded or unavailable: try the next one; a rejected query (400) would not change
       if (error instanceof HttpError && error.status === 400) break;
     }
   }

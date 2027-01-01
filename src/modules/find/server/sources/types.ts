@@ -1,6 +1,6 @@
 /**
- * Forme commune des fiches reçues des sources de données gratuites. Chaque connecteur (Sirene, OSM, Overture,
- * Foursquare, Google) rend des SourceRecord ; la fusion (merge.ts) les regroupe en candidats.
+ * Common shape of the records received from the free data sources. Each connector (Sirene, OSM, Overture, Foursquare,
+ * Google) returns SourceRecord objects; the merge (merge.ts) groups them into candidates.
  */
 import { EVERY_KIND, leadKinds } from '../../../../sdk/server.js';
 import type {
@@ -11,58 +11,58 @@ import type {
   TermsByKind,
 } from '../../shared/types.js';
 
-/** Un type d'établissement (shared/trade.ts) */
+/** A business type (shared/trade.ts) */
 export type EntityKind = string;
 
-/** Une fiche d'une source, normalisée */
+/** A record from a source, normalized */
 export interface SourceRecord {
   source: FreeSourceId;
-  /** Identifiant stable dans la source (SIRET, node/123, GERS id…) */
+  /** Stable identifier in the source (SIRET, node/123, GERS id…) */
   externalId: string;
   name: string;
   entityType: EntityKind | null;
-  /** Catégorie dans la source, lisible (« NAF 90.04Z Gestion de salles de spectacles », « amenity=music_venue ») */
+  /** Category in the source, readable (“NAF 90.04Z Gestion de salles de spectacles”, “amenity=music_venue”) */
   category: string | null;
   website: string | null;
   phone: string | null;
   email: string | null;
-  /** Adresse sur une ligne (rue, code postal, ville) */
+  /** Address on one line (street, postal code, city) */
   address: string | null;
   postcode: string | null;
   city: string | null;
-  /** Code pays ISO 3166-1 alpha-2 */
+  /** ISO 3166-1 alpha-2 country code */
   country: string | null;
   latitude: number | null;
   longitude: number | null;
   siret: string | null;
-  /** Fermé selon la source (établissement fermé, operating_status, date_closed, disused…) */
+  /** Closed according to the source (business closed, operating_status, date_closed, disused…) */
   closed: boolean;
-  /** Indice de confiance de la source (0 à 1), s'il existe */
+  /** Confidence index of the source (0 to 1), if any */
   confidence: number | null;
-  /** Page publique de la fiche */
+  /** Public page of the record */
   url: string | null;
   license: string;
 }
 
-/** Ce qu'un connecteur reçoit pour une recherche */
+/** What a connector receives for a search */
 export interface SourceQuery {
   area: ResolvedArea;
-  /** Types d'établissements visés */
+  /** Targeted business types */
   kinds: EntityKind[];
   config: SourcesConfig;
-  /** Mots à chercher dans les noms pour les types que cette source ne sait pas nommer autrement */
+  /** Words to search for in names for the types this source cannot name any other way */
   words: TermsByKind;
-  /** Ce qu'on cherche, dit simplement : pour une source qui ne connaît que des mots */
+  /** What we are looking for, said simply: for a source that only knows words */
   queries: { text: string; kind: EntityKind | null }[];
 }
 
 export interface SourceResult {
   records: SourceRecord[];
-  /** Détail lisible (« 3 requêtes, 2 pages ») */
+  /** Readable detail (“3 queries, 2 pages”) */
   detail: string | null;
 }
 
-/** Erreur prévue d'un connecteur (zone trop large, clé absente…) : la source est passée, sans échec de la recherche */
+/** Expected error of a connector (area too large, missing key…): the source is skipped, without failing the search */
 export class SourceSkipped extends Error {}
 
 export const kindsOf = (entityType: DiscoveryEntityType): EntityKind[] =>

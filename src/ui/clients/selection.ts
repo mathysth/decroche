@@ -1,4 +1,4 @@
-/** Plusieurs clients à la fois : on coche leur photo, puis un seul geste pour tous */
+/** Several clients at once: check their photo, then a single action for all */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -14,7 +14,7 @@ export const selectedLeads = computed(() =>
   selecting.value ? leads.value.filter((lead) => selected.value.has(lead.id)) : [],
 );
 
-/** Dernier coché : Maj + clic coche tout jusqu'à lui */
+/** Last checked: Shift + click checks everything up to it */
 let anchor = 0;
 export function toggleSelected(id: number, range = false): void {
   const next = new Set(selected.value);
@@ -36,11 +36,11 @@ export function clearSelection(): void {
   selected.value = new Set();
 }
 
-/** Où en est un geste sur plusieurs clients, un par un : « 4 sur 12 » */
+/** Progress of an action on several clients, one by one: “4 of 12” */
 export const progress = ref<{ done: number; total: number } | null>(null);
 /**
- * Un client après l'autre ; ceux qui échouent sont nommés et restent cochés. Un geste rend de quoi l'annuler, s'il
- * s'annule : « Annuler » les reprend alors tous.
+ * One client after another; those that fail are named and stay checked. An action returns what's needed to undo it, if
+ * it can be undone: “Undo” then reverts them all.
  */
 export async function forEachSelected(
   gesture: (lead: LeadSummary) => Promise<Undo[] | void>,

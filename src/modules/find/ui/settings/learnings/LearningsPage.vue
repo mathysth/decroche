@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce qu'elle a appris de tes choix. S'il y a une proposition à relire, il n'y a qu'elle à l'écran ; sinon ses consignes,
- * à couper ou à corriger sur place.
+ * What it has learned from your choices. If there is a proposal to review, it is the only thing on screen; otherwise
+ * its instructions, to turn off or correct in place.
  */
 import { computed } from 'vue';
 
@@ -30,7 +30,7 @@ import RuleRow from './RuleRow.vue';
 const { data, error, load } = useLoad(() => api.get<LearningResponse>('/modules/find/learning'));
 const { busy, run } = useAction();
 
-/** Écrit la réponse du serveur, qui est toujours la page entière ; faux si le geste n'est pas passé */
+/** Writes the server's response, which is always the whole page; false if the action didn't go through */
 async function act(
   name: string,
   send: () => Promise<LearningResponse>,
@@ -43,7 +43,7 @@ async function act(
   return true;
 }
 
-/* ---- Consignes ---------------------------------------------------------------------------------------------------------- */
+/* ---- Instructions ------------------------------------------------------------------------------------------------------- */
 const ruleUrl = ({ id }: LearnedRule) => `/modules/find/learning/rules/${id}`;
 const byId = computed(() => new Map(data.value?.feedback.map((entry) => [entry.id, entry])));
 const sourcesOf = ({ feedbackIds }: LearnedRule): RejectFeedback[] =>
@@ -76,7 +76,7 @@ async function remove(rule: LearnedRule): Promise<void> {
   if (ok) await act('remove', () => api.delete<LearningResponse>(ruleUrl(rule)), tr('Supprimé'));
 }
 
-/* ---- Ce qu'elle propose ----------------------------------------------------------------------------------------------------- */
+/* ---- What it proposes ------------------------------------------------------------------------------------------------------- */
 const propose = () =>
   act('propose', () => api.post<LearningResponse>('/modules/find/learning/propose'));
 

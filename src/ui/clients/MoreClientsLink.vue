@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** De nouveaux clients : ce qu'un module propose, sinon importer un fichier */
+/** New clients: what a module offers, otherwise import a file */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';

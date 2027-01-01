@@ -1,4 +1,4 @@
-/** Les sources et les types de lieux, dits en une ligne */
+/** The sources and place types, each said in one line */
 import { tr, trServer } from '../../../../../sdk/ui';
 import type { BuiltinSourceId, SourceInfo, SourceOverviewEntry } from '../../../shared/types';
 import { isBuiltin } from '../../source-names';
@@ -16,10 +16,10 @@ export function sourceHint({ id, type }: Pick<SourceInfo, 'id' | 'type'>): strin
   return type === 'service' ? tr('Un module distant.') : tr('Une API que tu as ajoutée.');
 }
 
-/** Pourquoi l'interrupteur de la dernière source qui cherche ne bouge plus */
+/** Why the switch of the last searching source no longer moves */
 export const LAST_SOURCE = tr('La seule qui cherche : il en faut au moins une.');
 
-/** Ce qui empêche de se servir d'une source ; rien si elle marche */
+/** What prevents using a source; nothing if it works */
 export function problemOf({ missingEnv, state, stateDetail }: SourceOverviewEntry): string | null {
   if (missingEnv) return tr('Il manque sa clé');
   return state === 'unavailable' ? (trServer(stateDetail) ?? tr('Ne répond pas')) : null;

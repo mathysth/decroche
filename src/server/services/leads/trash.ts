@@ -1,6 +1,6 @@
 /**
- * Supprimer un client : il disparaît partout tout de suite, reste récupérable 30 jours, puis s'efface pour de
- * bon avec ce que les modules gardent ailleurs. Chaque étape est notée dans le journal.
+ * Deleting a client: it disappears everywhere right away, stays recoverable for 30 days, then is erased for good along
+ * with what modules keep elsewhere. Each step is noted in the log.
  */
 import { AsyncResource } from 'node:async_hooks';
 
@@ -32,7 +32,7 @@ export function trashClient(id: number): void {
   const row = getLeadRow(id);
   const subject = row.name ?? leadRecord(row)?.name ?? row.website ?? row.email;
   transaction(() => {
-    // Récupéré, il ne reçoit pas d'un coup les e-mails prévus entre-temps
+    // Once recovered, it does not suddenly receive the e-mails scheduled in the meantime
     stopOpenSequence(id, 'manual');
     trashLead(id, currentUserId());
     audit('client.deleted', { leadId: id, subject });
@@ -58,7 +58,7 @@ export function restoreClient(id: number, scope: number | null): void {
   });
 }
 
-/** Un client qu'un module n'arrive pas à effacer ailleurs attend le prochain passage ; les autres partent */
+/** A client that a module fails to erase elsewhere waits for the next pass; the others go */
 export async function eraseExpired(
   log: (message: string) => void,
   now = new Date(),
@@ -85,7 +85,7 @@ export async function eraseExpired(
   return erased;
 }
 
-/** Au démarrage, puis chaque heure. Sans compte : c'est l'outil qui efface. */
+/** On startup, then every hour. No account: it is the tool that erases. */
 export const startTrash = AsyncResource.bind((log: (message: string) => void): void => {
   let running = false;
   const run = () => {

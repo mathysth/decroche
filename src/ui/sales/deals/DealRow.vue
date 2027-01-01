@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une vente : à qui, quoi, combien, et le geste suivant sans changer de page */
+/** A sale: to whom, what, how much, and the next action without changing page */
 import { computed } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -18,7 +18,7 @@ const emit = defineEmits<{ act: [action: SaleAction] }>();
 const totals = computed(() => saleTotals(props.sale));
 const menu = computed(() => saleMenu(props.sale, isAdmin.value));
 const what = computed(() => props.sale.lines.map((line) => line.label).join(', '));
-/** Sous ce qu'il doit : sur combien, et l'abonnement vendu avec */
+/** Under what they owe: out of how much, and the subscription sold with it */
 const outOf = computed(() => {
   const { onceCents, paidOnceCents, dueCents, monthlyCents, yearlyCents } = totals.value;
   if (!dueCents) return '';
@@ -31,7 +31,7 @@ const outOf = computed(() => {
     .join(' ');
 });
 
-/** Le devis dont on attend la réponse */
+/** The quote awaiting a reply */
 const quote = computed(() =>
   ['quoted', 'signed'].includes(groupOf(props.sale)) ? props.sale.quotes[0] : undefined,
 );
@@ -39,7 +39,7 @@ const expired = computed(
   () => !!quote.value && !quote.value.signedAt && quote.value.validUntil < localDay(),
 );
 
-/** Midi : le même jour dans tous les fuseaux */
+/** Noon: the same day in every time zone */
 const since = (day: string) => ago(`${day}T12:00`);
 const story = computed(() => {
   const { status, soldOn } = props.sale;
@@ -108,7 +108,7 @@ const story = computed(() => {
 </template>
 
 <style scoped>
-/* La ligne s'adapte à la place qu'elle a, pas à l'écran : la liste à gauche en prend une partie */
+/* The row adapts to the space it has, not to the screen: the list on the left takes part of it */
 li {
   container-type: inline-size;
 }
@@ -140,7 +140,7 @@ a.name:hover {
   text-underline-offset: 3px;
 }
 
-/* Une longue liste de produits se coupe, la date reste entière */
+/* A long product list is cut off, the date stays whole */
 .facts {
   display: flex;
   flex-wrap: wrap;
@@ -180,7 +180,7 @@ a.name:hover {
 }
 
 @media (max-width: 860px) {
-  /* Le nom se touche au pouce, sans recouvrir le lien du devis juste dessous */
+  /* The name can be tapped with a thumb, without covering the quote link just below */
   a.name::after {
     content: '';
     position: absolute;

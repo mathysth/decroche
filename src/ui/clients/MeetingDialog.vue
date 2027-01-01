@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Rentrer un rendez-vous, ou le corriger : avec quel client, quand, avec qui, et le lien de la visio. */
+/** Enter a meeting, or fix it: with which client, when, with whom, and the video call link. */
 import { computed, reactive, ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -32,7 +32,7 @@ const form = reactive({
   place: props.meeting?.place ?? '',
   note: props.meeting?.note ?? '',
 });
-/** Les personnes qu'on connaît déjà chez lui */
+/** The people we already know at their place */
 const people = computed(() => {
   const { contactName, contactNames = {} } = lead.value ?? {};
   return [

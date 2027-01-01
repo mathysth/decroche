@@ -1,75 +1,75 @@
 /**
- * Le menu en espaces de travail. Les pages arrivent rangées par sujet ; l'équipe change ce rangement, puis chacun le sien
- * par-dessus. On ne garde que ce qui a été choisi : un module qui arrive prend sa place chez tout le monde, et un module
- * éteint retrouve la sienne à son retour. Fonctions pures, testées dans spaces.spec.ts.
+ * The menu as workspaces. Pages arrive sorted by topic; the team changes that layout, then each person changes their
+ * own on top. We only keep what was chosen: a new module takes its place for everyone, and a disabled module gets its
+ * place back when it returns. Pure functions, tested in spaces.spec.ts.
  */
 import type { UserRole } from './accounts.js';
 import type { LayoutEntry } from './layout.js';
 
-/** Sujets qu'un module peut nommer dans son manifeste : prospecter, suivre, vendre, piloter */
+/** Topics a module can name in its manifest: prospect, follow, sell, steer */
 export const SPACE_CATEGORIES = ['prospect', 'follow', 'sell', 'manage'] as const;
 export type SpaceCategory = (typeof SPACE_CATEGORIES)[number];
 
-/** Une page du menu, vue d'ici : sa clé, et les espaces de départ où elle va */
+/** A menu page, seen from here: its key, and the starting spaces it goes into */
 export interface SpacePage {
   key: string;
   categories: readonly SpaceCategory[];
 }
 
-/** Pour qui l'équipe garde un espace. Cela range le menu : ce n'est pas un droit d'accès. */
+/** Who the team keeps a space for. This tidies the menu: it is not an access right. */
 export interface SpaceAudience {
   roles: UserRole[];
   users: number[];
 }
 
 export interface Space {
-  /** Un sujet pour un espace de départ, « own-… » pour un espace créé */
+  /** A topic for a starting space, “own-…” for a created space */
   id: string;
   label?: string;
   icon?: string;
-  /** Page qui s'ouvre avec lui ; null : la dernière ouverte */
+  /** Page that opens with it; null: the last one opened */
   home?: string | null;
   audience?: SpaceAudience;
   keys: string[];
 }
 
-/** Une place choisie. `added` : absente du rangement d'avant ; `removed` : enlevée de celui-ci. */
+/** A chosen spot. `added`: absent from the previous layout; `removed`: taken out of this one. */
 interface Place {
   key: string;
   added?: true;
   removed?: true;
 }
 export type SpaceItem = Place;
-/** Ce qu'on a changé dans un espace ; ce qui manque suit le rangement d'avant */
+/** What was changed in a space; whatever is missing follows the previous layout */
 export interface SpaceChoice extends Omit<Space, 'keys'> {
   added?: true;
   removed?: true;
   items?: SpaceItem[];
 }
-/** Nom et icône d'une page, les mêmes dans tous ses espaces */
+/** Name and icon of a page, the same in all its spaces */
 export interface PageChoice {
   key: string;
   label?: string;
   icon?: string;
 }
 export interface SpacesLayout {
-  /** Espaces de départ au moment du choix : un module de plus ne redécoupe pas un menu déjà rangé */
+  /** Starting spaces at the time of the choice: one more module does not re-split an already arranged menu */
   base: SpaceCategory[];
   spaces: SpaceChoice[];
   pages: PageChoice[];
 }
 
 export const SPACES_MAX = 20;
-/** Ceux de l'équipe qu'on a enlevés chez soi sont retenus aussi */
+/** Team ones that someone removed on their side are remembered too */
 export const SPACE_CHOICES_MAX = 80;
 export const SPACE_ID = /^(?:prospect|follow|sell|manage|own-[a-z0-9]{6,20})$/;
 export const ICON_NAME = /^[a-z][a-zA-Z]{0,29}$/;
-/** Pages dont on ne peut pas perdre le chemin : le menu y mène toujours, rangées ou non */
+/** Pages you cannot lose the way to: the menu always leads to them, arranged or not */
 const ALWAYS_REACHABLE = ['clients', 'settings'];
 
-/* ---- Espaces de départ --------------------------------------------------------------------------------------------- */
+/* ---- Starting spaces ----------------------------------------------------------------------------------------------- */
 
-/** Un espace de départ naît à partir de `alone` pages ; en dessous, elles vont dans `into` */
+/** A starting space is born from `alone` pages; below that, they go into `into` */
 const GROUPING: readonly { id: SpaceCategory; alone: number; into: SpaceCategory }[] = [
   { id: 'manage', alone: 4, into: 'sell' },
   { id: 'follow', alone: 4, into: 'prospect' },
@@ -77,8 +77,8 @@ const GROUPING: readonly { id: SpaceCategory; alone: number; into: SpaceCategory
 ];
 
 /**
- * `kept` : espaces de départ d'un menu déjà rangé. Ils restent tant qu'ils ont deux pages, ou que quelqu'un y a ajouté
- * quelque chose (`filled`).
+ * `kept`: starting spaces of an already arranged menu. They stay as long as they have two pages, or someone added
+ * something to them (`filled`).
  */
 export function defaultSpaces(
   pages: readonly SpacePage[],
@@ -100,9 +100,9 @@ export function defaultSpaces(
     .filter(({ id, keys }) => keys.length || filled.has(id));
 }
 
-/* ---- Des choix par-dessus un rangement ------------------------------------------------------------------------------- */
+/* ---- Choices on top of a layout -------------------------------------------------------------------------------------- */
 
-/** Ce que les choix ne connaissent pas encore (un module qu'on vient d'ajouter) reste après le même voisin */
+/** What the choices do not know yet (a module just added) stays after the same neighbor */
 function follow(base: readonly string[], picks: readonly Place[] = []): string[] {
   const chosen = new Map(picks.map((pick) => [pick.key, pick]));
   const order = picks.filter(({ key, added }) => added || base.includes(key)).map(({ key }) => key);
@@ -113,7 +113,7 @@ function follow(base: readonly string[], picks: readonly Place[] = []): string[]
   return order.filter((key) => !chosen.get(key)?.removed);
 }
 
-/** L'inverse : ce qu'il faut retenir pour passer de `base` à `next`. Rien si rien n'a changé. */
+/** The reverse: what to remember to go from `base` to `next`. Nothing if nothing changed. */
 function picksFor(
   base: readonly string[],
   next: readonly string[],
@@ -125,7 +125,7 @@ function picksFor(
   base.forEach((key, index) => {
     if (!next.includes(key)) putBack({ key, removed: true }, base[index - 1]);
   });
-  // Absent d'ici (module éteint, page réservée) : sa place et son retrait l'attendent
+  // Absent from here (disabled module, restricted page): its place and its removal wait for it
   before.forEach((pick, index) => {
     if (!pick.added && !picks.some(({ key }) => key === pick.key))
       putBack(pick, before[index - 1]?.key);
@@ -162,7 +162,7 @@ export function applyChoices(
   });
 }
 
-/** Ce qu'on retient quand `base` est devenu `next`. `before` : les choix d'avant, pour ce qui n'est pas à l'écran. */
+/** What is remembered when `base` has become `next`. `before`: the previous choices, for what is not on screen. */
 export function choicesOf(
   base: readonly Space[],
   next: readonly Space[],
@@ -191,14 +191,14 @@ export function choicesOf(
   const order = ids.length ? ids : base.map(({ id }): Place => ({ key: id }));
   const choices = order.map(({ key, added, removed }): SpaceChoice => {
     const space = found(next, key);
-    // Enlevé, ou absent d'ici : ce qu'on y avait rangé est gardé tel quel
+    // Removed, or absent from here: what had been filed there is kept as is
     if (!space) return { ...found(before, key), id: key, ...(removed && { removed }) };
     return { ...fieldsOf(space), ...(added && { added }) };
   });
   return ids.length || choices.some((choice) => Object.keys(choice).length > 1) ? choices : [];
 }
 
-/* ---- Le menu d'une personne --------------------------------------------------------------------------------------------- */
+/* ---- A person's menu ---------------------------------------------------------------------------------------------------- */
 
 export const isFor = (
   { audience }: Pick<Space, 'audience'>,
@@ -207,12 +207,12 @@ export const isFor = (
 
 export interface Menu {
   base: SpaceCategory[];
-  /** Avant les choix de celui qui range : c'est à lui qu'on compare pour enregistrer */
+  /** Before the choices of the person arranging: that is what we compare against when saving */
   before: Space[];
   spaces: Space[];
 }
 
-/** `person` absente : le menu de l'équipe, espaces réservés compris */
+/** `person` absent: the team's menu, restricted spaces included */
 export function menuOf(
   pages: readonly SpacePage[],
   { team, mine }: { team?: SpacesLayout | null; mine?: SpacesLayout | null },
@@ -232,7 +232,7 @@ export function menuOf(
   return { base: layers[0]?.base ?? base, before, spaces: applyChoices(before, mine?.spaces) };
 }
 
-/** Espace à montrer pour une page : celui où on est s'il la contient, sinon le premier qui l'a */
+/** Space to show for a page: the current one if it contains it, otherwise the first that has it */
 export const spaceWith = <T extends { id: string; keys: readonly string[] }>(
   spaces: readonly T[],
   key: string,
@@ -242,9 +242,9 @@ export const spaceWith = <T extends { id: string; keys: readonly string[] }>(
   return holders.find(({ id }) => id === current) ?? holders[0] ?? null;
 };
 
-/** Clé d'une page d'après son adresse : /sales/contracts → sales.contracts */
+/** A page's key from its address: /sales/contracts → sales.contracts */
 export const pageKey = (to: string): string => to.slice(1).replaceAll('/', '.');
-/** Page ouverte à cette adresse : /sales/contracts/12 est dans Contrats, pas dans Ventes */
+/** Page open at this address: /sales/contracts/12 is in Contracts, not in Sales */
 export function pageAt<T extends { to: string }>(pages: readonly T[], path: string): T | null {
   return pages
     .filter(({ to }) => path === to || path.startsWith(`${to}/`))
@@ -254,18 +254,18 @@ export function pageAt<T extends { to: string }>(pages: readonly T[], path: stri
     );
 }
 
-/* ---- Le menu d'avant ------------------------------------------------------------------------------------------------------ */
+/* ---- The previous menu ---------------------------------------------------------------------------------------------------- */
 
-/** Une liste d'entrées, et à part les pages de Ventes */
+/** A list of entries, and separately the Sales pages */
 export interface OldMenu {
   nav?: LayoutEntry[];
   sales?: LayoutEntry[];
 }
 
 /**
- * L'ordre, les noms et ce qui était caché, passés aux espaces. Une place choisie qui n'a pas de sens dans un espace y est
- * sans effet : le même ordre est donc donné à tous. `start` : les espaces de départ ; `shown` : ce que l'équipe montre,
- * pour garder ce que quelqu'un avait remis chez lui.
+ * The order, names and hidden items, carried over to spaces. A chosen spot that makes no sense in a space has no effect
+ * there: so the same order is given to all of them. `start`: the starting spaces; `shown`: what the team shows, to keep
+ * what someone had put back on their side.
  */
 export function fromOldMenu(
   { nav, sales }: OldMenu,
@@ -277,7 +277,7 @@ export function fromOldMenu(
   const isShown = (key: string) => shown.some(({ keys }) => keys.includes(key));
   const section = nav?.find(({ key }) => key === 'sales');
   const listed = (sales ?? []).map((entry) => ({ ...entry, key: `sales.${entry.key}` }));
-  // Ventes se cachait d'un bloc : ses pages jamais rangées partent avec elle, ou reviennent avec elle
+  // Sales was hidden as a block: its never-arranged pages leave with it, or come back with it
   const others = pages.filter(
     ({ key }) => key.startsWith('sales.') && !listed.some((entry) => entry.key === key),
   );
@@ -302,7 +302,7 @@ export function fromOldMenu(
   const all: SpaceCategory[] = salesFirst
     ? ['sell', 'prospect', 'follow', 'manage']
     : [...SPACE_CATEGORIES];
-  // Le menu lui-même n'a jamais été rangé : l'ordre des espaces reste à l'équipe
+  // The menu itself was never arranged: the order of the spaces is left to the team
   const order = nav
     ? all
     : all.filter((id) =>

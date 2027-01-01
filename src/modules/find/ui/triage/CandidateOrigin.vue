@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « D'où il vient » : qui l'a trouvé, avec quels mots, et les pages lues */
+/** “Where it comes from”: who found it, with which words, and the pages read */
 import { computed } from 'vue';
 
 import { Fold } from '../../../../sdk/components';

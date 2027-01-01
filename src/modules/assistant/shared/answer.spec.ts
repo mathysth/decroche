@@ -27,7 +27,7 @@ describe('réponse de l’assistant', () => {
     if (table?.type !== 'table') throw new Error('pas de tableau');
     expect(table.head.map(([cell]) => cell?.text)).toEqual(['Client', 'Ville']);
     expect(table.rows[0]?.map(([cell]) => cell?.text)).toEqual(['[[12|Amarante]]', 'Lyon']);
-    // Une ligne trop courte garde toutes ses cases
+    // A row that is too short keeps all its cells
     expect(table.rows[1]).toHaveLength(2);
   });
 

@@ -1,7 +1,7 @@
 /**
- * Du HTML écrit par quelqu'un d'autre, prêt à être montré à part (<Html> du kit). Trois barrières : ce qui pourrait agir est
- * retiré ici, son cadre n'exécute aucun script (`sandbox`), et sa propre règle de sécurité ne laisse rien venir du web. Une
- * image distante dirait à l'expéditeur qu'on a ouvert son message : elle n'entre que déjà lue, en `data:`.
+ * HTML written by someone else, ready to be shown apart (the kit's <Html>). Three barriers: what could act is removed
+ * here, its frame runs no script (`sandbox`), and its own security policy lets nothing come from the web. A remote
+ * image would tell the sender their message was opened: it only gets in already read, as `data:`.
  */
 const DROPPED =
   'script, noscript, meta, base, link, title, iframe, frame, object, embed, applet, template, svg, math, audio, video, input, button, select, textarea';
@@ -12,7 +12,7 @@ const REMOTE_STYLE = /url\(\s*(['"]?)((?:https?:)?\/\/[^'")]+)\1\s*\)/gi;
 const POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 const BASE_STYLE =
   'body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2328;overflow-wrap:break-word}';
-/** Après les styles du message : la hauteur se mesure sur son contenu, et rien ne dépasse à cause d'une image */
+/** After the message's styles: the height is measured on its content, and nothing overflows because of an image */
 const LAST_STYLE =
   'html,body{height:auto!important;min-height:0!important}body{display:flow-root!important}img{max-width:100%!important}pre{white-space:pre-wrap}';
 
@@ -65,8 +65,8 @@ export function cleanHtml(
 
 const SMALLEST = 0.55;
 /**
- * La page isolée d'un module ne peut pas mesurer un cadre à l'intérieur d'elle : on le fait ici, hors de l'écran. Un message
- * plus large que la place rétrécit, comme sur un téléphone ; trop large, il défile de côté.
+ * A module's isolated page cannot measure a frame inside itself: we do it here, off screen. A message wider than the
+ * room shrinks, as on a phone; too wide, it scrolls sideways.
  */
 export async function layHtml(html: string, images: Record<string, string>, width: number) {
   const { page, remote } = cleanHtml(html, images);

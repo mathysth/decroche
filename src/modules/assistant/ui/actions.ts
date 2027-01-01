@@ -1,6 +1,6 @@
 /**
- * Ce que l'assistant propose : comment le lire avant de cliquer, et comment le faire. Tout passe par les routes des
- * boutons de l'application, avec la session de la personne : mêmes droits, mêmes vérifications, même journal.
+ * What the assistant proposes: how to read it before clicking, and how to do it. Everything goes through the routes of
+ * the application's buttons, with the person's session: same rights, same checks, same log.
  */
 import {
   accountOptions,
@@ -41,11 +41,11 @@ import type { AssistantAction, ModuleCard } from '../shared/assistant';
 
 export interface Described {
   title: string;
-  /** Verbe du bouton */
+  /** Button verb */
   verb: string;
-  /** Ce qui sera écrit ou changé, une ligne par fait */
+  /** What will be written or changed, one line per fact */
   lines: string[];
-  /** Clients concernés, à ouvrir d'un clic */
+  /** Clients concerned, to open with one click */
   clients: { id: number; reason?: string }[];
   danger?: boolean;
 }
@@ -59,7 +59,7 @@ export const clientName = (id: number): string => {
   return lead ? leadName(lead) : tr('Client n° {id}', { id });
 };
 
-/** Une valeur d'un module, telle qu'elle sera gardée */
+/** A value from a module, as it will be stored */
 function written({ value, format }: ModuleCard['values'][number]): string {
   if (format === 'money') return formatShortCents(Number(value));
   if (format === 'date') return formatDay(String(value));
@@ -262,11 +262,11 @@ export function describe(action: AssistantAction): Described {
 interface Done {
   outcome: string;
   to?: string;
-  /** La suite se passe là-bas : on y va tout de suite */
+  /** The rest happens over there: we go straight to it */
   leave?: boolean;
 }
 
-/** Le même geste pour chacun ; un refus n'arrête pas les autres, et il est dit */
+/** The same step for each one; a refusal does not stop the others, and it is reported */
 async function forEach(
   ids: readonly number[],
   gesture: (lead: LeadSummary) => Promise<LeadDetail | void>,
@@ -280,7 +280,7 @@ async function forEach(
       if (detail) upsertLead(detail);
       done += 1;
     } catch (error) {
-      // Serveur injoignable : inutile d'essayer les suivants
+      // Server unreachable: no point trying the next ones
       if (error instanceof ApiError && error.status === 0 && !done) throw error;
       refused = `${clientName(id)} : ${errorMessage(error)}`;
     }
@@ -325,7 +325,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
     case 'set_status': {
       const { status, note } = action;
       const outcome = await forEach(action.clientIds, async ({ id }) => {
-        // Étape choisie exprès : aucun appel n'est inventé dans le journal
+        // Stage chosen on purpose: no call is made up in the log
         await setLeadStatus(id, status, {
           exact: true,
           statusNote: note ? { note, includeInAi: true } : undefined,
@@ -339,7 +339,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
         outcome: await forEach(action.clientIds, ({ id }) =>
           api.patch<LeadDetail>(`/leads/${id}`, { [field]: action.at }),
         ),
-        // Dans la discussion, ce qui est prévu est en haut
+        // In the discussion, what is planned is at the top
         to:
           action.clientIds.length === 1 ? `/clients/${action.clientIds[0]}/discussion` : undefined,
       };
@@ -462,7 +462,7 @@ export async function runAction(action: AssistantAction): Promise<Done> {
   }
 }
 
-/** Les noms de l'équipe ne sont chargés que si une action en parle */
+/** Team names are only loaded if an action mentions them */
 export function prepareNames(action: AssistantAction): void {
   if (action.type === 'assign' && !accountOptions.value.length) void loadAccountOptions();
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string | number">
 /**
- * Choix unique parmi quelques options décrites : `role="radiogroup"`, flèches pour changer, Tab pour sortir.
- * `variant="cards"` : chaque option en carte (titre + explication), pour les choix qui méritent une phrase.
+ * Single choice among a few described options: `role="radiogroup"`, arrows to change, Tab to leave. `variant="cards"`:
+ * each option as a card (title + explanation), for choices worth a sentence.
  */
 import { computed, ref } from 'vue';
 
@@ -16,7 +16,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 
 const root = ref<HTMLElement | null>(null);
 
-/** Celui que Tab atteint : le choix en cours, ou le premier possible tant que rien n'est choisi */
+/** The one Tab reaches: the current choice, or the first available as long as nothing is chosen */
 const reached = computed(
   () =>
     (

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une carte des étapes : qui, et ce qui vient ensuite. Le reste est dans sa conversation. */
+/** A stage card: who, and what comes next. The rest is in their conversation. */
 import { computed } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -18,18 +18,18 @@ import { callText, dated } from './dated';
 
 const props = defineProps<{
   lead: LeadSummary;
-  /** On la fait glisser */
+  /** It gets dragged */
   held: boolean;
-  /** Elle vient d'arriver dans cette colonne */
+  /** It just arrived in this column */
   landed: boolean;
 }>();
 const emit = defineEmits<{ open: []; call: []; move: [step: Step] }>();
 
 const name = computed(() => leadName(props.lead));
 const isSelected = computed(() => selected.value.has(props.lead.id));
-/** À part : ce qu'on écrit pendant un appel ne redessine pas les cartes */
+/** Kept apart: what is typed during a call doesn't redraw the cards */
 const call = computed(() => callText(props.lead.id));
-/** « 2 j de retard : rappeler. Il veut voir la page avec son associé. » */
+/** “2 d late: call back. They want to see the page with their partner.” */
 const line = computed(() => {
   if (call.value) return { said: true, ...dated(call.value) };
   const { text, said } = lineOf(props.lead);
@@ -39,7 +39,7 @@ const line = computed(() => {
 
 const CALL = 'call';
 const LINK = 'link';
-/** Un numéro, et jamais « Ne plus contacter » */
+/** A number, and never “Do not contact” */
 const canCall = computed(() => callable([props.lead]).length > 0);
 const items = computed<MenuItem[]>(() => [
   ...(canCall.value ? [{ key: CALL, label: tr('Appeler'), icon: 'phone' as const }] : []),
@@ -74,7 +74,7 @@ function onSelect(key: string): void {
 }
 
 function onClick(event: MouseEvent): void {
-  // Cmd ou Ctrl : dans un nouvel onglet, comme n'importe quel lien
+  // Cmd or Ctrl: in a new tab, like any link
   if (event.metaKey || event.ctrlKey) return;
   event.preventDefault();
   if (selecting.value || event.shiftKey) toggleSelected(props.lead.id, event.shiftKey);
@@ -156,7 +156,7 @@ function onClick(event: MouseEvent): void {
   cursor: grab;
 }
 
-/* Son image suit la souris ; elle attend, pâlie, à sa place */
+/* Its image follows the mouse; it waits, faded, in its place */
 .held {
   opacity: 0.4;
 }
@@ -189,7 +189,7 @@ function onClick(event: MouseEvent): void {
   overflow-wrap: anywhere;
 }
 
-/* Toute la carte ouvre le client */
+/* The whole card opens the client */
 .name::after {
   content: '';
   position: absolute;
@@ -224,7 +224,7 @@ function onClick(event: MouseEvent): void {
   overflow-wrap: anywhere;
 }
 
-/* Ses mots à lui */
+/* Their own words */
 .line.said {
   color: var(--text);
   font-weight: 550;
@@ -240,7 +240,7 @@ function onClick(event: MouseEvent): void {
   font-weight: 600;
 }
 
-/* La coche : au coin de la photo au survol, partout dès qu'on en a choisi un */
+/* The checkbox: on the corner of the photo on hover, everywhere once one is picked */
 .tick {
   position: absolute;
   top: 32px;
@@ -300,7 +300,7 @@ function onClick(event: MouseEvent): void {
   }
 }
 
-/* Au doigt : le menu se voit toujours, il a sa place à côté du nom */
+/* Touch: the menu is always visible, it has its place next to the name */
 @media (hover: none) {
   .client {
     padding-right: 46px;

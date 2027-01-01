@@ -1,8 +1,8 @@
 /**
- * La documentation des modules dit vrai :
- * - chaque bloc de code qui porte un nom de fichier (`title="src/modules/…"`) se compile avec le vrai SDK ;
- * - chaque module écrit en entier (`title="modules/…"`) se prépare comme dans l'application, traductions comprises ;
- * - chaque point d'entrée des types y est cité.
+ * The module docs tell the truth:
+ * - every code block with a file name (`title="src/modules/…"`) compiles against the real SDK;
+ * - every module written out in full (`title="modules/…"`) is prepared as in the application, translations included;
+ * - every type entry point is mentioned there.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -28,13 +28,13 @@ const pages = readdirSync(docs, { recursive: true })
   .map((file) => ({ file, text: readFileSync(join(docs, file), 'utf8') }));
 const problems = [];
 
-/* ---- Les points d'entrée ---------------------------------------------------------------------------------------------- */
+/* ---- The entry points ------------------------------------------------------------------------------------------------- */
 
 const everything = pages.map(({ text }) => text).join('\n');
 const cited = (name) =>
   new RegExp(`(?<![\\w-])${name.replaceAll('.', '\\.')}(?![\\w-])`).test(everything);
 
-/** Noms d'une interface ; un groupe (`lead`, `ai`…) donne « lead.blocks » */
+/** Names of an interface; a group (`lead`, `ai`…) gives “lead.blocks” */
 function entries(file, name) {
   const source = ts.createSourceFile(file, readFileSync(join(root, file), 'utf8'), 99, true);
   const found = source.statements.find(
@@ -46,7 +46,7 @@ function entries(file, name) {
       : [member.name.text],
   );
 }
-/** `thread.say` est décrit avec `thread` ; `lead.blocks` doit l'être en entier */
+/** `thread.say` is described with `thread`; `lead.blocks` must be described in full */
 const WHOLE = new Set(['thread', 'defaults', 'id']);
 for (const [file, name] of [
   ['src/server/modules/types.ts', 'ServerModule'],
@@ -79,7 +79,7 @@ const methods = [
 for (const name of [...methods, ...UI_METHODS.map((method) => method.name)])
   if (!cited(name)) problems.push(`core.${name} n’est cité dans aucune page`);
 
-/* ---- Les exemples ------------------------------------------------------------------------------------------------------- */
+/* ---- The examples ------------------------------------------------------------------------------------------------------- */
 
 const FILE = /^```\w+ title="(src\/modules\/[^"]+)"\n([\s\S]*?)^```$/gm;
 const examples = pages.flatMap(({ file, text }) =>
@@ -121,7 +121,7 @@ try {
 
 const { compile } = await import('../src/modules/builder/server/compile.ts');
 const { readManifest } = await import('../src/modules/builder/server/manifest-schema.ts');
-// Les module.json montrés seuls sont valables aussi, à leurs fichiers près
+// module.json files shown on their own are valid too, apart from their files
 for (const { file, text } of pages)
   for (const [, card] of text.matchAll(/^```json\n(\{\n {2}"name"[\s\S]*?)^```$/gm)) {
     const { pages: shown = [], client, found, sale } = JSON.parse(card);

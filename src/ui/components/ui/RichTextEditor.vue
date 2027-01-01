@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Champ de texte long, à la place des zones de texte : il grandit avec le texte et montre la mise en forme
- * comme elle sera lue. La valeur reste du texte brut (voir shared/rich-text). `bare` : le texte se lit comme une page et
- * se modifie en cliquant dedans.
+ * Long text field, in place of text areas: it grows with the text and shows the formatting as it will be read. The
+ * value stays plain text (see shared/rich-text). `bare`: the text reads like a page and is edited by clicking in it.
  */
 import type { JSONContent } from '@tiptap/core';
 import { Extension } from '@tiptap/core';
@@ -28,7 +27,7 @@ const props = withDefaults(
     mode?: RichTextMode;
     placeholder?: string;
     maxlength?: number;
-    /** Hauteur de départ, en lignes */
+    /** Starting height, in lines */
     rows?: number;
     bare?: boolean;
     disabled?: boolean;
@@ -37,7 +36,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ 'update:modelValue': [value: string]; blur: [value: string] }>();
 
-/* ---- Texte brut ↔ document de l'éditeur ------------------------------------------------------------------- */
+/* ---- Plain text ↔ editor document ------------------------------------------------------------------------- */
 const inline = (spans: RichSpan[]): JSONContent[] =>
   spans.map(({ text, bold, italic }) => ({
     type: 'text',
@@ -92,11 +91,11 @@ function fromDoc(doc: JSONContent): string {
   );
 }
 
-/* ---- Éditeur ---------------------------------------------------------------------------------------------- */
+/* ---- Editor ----------------------------------------------------------------------------------------------- */
 const blocks = props.mode !== 'plain';
 const marks = props.mode === 'rich';
 
-/** Maj+Entrée va à la ligne comme Entrée : le format n'a pas de saut de ligne dans un paragraphe */
+/** Shift+Enter breaks the line like Enter: the format has no line break inside a paragraph */
 const LineBreak = Extension.create({
   name: 'lineBreak',
   addKeyboardShortcuts() {
@@ -107,7 +106,7 @@ const LineBreak = Extension.create({
   },
 });
 
-/** Dernière valeur écrite par l'éditeur : ne pas la recharger quand le parent la renvoie */
+/** Last value written by the editor: don't reload it when the parent sends it back */
 const written = ref(props.modelValue);
 const focused = ref(false);
 
@@ -132,7 +131,7 @@ const editor = useEditor({
       underline: false,
       trailingNode: false,
     }),
-    // Listes à un seul niveau, comme le format enregistré
+    // Single-level lists, like the saved format
     ...(blocks ? [ListItem.extend({ content: 'paragraph' })] : []),
     LineBreak,
   ],
@@ -209,7 +208,7 @@ const tools = computed(() => {
   return marks ? all : all.filter((tool) => !tool.mark);
 });
 
-/** Un seul arrêt de Tab pour toute la barre : les flèches vont d'un outil à l'autre */
+/** A single Tab stop for the whole bar: arrows move from one tool to another */
 function onToolKey(event: KeyboardEvent): void {
   const move = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
   if (!move) return;
@@ -352,7 +351,7 @@ defineExpose({ focus: () => editor.value?.commands.focus('end') });
   text-align: right;
 }
 
-/* Texte posé sur la page : le fond et les outils n'apparaissent qu'en modifiant */
+/* Text laid on the page: the background and tools appear only while editing */
 .bare {
   width: calc(100% + 28px);
   margin: 0 -14px;

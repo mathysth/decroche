@@ -1,7 +1,6 @@
 /**
- * Quelle liste on regarde : ce qui attend, les nouveaux, ce qui est prévu, tout le monde, ou une recherche. Une
- * seule source pour les conversations, les étapes, le tableau, « Au suivant » et les appels enchaînés. Gardée d'une page
- * à l'autre et au rechargement.
+ * Which list is being viewed: what's waiting, the new ones, what's planned, everyone, or a search. A single source for
+ * conversations, stages, table, “Next” and call runs. Kept from page to page and across reloads.
  */
 import { computed, ref, watch } from 'vue';
 import type { LocationQuery } from 'vue-router';
@@ -58,7 +57,7 @@ export const TAB_LABELS: Record<Tab, string> = {
 type Sort = NonNullable<ViewFilters['sort']>;
 export type SortKey = Sort['key'];
 
-/* ---- Ce qu'on garde ------------------------------------------------------------------------------------------------- */
+/* ---- What is kept --------------------------------------------------------------------------------------------------- */
 const LIST_KEY = 'decroche.clientsList';
 const DISPLAY_KEY = 'decroche.clientsDisplay.v2';
 const TABS: readonly unknown[] = ['todo', 'calls', 'emails', 'new', 'all'] satisfies Tab[];
@@ -83,23 +82,23 @@ function kept(): { tab: Tab; query: string; filters: ViewFilters; viewId: number
   }
 }
 const before = kept();
-/** Première visite de l'onglet : la liste choisie comme liste d'ouverture s'affiche (voir openFirstList) */
+/** First visit of the tab: the list chosen as opening list is shown (see openFirstList) */
 let untouched = !before;
 
 export const tab = ref<Tab>(before?.tab ?? 'all');
 export const query = ref(before?.query ?? '');
 export const filters = ref<ViewFilters>(before?.filters ?? EMPTY_FILTERS);
-/** Liste enregistrée ouverte ; ses filtres ont pu changer depuis (voir `changed`) */
+/** Open saved list; its filters may have changed since (see `changed`) */
 export const viewId = ref<number | null>(before?.viewId ?? null);
 
 const opened = computed(() => views.value.find((view) => view.id === viewId.value) ?? null);
-/** Recherche IA ouverte ; `records` : ce sont les fiches trouvées ce jour-là */
+/** Open AI search; `records`: they are the records found that day */
 export const aiSearch = computed(() => opened.value?.ai ?? null);
 const aiRecords = computed(() => (aiSearch.value?.mode === 'records' ? aiSearch.value : null));
 export const aiReasons = computed(
   () => new Map(aiRecords.value?.matches.map(({ id, reason }) => [id, reason])),
 );
-// Des mots cherchés à la main : on quitte les fiches trouvées par l'IA, qui restent gardées
+// Words searched by hand: we leave the records found by AI, which stay kept
 watch(
   query,
   (value) => {
@@ -124,7 +123,7 @@ watch([tab, query, filters, viewId], () => {
   sessionStorage.setItem(LIST_KEY, JSON.stringify(value));
 });
 
-/* ---- La recherche ----------------------------------------------------------------------------------------------------- */
+/* ---- The search ------------------------------------------------------------------------------------------------------- */
 const context = computed<AskContext>(() => ({
   leads: leads.value,
   steps: steps.value,
@@ -139,7 +138,7 @@ const context = computed<AskContext>(() => ({
 }));
 export const asked = computed(() => ask(query.value, context.value));
 
-/** Le serveur cherche aussi dans les fiches : salles, équipements, raison sociale, adresse */
+/** The server also searches the records: rooms, equipment, legal name, address */
 const found = ref<ReadonlySet<number>>(new Set());
 let timer = 0;
 let turn = 0;
@@ -157,23 +156,23 @@ watch(
         const list = await api.get<LeadSummary[]>(`/leads?q=${encodeURIComponent(text)}`);
         if (mine === turn) found.value = new Set(list.map((lead) => lead.id));
       } catch {
-        // Hors ligne ou serveur occupé : la recherche locale suffit
+        // Offline or server busy: the local search is enough
       }
     }, 180);
   },
   { immediate: true },
 );
 
-/** Une recherche ou des filtres : on regarde tout le monde, pas seulement l'onglet */
+/** A search or filters: we look at everyone, not just the tab */
 export const searching = computed(
   () =>
     !!aiRecords.value ||
     !!query.value.trim() ||
-    // Une recherche IA peut ne demander qu'un ordre
+    // An AI search may only ask for a sort order
     !sameFilters(aiSearch.value ? filters.value : { ...filters.value, sort: null }, EMPTY_FILTERS),
 );
 
-/** La phrase et les filtres réunis : ce qu'on garde dans une liste enregistrée */
+/** The sentence and the filters combined: what is kept in a saved list */
 export const wanted = computed<ViewFilters>(() => {
   const said = asked.value.filters;
   const result: Record<string, unknown> = { ...filters.value };
@@ -183,11 +182,11 @@ export const wanted = computed<ViewFilters>(() => {
     else if (value) result[key] ??= value;
   return result as ViewFilters;
 });
-/** Des mots libres ou « en retard » ne peuvent pas être gardés */
+/** Free words or “late” can't be kept */
 const keepable = computed(
   () => !aiRecords.value && !asked.value.words.length && !asked.value.tests.length,
 );
-/** Déjà enregistrée : la même liste refaite à la main */
+/** Already saved: the same list rebuilt by hand */
 const twin = computed(
   () =>
     (keepable.value &&
@@ -196,13 +195,13 @@ const twin = computed(
       )) ||
     null,
 );
-/** La liste enregistrée ouverte ; plus rien ne filtre, on n'y est plus */
+/** The open saved list; nothing filters anymore, we're no longer in it */
 export const currentView = computed<LeadView | null>(() =>
   searching.value ? (opened.value ?? twin.value) : null,
 );
 export const canKeep = computed(() => searching.value && keepable.value && !twin.value);
 
-/** Ce qui réduit la liste, dit en mots, à retirer un par un */
+/** What narrows the list, put into words, to remove one by one */
 export interface Part {
   key: string;
   label: string;
@@ -216,7 +215,7 @@ export const parts = computed<Part[]>(() => {
   }));
   return [
     ...chosen,
-    // Déjà choisi dans le menu : une seule fois à l'écran
+    // Already chosen in the menu: only once on screen
     ...asked.value.parts
       .filter((part) => !chosen.some(({ label }) => label === part.label))
       .map((part) => ({
@@ -227,17 +226,17 @@ export const parts = computed<Part[]>(() => {
   ];
 });
 
-/** Ce qu'on regarde, en quelques mots : le nom d'une série d'appels, d'un export */
+/** What is being viewed, in a few words: the name of a call run, of an export */
 export const listTitle = computed(() => {
   if (currentView.value) return trServer(currentView.value.name);
   if (!searching.value) return TAB_LABELS[tab.value];
   return parts.value.map((part) => part.label).join(', ') || query.value.trim();
 });
 
-/* ---- L'ordre ---------------------------------------------------------------------------------------------------------- */
+/* ---- The order -------------------------------------------------------------------------------------------------------- */
 const time = (iso: string | null) => (iso ? Date.parse(iso) : null);
 const moduleSort = (key: SortKey) => moduleColumns.value.find((column) => column.key === key)?.sort;
-/** Valeur à comparer ; null : toujours à la fin, dans les deux sens */
+/** Value to compare; null: always at the end, in both directions */
 function sortValue(lead: LeadSummary, key: Sort['key']): string | number | null {
   switch (key) {
     case 'name':
@@ -273,27 +272,27 @@ export function sorted(list: LeadSummary[], sort: ViewFilters['sort']): LeadSumm
     .map(({ lead }) => lead);
 }
 export const sort = computed(() => filters.value.sort);
-/** Score et dernier appel commencent par le plus grand ; un module choisit */
+/** Score and last call start with the highest; a module chooses */
 const usualDir = (key: SortKey) =>
   key === 'score' || key === 'lastCall' || moduleSort(key)?.largestFirst ? -1 : 1;
 export const isReversed = computed(
   () => !!sort.value && sort.value.dir !== usualDir(sort.value.key),
 );
-/** Le même deux fois : dans l'autre sens */
+/** The same one twice: the other direction */
 export function sortBy(key: SortKey): void {
   const current = filters.value.sort ?? { key: 'next', dir: 1 };
   const dir = current.key === key ? (current.dir === 1 ? -1 : 1) : usualDir(key);
   filters.value = { ...filters.value, sort: key === 'next' && dir === 1 ? null : { key, dir } };
 }
 
-/* ---- Les clients, dans l'ordre affiché ----------------------------------------------------------------------------------- */
+/* ---- Clients, in displayed order ----------------------------------------------------------------------------------------- */
 export interface Group {
   key: string;
   title: string;
   leads: LeadSummary[];
-  /** Ce qu'il faut faire avec tout le groupe */
+  /** What to do with the whole group */
   kind?: DueKind;
-  /** Rangé par date, dans « Appels » et « E-mails » */
+  /** Sorted by date, in “Calls” and “E-mails” */
   period?: Period;
   color?: string;
 }
@@ -318,15 +317,15 @@ const dated = (kind: 'call' | 'email', lists: Record<Period, LeadSummary[]>): Gr
     title: PERIOD_TITLES[period],
     leads: lists[period],
   }));
-/** Le plus avancé d'abord : c'est là qu'un appel compte le plus */
+/** The most advanced first: that's where a call matters most */
 const STEP_ORDER = ['interested', 'contacted', 'new', 'won', 'lost'];
 const stepRank = (key: string) => {
   const rank = STEP_ORDER.indexOf(key);
-  // Une étape de l'admin est entre « Contacté » et « À contacter »
+  // An admin stage sits between “Contacted” and “To contact”
   return rank < 0 ? 2.5 : rank;
 };
 
-/** Ceux de la recherche ; sans recherche, tout le monde */
+/** Those from the search; without a search, everyone */
 export const everyone = computed<LeadSummary[]>(() => {
   const list = sorted(
     leads.value.filter((lead) => matchesView(lead, filters.value, now.value)),
@@ -343,7 +342,7 @@ export const everyone = computed<LeadSummary[]>(() => {
     query: query.value,
   });
 });
-/** Les clients d'un onglet, chacun une seule fois */
+/** A tab's clients, each only once */
 const IN_TAB: Record<Exclude<Tab, 'all'>, () => LeadSummary[]> = {
   todo: () => dueLeads.value,
   calls: () => [...dueCalls.value, ...calls.value.later],
@@ -358,7 +357,7 @@ const IN_TAB: Record<Exclude<Tab, 'all'>, () => LeadSummary[]> = {
 };
 export const groups = computed<Group[]>(() => {
   if (searching.value) return [{ key: 'found', title: '', leads: everyone.value }];
-  // Un ordre choisi remplace les groupes de l'onglet : sinon chaque groupe serait trié à part
+  // A chosen order replaces the tab's groups: otherwise each group would be sorted separately
   if (sort.value && tab.value !== 'all')
     return [{ key: 'sorted', title: '', leads: sorted(IN_TAB[tab.value](), sort.value) }];
   switch (tab.value) {
@@ -393,7 +392,7 @@ export const groups = computed<Group[]>(() => {
         }));
   }
 });
-/** Groupes repliés de « Tous » : les perdus, sauf si on les ouvre */
+/** Collapsed groups of “All”: the lost ones, unless opened */
 export const folded = ref<ReadonlySet<string>>(new Set(['lost']));
 export function toggleFold(key: string): void {
   const next = new Set(folded.value);
@@ -402,13 +401,13 @@ export function toggleFold(key: string): void {
 }
 export const isFolded = (group: Group) => !!group.title && folded.value.has(group.key);
 export const shown = computed<Group[]>(() => groups.value.filter((group) => group.leads.length));
-/** Ce qui se voit, dans l'ordre : le clavier et « Au suivant » s'y promènent */
+/** What is visible, in order: the keyboard and “Next” move through it */
 export const flat = computed(() =>
   shown.value.flatMap((group) => (isFolded(group) ? [] : group.leads)),
 );
-/** Toute la liste, groupes repliés compris : un export ou « Choisir toute la liste » n'oublie personne */
+/** The whole list, collapsed groups included: an export or “Select the whole list” forgets no one */
 export const listed = computed(() => shown.value.flatMap((group) => group.leads));
-/** Ceux qu'on peut appeler à la suite : un rappel prévu plus tard attend son jour, un e-mail n'est pas un appel */
+/** Those who can be called in a row: a callback planned later waits for its day, an e-mail isn't a call */
 export const toCall = computed(() => {
   if (searching.value) return listed.value;
   if (tab.value === 'emails') return [];
@@ -419,7 +418,7 @@ export function setDisplay(next: Display): void {
   display.value = next;
 }
 
-/* ---- Changer de liste ---------------------------------------------------------------------------------------------------- */
+/* ---- Change list --------------------------------------------------------------------------------------------------------- */
 export function show(next: Tab): void {
   tab.value = next;
   query.value = '';
@@ -429,7 +428,7 @@ export function show(next: Tab): void {
 export function setFilters(next: Partial<ViewFilters>): void {
   filters.value = { ...filters.value, ...next };
 }
-/** Une liste enregistrée. « Aujourd'hui » et « Tous » sont déjà des onglets. */
+/** A saved list. “Today” and “All” are already tabs. */
 export function openView(view: LeadView): void {
   const known = tabOf(view);
   if (known) {
@@ -445,9 +444,9 @@ export function tabOf(view: LeadView): Tab | null {
   if (sameFilters(view.filters, EMPTY_FILTERS)) return 'all';
   return sameFilters(view.filters, { ...EMPTY_FILTERS, segment: 'today' }) ? 'todo' : null;
 }
-/** Ne plus la regarder : on revient à l'onglet d'avant, la liste reste gardée */
+/** Stop viewing it: back to the previous tab, the list stays saved */
 export const leaveView = (): void => show(tab.value);
-/** Vrai si elle a été supprimée */
+/** True if it was deleted */
 export async function removeView(view: LeadView): Promise<boolean> {
   const ok = await confirmAction({
     title: tr('Supprimer « {name} » ?', { name: trServer(view.name) }),
@@ -466,7 +465,7 @@ export async function removeView(view: LeadView): Promise<boolean> {
     return false;
   }
 }
-/** Lance la recherche, la garde et l'ouvre ; la même refaite met à jour la sienne */
+/** Runs the search, keeps it and opens it; the same one run again updates its own */
 export async function searchWithAi(query: string, mode: AiSearch['mode']): Promise<void> {
   const result = await api.post<{ view: LeadView; views: LeadView[] }>('/leads/ai-search', {
     query,
@@ -475,15 +474,15 @@ export async function searchWithAi(query: string, mode: AiSearch['mode']): Promi
   views.value = result.views;
   openView(result.view);
 }
-/** À la première visite, la liste d'ouverture choisie par ce compte */
+/** On the first visit, the opening list chosen by this account */
 export function openFirstList(): void {
   const first = views.value.find((view) => view.isDefault && isUsable(view));
   if (untouched && first) openView(first);
 }
 
 /**
- * Liste demandée par une adresse : `/clients?filter=new`, `?tag=4`, `?q=lyon`, et les anciennes adresses gardées dans des
- * favoris. Vrai si quelque chose était demandé.
+ * List requested by a URL: `/clients?filter=new`, `?tag=4`, `?q=lyon`, and the old URLs kept in bookmarks. True if
+ * something was requested.
  */
 export function applyQuery(asking: LocationQuery): boolean {
   const text = (key: string) => (typeof asking[key] === 'string' ? asking[key].trim() : '');
@@ -530,13 +529,13 @@ export function applyQuery(asking: LocationQuery): boolean {
   return true;
 }
 
-/* ---- Le suivant -------------------------------------------------------------------------------------------------------------- */
-/** L'ordre de la liste au moment où on a ouvert ce client : il en sort dès qu'il n'attend plus */
+/* ---- The next one ------------------------------------------------------------------------------------------------------------ */
+/** The list order at the moment this client was opened: they leave it as soon as they stop waiting */
 let order: { id: number; ids: number[] } = { id: 0, ids: [] };
 export function rememberPlace(id: number): void {
   if (order.id !== id) order = { id, ids: flat.value.map((lead) => lead.id) };
 }
-/** Celui d'après dans la liste ouverte, sinon le premier qui attend */
+/** The one after in the open list, otherwise the first one waiting */
 export function nextAfter(id: number): LeadSummary | null {
   const pool = flat.value;
   const place = order.id === id ? order.ids.indexOf(id) : -1;

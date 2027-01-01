@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les deux colonnes et la poignée entre elles. SplitView la pose dans l'application, le kit dans la page d'un module. */
+/** The two columns and the handle between them. SplitView places it in the application, the kit in a module's page. */
 import { ref } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -7,7 +7,7 @@ import { PHONE_QUERY, useMediaQuery } from '../viewport';
 
 defineProps<{
   open: boolean;
-  /** Nom de la liste, pour les lecteurs d'écran */
+  /** Name of the list, for screen readers */
   label: string;
   collapsed: boolean;
   sideId?: string;

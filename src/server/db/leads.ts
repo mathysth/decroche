@@ -1,6 +1,4 @@
-/**
- * Accès aux prospects, à leurs pages collectées, à leur journal d'appels et à leurs textes.
- */
+/** Access to leads, their collected pages, their call log and their texts. */
 import { createSearch } from '../../shared/search.js';
 import type { CompanyInfo } from '../../shared/company.js';
 import type { EmailOpens, SentEmails } from '../../shared/email-tracking.js';
@@ -62,20 +60,20 @@ export interface LeadRow {
   city: string | null;
   notes: string | null;
   source: string | null;
-  /** Clé du statut (statuts de l'admin) ; son comportement : roleOf(status) */
+  /** Status key (admin statuses); its behavior: roleOf(status) */
   status: StatusKey;
-  /** Ses autres statuts, tableau JSON de clés */
+  /** Its other statuses, JSON array of keys */
   also_statuses: string | null;
-  /** Converti par un paiement : ses statuts d'avant (JSON), le principal d'abord */
+  /** Converted by a payment: its previous statuses (JSON), the main one first */
   converted_from: string | null;
-  /** On lui a écrit, on attend sa réponse depuis */
+  /** We wrote to them, waiting for their reply since */
   awaiting_since: string | null;
   next_action_at: string | null;
-  /** E-mail à envoyer, prévu à la main */
+  /** Email to send, planned by hand */
   email_due_at: string | null;
-  /** Il a reçu le lien, intéressé ou pas */
+  /** They received the link, interested or not */
   link_sent_at: string | null;
-  /** À qui est chaque numéro ou adresse, JSON { clé: nom } */
+  /** Who each number or address belongs to, JSON { key: name } */
   contact_names: string | null;
   job_state: JobState;
   job_step: string | null;
@@ -86,48 +84,48 @@ export interface LeadRow {
   company_json: string | null;
   follow_up_stopped_at: string | null;
   follow_up_outcome: FollowUpOutcome | null;
-  /** Parcours, réponse reçue par e-mail pas encore traitée */
+  /** Journey, reply received by email not yet handled */
   journey: Journey;
   reply_at: string | null;
   reply_excerpt: string | null;
-  /** Compte auquel le prospect est attribué */
+  /** Account the lead is assigned to */
   assigned_user_id: number | null;
   created_at: string;
   updated_at: string;
-  /** Supprimé et encore récupérable ; toujours null hors de « Clients supprimés » */
+  /** Deleted and still recoverable; always null outside “Deleted clients” */
   deleted_at: string | null;
   deleted_by: number | null;
-  /** Colonnes calculées par LEAD_SELECT (absentes d'un SELECT * brut) */
+  /** Columns computed by LEAD_SELECT (missing from a raw SELECT *) */
   last_call_at?: string | null;
-  /** Début de la dernière note, d'un appel ou de la conversation */
+  /** Start of the latest note, from a call or from the conversation */
   last_note?: string | null;
-  /** Dernière réponse reçue, ou dernier message parti d'une messagerie */
+  /** Last reply received, or last message sent from a mail app */
   last_message_at?: string | null;
-  /** Dates d'envoi des e-mails, en JSON { kind: sentAt } */
+  /** Dates emails were sent, as JSON { kind: sentAt } */
   sent_json?: string | null;
-  /** État de la dernière séquence automatique */
+  /** State of the latest automatic sequence */
   auto_sequence_status?: SequenceStatus | null;
-  /** Nom du compte attribué */
+  /** Name of the assigned account */
   assigned_user_name?: string | null;
-  /** Tags du prospect, tableau JSON d'identifiants */
+  /** Lead tags, JSON array of identifiers */
   tag_ids_json?: string | null;
-  /** Ce qu'on compte lui vendre, JSON */
+  /** What we expect to sell them, JSON */
   sales_plan?: string | null;
-  /** Autres sites, tableau JSON d'adresses */
+  /** Other websites, JSON array of addresses */
   other_websites?: string | null;
-  /** Autres e-mails ajoutés à la main, tableau JSON d'adresses */
+  /** Other emails added by hand, JSON array of addresses */
   other_emails?: string | null;
-  /** Rendez-vous prévus, tableau JSON */
+  /** Planned appointments, JSON array */
   meetings_json?: string | null;
-  /** E-mails partis de Décroche dont on suit l'ouverture, JSON */
+  /** Emails sent from Décroche whose opens are tracked, JSON */
   sent_emails_json?: string | null;
 }
 
-/** Ligne de sent_emails telle que l'interface la lit (EmailOpens) */
+/** sent_emails row as the interface reads it (EmailOpens) */
 const OPENS_JSON = `json_object('sentAt', sent_at, 'openedAt', opened_at, 'lastOpenedAt', last_opened_at,
     'opens', opens, 'maybeOpenedAt', maybe_opened_at)`;
 
-/** Prospect avec la date de son dernier appel */
+/** Lead with the date of their last call */
 const LEAD_SELECT = `SELECT leads.*,
   (SELECT MAX(at) FROM call_logs WHERE call_logs.lead_id = leads.id) AS last_call_at,
   (SELECT substr(note, 1, 180) FROM (
@@ -161,7 +159,7 @@ export function getLeadRow(id: number): LeadRow {
   return row;
 }
 
-/** Même s'il est supprimé : un « stop » ou un e-mail refusé compte encore */
+/** Even if deleted: a “stop” or a bounced email still counts */
 function anyLeadRow(id: number): LeadRow {
   const row = db().prepare('SELECT * FROM leads WHERE id = ?').get(id) as LeadRow | undefined;
   if (!row) throw new NotFoundError();
@@ -181,9 +179,9 @@ export const emailSources = (row: LeadRow): EmailSources => ({
   record: leadRecord(row)?.emails ?? [],
   others: parseEmails(row.other_emails),
 });
-/** Toutes ses adresses ; la première est celle à qui on écrit */
+/** All their addresses; the first one is the one we write to */
 export const leadEmails = (row: LeadRow): string[] => allEmails(emailSources(row));
-/** Ajoute ou retire une adresse, ou choisit la principale ; celles lues sur son site restent dans sa fiche */
+/** Adds or removes an address, or picks the main one; those read on their website stay in their record */
 export function changeLeadEmails(row: LeadRow, change: EmailChange): void {
   const record = leadRecord(row);
   const next = changeEmails(emailSources(row), change);
@@ -205,7 +203,7 @@ export function leadCompany(row: LeadRow): CompanyInfo | null {
   return parseJson<CompanyInfo>(row.company_json);
 }
 
-/** Séquence de relances d'un prospect ; délais lus dans les réglages s'ils ne sont pas fournis */
+/** A lead's follow-up sequence; delays read from settings if not provided */
 export function leadFollowUp(
   row: LeadRow,
   delays: FollowUpDelays = currentSettings(),
@@ -218,22 +216,22 @@ export function leadFollowUp(
   });
 }
 
-/** Comportements clos : plus de relance à la main */
+/** Closed behaviors: no more manual follow-up */
 const CLOSED_ROLES: LeadStatus[] = ['converti', 'pas_interesse', 'ne_plus_contacter'];
 
-/** Séquence automatique qui compte (une séquence annulée avant validation ne compte pas) */
+/** Automatic sequence that counts (a sequence canceled before approval does not count) */
 function autoSequenceStatus(row: LeadRow): SequenceStatus | null {
   const status = row.auto_sequence_status ?? null;
   return status === 'canceled' ? null : status;
 }
 
-/** Photo qui représente le lieu dans les listes */
+/** Photo that represents the venue in lists */
 export const firstPhoto = (record: LeadRecord | null): string | null =>
   record?.studioPhotoUrls[0] ??
   record?.rooms.find((room) => room.photoUrls.length)?.photoUrls[0] ??
   null;
 
-/** Dernier échange avec lui, dans un sens ou dans l'autre */
+/** Last exchange with them, in either direction */
 const lastContact = (row: LeadRow, sequence: FollowUpState): string | null =>
   [row.last_call_at, row.last_message_at, ...sequence.steps.map((step) => step.sentAt)]
     .filter((date) => !!date)
@@ -243,7 +241,7 @@ const lastContact = (row: LeadRow, sequence: FollowUpState): string | null =>
 export const alsoStatuses = (row: Pick<LeadRow, 'also_statuses'>): string[] =>
   (parseJson<string[]>(row.also_statuses) ?? []).filter((key) => isStatusKey(key));
 
-/** Tous ses statuts, le principal d'abord */
+/** All their statuses, the main one first */
 export const allStatuses = (row: Pick<LeadRow, 'status' | 'also_statuses'>): string[] =>
   statusesOf({ status: row.status, alsoStatuses: alsoStatuses(row) });
 
@@ -282,7 +280,7 @@ export function toSummary(row: LeadRow, delays?: FollowUpDelays): LeadSummary {
     lastNote: row.last_note ?? null,
     lastContactAt: lastContact(row, sequence),
     fitScore: leadScore(row.id),
-    // Une séquence envoyée par l'outil n'est jamais « à relancer » à la main
+    // A sequence sent by the tool is never “to follow up” by hand
     followUp:
       (CLOSED_ROLES as readonly string[]).includes(roleOf(row.status)) || autoSequence
         ? null
@@ -301,8 +299,8 @@ export function toSummary(row: LeadRow, delays?: FollowUpDelays): LeadSummary {
 }
 
 /**
- * Tous les identifiants d'un prospect : ceux de l'import et ceux de la fiche. Sans ses autres sites : « ne plus
- * contacter » bloquerait le domaine du concurrent, donc tous ses clients.
+ * All of a lead's identifiers: those from the import and those from the record. Without their other websites: “do not
+ * contact” would block the competitor's domain, and so all its clients.
  */
 export function leadIdentifiers(row: LeadRow): Identifiers {
   const record = leadRecord(row);
@@ -317,17 +315,17 @@ export function leadIdentifiers(row: LeadRow): Identifiers {
 }
 
 export interface LeadFilter {
-  /** Clé d'un statut */
+  /** Key of a status */
   status?: string;
   q?: string;
   /**
-   * Prospects d'un compte (« Assigné à ») ou sans compte ('none'). Pour un commercial, la route impose
-   * toujours son propre compte.
+   * Leads of an account (“Assigned to”) or without one ('none'). For a salesperson, the route always forces their own
+   * account.
    */
   assignedTo?: number | 'none';
 }
 
-/** Condition SQL « Assigné à » */
+/** “Assigned to” SQL condition */
 function assignedClause(
   assignedTo: LeadFilter['assignedTo'],
   params: (string | number)[],
@@ -358,7 +356,7 @@ export function listLeads(filter: LeadFilter): LeadSummary[] {
   return found.map((row) => toSummary(row, delays));
 }
 
-/** Prospects trouvés, le plus proche d'abord, puis ceux dont la fiche ou les produits citent le texte exact */
+/** Leads found, closest first, then those whose record or products quote the exact text */
 function searchRows(rows: LeadRow[], query: string): LeadRow[] {
   const found = createSearch(rows, (row) => {
     const record = leadRecord(row);
@@ -406,7 +404,7 @@ export function knownLeads(): KnownLead[] {
   }));
 }
 
-/** Adresse → client, avec toutes celles de chaque fiche ; à égalité, celui à qui on écrit à cette adresse */
+/** Address → client, with all those of each record; on a tie, the one we write to at that address */
 export function leadsByEmail(): Map<string, number> {
   const rows = db()
     .prepare(
@@ -436,7 +434,7 @@ export function leadsByEmail(): Map<string, number> {
   return found;
 }
 
-/** Nom, ville et site de chaque prospect : reconnaître un établissement déjà connu dans une recherche */
+/** Name, city and website of each lead: recognize an already known business in a search */
 export function knownLeadPlaces(): {
   id: number;
   name: string | null;
@@ -461,9 +459,9 @@ export function insertLead(input: {
   city: string | null;
   notes: string | null;
   source: string;
-  /** Parcours, « appeler d'abord » par défaut */
+  /** Journey, “call first” by default */
   journey?: Journey;
-  /** Par défaut, le compte qui importe, garde le candidat d'une recherche ou crée le prospect */
+  /** By default, the account that imports, keeps a search candidate or creates the lead */
   assignedUserId?: number | null;
 }): number {
   const now = nowIso();
@@ -483,7 +481,7 @@ export function insertLead(input: {
       input.city,
       input.notes,
       input.source,
-      // Statut des nouveaux prospects choisi par l'admin
+      // Status of new leads chosen by the admin
       defaultStatus(),
       input.journey ?? 'call_first',
       input.assignedUserId === undefined ? currentUserId() : input.assignedUserId,
@@ -528,12 +526,12 @@ type Updatable = Partial<{
   contact_names: string | null;
 }>;
 
-/** Le premier numéro : sans fiche, un deuxième peut suivre dans le même champ */
+/** The first number: without a record, a second one may follow in the same field */
 const phoneKey = (phone: string | null) => normalizePhone(phoneList([phone ?? ''])[0]);
 
 /**
- * Recalcule les clés du site et du numéro qui manquent : changer d'étape ou de date les effaçait, et l'import ne
- * reconnaissait plus ces clients. Au démarrage, sans toucher à autre chose.
+ * Recomputes the missing website and number keys: changing stage or date erased them, and the import no longer
+ * recognized these clients. At startup, without touching anything else.
  */
 export function restoreKeys(): number {
   const rows = db()
@@ -557,13 +555,13 @@ export function restoreKeys(): number {
   });
 }
 
-/** Les champs qui rangent ces statuts, le principal d'abord */
+/** The fields that hold these statuses, the main one first */
 export const statusFields = ([status, ...also]: string[]): Updatable => ({
   status: status as StatusKey,
   also_statuses: JSON.stringify(also),
 });
 
-/** Il a reçu un e-mail : son avis ne change pas, on le voit à côté */
+/** They received an email: their opinion does not change, it is shown alongside */
 export function markEmailed(row: LeadRow): void {
   updateLead(row.id, {
     also_statuses: JSON.stringify(
@@ -572,7 +570,7 @@ export function markEmailed(row: LeadRow): void {
   });
 }
 
-/** Écrire à quelqu'un lance l'attente de sa réponse ; une réponse ou un refus l'arrête. `undefined` : rien ne change */
+/** Writing to someone starts the wait for their reply; a reply or a refusal stops it. `undefined`: nothing changes */
 function awaitingAfter(row: LeadRow, fields: Updatable): string | null | undefined {
   const { status, also_statuses, link_sent_at } = fields;
   if (
@@ -583,7 +581,7 @@ function awaitingAfter(row: LeadRow, fields: Updatable): string | null | undefin
     return null;
   if (fields.reply_at) return null;
   if (link_sent_at) return link_sent_at;
-  // La coche retirée emporte l'attente qu'elle avait lancée
+  // Unchecking the box also removes the wait it had started
   if (link_sent_at === null && row.awaiting_since === row.link_sent_at) return null;
   if (status === undefined && also_statuses === undefined) return undefined;
   const emailed = (keys: string[]) => keys.some((key) => roleOf(key) === 'lien_envoye');
@@ -600,19 +598,19 @@ const stripped = ({ status, also_statuses }: Updatable) => ({
 });
 
 export function updateLead(id: number, fields: Updatable): void {
-  // Un appel noté ou une carte déplacée change le principal : ce qui reste vrai à côté est gardé
+  // A logged call or a moved card changes the main one: what remains true alongside is kept
   if (fields.status !== undefined && fields.also_statuses === undefined)
     fields = {
       ...fields,
       also_statuses: JSON.stringify(keptBeside(allStatuses(anyLeadRow(id)), fields.status, roleOf)),
     };
-  // Un autre statut choisi ensuite : il n'y a plus rien à retrouver
+  // Another status chosen afterwards: there is nothing left to restore
   if (fields.status !== undefined && fields.converted_from === undefined)
     fields = { ...fields, converted_from: null };
   if (fields.awaiting_since === undefined)
     fields = { ...fields, awaiting_since: awaitingAfter(anyLeadRow(id), fields) };
   const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
-  // Un champ absent n'efface pas la clé qui sert à reconnaître ce client
+  // A missing field does not erase the key used to recognize this client
   if (fields.website !== undefined) entries.push(['site_key', siteKey(fields.website)]);
   if (fields.email !== undefined) {
     const index = entries.findIndex(([key]) => key === 'email');
@@ -629,7 +627,7 @@ export function updateLead(id: number, fields: Updatable): void {
   if (fields.record_json !== undefined) emitModuleEvent('lead.updated', id, {});
 }
 
-/* ---- Suppression : récupérable, puis pour de bon (services/leads/trash.ts) ------------------------------------------ */
+/* ---- Deletion: recoverable, then permanent (services/leads/trash.ts) ------------------------------------------------ */
 
 export interface TrashedRow {
   id: number;
@@ -640,7 +638,7 @@ export interface TrashedRow {
   deleted_by_name: string | null;
 }
 
-/** Clients supprimés, le plus récent d'abord. `scope` : ceux d'un commercial seulement. */
+/** Deleted clients, most recent first. `scope`: only those of one salesperson. */
 export function trashedLeads(scope: number | null): TrashedRow[] {
   return db()
     .prepare(
@@ -663,7 +661,7 @@ export function trashLead(id: number, userId: number | null): void {
 export function restoreLead(id: number): void {
   db()
     .prepare(
-      // Une lecture de site coupée par la suppression ne reprend pas toute seule
+      // A site reading cut off by the deletion does not resume on its own
       `UPDATE leads SET deleted_at = NULL, deleted_by = NULL,
          job_state = CASE WHEN job_state IN ('queued', 'running') THEN 'idle' ELSE job_state END, job_step = NULL
        WHERE id = ?`,
@@ -672,7 +670,7 @@ export function restoreLead(id: number): void {
   emitModuleEvent('lead.restored', id, {});
 }
 
-/** Sans retour, et seulement s'il était déjà supprimé */
+/** No way back, and only if already deleted */
 export function eraseLead(id: number): void {
   const { changes } = db()
     .prepare('DELETE FROM leads WHERE id = ? AND deleted_at IS NOT NULL')
@@ -703,7 +701,7 @@ export function getPages(leadId: number): { url: string; title: string | null; t
   }[];
 }
 
-/** Appel noté par le compte en cours ; renvoie son identifiant (raison de refus rattachée) */
+/** Logged call by the current account; returns its identifier (refusal reason attached) */
 export function addCall(
   leadId: number,
   outcome: CallOutcome,
@@ -730,8 +728,8 @@ export function getCalls(leadId: number): CallLogEntry[] {
 }
 
 /**
- * Ajoute un événement au journal du prospect, avec le compte qui agit ; sans compte (envoi
- * automatique, relève des boîtes), l'événement est celui de l'outil. Renvoie son identifiant.
+ * Adds an event to the lead's log, with the acting account; without an account (automatic sending, mailbox polling),
+ * the event is the tool's. Returns its identifier.
  */
 export function addEvent(
   leadId: number,
@@ -750,7 +748,7 @@ export function addEvent(
   return Number(result.lastInsertRowid);
 }
 
-/** Retire une note écrite dans la conversation ; les autres événements restent */
+/** Removes a note written in the conversation; other events stay */
 export function deleteNote(leadId: number, eventId: number): void {
   const result = db()
     .prepare("DELETE FROM lead_events WHERE id = ? AND lead_id = ? AND kind = 'note'")
@@ -758,7 +756,7 @@ export function deleteNote(leadId: number, eventId: number): void {
   if (result.changes === 0) throw new NotFoundError('Note introuvable');
 }
 
-/** Retire le dernier événement de ce genre : le geste qui l'a écrit est annulé */
+/** Removes the latest event of this kind: the action that wrote it is undone */
 export function removeLastEvent(leadId: number, kind: LeadEventKind): void {
   db()
     .prepare(
@@ -834,7 +832,7 @@ export function saveGeneratedText(
     .run(leadId, kind, text.subject, text.body, text.language, nowIso());
 }
 
-/** Remplace les trois propositions d'un e-mail */
+/** Replaces the three proposals of an email */
 export function saveVariants(
   leadId: number,
   kind: EmailKind,
@@ -882,7 +880,7 @@ export function getVariants(leadId: number): TextVariant[] {
   }));
 }
 
-/** La proposition choisie devient l'e-mail à envoyer (sa date d'envoi éventuelle est gardée) */
+/** The chosen proposal becomes the email to send (its send date, if any, is kept) */
 export function chooseVariant(leadId: number, kind: EmailKind, variant: EmailVariant): void {
   const chosen = getVariants(leadId).find((item) => item.kind === kind && item.variant === variant);
   if (!chosen) throw new NotFoundError('Proposition introuvable : rédige les propositions d’abord');
@@ -910,7 +908,7 @@ export function editText(
   leadId: number,
   kind: TextKind,
   text: { subject: string | null; body: string },
-  /** Situation du prospect : enregistrer vaut relecture ; null pour le script d'appel */
+  /** The lead's situation: saving counts as proofreading; null for the call script */
   context: EmailContext | null,
   language?: TextLanguage,
 ): void {
@@ -935,7 +933,7 @@ export function editText(
       kind,
     );
   if (result.changes > 0) return;
-  // Rien de rédigé : le texte est écrit à la main
+  // Nothing drafted: the text is written by hand
   db()
     .prepare(
       `INSERT INTO texts (lead_id, kind, subject, body, language, generated_at, edited, sent_at, edited_by_user_id, context)
@@ -960,7 +958,7 @@ export function markTextSent(leadId: number, kind: TextKind): void {
   if (result.changes === 0) throw new NotFoundError('Texte introuvable');
 }
 
-/** Nombre de prospects par statut ; `assignedTo` : ceux d'un compte seulement (commercial) */
+/** Number of leads per status; `assignedTo`: only those of one account (salesperson) */
 export function statusCounts(assignedTo?: number): Record<string, number> {
   const params: number[] = [];
   const where = assignedTo === undefined ? '' : 'WHERE assigned_user_id = ?';
@@ -974,7 +972,7 @@ export function statusCounts(assignedTo?: number): Record<string, number> {
   return Object.fromEntries(rows.map((row) => [row.status, row.n]));
 }
 
-/** Attribue des prospects à un compte, ou les retire (null) ; un événement au journal de chacun */
+/** Assigns leads to an account, or removes them (null); an event in each one's log */
 export function assignLeads(
   ids: readonly number[],
   user: { id: number; name: string } | null,
@@ -993,8 +991,8 @@ export function assignLeads(
 }
 
 /**
- * E-mail de la séquence parti (à la main ou par l'outil) : date d'envoi, journal, statut ; la séquence de
- * relances part de l'e-mail après l'appel
+ * Sequence email sent (by hand or by the tool): send date, log, status; the follow-up sequence starts from the email
+ * after the call
  */
 export function recordEmailSent(
   id: number,
@@ -1020,29 +1018,29 @@ export function recordEmailSent(
     awaiting_since: nowIso(),
   });
   const role = roleOf(row.status);
-  // Son avis ne change pas parce qu'on lui écrit : intéressé ou pas, il le reste
+  // Their opinion does not change because we write to them: interested or not, they stay so
   const keepsOpinion = role === 'interesse' || role === 'pas_interesse';
-  // Rappel convenu avec lui : il tient toujours après l'e-mail
+  // Callback agreed with them: it still stands after the email
   const keepsCallback = isEngaged(role) || role === 'rappeler' || role === 'pas_interesse';
   if (kind !== 'email_after_call' || isWonByModule(id) || role === 'ne_plus_contacter')
     return eventId;
   if (keepsOpinion) markEmailed(row);
   updateLead(id, {
     status: keepsOpinion ? undefined : statusFor('lien_envoye'),
-    // Les relances ont leur propre échéance (séquence) : la prochaine action d'appel est levée
+    // Follow-ups have their own due date (sequence): the next call action is cleared
     next_action_at: keepsCallback ? undefined : null,
   });
   return eventId;
 }
 
 /**
- * « Ne plus contacter » : e-mails, domaine du site (s'il lui est propre), téléphones et SIRET du prospect ajoutés à la
- * liste, statut « Ne plus contacter »
+ * “Do not contact”: the lead's emails, website domain (if it is their own), phone numbers and SIRET added to the list,
+ * status “Do not contact”
  */
 export function doNotContactLead(id: number, reason: string): void {
   const ids = leadIdentifiers(anyLeadRow(id));
   for (const email of ids.emails) addDnc('email', email, reason);
-  // Domaine du site seulement s'il lui est propre (pas facebook.com pour une page Facebook)
+  // Website domain only if it is their own (not facebook.com for a Facebook page)
   for (const key of ids.siteKeys.filter((siteKey) => !siteKey.includes('/')))
     addDnc('domain', key, reason);
   for (const phone of ids.phones) addDnc('phone', phone, reason);

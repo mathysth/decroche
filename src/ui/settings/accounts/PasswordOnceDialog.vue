@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Mot de passe créé par le serveur, à donner à la personne. Montré une seule fois, donc jamais fermé par un clic à côté.
- * Il est déjà sélectionné à l'ouverture : on le copie d'un geste, sans bouton « Copier » sur un secret.
+ * Password created by the server, to give to the person. Shown only once, so never closed by clicking outside. It is
+ * already selected on opening: you copy it in one go, without a “Copy” button on a secret.
  */
 import { onMounted, ref } from 'vue';
 
@@ -16,7 +16,7 @@ const emit = defineEmits<{ close: [] }>();
 const titleId = uid('password-once');
 const root = ref<HTMLElement | null>(null);
 const shown = ref<HTMLElement | null>(null);
-// Échap ne le ferme pas non plus : seul le bouton dit qu'on l'a noté
+// Esc does not close it either: only the button confirms you noted it
 useModal(root, { close: () => undefined, first: () => shown.value });
 onMounted(() => window.getSelection()?.selectAllChildren(shown.value!));
 </script>
@@ -57,7 +57,7 @@ onMounted(() => window.getSelection()?.selectAllChildren(shown.value!));
 </template>
 
 <style scoped>
-/* Assez grand pour le dicter au téléphone sans se tromper ; un clic le reprend en entier */
+/* Large enough to dictate over the phone without mistakes; a click selects it all again */
 .password {
   padding: var(--s4);
   border-radius: var(--r);

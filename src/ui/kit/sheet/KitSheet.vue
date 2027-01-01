@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Un tableur : on tape, on se déplace aux flèches, on copie depuis et vers Excel, on annule avec ⌘Z. La valeur gardée ne
- * contient que ce qui est tapé ; les résultats se recalculent.
+ * A spreadsheet: you type, move with the arrows, copy from and to Excel, undo with ⌘Z. The saved value holds only what
+ * is typed; results are recalculated.
  */
 import { computed, nextTick, ref } from 'vue';
 
@@ -39,7 +39,7 @@ const widths = computed(() => props.modelValue?.widths ?? {});
 const decimals = currentLocale() === 'fr';
 const read = computed(() => calculator(cells.value, decimals));
 
-/* ---- La grille grandit avec ce qu'on y met -------------------------------------------------------------------------- */
+/* ---- The grid grows with what you put in it ------------------------------------------------------------------------- */
 const extra = ref(0);
 const used = computed(() => {
   let [columns, rows] = [0, 0];
@@ -54,10 +54,10 @@ const used = computed(() => {
 const height = computed(() => Math.max(props.rows, used.value.rows + 5) + extra.value);
 const width = computed(() => Math.min(104, Math.max(props.columns, used.value.columns + 1)));
 
-/* ---- Annuler ---------------------------------------------------------------------------------------------------------- */
+/* ---- Undo ------------------------------------------------------------------------------------------------------------- */
 const undone: SheetValue[] = [];
 const past: SheetValue[] = [];
-/** Chaque écriture rend un nouvel objet : l'ancien reste intact, et sert à revenir en arrière */
+/** Each write returns a new object: the old one stays intact, and is used to go back */
 function write(next: Partial<SheetValue>): void {
   past.push(props.modelValue ?? {});
   if (past.length > 100) past.shift();
@@ -79,7 +79,7 @@ function writeCells(changes: Record<string, Cell | null>): void {
   write({ cells: next });
 }
 
-/* ---- Choisir ------------------------------------------------------------------------------------------------------------ */
+/* ---- Choose ------------------------------------------------------------------------------------------------------------- */
 const from = ref({ column: 0, row: 0 });
 const to = ref({ column: 0, row: 0 });
 const area = computed(() => ({
@@ -122,7 +122,7 @@ function select(column: number, row: number, extend = false): void {
 let dragging = false;
 function press(event: PointerEvent, column: number, row: number): void {
   if (event.button !== 0) return;
-  // En pleine formule, un clic sur une cellule écrit son adresse
+  // In the middle of a formula, a click on a cell writes its address
   if (editing.value && /^=(?:.*[-+*/^&=<>(;:,])?$/.test(draft.value) && active.value) {
     event.preventDefault();
     draft.value += address(column, row);
@@ -138,7 +138,7 @@ const drag = (column: number, row: number) => {
   if (dragging) to.value = { column, row };
 };
 
-/* ---- Écrire ------------------------------------------------------------------------------------------------------------- */
+/* ---- Write -------------------------------------------------------------------------------------------------------------- */
 const grid = ref<HTMLElement | null>(null);
 const editing = ref(false);
 const draft = ref('');
@@ -223,8 +223,8 @@ function erase(): void {
   );
 }
 
-/* ---- Copier, coller ------------------------------------------------------------------------------------------------------ */
-/** Ce qui a été copié d'ici : les formules se collent décalées, un autre logiciel reçoit les résultats */
+/* ---- Copy, paste --------------------------------------------------------------------------------------------------------- */
+/** What was copied from here: formulas are pasted shifted, other software receives the results */
 let copied: { text: string; from: { column: number; row: number }; cells: Cells } | null = null;
 function onCopy(event: ClipboardEvent, cut = false): void {
   if (editing.value) return;
@@ -257,7 +257,7 @@ function onPaste(event: ClipboardEvent): void {
   const own = copied && copied.text === text ? copied : null;
   const [left, top] = [area.value.left, area.value.top];
   const changes: Record<string, Cell | null> = {};
-  // Une seule cellule copiée remplit tout ce qui est choisi
+  // A single copied cell fills everything that is selected
   const single = lines.length === 1 && lines[0]!.length === 1;
   const place = (column: number, row: number, line: number, at: number) => {
     const name = address(column, row);
@@ -293,7 +293,7 @@ function onPaste(event: ClipboardEvent): void {
   writeCells(changes);
 }
 
-/* ---- Présenter ------------------------------------------------------------------------------------------------------------ */
+/* ---- Present -------------------------------------------------------------------------------------------------------------- */
 function textOf(name: string): string {
   const { value, error, format: typed } = read.value(name);
   if (error) return error;
@@ -339,7 +339,7 @@ function dress(change: Partial<Cell>): void {
 const toggleBold = () => {
   if (!props.readonly) dress({ bold: !bold.value });
 };
-/** Ce que valent les cellules choisies, comme au bas d'Excel */
+/** What the selected cells are worth, as at the bottom of Excel */
 const summary = computed(() => {
   if (!several.value) return '';
   const values = eachChosen().flatMap((name) => {
@@ -354,7 +354,7 @@ const summary = computed(() => {
   });
 });
 
-/** Une colonne s'élargit par le bord droit de son titre */
+/** A column is widened by the right edge of its title */
 function resize(event: PointerEvent, column: number): void {
   event.preventDefault();
   const name = columnName(column);

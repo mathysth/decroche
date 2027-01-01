@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Colonnes » : ce que le tableau montre. Les champs d'un produit sont rangés sous son nom. */
+/** “Columns”: what the table shows. A product's fields are grouped under its name. */
 import { computed, nextTick, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -16,7 +16,7 @@ const { open, style, show, hide } = usePopover(trigger, panel, {
   maxHeight: 560,
 });
 
-/** Le nom n'est pas proposé : sans lui, on ne sait plus de qui on parle */
+/** The name isn't offered: without it, you no longer know who it's about */
 const groups = computed(() => {
   const byProduct = new Map<string, Column[]>();
   for (const column of catalogue.value.filter(({ key }) => key !== 'name')) {
@@ -36,12 +36,12 @@ async function toggle(): Promise<void> {
   await nextTick();
   focusFirst();
 }
-/** Le bouton qui remet tout s'en va avec ce geste : le clavier repart de la première colonne */
+/** The button that resets everything leaves with this action: the keyboard restarts from the first column */
 function reset(): void {
   forgetChoices();
   focusFirst();
 }
-/** Tab et les flèches tournent dans la liste, Échap en sort */
+/** Tab and the arrows cycle through the list, Esc leaves it */
 function onKey(event: KeyboardEvent): void {
   const back = event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey);
   if (event.key === 'Escape') hide();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un nombre et ce qu'il compte dans le même champ : « 40 personnes », « 25 m² », « 45 € » */
+/** A number and what it counts in the same field: “40 people”, “25 m²”, “45 €” */
 const value = defineModel<string>({ required: true });
 defineProps<{ unit: string; invalid: boolean }>();
 defineOptions({ inheritAttrs: false });
@@ -34,7 +34,7 @@ defineOptions({ inheritAttrs: false });
   outline-offset: -2px;
 }
 
-/* Refusé : le trait d'app.css, autour du nombre et de son unité */
+/* Refused: the app.css outline, around the number and its unit */
 .unit-input:has([aria-invalid='true']:not(:focus)) {
   outline: 1.5px solid var(--danger);
   outline-offset: -1.5px;

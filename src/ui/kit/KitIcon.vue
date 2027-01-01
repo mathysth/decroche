@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une icône de l'application ; un nom inconnu ne casse pas la page */
+/** An application icon; an unknown name doesn't break the page */
 import { computed } from 'vue';
 
 import Icon, { isIcon } from '../components/Icon.vue';

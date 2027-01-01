@@ -1,6 +1,4 @@
-/**
- * Fournisseur et modèle de chaque tâche : GET / PUT /api/models, dépenses par fournisseur GET /api/models/usage.
- */
+/** Provider and model for each task: GET / PUT /api/models, spending per provider GET /api/models/usage. */
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -20,7 +18,7 @@ modelsRouter.get('/', (_req, res) => {
   res.json(modelSettingsResponse());
 });
 
-/** Corps : les tâches à changer ; null remet la valeur initiale (Claude, modèle du .env) */
+/** Body: the tasks to change; null restores the initial value (Claude, model from .env) */
 const UpdateSchema = z.object(
   Object.fromEntries(AI_TASKS.map((task) => [task, ModelChoiceSchema.nullable().optional()])) as {
     [K in AiTask]: z.ZodOptional<z.ZodNullable<typeof ModelChoiceSchema>>;

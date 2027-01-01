@@ -13,7 +13,7 @@ import {
   type LegacySourcesConfig,
 } from './config.js';
 
-/** Configuration par défaut d'avant (listes complètes par source, sans types de lieux) */
+/** Previous default configuration (full lists per source, no place types) */
 function legacyDefaults(): LegacySourcesConfig {
   const rest: LegacySourcesConfig = defaultSourcesConfig();
   delete rest.placeKinds;
@@ -64,7 +64,7 @@ describe('effectiveSourcesConfig', () => {
     const codes = effective.sirene.naf.map((rule) => rule.code);
     expect(codes).toContain('59.20Z');
     expect(codes).toContain('90.04Z');
-    expect(codes).not.toContain('56.30Z'); // bars : pas cochés par défaut
+    expect(codes).not.toContain('56.30Z'); // bars: not ticked by default
     expect(effective.osm.tags.venue).toContain('amenity=music_venue');
     expect(effective.overture.categories.studio).toEqual(['recording_and_rehearsal_studio']);
     expect(effective.foursquare.categories.studio).toEqual(['Rehearsal', 'Recording Studio']);

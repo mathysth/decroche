@@ -1,7 +1,7 @@
 /**
- * L'assistant : une conversation avec l'IA sur toutes les données de l'application. Il lit tout seul ; ce qu'il veut
- * changer, il le propose, et rien ne se passe avant un clic. L'interface fait alors chaque action avec la session de la
- * personne, par les mêmes routes que les boutons.
+ * The assistant: a conversation with the AI about all the application's data. It reads on its own; what it wants to
+ * change, it proposes, and nothing happens before a click. The UI then performs each action with the person's session,
+ * through the same routes as the buttons.
  */
 import { z } from 'zod';
 
@@ -13,7 +13,7 @@ import {
 } from '../../../sdk/shared.js';
 
 export const QUESTION_MAX = 6000;
-/** Actions proposées dans une même réponse */
+/** Actions proposed in a single answer */
 export const MAX_ACTIONS = 12;
 
 const Id = z.number().int().positive();
@@ -160,9 +160,9 @@ export const AssistantActionSchema = z.discriminatedUnion('type', [
     billing: z.enum(BILLINGS),
   }),
 ]);
-/** Ce que l'IA écrit */
+/** What the AI writes */
 export type RawAction = z.infer<typeof AssistantActionSchema>;
-/** Une action d'un module telle qu'elle se lit avant le clic : les vraies valeurs, avec les mots du module */
+/** A module's action as it reads before the click: the real values, in the module's words */
 export interface ModuleCard {
   label: string;
   values: {
@@ -179,7 +179,7 @@ export const ProposalSchema = z.object({
   actions: z.array(AssistantActionSchema).min(1).max(MAX_ACTIONS),
 });
 
-/** Réservées aux administrateurs, comme leurs pages */
+/** Reserved for administrators, like their pages */
 export const ADMIN_ACTIONS: readonly AssistantAction['type'][] = ['assign', 'add_product'];
 
 export function clientIdsOf(action: RawAction): number[] {
@@ -193,9 +193,9 @@ export type ActionState = (typeof ACTION_STATES)[number];
 export interface ProposedAction {
   action: AssistantAction;
   state: ActionState;
-  /** Ce que ça a donné, ou pourquoi ça n'a pas marché */
+  /** What came of it, or why it did not work */
   outcome?: string;
-  /** Où voir le résultat, dans l'application */
+  /** Where to see the result, in the application */
   to?: string;
 }
 
@@ -204,7 +204,7 @@ export interface AssistantTurn {
   id: number;
   question: string;
   answer: string;
-  /** Ce qu'il a regardé, en quelques mots */
+  /** What it looked at, in a few words */
   steps: string[];
   actions: ProposedAction[];
   state: TurnState;
@@ -221,7 +221,7 @@ export interface AssistantConversationDetail extends AssistantConversation {
   turns: AssistantTurn[];
 }
 
-/** Ce que le serveur envoie au fil de la réponse */
+/** What the server sends while answering */
 export type AssistantEvent =
   | { type: 'start'; turnId: number }
   | { type: 'text'; text: string }
@@ -229,7 +229,7 @@ export type AssistantEvent =
   | { type: 'actions'; actions: ProposedAction[] }
   | { type: 'end'; turn: AssistantTurn };
 
-/** Un client cité dans une réponse : [[12|Péniche Amarante]] */
+/** A client cited in an answer: [[12|Péniche Amarante]] */
 export const CLIENT_REF = /\[\[(\d+)\|([^\]|]+)\]\]/g;
-/** Pendant l'écriture, un client à moitié écrit ne se montre pas encore */
+/** While writing, a half-written client is not shown yet */
 export const withoutHalfRef = (value: string): string => value.replace(/\[(?:\[[^\]]*\]?)?$/, '');

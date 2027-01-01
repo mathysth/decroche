@@ -1,6 +1,6 @@
 /**
- * Ce qu'un module peut ajouter à l'interface. Tout est facultatif sauf `id`. Rien n'est lu tant que le module
- * est éteint, et le noyau ne connaît aucun module par son nom. Côté serveur : src/server/modules/types.ts.
+ * What a module can add to the interface. Everything is optional except `id`. Nothing is read while the module is off,
+ * and the core knows no module by name. Server side: src/server/modules/types.ts.
  */
 import type { Component } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
@@ -18,69 +18,72 @@ export interface MenuLink {
 }
 
 /**
- * Une page dans le menu. Elle est dans `routes`, à la même adresse. Son espace de départ est la `category` du manifeste ;
- * sans elle, la page est dans « Tout ».
+ * A page in the menu. It is in `routes`, at the same address. Its starting workspace is the manifest's `category`;
+ * without one, the page is in “All”.
  */
 export interface NavPage {
-  /** /weather : c'est aussi sa clé pour la ranger */
+  /** /weather: it is also its key for filing it */
   to: string;
   label: string;
   icon: IconName;
-  /** L'espace où elle va, si ce n'est pas celui de son module */
+  /** The workspace it goes to, if not its module's */
   category?: SpaceCategory;
-  /** Place de départ dans son espace : après cette page (clients, find, sales…), la première qui existe ; à la fin sinon */
+  /**
+   * Starting position in its workspace: after this page (clients, find, sales…), the first one that exists; otherwise
+   * at the end
+   */
   after?: string | readonly string[];
-  /** Autres mots qui y mènent dans la recherche ⌘K */
+  /** Other words that lead to it in the ⌘K search */
   words?: string;
-  /** Un travail y tourne : ce qu'on en dit à un lecteur d'écran, à côté de la roue. Null : rien */
+  /** A job is running there: what a screen reader is told about it, next to the spinner. Null: nothing */
   busy?: () => string | null;
-  /** Faux : l'entrée n'a pas de sens pour cette personne. La page, elle, se protège côté serveur. */
+  /** False: the entry makes no sense for this person. The page itself is protected on the server side. */
   shown?: () => boolean;
 }
 
-/** D'où viennent de nouveaux clients : le bouton des listes vides, et une ligne de ⌘K. Sinon, l'import d'un fichier. */
+/** Where new clients come from: the button on empty lists, and a ⌘K line. Otherwise, a file import. */
 export interface MoreClients {
   to: string;
   icon: IconName;
-  /** « Trouver d'autres clients » */
+  /** “Find more clients” */
   label: string;
-  /** Tant qu'il n'y a personne : « Trouver mes premiers clients » */
+  /** While there is nobody yet: “Find my first clients” */
   firstLabel: string;
-  /** Dans ⌘K : « Chercher de nouveaux clients » */
+  /** In ⌘K: “Search for new clients” */
   command: string;
   words?: string;
 }
 
-/** Une clé rangée sur le serveur, dans Réglages → Modèles et budget. Jamais sa valeur. */
+/** A key stored on the server, in Settings → Models and budget. Never its value. */
 export interface ServerKey {
   env: string;
-  /** Chez qui on la demande */
+  /** Who you request it from */
   name: string;
   use: string;
-  /** Où la créer */
+  /** Where to create it */
   url?: string;
 }
 
-/** Un travail de l'IA dont le modèle se choisit */
+/** An AI job whose model can be chosen */
 export interface AiTaskRow {
   task: AiTask;
   label: string;
   hint: string;
 }
 
-/** Un panneau à droite de la page en cours, avec son bouton et son raccourci. Le composant émet `close`. */
+/** A panel to the right of the current page, with its button and shortcut. The component emits `close`. */
 export interface SidePanel {
-  /** Sur le bouton : « Demander à l'assistant » */
+  /** On the button: “Ask the assistant” */
   label: string;
   icon: IconName;
-  /** Une lettre, avec ⌘ ou Ctrl. K est pris. */
+  /** A letter, with ⌘ or Ctrl. K is taken. */
   shortcut: string;
   component: Component;
-  /** Page qui montre déjà la même chose en grand */
+  /** Page that already shows the same thing full size */
   page?: string;
 }
 
-/** Une ligne de la recherche ⌘K */
+/** A line in the ⌘K search */
 export interface Command {
   key: string;
   label: string;
@@ -89,53 +92,53 @@ export interface Command {
   run?: () => void;
 }
 
-/** Un bloc sur la page « Établissement » d'un client. Le composant lit sa fiche avec `useLead()`. */
+/** A block on a client's “Business” page. The component reads its record with `useLead()`. */
 export interface LeadCard {
   key: string;
   label: string;
   component: Component;
-  /** Place de départ : après ce bloc (contact, follow-up, photos, company, website) */
+  /** Starting position: after this block (contact, follow-up, photos, company, website) */
   after?: string;
-  /** Court : dessiné au bas de la carte d'avant plutôt que dans la sienne */
+  /** Short: drawn at the bottom of the previous card rather than in its own */
   joins?: boolean;
 }
 
-/** Une page de plus sur chaque client : un onglet et une entrée du menu « Autres actions » */
+/** One more page on each client: a tab and an entry in the “More actions” menu */
 export interface LeadPage {
   /** /clients/12/<path> */
   path: string;
   label: string;
-  /** Dans le menu, si l'onglet est trop court pour être compris seul */
+  /** In the menu, if the tab is too short to be understood on its own */
   menuLabel?: string;
-  /** Place de départ : après cet onglet (info, record, sales, discussion, notes) ; après record sinon */
+  /** Starting position: after this tab (info, record, sales, discussion, notes); otherwise after record */
   after?: string;
   icon: IconName;
   component: Component;
 }
 
-/** Une page qui parle d'argent, à l'adresse `to` (/sales/…). Sans `category`, elle va dans l'espace Ventes. */
+/** A page about money, at the address `to` (/sales/…). Without `category`, it goes to the Sales workspace. */
 export interface SalesPage extends SectionEntry {
   component: Component;
-  /** Devant son nom dans le menu */
+  /** Before its name in the menu */
   icon?: IconName;
-  /** L'espace où elle va, si ce n'est pas celui de son module */
+  /** The workspace it goes to, if not its module's */
   category?: SpaceCategory;
-  /** Place de départ : après cette page (deals, contracts…), la première qui existe ; à la fin sinon */
+  /** Starting position: after this page (deals, contracts…), the first one that exists; otherwise at the end */
   after?: string | readonly string[];
-  /** Pages ouvertes depuis elle : `path` part de son adresse. Un `:id(\\d+)` arrive en nombre. */
+  /** Pages opened from it: `path` starts from its address. A `:id(\\d+)` arrives as a number. */
   children?: readonly {
     path: string;
     component: Component;
     title: string;
-    /** Toujours les mêmes, à la place de ceux de l'adresse */
+    /** Always the same ones, in place of those from the address */
     props?: Record<string, unknown>;
   }[];
 }
 
-/** Une page de plus dans Réglages, à l'adresse `to` (/settings/…), dans le groupe de celle qu'elle suit (`after`) */
+/** One more page in Settings, at the address `to` (/settings/…), in the group of the one it follows (`after`) */
 export type SettingsPage = Omit<SalesPage, 'icon' | 'category'>;
 
-/** Ce qui empêche de travailler, en haut de l'application, pour un administrateur */
+/** What stops work from happening, at the top of the app, for an administrator */
 export interface ModuleNotice {
   text: string;
   link: string;
@@ -143,7 +146,7 @@ export interface ModuleNotice {
   danger?: boolean;
 }
 
-/** Une ligne grise du fil d'un client */
+/** A grey line in a client's timeline */
 export interface EventLine {
   title: string;
   icon?: IconName;
@@ -151,109 +154,113 @@ export interface EventLine {
   danger?: boolean;
 }
 
-/** Une colonne de plus dans le tableau, et l'ordre qui va avec */
+/** One more column in the table, and the sort order that goes with it */
 export interface LeadColumn {
   key: string;
   label: string;
-  /** En pixels */
+  /** In pixels */
   width: number;
-  /** Montrée tant qu'on n'a rien choisi */
+  /** Shown as long as nothing has been chosen */
   usual?: boolean;
   text: (lead: LeadSummary) => string;
   sort?: {
-    /** Null : toujours à la fin */
+    /** Null: always at the end */
     value: (lead: LeadSummary) => string | number | null;
     label: string;
     reversed: string;
-    /** Le plus grand d'abord */
+    /** Largest first */
     largestFirst?: boolean;
   };
 }
 
 /**
- * Un filtre de la liste des clients : dans le menu, dans une phrase (« chez Privateaser »), dans une liste enregistrée.
- * Éteint, le module laisse ces listes intactes : son filtre est sans effet jusqu'à son retour.
+ * A filter for the client list: in the menu, in a sentence (“at Privateaser”), in a saved list. When off, the module
+ * leaves these lists intact: its filter has no effect until it returns.
  */
 export interface LeadFilter {
-  /** Gardée dans les listes enregistrées, avec le nom du module */
+  /** Kept in saved lists, with the module name */
   key: string;
-  /** À quel module il est, quand un module en porte d'autres ; celui qui le déclare sinon */
+  /** Which module it belongs to, when a module carries others; otherwise the one declaring it */
   owner?: string;
   label: string;
   options: () => readonly { value: number | string; label: string; dot?: string }[];
-  /** Ce que ce client a, parmi les valeurs de `options` */
+  /** What this client has, among the values of `options` */
   values: (lead: LeadSummary) => readonly (number | string)[];
-  /** Compris dans la recherche écrite : « Chez Privateaser » ; le nom seul sinon */
+  /** Understood in typed search: “At Privateaser”; otherwise the name alone */
   say?: (name: string) => string;
-  /** Dans une adresse : `/clients?competitor=7` */
+  /** In an address: `/clients?competitor=7` */
   param?: string;
-  /** Avant la première liste : ce qu'il faut pour `options` */
+  /** Before the first list: what is needed for `options` */
   load?: () => Promise<void>;
 }
 
-/** Un lien que l'IA ou toi posez dans un e-mail ; la vraie adresse est mise à l'envoi (voir EmailToken côté serveur) */
+/**
+ * A link that you or the AI put in an e-mail; the real address is filled in on sending (see EmailToken on the server
+ * side)
+ */
 export interface UiEmailToken {
-  /** Repère écrit dans le texte gardé : `{{lien_de_la_page}}` */
+  /** Placeholder written in the saved text: `{{lien_de_la_page}}` */
   token: string;
-  /** Ce qu'on lit à la place en écrivant : « [lien de sa page] » */
+  /** What you read instead while writing: “[link to their page]” */
   words: string;
-  /** Dans l'aperçu, tant que le vrai lien n'existe pas */
+  /** In the preview, while the real link does not exist yet */
   pending: string;
   menu: { label: string; icon: IconName };
   canAdd: (lead: LeadDetail) => boolean;
-  /** Pourquoi l'e-mail ne peut pas partir avec ce lien */
+  /** Why the e-mail cannot go out with this link */
   problem?: (lead: LeadDetail) => { text: string; link?: MenuLink } | null;
-  /** Prévient quand on efface ce lien d'un texte qui l'avait */
+  /** Warns when this link is removed from a text that had it */
   lost?: (lead: LeadDetail) => string | null;
-  /** Avant l'envoi : refaire un lien qui manque ou qui a expiré */
+  /** Before sending: recreate a link that is missing or has expired */
   prepare?: (lead: LeadDetail) => Promise<LeadDetail | void>;
   value: (lead: LeadDetail) => string | null;
 }
 
-/** Un geste de plus dans le menu d'une vente : il ouvre une page */
+/** One more action in a sale's menu: it opens a page */
 export interface SaleLink {
   key: string;
   label: string;
   icon: IconName;
   adminOnly?: boolean;
-  /** Ouverte avec `?from=client` ou `?from=deals`, pour savoir où revenir */
+  /** Opened with `?from=client` or `?from=deals`, to know where to go back */
   to: string;
 }
 
-/** Ce que le journal dit d'un module. Lu même éteint : le passé reste lisible. */
+/** What the log says about a module. Read even when off: the past stays readable. */
 export interface ModuleJournal {
-  /** Nom de chaque geste : « Contrat validé » */
+  /** Name of each action: “Contract approved” */
   actions?: Readonly<Record<string, string>>;
-  /** Nom de chaque valeur (`sale.audited` côté serveur), et comment la lire */
+  /** Name of each value (`sale.audited` on the server side), and how to read it */
   fields?: Readonly<
     Record<
       string,
       {
         label: string;
-        /** Se lit comme ce champ d'une vente : lines, depositPercent, status… */
+        /** Reads like this field of a sale: lines, depositPercent, status… */
         like?: string;
         text?: (value: unknown) => string;
       }
     >
   >;
-  /** Une phrase de plus, d'après ce qui est noté à côté (`marks`) */
+  /** One more sentence, based on what is noted alongside (`marks`) */
   note?: (entry: AuditEntry) => string | null;
 }
 
-/** Sur une photo : une pastille, ou une phrase dans la visionneuse */
+/** On a photo: a pill, or a sentence in the viewer */
 export interface PhotoMark {
   tag?: { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' };
   note?: string;
 }
 
 /**
- * Endroits de l'interface où un module pose un composant. Sur un client, le composant lit sa fiche avec `useLead()`.
- * - `lead-nav` : au bout des onglets d'un client
- * - `record-top` : en haut de sa fiche, `RecordSlotProps` et `RecordSlotEmits`
- * - `budget-cells`, `budget-more` : dans Réglages → Modèles et budget, une limite de plus : `BudgetSlotProps`
- * - `sale-card` : sur une vente, dans la fiche du client : `SaleSlotProps` et `SaleSlotEmits`
- * - `modules-actions` : boutons en haut de Réglages → Modules
- * - `modules-top` : au-dessus de la liste des modules, même page
+ * Places in the interface where a module puts a component. On a client, the component reads its record with
+ * `useLead()`.
+ * - `lead-nav`: at the end of a client's tabs
+ * - `record-top`: at the top of their record, `RecordSlotProps` and `RecordSlotEmits`
+ * - `budget-cells`, `budget-more`: in Settings → Models and budget, one more limit: `BudgetSlotProps`
+ * - `sale-card`: on a sale, in the client's record: `SaleSlotProps` and `SaleSlotEmits`
+ * - `modules-actions`: buttons at the top of Settings → Modules
+ * - `modules-top`: above the module list, same page
  */
 export type UiSlot =
   | 'lead-nav'
@@ -264,93 +271,93 @@ export type UiSlot =
   | 'modules-actions'
   | 'modules-top'
   | 'module-actions'
-  /** Posé par un module dans une de ses pages : « <module>.<nom> », décrit dans son dossier `shared/` */
+  /** Placed by a module in one of its pages: “<module>.<name>”, described in its `shared/` folder */
   | `${string}.${string}`;
 
-/** Phrases d'aide que le noyau affiche à côté d'un champ, si un module a quelque chose à en dire */
+/** Help sentences the core shows next to a field, if a module has something to say about it */
 export type HintKey = 'phones' | 'emails' | 'room-prices' | 'hours' | 'amenities';
 
 export interface UiModule {
-  /** Le même que celui du manifeste et du dossier */
+  /** The same as in the manifest and the folder */
   id: string;
   leadPages?: readonly LeadPage[];
   leadCards?: readonly LeadCard[];
   navPages?: readonly NavPage[];
   panel?: SidePanel;
-  /** Dans ⌘K, sous les clients et les pages. `typed` : ce qui est écrit, jamais vide */
+  /** In ⌘K, below clients and pages. `typed`: what is written, never empty */
   commands?: (typed: string) => { title: string; entries: Command[] };
   salesPages?: readonly SalesPage[];
   settingsPages?: readonly SettingsPage[];
   saleLinks?: (sale: Sale) => readonly SaleLink[];
   journal?: ModuleJournal;
-  /** Pages à part, à leur propre adresse. Module éteint : elles renvoient à l'accueil. */
+  /** Standalone pages, at their own address. Module off: they redirect to the home page. */
   routes?: readonly RouteRecordRaw[];
-  /** Raccourcis à côté des filtres de la liste des clients */
+  /** Shortcuts next to the client list filters */
   listLinks?: readonly (MenuLink & { icon: IconName })[];
   slots?: Partial<Record<UiSlot, Component>>;
-  /** Fonctions prêtées aux autres modules : `service('<module>.<nom>')` */
+  /** Functions lent to other modules: `service('<module>.<name>')` */
   services?: Partial<DecrocheUiServices>;
-  /** Montré dans Réglages → Modules, sous le module : comment le brancher, ses réglages */
+  /** Shown in Settings → Modules, under the module: how to connect it, its settings */
   settings?: Component;
   notices?: () => ModuleNotice[];
-  /** Au démarrage, toutes les dix secondes et en revenant sur la page : relire ce qui avance tout seul, s'il y a lieu */
+  /** At startup, every ten seconds and on returning to the page: reread whatever progresses on its own, if needed */
   refresh?: () => void;
   moreClients?: MoreClients;
   keys?: () => readonly ServerKey[];
   aiTasks?: readonly AiTaskRow[];
-  /** Il note les clients (`lead.score` côté serveur) : la colonne « Score » et son tri se montrent */
+  /** It scores clients (`lead.score` on the server side): the “Score” column and its sort are shown */
   scores?: boolean;
-  /** D'où vient ce client, au bas de son établissement, et sa page Google Maps si elle est connue */
+  /** Where this client comes from, at the bottom of their business page, and their Google Maps page if known */
   origin?: (lead: LeadDetail) => { link: MenuLink; mapsUrl: string | null } | null;
   hints?: Partial<Record<HintKey, string>>;
   columns?: readonly LeadColumn[];
   filters?: readonly LeadFilter[];
   photoMark?: (lead: LeadDetail, url: string) => PhotoMark | null;
   emailTokens?: readonly UiEmailToken[];
-  /** Image ajoutée au premier e-mail automatique, pour l'aperçu */
+  /** Image added to the first automatic e-mail, for the preview */
   emailImage?: (lead: LeadDetail) => Promise<{ url: string; alt: string } | null>;
   thread?: {
-    /** Ligne pour un événement du journal ; undefined : il n'est pas à ce module */
+    /** Line for a log event; undefined: it does not belong to this module */
     say: (event: LeadEvent) => EventLine | null | undefined;
-    /** Déjà dit par une autre ligne. `near` : deux moments à moins de cinq minutes ; `sentAt` : e-mails partis */
+    /** Already said by another line. `near`: two moments less than five minutes apart; `sentAt`: e-mails sent */
     isEcho?: (
       event: LeadEvent,
       context: { lead: LeadDetail; sentAt: string[]; near: (a: string, b: string) => boolean },
     ) => boolean;
   };
-  /** À côté de son premier numéro */
+  /** Next to their first number */
   mainPhoneHint?: (lead: LeadDetail) => string | null;
-  /** Première phrase au téléphone quand il connaît déjà ton offre. `who` : « Camille » précédé d'une espace, ou vide */
+  /** First sentence on the phone when they already know your offer. `who`: “Camille” preceded by a space, or empty */
   opening?: (lead: LeadDetail, who: string) => string | null;
-  /** Il est client : ce qu'on en dit à la place de « C'est un client. » */
+  /** They are a client: what is said instead of “This is a client.” */
   wonText?: (lead: LeadDetail) => string | null;
-  /** Un travail tourne pour lui : sa fiche se relit toute seule jusqu'à la fin */
+  /** A job is running for them: their record reloads on its own until it ends */
   isWorking?: (lead: LeadDetail) => boolean;
-  /** Il vient de refuser. Renvoie la fiche si elle a changé. */
+  /** They just refused. Returns the record if it changed. */
   onRefused?: (lead: LeadDetail, reason: string) => Promise<LeadDetail | null>;
-  /** Une phrase de plus avant de le supprimer */
+  /** One more sentence before deleting them */
   deleteWarning?: (lead: LeadDetail) => string | null;
 }
 
 export interface RecordSlotProps {
   record: NonNullable<LeadDetail['record']>;
-  /** Des changements attendent d'être enregistrés */
+  /** Changes are waiting to be saved */
   dirty: boolean;
 }
 export interface RecordSlotEmits {
-  /** Montrer un champ de la fiche */
+  /** Show a field of the record */
   show: [field: string];
-  /** Enregistrer, puis aller à cette adresse */
+  /** Save, then go to this address */
   leave: [to: string];
 }
 
 export interface SaleSlotProps {
   sale: Sale;
-  /** Un geste est en cours sur cette vente */
+  /** An action is in progress on this sale */
   busy: boolean;
 }
 export interface SaleSlotEmits {
-  /** À relire */
+  /** To review */
   changed: [];
 }
 
@@ -359,5 +366,5 @@ export interface BudgetSlotProps {
   save: (fields: Partial<AppSettings>) => Promise<void>;
 }
 
-/** Garde les types sans rien changer : `export default defineUiModule({ … })` */
+/** Keeps the types without changing anything: `export default defineUiModule({ … })` */
 export const defineUiModule = (module: UiModule): UiModule => module;

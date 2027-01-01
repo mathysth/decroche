@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Instructions : tout ce que l'IA fait, puis une tâche à la fois (`?prompt=call_script`) */
+/** Instructions: everything the AI does, then one task at a time (`?prompt=call_script`) */
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Envois automatiques, la salle de contrôle : est-ce que ça part, d'où, quand, et ce qui attend quelqu'un. On valide
- * surtout depuis la boîte des clients ; ici on en valide plusieurs d'un coup.
+ * Automatic sending, the control room: is it going out, from where, when, and what is waiting for someone. Approval
+ * mostly happens from the clients' mailbox; here you approve several at once.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -45,13 +45,13 @@ onUnmounted(() => window.clearInterval(timer));
 const state = computed(() => sendingState(outbox.value!, isAdmin.value, departure));
 const boxes = computed(() => mailboxesState(outbox.value!.mailboxes));
 const several = computed(() => outbox.value!.mailboxes.length > 1);
-/** Les dates prévues ne tiennent plus : tout attend la fin de la pause, celle des envois ou celle des boîtes */
+/** Scheduled dates no longer hold: everything waits for the end of the pause, of sending or of the mailboxes */
 const onHold = computed(
   () => outbox.value!.settings.paused || !outbox.value!.mailboxes.some(({ active }) => active),
 );
 const failed = computed(() => outbox.value!.recent.filter(({ status }) => status === 'failed'));
 const past = computed(() => outbox.value!.recent.filter(({ status }) => status !== 'failed'));
-/** Un administrateur les lit, et les change, en bas de la page */
+/** An administrator reads them, and changes them, at the bottom of the page */
 const hours = computed(() =>
   tr('Du lundi au vendredi, de {start} à {end}, heure de Paris', {
     start: clock(outbox.value!.settings.windowStart),
@@ -60,13 +60,13 @@ const hours = computed(() =>
 );
 const refusals = ref(new Map<number, string>());
 
-/** La boîte des clients et la navigation comptent aussi ce qui attend une validation */
+/** The clients' mailbox and the navigation also count what is awaiting approval */
 function refreshElsewhere(): void {
   void loadLeads();
   void refreshSummary();
 }
 
-/* ---- Valider, retirer ----------------------------------------------------------------------------------------------- */
+/* ---- Approve, remove ------------------------------------------------------------------------------------------------ */
 async function approve(emails: OutgoingEmailView[]): Promise<void> {
   if (
     emails.length > 1 &&
@@ -111,7 +111,7 @@ function sayApproved(emails: OutgoingEmailView[]): void {
   toast(approvedText(emails), 'ok', undefined, others.length ? undefined : undo);
 }
 
-/** Retirer se rattrape : les textes restent choisis pour ce client, on peut les remettre à valider */
+/** Removing can be undone: the texts stay chosen for this client, they can be put back for approval */
 async function remove(
   { id, leadId, leadName }: OutgoingEmailView,
   { andPutBack = false } = {},
@@ -137,7 +137,7 @@ async function putBack(leadId: number): Promise<void> {
   refreshElsewhere();
 }
 
-/* ---- Arrêter, réessayer ----------------------------------------------------------------------------------------------- */
+/* ---- Stop, retry ------------------------------------------------------------------------------------------------------ */
 async function stop({ id, leadName }: OutgoingEmailView): Promise<void> {
   const ok = await confirmAction({
     title: tr('Arrêter d’écrire à {name} ?', { name: leadName }),
@@ -162,12 +162,12 @@ async function retry({ id }: OutgoingEmailView): Promise<void> {
   toast(at ? tr('Nouvel essai {when}.', { when: departure(at) }) : tr('C’est noté'));
 }
 
-/* ---- Réglages --------------------------------------------------------------------------------------------------------- */
+/* ---- Settings --------------------------------------------------------------------------------------------------------- */
 async function save(fields: Partial<SendingSettings>): Promise<void> {
   outbox.value = await api.put<OutboxResponse>('/outbox/settings', fields);
   void refreshSummary();
 }
-/** Un e-mail parti ne se rattrape pas : ceux que la pause a mis en retard repartent dans la minute, on le dit avant */
+/** A sent e-mail cannot be recalled: those delayed by the pause go out within a minute, we say so beforehand */
 async function setSending(on: boolean): Promise<void> {
   const late = outbox.value!.scheduled.filter(
     ({ dryRun, scheduledFor }) => !dryRun && !!scheduledFor && new Date(scheduledFor) <= new Date(),

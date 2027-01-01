@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'il y a chez un lieu : replié, ce qui est coché se lit d'un coup d'œil */
+/** What a venue has: collapsed, what is checked reads at a glance */
 import { computed } from 'vue';
 
 import { formatter } from '../../../../shared/base';

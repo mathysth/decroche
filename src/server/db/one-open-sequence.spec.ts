@@ -1,4 +1,4 @@
-/** Migration « one-open-sequence » : une seule séquence ouverte par prospect, sans rien perdre */
+/** “one-open-sequence” migration: a single open sequence per lead, without losing anything */
 import { DatabaseSync } from 'node:sqlite';
 
 import { expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { migrate } from './index.js';
 it('garde la plus récente et arrête les autres', () => {
   const database = new DatabaseSync(':memory:');
   migrate(database);
-  // Retour juste avant la migration
+  // Back to just before the migration
   database.exec(
     "DROP INDEX email_sequences_one_open; DELETE FROM schema_migrations WHERE name = 'one-open-sequence';",
   );

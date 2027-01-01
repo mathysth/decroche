@@ -1,11 +1,11 @@
 <script setup lang="ts">
-/** Les lettres : un numéro qui défile en grand, puis la police et ses trois graisses */
+/** The letters: a number scrolling by in large, then the font and its three weights */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
 import { tone } from './sound';
 
-/** Numéros réservés à la fiction par l'Arcep : ils n'appartiennent à personne */
+/** Numbers reserved for fiction by the Arcep: they belong to nobody */
 const BOOK = [
   { name: 'Château de Mirebelle', phone: '06 39 98 10 24' },
   { name: 'Péniche Alma', phone: '06 39 98 47 03' },

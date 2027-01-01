@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce que tu vends, et pour chaque produit les champs à remplir client par client : ils servent ensuite à chercher ses
- * clients. Archiver un produit le retire des choix sans toucher aux clients ni aux ventes qui l'ont.
+ * What you sell, and for each product the fields to fill in client by client: they are then used to search for its
+ * clients. Archiving a product removes it from the choices without touching the clients or sales that have it.
  */
 import { computed, nextTick, ref } from 'vue';
 
@@ -26,7 +26,7 @@ import LoadState from '../shared/LoadState.vue';
 import FieldDialog from './FieldDialog.vue';
 import ProductBlock from './ProductBlock.vue';
 
-/** Les nombres de chaque champ se comptent sur la liste des clients : sans elle, ils seraient faux */
+/** Each field's numbers are counted from the client list: without it, they would be wrong */
 async function readClients(): Promise<true> {
   await loadLeads();
   if (leadsError.value) throw new Error(leadsError.value);
@@ -48,14 +48,14 @@ const found = computed(() => {
   );
 });
 
-/* ---- Produits ---- */
+/* ---- Products ---- */
 const editing = ref<Product | 'new' | null>(null);
 async function saved(id: number): Promise<void> {
   const added = editing.value === 'new';
   editing.value = null;
   toast(added ? tr('Ajouté') : tr('Enregistré'));
   if (!added) return;
-  // La liste est rangée par nom : on montre où il est arrivé
+  // The list is sorted by name: we show where it landed
   text.value = '';
   await nextTick();
   revealInScrollArea(document.getElementById(`product-${id}`), 'center');
@@ -76,8 +76,8 @@ async function archive(product: Product, value: boolean): Promise<void> {
     });
 }
 
-/* ---- Champs ---- */
-/** Sans identifiant : un nouveau */
+/* ---- Fields ---- */
+/** Without an id: a new one */
 type FieldInput = Omit<ProductField, 'id'> & { id?: string };
 const editingField = ref<{ product: Product; field: ProductField | null } | null>(null);
 
@@ -90,7 +90,7 @@ const filledCount = (product: Product, field: ProductField | null) =>
       })
     : 0;
 
-/** Le serveur remplace tout le produit : on repart de sa dernière version */
+/** The server replaces the whole product: we start from its latest version */
 async function saveFields(
   id: number,
   change: (fields: ProductField[]) => FieldInput[],
@@ -116,7 +116,7 @@ async function saveField(input: Omit<ProductField, 'id'>): Promise<void> {
 }
 
 async function removeField(product: Product, field: ProductField): Promise<void> {
-  // Quelqu'un a pu le remplir depuis l'ouverture de la page : on recompte avant d'effacer
+  // Someone may have filled it in since the page was opened: we recount before deleting
   if (!(await run('fields', readClients))) return;
   const count = filledCount(product, field);
   const ok =
@@ -143,7 +143,7 @@ async function removeField(product: Product, field: ProductField): Promise<void>
     tr('Champ retiré'),
     'ok',
     undefined,
-    // Sans réponse à perdre, le remettre ne coûte rien
+    // With no response to lose, putting it back costs nothing
     count
       ? undefined
       : { label: tr('Annuler'), run: () => void run('fields', () => saveFields(product.id, back)) },

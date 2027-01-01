@@ -1,4 +1,4 @@
-/** Les colonnes des étapes : chaque client de la liste, dans l'ordre de la liste, rangé où il en est. */
+/** The stage columns: each client of the list, in list order, placed where they stand. */
 import type { LeadSummary } from '../../../shared/types';
 import type { Step } from '../../pipeline';
 
@@ -6,13 +6,13 @@ export interface Lane {
   step: Step;
   leads: LeadSummary[];
 }
-/** Le dernier client déplacé. `to` : l'étape choisie, le temps que le serveur réponde ; ensuite son statut suffit. */
+/** The last client moved. `to`: the chosen stage, until the server replies; after that their status is enough. */
 export interface Moved {
   id: number;
   to: string | null;
 }
 
-/** Un client qu'on vient de déplacer est en tête de sa colonne : on le retrouve là où on l'a mis */
+/** A client just moved is at the top of their column: you find them where you put them */
 export function lanesOf(
   list: readonly LeadSummary[],
   steps: readonly Step[],
@@ -24,7 +24,7 @@ export function lanesOf(
   );
   const chosen = lanes.find(({ step }) => step.key === moved.to);
   for (const lead of list) {
-    // Un statut inconnu va dans la première étape, comme `stepOf`
+    // An unknown status goes into the first stage, like `stepOf`
     const own = byStatus.get(lead.status) ?? lanes[0]!;
     if (lead.id === moved.id) (chosen ?? own).leads.unshift(lead);
     else own.leads.push(lead);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Quand il a fini, ou s'il s'est arrêté avant : ce qu'il rapporte, pourquoi, et de quoi reprendre */
+/** When it has finished, or if it stopped early: what it brings back, why, and a way to resume */
 import { computed, ref } from 'vue';
 
 import { formatMoney, isAdmin, tr } from '../../../../sdk/ui';
@@ -12,19 +12,19 @@ import RunDetails from './RunDetails.vue';
 const props = defineProps<{
   search: DiscoverySearchDetail;
   busy: boolean;
-  /** Rien d'autre à faire ici : reprendre devient le bouton principal */
+  /** Nothing else to do here: resume becomes the main button */
   main: boolean;
 }>();
 const emit = defineEmits<{ resume: []; cap: [usd: number | null]; reload: [] }>();
 
 const open = ref(false);
 const halted = computed(() => isHalted(props.search.status));
-/** Rien ne repart tant que sa dépense maximum n'a pas monté */
+/** Nothing starts again until its maximum spend has been raised */
 const spent = computed(() => isSpent(props.search));
 const monthSpent = computed(
   () => props.search.status === 'stopped_budget' && !hitItsCap(props.search),
 );
-/** Arrêté sans rien rapporter : dire pourquoi suffit */
+/** Stopped without bringing anything back: saying why is enough */
 const found = computed(() =>
   halted.value && !props.search.counts.total ? null : foundText(props.search.items),
 );

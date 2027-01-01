@@ -1,4 +1,4 @@
-/** Entreprise d'un prospect : son SIRET, sinon ses mentions légales, sinon à choisir parmi des homonymes */
+/** A lead's company: its SIRET, otherwise its legal notice, otherwise to be chosen among namesakes */
 import type { CompanyCandidate, CompanyInfo } from '../../../shared/company.js';
 import { getLeadRow, leadCompany, leadRecord, updateLead } from '../../db/leads.js';
 import { siteKey } from '../../../shared/normalize.js';
@@ -14,7 +14,7 @@ function targetOf(id: number): CompanyTarget {
   const names = [record?.legalName, row.name ?? record?.name].filter((name) => !!name);
   return {
     names: [...new Set(names as string[])],
-    // Page chez un hébergeur partagé (facebook.com/…) : les mentions légales sont celles de l'hébergeur
+    // Page on a shared host (facebook.com/…): the legal notice is the host's
     website: siteKey(row.website)?.includes('/') ? null : row.website,
     city: row.city ?? record?.city ?? null,
   };
@@ -25,11 +25,11 @@ const companyOfSiret = async (id: number): Promise<CompanyInfo | null> => {
   return siret ? readCompany(siret.slice(0, 9)) : null;
 };
 
-/** Relie l'entreprise si elle est certaine ; sinon renvoie celles à proposer */
+/** Links the company if it is certain; otherwise returns those to suggest */
 export async function findLeadCompany(id: number): Promise<CompanyCandidate[]> {
   const current = leadCompany(getLeadRow(id));
   const known = await companyOfSiret(id);
-  // Déjà reliée à celle de son SIRET : la recherche relancée sert à en choisir une autre
+  // Already linked to the one from its SIRET: rerunning the search is for choosing another
   const { company, candidates } =
     known && known.siren !== current?.siren
       ? { company: known, candidates: [] }
@@ -38,7 +38,7 @@ export async function findLeadCompany(id: number): Promise<CompanyCandidate[]> {
   return candidates;
 }
 
-/** Après la lecture de son site : relie l'entreprise si elle est certaine, sans remplacer celle déjà reliée */
+/** After reading its site: links the company if it is certain, without replacing the one already linked */
 export async function linkLeadCompany(id: number): Promise<void> {
   if (getLeadRow(id).company_json) return;
   const company = (await companyOfSiret(id)) ?? (await certainCompany(targetOf(id)));

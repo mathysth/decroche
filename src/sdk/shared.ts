@@ -1,6 +1,6 @@
-/** Ce qu'un module peut importer du noyau dans `shared/` et `ui/` : types, textes, petites fonctions pures */
+/** What a module may import from the core in `shared/` and `ui/`: types, texts, small pure functions */
 export * from '../shared/modules.js';
-/** Le core : ce que l'application sait faire, sous un nom, avec le droit que chaque méthode demande */
+/** The core: what the application can do, under a name, with the permission each method requires */
 export * from '../shared/core.js';
 export * from '../shared/files.js';
 export type { EventData, ModuleEvent, ModuleEventName } from '../shared/module-links.js';
@@ -23,14 +23,14 @@ export * from '../shared/phones.js';
 export * from '../shared/money.js';
 export type * from '../shared/types.js';
 export { EMAIL_VARIANTS, TEXT_KIND_LABELS } from '../shared/types.js';
-/** Français ou anglais, d'après les mots d'un texte */
+/** French or English, based on the words of a text */
 export { languageOf, type EmailOpens } from '../shared/email-tracking.js';
 export type { OutboxResponse, OutgoingEmailView } from '../shared/outbox.js';
 export type { EmailContext } from '../shared/outbox.js';
 export * from '../shared/module-settings.js';
 export { CALL_OUTCOMES, CALL_OUTCOME_LABELS } from '../shared/types.js';
 export { parseRichText, type RichBlock, type RichSpan } from '../shared/rich-text.js';
-/** Ventes : comment un prix se répète, où en est une vente, ce qu'on compte vendre */
+/** Sales: how a price recurs, where a sale stands, what we expect to sell */
 export {
   BILLING_LABELS,
   BILLINGS,
@@ -44,7 +44,7 @@ export {
   type SalePayment,
   type SaleSchedule,
 } from '../shared/sales.js';
-/** Étape d'un client et prochaine chose à faire */
+/** A client's stage and the next thing to do */
 export { isFirstCall, stageOf, todosOf } from '../shared/stages.js';
 export { EMPTY_FILTERS, type LeadView } from '../shared/views.js';
 export { USER_ROLE_LABELS, type CurrentUser } from '../shared/accounts.js';
@@ -65,15 +65,18 @@ export {
 } from '../shared/normalize.js';
 export { JOURNEYS, type Journey } from '../shared/outbox.js';
 export type { SalesPlan } from '../shared/sales.js';
-/** Espaces du menu où une page peut aller */
+/** Menu spaces a page can go into */
 export { SPACE_CATEGORIES, type SpaceCategory } from '../shared/spaces.js';
-/** Lire et écrire un CSV ; `toCsv` désamorce ce qu'un tableur prendrait pour une formule */
+/** Read and write a CSV; `toCsv` defuses anything a spreadsheet would take for a formula */
 export { parseCsv, toCsv } from '../shared/csv.js';
-/** Les douze couleurs des statuts et des étiquettes */
+/** The twelve colors of statuses and labels */
 export { STATUS_PALETTE } from '../shared/statuses.js';
-/** Minuscules, sans accent ni ponctuation : pour comparer des noms */
+/** Lowercase, without accents or punctuation: for comparing names */
 export { simplifyText } from '../shared/normalize.js';
-/** Le kit des modules écrits dans l'application, et ce que se disent leur page isolée et la page autour */
+/**
+ * The kit for modules written in the application, and what their isolated page and the surrounding page say to each
+ * other
+ */
 export type { MailLine } from '../shared/mail.js';
 export * from '../shared/kit.js';
 export * from '../shared/module-frame.js';

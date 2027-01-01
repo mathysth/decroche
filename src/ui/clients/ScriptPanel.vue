@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Son script d'appel, à côté de la conversation : quoi dire, dans l'ordre, et quoi répondre aux objections */
+/** Their call script, next to the conversation: what to say, in order, and how to answer objections */
 import { computed, onBeforeUnmount } from 'vue';
 
 import { parseCallScript, type CallScriptSectionId } from '../../shared/call-script';
@@ -20,7 +20,7 @@ const { act, busy } = ctx;
 const lead = computed(() => ctx.lead.value as LeadDetail);
 const path = computed(() => `/leads/${lead.value.id}`);
 const script = computed(() => lead.value.texts.find(({ kind }) => kind === 'call_script') ?? null);
-/** Sans titres (écrit à la main, ou d'avant) : le texte tel quel */
+/** Without headings (written by hand, or older): the text as is */
 const sections = computed(() => (script.value ? parseCallScript(script.value.body) : null));
 const HINTS: Partial<Record<CallScriptSectionId, string>> = {
   opener: tr('3 à 5 secondes, puis on attend la réponse'),
@@ -28,7 +28,7 @@ const HINTS: Partial<Record<CallScriptSectionId, string>> = {
   close: tr('On demande, puis on se tait'),
 };
 
-/* ---- L'écrire ------------------------------------------------------------------------------------------------------- */
+/* ---- Write it ------------------------------------------------------------------------------------------------------- */
 const blocked = computed(() => lead.value.blockedBy.length > 0);
 const reading = computed(
   () => lead.value.jobState === 'queued' || lead.value.jobState === 'running',
@@ -49,8 +49,8 @@ function readSite(): void {
   void act('collect', () => api.post<LeadDetail>(`${path.value}/collect`, { mode: 'collect' }));
 }
 
-/* ---- Le changer ----------------------------------------------------------------------------------------------------- */
-/** Gardé tant qu'il n'est pas enregistré, même si on change de client */
+/* ---- Change it ------------------------------------------------------------------------------------------------------ */
+/** Kept as long as it isn't saved, even when switching clients */
 const draft = computed({
   get: () => scripts.value[lead.value.id] ?? null,
   set: (text) => {

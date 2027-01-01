@@ -1,4 +1,4 @@
-/** Clients supprimés, à récupérer (chacun les siens), et journal des gestes sensibles (administrateurs) */
+/** Deleted clients, to be recovered (each person their own), and log of sensitive actions (admins) */
 import { Router } from 'express';
 
 import { auditPage } from '../db/audit.js';

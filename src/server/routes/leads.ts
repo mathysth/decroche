@@ -119,7 +119,7 @@ import { usualKind } from '../../shared/trade.js';
 export const leadsRouter = Router();
 leadsRouter.param('id', leadParamGuard);
 
-/** Boîtes d'où la personne connectée peut lui écrire */
+/** Mailboxes the signed-in person can write to them from */
 const sendFrom = (id: number): LeadDetail['sendFrom'] =>
   automaticSendingReady()
     ? mailboxesFor(id, currentUser()).map((box) => ({
@@ -138,7 +138,8 @@ function phoneToCall(row: LeadRow): string | null {
 }
 
 /**
- * Tous les numéros du prospect : celui du fichier importé, puis ceux de la fiche , sans doublon une fois normalisés
+ * All the lead's numbers: the one from the imported file, then those from the record, without duplicates once
+ * normalized
  */
 function phonesToCall(row: LeadRow): LeadDetail['phonesToCall'] {
   const record = leadRecord(row);
@@ -187,14 +188,14 @@ export function leadDetail(id: number): LeadDetail {
 }
 
 const ListQuery = z.object({
-  /** Clé d'un statut */
+  /** Key of a status */
   status: z.string().max(40).optional(),
   q: z.string().max(200).optional(),
-  /** Admin : « Assigné à » un compte (identifiant) ou à personne (`none`) */
+  /** Admin: “Assigned to” an account (identifier) or nobody (`none`) */
   assignedTo: z.union([z.literal('none'), z.coerce.number().int().positive()]).optional(),
 });
 
-/** Filtre des listes : un commercial ne voit que ses prospects, quel que soit le filtre demandé */
+/** List filter: a salesperson only sees their leads, whatever filter is requested */
 function scopedFilter(filter: LeadFilter): LeadFilter {
   const scope = salesScope();
   return scope === null ? filter : { ...filter, assignedTo: scope };
@@ -210,7 +211,7 @@ leadsRouter.post('/ai-search', async (req, res) => {
     z.object({ query: z.string().trim().min(1).max(1000), mode: z.enum(AI_SEARCH_MODES) }),
     req.body,
   );
-  // Avant l'appel payant : sans compte, on ne pourrait pas garder la recherche
+  // Before the paid call: without an account, the search could not be kept
   const owner = userId();
   const scope = salesScope();
   let view: LeadView;
@@ -223,7 +224,7 @@ leadsRouter.post('/ai-search', async (req, res) => {
   res.json({ view, views: listViews(owner) });
 });
 
-/** Attribue des prospects à un compte actif, ou à personne (admin) */
+/** Assigns leads to an active account, or to nobody (admin) */
 leadsRouter.post('/assign', requireAdmin, (req, res) => {
   const body = parseBody(
     z.object({
@@ -243,7 +244,7 @@ leadsRouter.post('/assign', requireAdmin, (req, res) => {
   res.json({ changed: changed.length, leads: body.ids.map((id) => toSummary(getLeadRow(id))) });
 });
 
-/** CSV des prospects affichés, réservé à l'admin comme les autres exports de prospects */
+/** CSV of the displayed leads, reserved for the admin like other lead exports */
 leadsRouter.post('/export', requireAdmin, (req, res) => {
   const { ids } = parseBody(
     z.object({ ids: z.array(z.number().int().positive()).min(1).max(5000) }),
@@ -254,7 +255,7 @@ leadsRouter.post('/export', requireAdmin, (req, res) => {
 
 leadsRouter.get('/:id', async (req, res) => {
   const id = idParam(req);
-  // Un module peut renouveler ce qui expire (un lien d'aperçu…) ; un échec ne bloque pas la fiche
+  // A module can renew what expires (a preview link…); a failure does not block the record
   await beforeLeadOpens(id);
   res.json(leadDetail(id));
 });
@@ -270,31 +271,33 @@ const PatchSchema = z.object({
   name: nullableText(120).optional(),
   website: nullableText(300).optional(),
   email: nullableText(254).optional(),
-  /** Sans fiche, plusieurs numéros peuvent tenir dans ce champ */
+  /** Without a record, several numbers can fit in this field */
   phone: nullableText(160).optional(),
   city: nullableText(120).optional(),
   notes: nullableText(5000).optional(),
-  /** Clé d'un statut de l'admin */
+  /** Key of an admin status */
   status: z
     .string()
     .max(40)
     .refine((key) => isStatusKey(key), 'Statut inconnu : recharge la page.')
     .optional(),
-  /** `status` se coche à côté des autres, au lieu de les remplacer */
+  /** `status` is checked alongside the others, instead of replacing them */
   addStatus: z.boolean().optional(),
-  /** Décoche un de ses statuts */
+  /** Unchecks one of their statuses */
   removeStatus: z.string().max(40).optional(),
-  /** Son dossier est fermé : on n'attend plus sa réponse */
+  /** Their file is closed: we no longer wait for their reply */
   stopWaiting: z.literal(true).optional(),
   nextActionAt: z.string().datetime({ offset: true }).nullable().optional(),
   emailDueAt: z.string().datetime({ offset: true }).nullable().optional(),
-  /** Il a reçu le lien : se coche à la main quand il est parti autrement que par l'application. Une date : ce jour-là */
+  /**
+   * They received the link: checked by hand when it went out other than through the application. A date: on that day
+   */
   linkSent: z.union([z.boolean(), z.string().datetime({ offset: true })]).optional(),
-  /** Étape choisie exprès : elle remplace « Intéressé », et aucun appel n'est noté */
+  /** Stage chosen on purpose: it replaces “Interested”, and no call is logged */
   exact: z.boolean().optional(),
-  /** Parcours */
+  /** Journey */
   journey: z.enum(JOURNEYS).optional(),
-  /** Raison du refus, avec le passage à « Pas intéressé » */
+  /** Refusal reason, with the move to “Not interested” */
   statusNote: z
     .object({
       note: z.string().trim().min(1).max(STATUS_NOTE_MAX),
@@ -303,14 +306,14 @@ const PatchSchema = z.object({
     .optional(),
 });
 
-/** Statuts qui sont l'issue d'un appel : y passer à la main compte un appel */
+/** Statuses that are the outcome of a call: moving to one by hand counts a call */
 const CALL_RESULT_ROLES: readonly string[] = CALL_OUTCOMES.filter((outcome) => outcome !== 'autre');
-/** Délai dans lequel un appel déjà noté couvre le changement de statut (pas de doublon) */
+/** Window in which an already logged call covers the status change (no duplicate) */
 const CALL_DEDUP_MS = 10 * 60_000;
 
 /**
- * Passer un prospect en « Pas de réponse », « Rappeler », « Intéressé » ou « Pas intéressé » depuis le menu de
- * statut, c'est qu'on vient de l'appeler : l'appel est noté pour la page Appels, sauf s'il l'a déjà été juste avant.
+ * Moving a lead to “No answer”, “Call back”, “Interested” or “Not interested” from the status menu means we just called
+ * them: the call is logged for the Calls page, unless it already was just before.
  */
 function callFromStatus(leadId: number, role: string): number | null {
   if (!CALL_RESULT_ROLES.includes(role)) return null;
@@ -328,7 +331,10 @@ leadsRouter.patch('/:id', (req, res) => {
   res.json({ ...leadDetail(id), undoId });
 });
 
-/** Corrige un client ou change son étape, avec tout ce que ça entraîne. Rend de quoi annuler un changement d'étape. */
+/**
+ * Corrects a client or changes their stage, with everything that entails. Returns what is needed to undo a stage
+ * change.
+ */
 export function changeLead(id: number, changes: unknown): number | undefined {
   const before = getLeadRow(id);
   const previousStatus = before.status;
@@ -338,7 +344,7 @@ export function changeLead(id: number, changes: unknown): number | undefined {
   if (body.email && !normalizeEmail(body.email))
     throw new BadRequestError('Adresse e-mail invalide');
   const role = body.status ? roleOf(body.status) : null;
-  // Un prospect intéressé qu'on doit rappeler reste intéressé
+  // An interested lead that we must call back stays interested
   const kept = !!role && !body.exact && keepsStatus(roleOf(previousStatus), role);
   const closes = !!role && (CLOSED_FOR_SENDING as readonly string[]).includes(role);
   const added = !!body.status && !!body.addStatus;
@@ -358,7 +364,7 @@ export function changeLead(id: number, changes: unknown): number | undefined {
       ...(keys
         ? statusFields(keys)
         : { status: kept ? undefined : (body.status as StatusKey | undefined) }),
-      // Un refus lève ce qui était prévu, sauf si on redonne une date dans le même geste
+      // A refusal clears what was planned, unless a date is given again in the same action
       next_action_at:
         body.nextActionAt ??
         (kept && role === 'pas_de_reponse'
@@ -372,7 +378,7 @@ export function changeLead(id: number, changes: unknown): number | undefined {
       journey: body.journey,
       awaiting_since: body.stopWaiting ? null : undefined,
     });
-    // Prospect clos à la main : la séquence automatique s'arrête. Selon le comportement du statut
+    // Lead closed by hand: the automatic sequence stops. Depending on the status behavior
     if (closes)
       stopOpenSequence(id, role === 'ne_plus_contacter' ? 'do_not_contact' : 'lead_closed');
     const callId =
@@ -399,7 +405,7 @@ export function changeLead(id: number, changes: unknown): number | undefined {
       refused,
     };
   };
-  // Un changement d'étape s'annule comme un appel noté
+  // A stage change is undone like a logged call
   if ((body.status && body.status !== previousStatus) || body.removeStatus || body.stopWaiting)
     return withUndo(id, statusLabel(body.status ?? body.removeStatus ?? previousStatus), apply);
   transaction(apply);
@@ -434,7 +440,7 @@ leadsRouter.put('/:id/record', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Tags du prospect : remplace la liste entière */
+/** Lead tags: replaces the whole list */
 leadsRouter.put('/:id/tags', (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
@@ -446,7 +452,7 @@ leadsRouter.put('/:id/tags', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Retire un numéro, de l'import comme de la fiche : gardé d'un côté, il reviendrait dans la liste */
+/** Removes a number, from the import as from the record: kept on one side, it would come back in the list */
 leadsRouter.post('/:id/phones/remove', (req, res) => {
   const id = idParam(req);
   const row = getLeadRow(id);
@@ -463,7 +469,7 @@ leadsRouter.post('/:id/phones/remove', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Ses adresses e-mail : en ajoute une, en retire une, ou choisit celle à qui on écrit */
+/** Their email addresses: adds one, removes one, or chooses the one we write to */
 const EmailText = z.string().trim().min(1).max(254);
 const EmailChangeBody = z.union([
   z.object({ add: EmailText }).strict(),
@@ -490,7 +496,7 @@ leadsRouter.patch('/:id/emails', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** À qui est ce numéro ou cette adresse : « Anne », « Justine ». Vide : on efface le nom. */
+/** Who this number or address belongs to: “Anne”, “Justine”. Empty: the name is cleared. */
 leadsRouter.put('/:id/contact-names', (req, res) => {
   const id = idParam(req);
   const { contact, name } = parseBody(
@@ -504,7 +510,7 @@ leadsRouter.put('/:id/contact-names', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Autres sites du prospect : ajoute ou retire un lien */
+/** Lead's other websites: adds or removes a link */
 leadsRouter.patch('/:id/websites', (req, res) => {
   const id = idParam(req);
   const { website, otherWebsites } = toSummary(getLeadRow(id));
@@ -513,7 +519,7 @@ leadsRouter.patch('/:id/websites', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Ce qu'on compte lui vendre */
+/** What we expect to sell them */
 leadsRouter.put('/:id/sales-plan', (req, res) => {
   const id = idParam(req);
   const { salesPlan } = toSummary(getLeadRow(id));
@@ -521,7 +527,7 @@ leadsRouter.put('/:id/sales-plan', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Fiche vide pour remplir à la main un prospect sans site lisible */
+/** Empty record to fill in by hand for a lead with no readable website */
 leadsRouter.post('/:id/record/blank', (req, res) => {
   const id = idParam(req);
   const row = getLeadRow(id);
@@ -552,14 +558,14 @@ leadsRouter.post('/:id/record/blank', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Cherche son entreprise : reliée si elle est certaine, sinon des propositions */
+/** Looks for their company: linked if it is certain, otherwise suggestions */
 leadsRouter.post('/:id/company/search', async (req, res) => {
   const id = idParam(req);
   const candidates = await findLeadCompany(id);
   res.json({ detail: leadDetail(id), candidates });
 });
 
-/** Relie une entreprise par son SIRET ou SIREN, ou relit ses chiffres */
+/** Links a company by its SIRET or SIREN, or rereads its figures */
 leadsRouter.put('/:id/company', async (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
@@ -580,7 +586,7 @@ const CallSchema = z
     note: nullableText(2000).optional(),
     includeInAi: z.boolean().default(true),
     callbackAt: z.string().datetime({ offset: true }).nullable().optional(),
-    /** E-mail à envoyer aussi */
+    /** Email to send too */
     emailAt: z.string().datetime({ offset: true }).nullable().optional(),
   })
   .refine((call) => call.outcome !== 'rappeler' || !!call.callbackAt, {
@@ -590,18 +596,18 @@ const CallSchema = z
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Pas de réponse : nouvel essai deux jours plus tard, ou le lundi si ça tombe un week-end */
+/** No answer: new attempt two days later, or on Monday if that falls on a weekend */
 function retryAt(now: Date): string {
   const at = new Date(now.getTime() + 2 * DAY_MS);
   const wait = ({ 6: 2, 0: 1 } as Record<number, number>)[at.getDay()] ?? 0;
   return new Date(at.getTime() + wait * DAY_MS).toISOString();
 }
 
-/** Statut et prochaine action après un appel */
+/** Status and next action after a call */
 export function afterCall(
   outcome: CallOutcome,
   callbackAt: string | null,
-  /** Un prospect intéressé garde son statut quand il est à rappeler */
+  /** An interested lead keeps their status when they are to be called back */
   current: StatusRole = 'a_appeler',
   now = new Date(),
 ): { status?: LeadStatus; nextActionAt?: string | null } {
@@ -617,7 +623,7 @@ export function afterCall(
         nextActionAt: callbackAt,
       };
     case 'interesse':
-      // Sans rappel prévu, c'est l'e-mail qui est à envoyer
+      // With no callback planned, it is the email that is to be sent
       return { status: 'interesse', nextActionAt: callbackAt };
     case 'pas_interesse':
       return { status: 'pas_interesse', nextActionAt: null };
@@ -632,15 +638,15 @@ leadsRouter.post('/:id/calls', (req, res) => {
   res.json({ ...leadDetail(id), undoId });
 });
 
-/** Note un appel et ce qui en découle : son étape, le rappel, ses relances. Rend de quoi l'annuler. */
+/** Logs a call and what follows from it: its stage, the callback, its follow-ups. Returns what is needed to undo it. */
 export function logCall(id: number, call: unknown): number {
   const current = roleOf(getLeadRow(id).status);
   const body = parseBody(CallSchema, call);
-  // L'issue peut être annulée depuis la session d'appels (undoId)
+  // The outcome can be undone from the call session (undoId)
   return withUndo(id, CALL_OUTCOME_LABELS[body.outcome], () => {
     const callId = addCall(id, body.outcome, body.note ?? null, body.includeInAi);
     const next = afterCall(body.outcome, body.callbackAt ?? null, current);
-    // L'appli pose le statut automatique du comportement
+    // The app sets the behavior's automatic status
     updateLead(id, {
       status: next.status ? statusFor(next.status) : undefined,
       next_action_at: next.nextActionAt,
@@ -659,7 +665,7 @@ export function logCall(id: number, call: unknown): number {
   });
 }
 
-/** Annule une issue notée (appel, « ne plus contacter ») : tout redevient comme avant */
+/** Undoes a logged outcome (call, “do not contact”): everything goes back to how it was */
 leadsRouter.post('/:id/undo/:undoId', (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
@@ -669,11 +675,11 @@ leadsRouter.post('/:id/undo/:undoId', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Note interne, éligible à la reformulation si l’auteur l’a laissée cochée. */
+/** Internal note, eligible for rephrasing if the author left it checked. */
 leadsRouter.post('/:id/notes', (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
-  // `at` : une note retirée puis remise (« Annuler ») garde sa date
+  // `at`: a note removed and then put back (“Undo”) keeps its date
   const { text, at, includeInAi } = parseBody(
     z.object({
       text: z.string().trim().min(1).max(5000),
@@ -692,7 +698,7 @@ leadsRouter.delete('/:id/notes/:eventId', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Adresses choisies pour un message, parmi celles de sa fiche */
+/** Addresses chosen for a message, among those in their record */
 const Recipients = z.array(z.string().max(254)).max(MAX_EMAILS).optional();
 
 const FreeMessage = z.object({
@@ -702,15 +708,15 @@ const FreeMessage = z.object({
 });
 
 /**
- * Message libre parti, hors des quatre e-mails de la séquence : gardé dans la conversation. L'e-mail prévu et la
- * réponse à traiter sont faits.
+ * Free message sent, outside the four sequence emails: kept in the conversation. The planned email and the reply to
+ * handle are done.
  */
 function recordMessage(
   id: number,
   { subject, body, recipients }: { subject: string; body: string; recipients: string },
 ): number {
   const row = getLeadRow(id);
-  // Le lien de ce qu'on a fait pour lui, gardé dans ce qu'on compte lui vendre
+  // The link to what we made for them, kept in what we expect to sell them
   const links = Object.values(toSummary(row).salesPlan?.values ?? {}).filter((value) =>
     safeUrl(value),
   );
@@ -736,7 +742,7 @@ function recordMessage(
   });
 }
 
-/** Parti d'une autre messagerie : on le note */
+/** Sent from another mail app: we note it */
 leadsRouter.post('/:id/messages', (req, res) => {
   const id = idParam(req);
   const { subject, body, to } = parseBody(FreeMessage, req.body);
@@ -750,10 +756,10 @@ interface DirectMessage {
   body: string;
   to?: string[];
   track: boolean;
-  /** `Message-ID` du fil auquel on répond */
+  /** `Message-ID` of the thread being replied to */
   thread?: string[];
 }
-/** Envoyé d'ici, depuis une boîte connectée : il reste dans la conversation */
+/** Sent from here, from a connected mailbox: it stays in the conversation */
 export async function sendToLead(id: number, message: DirectMessage): Promise<void> {
   const { subject, body, to } = message;
   const recipients = recipientsOf(getLeadRow(id), to);
@@ -775,11 +781,11 @@ leadsRouter.post('/:id/messages/send', async (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Celle de « Mon activité », sinon la personne qui écrit et son entreprise : « Camille, Atelier Bleu » */
+/** The one from “My business”, otherwise the person writing and their company: “Camille, Atelier Bleu” */
 function mailSignature(): string {
   const { signature, company } = businessProfile();
   if (signature) return signature;
-  // « Camille · Atelier Bleu »
+  // “Camille · Atelier Bleu”
   const [sender = '', sentAs] = (config.senderName ?? moduleDefaults().senderName ?? '').split(
     ' · ',
   );
@@ -789,7 +795,7 @@ function mailSignature(): string {
 
 const LanguageBody = z.object({ language: z.enum(['fr', 'en']).nullable().optional() });
 
-/** L'IA écrit ce qu'on lui demande, ou reprend le brouillon donné ; rien n'est gardé tant que ce n'est pas envoyé */
+/** The AI writes what it is asked, or reworks the given draft; nothing is kept until it is sent */
 leadsRouter.post('/:id/messages/write', async (req, res) => {
   const id = idParam(req);
   const { instruction, draft, language } = parseBody(
@@ -826,7 +832,7 @@ leadsRouter.post('/:id/messages/write', async (req, res) => {
   );
 });
 
-/** Fiche, langue et notes d'appels nécessaires à la rédaction */
+/** Record, language and call notes needed for drafting */
 function writingContext(id: number, language: 'fr' | 'en' | null | undefined) {
   const row = getLeadRow(id);
   assertContactable(leadIdentifiers(row));
@@ -839,7 +845,7 @@ function writingContext(id: number, language: 'fr' | 'en' | null | undefined) {
   return { record, language: language ?? textLanguage(record.country), callNotes };
 }
 
-/** Script d'appel avec objections */
+/** Call script with objections */
 leadsRouter.post('/:id/texts/generate', async (req, res) => {
   const id = idParam(req);
   const body = parseBody(LanguageBody, req.body ?? {});
@@ -865,12 +871,12 @@ function emailKindParam(value: unknown): EmailKind {
   return kind;
 }
 
-/** Ce que le prospect sait de nous : son parcours, puis les appels notés */
+/** What the lead knows about us: their journey, then the logged calls */
 function leadEmailContext(id: number): EmailContext {
   return emailContextOf({ journey: getLeadRow(id).journey, calls: getCalls(id) });
 }
 
-/** Trois propositions d'un e-mail de la séquence, en un appel */
+/** Three proposals for a sequence email, in one call */
 leadsRouter.post('/:id/texts/:kind/variants', async (req, res) => {
   const id = idParam(req);
   const kind = emailKindParam(req.params.kind);
@@ -895,7 +901,7 @@ leadsRouter.post('/:id/texts/:kind/variants', async (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** La proposition choisie devient l'e-mail à envoyer, modifiable ensuite */
+/** The chosen proposal becomes the email to send, editable afterwards */
 leadsRouter.post('/:id/texts/:kind/choose', (req, res) => {
   const id = idParam(req);
   const kind = emailKindParam(req.params.kind);
@@ -926,7 +932,7 @@ leadsRouter.put('/:id/texts/:kind', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Pas d'envoi à la main pendant une séquence automatique : le prospect recevrait deux fois le même e-mail */
+/** No manual sending during an automatic sequence: the lead would receive the same email twice */
 function assertNoAutomaticSequence(id: number): void {
   const sequence = openSequence(id);
   if (!sequence) return;
@@ -937,12 +943,12 @@ function assertNoAutomaticSequence(id: number): void {
   );
 }
 
-/** Premier message d'un prospect en parcours « formulaire de contact » */
+/** First message for a lead on the “contact form” journey */
 function isContactFormStep(id: number, kind: string): boolean {
   return kind === 'email_after_call' && getLeadRow(id).journey === 'form_first';
 }
 
-/** Page du formulaire : une page « contact » vue à la collecte, sinon le site */
+/** Form page: a “contact” page seen during collection, otherwise the website */
 function contactFormUrl(id: number): string | null {
   const pages = db().prepare('SELECT url FROM pages WHERE lead_id = ? ORDER BY id').all(id) as {
     url: string;
@@ -965,7 +971,7 @@ leadsRouter.post('/:id/texts/:kind/send', async (req, res) => {
   );
   const { language, ...email } = await resolvedEmail(id, kind, { to });
   if (mailboxId) {
-    // Relu après l'attente : les envois automatiques ont pu démarrer
+    // Reread after the wait: automatic sends may have started
     assertNoAutomaticSequence(id);
     await sendNow(
       { leadId: id, mailboxId, kind: kind as EmailKind, ...email, language, track },
@@ -978,7 +984,7 @@ leadsRouter.post('/:id/texts/:kind/send', async (req, res) => {
   res.json({ ...email, result: await emailSender().send({ leadId: id, ...email }) });
 });
 
-/** Premier message à coller dans le formulaire du site : texte prêt (lien inclus) et page du formulaire */
+/** First message to paste into the website's form: ready text (link included) and the form page */
 leadsRouter.post('/:id/texts/:kind/contact-form', async (req, res) => {
   const id = idParam(req);
   const kind = kindParam(req.params.kind);
@@ -1008,7 +1014,7 @@ leadsRouter.post('/:id/texts/:kind/mark-sent', async (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Issue de la séquence ; toute réponse l'arrête */
+/** Sequence outcome; any reply stops it */
 leadsRouter.post('/:id/follow-up/outcome', (req, res) => {
   const id = idParam(req);
   const row = getLeadRow(id);
@@ -1017,7 +1023,7 @@ leadsRouter.post('/:id/follow-up/outcome', (req, res) => {
     req.body,
   );
   const eventId = addEvent(id, body.outcome, body.note ?? null);
-  // Réponse négative → raison du refus (la note, sinon le début de la réponse reçue par e-mail)
+  // Negative reply → refusal reason (the note, otherwise the start of the reply received by email)
   if (body.outcome === 'reply_negative')
     emitModuleEvent('lead.refused', id, {
       source: 'email_reply',
@@ -1035,14 +1041,14 @@ leadsRouter.post('/:id/follow-up/outcome', (req, res) => {
         : statusFor(next.status),
     next_action_at: next.nextActionAt,
     email_due_at: next.status === 'pas_interesse' ? null : undefined,
-    // La réponse reçue par e-mail est traitée
+    // The reply received by email is handled
     reply_at: null,
   });
   if (next.stop) stopOpenSequence(id, body.outcome === 'no_reply' ? 'manual' : 'replied');
   res.json(leadDetail(id));
 });
 
-/** Reprend une séquence arrêtée par erreur */
+/** Resumes a sequence stopped by mistake */
 leadsRouter.post('/:id/follow-up/resume', (req, res) => {
   const id = idParam(req);
   const row = getLeadRow(id);
@@ -1050,11 +1056,11 @@ leadsRouter.post('/:id/follow-up/resume', (req, res) => {
     throw new ConflictError(
       'Ce client ne veut plus être contacté : les relances restent arrêtées.',
     );
-  // Après une réponse négative, reprendre les relances remet le prospect dans la séquence
+  // After a negative reply, resuming follow-ups puts the lead back into the sequence
   updateLead(id, {
     follow_up_stopped_at: null,
     follow_up_outcome: null,
-    // Le rappel posé par la réponse positive n'a plus lieu d'être
+    // The callback set by the positive reply is no longer relevant
     ...(row.follow_up_outcome === 'reply_positive' ? { next_action_at: null } : {}),
     ...(roleOf(row.status) === 'pas_interesse' ? { status: statusFor('lien_envoye') } : {}),
   });
@@ -1073,7 +1079,7 @@ leadsRouter.post('/:id/do-not-contact', (req, res) => {
     }),
     req.body ?? {},
   );
-  // La note de l'appel (session d'appels) va au journal avec l'action, pour l'annuler d'un coup
+  // The call note (call session) goes into the log with the action, to undo both at once
   const undoId = withUndo(row.id, 'Ne plus contacter', () => {
     const callIds = note?.trim() ? [addCall(id, 'autre', note, includeInAi)] : [];
     stopOpenSequence(row.id, 'do_not_contact');

@@ -1,11 +1,11 @@
 /**
- * Origine des photos d'un prospect : d'où vient chaque photo affichée (leur site et la page, ou inconnue).
- * Les modules ajoutent ce qu'ils en savent. Fonctions pures, testées dans photos.spec.ts ; utilisées par la visionneuse
- * (PhotoViewer.vue), l'aperçu et la fiche.
+ * Origin of a lead's photos: where each displayed photo comes from (their website and the page, or unknown). Modules
+ * add what they know about it. Pure functions, tested in photos.spec.ts; used by the viewer (PhotoViewer.vue), the
+ * preview and the record.
  *
- * On ne devine rien : une photo absente de la collecte du site est « Origine inconnue ». Les sortes « Google Maps » et
- * « Ajoutée à la main » ont leur libellé prêt, mais aucune étape de l'outil n'en produit aujourd'hui (pas de photos
- * Google dans les sources, pas d'ajout de photo par lien dans la fiche).
+ * Nothing is guessed: a photo missing from the website collection is “Unknown origin”. The “Google Maps” and “Added by
+ * hand” kinds have their label ready, but no step of the tool produces them today (no Google photos in the sources, no
+ * adding a photo by link in the record).
  */
 import type { CollectionSummary, LeadRecord } from '../shared/types';
 import { tr } from '../shared/i18n';
@@ -16,23 +16,23 @@ export type PhotoOriginKind = 'site' | 'maps' | 'manual' | 'unknown';
 
 export interface PhotoOrigin {
   kind: PhotoOriginKind;
-  /** « Leur site, page Accueil », « Leur site », « Origine inconnue »… */
+  /** “Their website, Home page”, “Their website”, “Unknown origin”… */
   label: string;
-  /** Page du site où la photo a été trouvée, si la collecte l'a notée */
+  /** Page of the website where the photo was found, if the collection noted it */
   pageUrl: string | null;
-  /** Taille déclarée dans la page (attributs width / height), pas forcément la vraie */
+  /** Size declared in the page (width / height attributes), not necessarily the real one */
   width: number | null;
   height: number | null;
   alt: string | null;
 }
 
-/** Photo montrée dans la visionneuse */
+/** Photo shown in the viewer */
 export interface ViewerPhoto {
   url: string;
   origin: PhotoOrigin;
-  /** « Établissement », nom de la salle… */
+  /** “Business”, room name… */
   caption: string | null;
-  /** Ce que les modules en disent : « Déjà en ligne » */
+  /** What modules say about it: “Already live” */
   marks: PhotoMark[];
 }
 
@@ -45,15 +45,15 @@ export const ORIGIN_LABELS: Record<PhotoOriginKind, string> = {
 
 type Pages = CollectionSummary['pages'];
 
-/** Adresse sans le # ni la barre finale, pour comparer deux pages */
+/** Address without the # or the trailing slash, to compare two pages */
 function samePage(a: string, b: string): boolean {
   const clean = (value: string) => value.replace(/#.*$/, '').replace(/\/+$/, '');
   return clean(a) === clean(b);
 }
 
 /**
- * Nom court d'une page du site : « Accueil » pour la première page lue (ou la racine), sinon le dernier morceau du
- * chemin (« /nos-salles.html » → « Nos salles »), à défaut le titre de la page.
+ * Short name of a website page: “Home” for the first page read (or the root), otherwise the last segment of the path
+ * (“/nos-salles.html” → “Nos salles”), failing that the page title.
  */
 export function pageName(pageUrl: string, pages: Pages = []): string {
   const home = pages[0]?.url;
@@ -66,13 +66,13 @@ export function pageName(pageUrl: string, pages: Pages = []): string {
     return title ?? pageUrl;
   }
   const segment = url.pathname.split('/').filter(Boolean).pop() ?? '';
-  // « /?p=12 » (WordPress) : le chemin ne dit rien, le titre si on l'a
+  // “/?p=12” (WordPress): the path says nothing, use the title if we have it
   if (!segment) return url.search && title ? title : tr('Accueil');
   let decoded = segment;
   try {
     decoded = decodeURIComponent(segment);
   } catch {
-    // Morceau mal encodé : gardé tel quel
+    // Badly encoded segment: kept as is
   }
   const words = decoded
     .replace(/\.(html?|php|aspx?)$/i, '')
@@ -114,7 +114,7 @@ export function photoOrigin(
   };
 }
 
-/** Photos retenues dans la fiche : établissement puis salles, sans doublon */
+/** Photos kept in the record: business then rooms, without duplicates */
 export function recordPhotos(record: LeadRecord | null | undefined): ViewerPhotoInput[] {
   if (!record) return [];
   const seen = new Set<string>();
@@ -139,8 +139,7 @@ export interface ViewerPhotoInput {
 }
 
 /**
- * Toutes les photos connues d'un prospect : celles retenues dans la fiche d'abord (avec leur salle), puis les autres
- * trouvées sur le site.
+ * All known photos of a lead: those kept in the record first (with their room), then the others found on the website.
  */
 export function allLeadPhotos(
   record: LeadRecord | null | undefined,

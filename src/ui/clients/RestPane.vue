@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** À droite quand aucun client n'est ouvert : plus personne n'attend, on peut souffler ou prendre de l'avance. */
+/** On the right when no client is open: no one is waiting anymore, you can take a breather or get ahead. */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';

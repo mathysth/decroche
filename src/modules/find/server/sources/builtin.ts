@@ -1,4 +1,4 @@
-/** Les sources qui viennent avec l'application, dans l'ordre où elles s'affichent. À importer pour son effet. */
+/** The sources that come with the application, in the order they are displayed. Import for its side effect. */
 import { foursquareSource } from './foursquare.js';
 import { googleSource } from './google.js';
 import { osmSource } from './osm.js';

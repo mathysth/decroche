@@ -1,4 +1,4 @@
-/** Ce qu'un statut déclenche, dit comme on l'expliquerait à quelqu'un qui arrive */
+/** What a status triggers, said the way you would explain it to a newcomer */
 import type { StatusRole } from '../../../shared/statuses';
 import { tr } from '../../../shared/i18n';
 

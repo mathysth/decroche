@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Replie la liste d'une page à deux colonnes, parmi les outils du menu */
+/** Collapses the list of a two-column page, among the menu tools */
 import { tr } from '../../shared/i18n';
 import Icon from '../components/Icon.vue';
 import { PHONE_QUERY, useMediaQuery } from '../viewport';

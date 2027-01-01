@@ -1,4 +1,4 @@
-/** Supprimer, récupérer, effacer : sur une vraie base jetable */
+/** Delete, recover, erase: on a real throwaway database */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,7 +56,7 @@ describe('clients supprimés', () => {
     runAsUser(user, () => trashClient(id));
 
     expect(() => getLeadRow(id)).toThrow();
-    // Même pour un administrateur
+    // Even for an admin
     expect(() => assertLeadAccess(id)).toThrow();
     expect(listLeads({}).some((lead) => lead.id === id)).toBe(false);
     expect(knownLeads().some((lead) => lead.id === id)).toBe(false);

@@ -1,6 +1,4 @@
-/**
- * Lecture d'une page HTML avec cheerio : texte visible, liens, e-mails, téléphones, JSON-LD et photos candidates.
- */
+/** Reading an HTML page with cheerio: visible text, links, emails, phone numbers, JSON-LD and candidate photos. */
 import type { PhotoCandidate } from '../../../shared/types.js';
 import { fullSizeImageUrl } from '../../../shared/normalize.js';
 import { loadLimited } from './limited-load.js';
@@ -16,7 +14,7 @@ export interface ParsedPage {
   photos: PhotoCandidate[];
 }
 
-/** Au plus ce nombre de caractères de texte par page */
+/** At most this number of text characters per page */
 export const MAX_PAGE_TEXT = 12_000;
 
 const EMAIL_IN_TEXT = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
@@ -33,7 +31,7 @@ function absolute(src: string | undefined, base: URL): string | null {
   }
 }
 
-/** Plus grande image d'un srcset (« a.jpg 480w, b.jpg 1200w ») */
+/** Largest image of a srcset (“a.jpg 480w, b.jpg 1200w”) */
 function largestFromSrcset(srcset: string | undefined): string | undefined {
   if (!srcset) return undefined;
   let best: { url: string; size: number } | undefined;
@@ -68,8 +66,8 @@ function imagesFromJsonLd(value: unknown, out: string[]): void {
 }
 
 /**
- * @param keepChrome garder l'en-tête et le pied de page (page d'accueil : adresse, téléphone) ; ailleurs ils
- * répètent l'accueil et sont retirés
+ * @param keepChrome keep the header and footer (home page: address, phone); elsewhere they repeat the home page and are
+ * removed
  */
 export function parsePage(html: string, pageUrl: string, keepChrome: boolean): ParsedPage {
   const $ = loadLimited(html);
@@ -80,7 +78,7 @@ export function parsePage(html: string, pageUrl: string, keepChrome: boolean): P
     try {
       jsonLd.push(JSON.parse($(element).text()));
     } catch {
-      // JSON-LD mal formé : ignoré
+      // Malformed JSON-LD: ignored
     }
   });
 
@@ -104,7 +102,7 @@ export function parsePage(html: string, pageUrl: string, keepChrome: boolean): P
   const photos: PhotoCandidate[] = [];
   const seenPhotos = new Set<string>();
   const addPhoto = (found: PhotoCandidate) => {
-    // Vignette d'hébergeur (Wix) : on garde l'adresse de l'image en grand
+    // Host's thumbnail (Wix): we keep the address of the full-size image
     const candidate = { ...found, url: fullSizeImageUrl(found.url) };
     if (
       seenPhotos.has(candidate.url) ||
@@ -113,7 +111,7 @@ export function parsePage(html: string, pageUrl: string, keepChrome: boolean): P
     )
       return;
     seenPhotos.add(candidate.url);
-    // Page où la photo a été vue, pour dire d'où elle vient
+    // Page where the photo was seen, to say where it comes from
     photos.push({ ...candidate, pageUrl });
   };
   for (const selector of [
@@ -141,7 +139,7 @@ export function parsePage(html: string, pageUrl: string, keepChrome: boolean): P
     if (!url) return;
     const width = Number.parseInt(img.attr('width') ?? '', 10);
     const height = Number.parseInt(img.attr('height') ?? '', 10);
-    // Vignettes et icônes déclarées petites : écartées
+    // Thumbnails and icons declared as small: discarded
     if ((Number.isFinite(width) && width < 300) || (Number.isFinite(height) && height < 200))
       return;
     const alt = img.attr('alt')?.trim() || null;
@@ -159,7 +157,7 @@ export function parsePage(html: string, pageUrl: string, keepChrome: boolean): P
   $('script, style, noscript, svg, iframe, template, form select, [aria-hidden="true"]').remove();
   if (!keepChrome) $('nav, header, footer, [role="navigation"]').remove();
   else $('nav, [role="navigation"]').remove();
-  // Retours à la ligne pour les blocs, pour garder la structure (tarifs en tableau, horaires)
+  // Line breaks for blocks, to keep the structure (pricing in tables, opening hours)
   $('br').replaceWith('\n');
   $('p, div, li, tr, h1, h2, h3, h4, h5, h6, section, article, td, th, dd, dt').each(
     (_, element) => {

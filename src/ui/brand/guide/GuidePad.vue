@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Dessiner avec le fil. Un seul trait : il entre par la gauche, et quand on lève le doigt c'est fini. */
+/** Draw with the cord. A single stroke: it comes in from the left, and when you lift your finger it is over. */
 import { onMounted, onUnmounted, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -8,12 +8,15 @@ import { ALLO, cord, cordKit, smooth, type Cord, type CordKit } from './cord';
 
 const calm = useMediaQuery(CALM_QUERY);
 const phone = useMediaQuery(PHONE_QUERY);
-/** Au doigt, on demande d'abord : sinon le panneau avalerait le défilement de la page */
+/** With a finger, we ask first: otherwise the panel would swallow the page scroll */
 const touch = useMediaQuery('(pointer: coarse)');
 
 const paper = ref<HTMLCanvasElement>();
 const plug = ref<SVGSVGElement>();
-/** `idle` : pas encore à l'écran ; `word` : « allo » s'écrit ; `empty` : à toi ; `draw` : en cours ; `done` : dessin fini */
+/**
+ * `idle`: not on screen yet; `word`: “allo” is being written; `empty`: your turn; `draw`: in progress; `done`: drawing
+ * finished
+ */
 const state = ref<'idle' | 'word' | 'empty' | 'draw' | 'done'>('idle');
 let context: CanvasRenderingContext2D;
 let kit: CordKit;
@@ -28,7 +31,7 @@ function clear(): void {
   context.clearRect(0, 0, paper.value!.width, paper.value!.height);
   pen = cord(context, thick * ratio, kit);
 }
-/** La prise au bout du fil suit la main */
+/** The plug at the end of the cord follows the hand */
 function hold(x: number, y: number, angle: number): void {
   if (plug.value) plug.value.style.transform = `translate(${x}px, ${y}px) rotate(${angle}rad)`;
 }
@@ -61,7 +64,7 @@ function write(): void {
   frame = requestAnimationFrame(run);
 }
 
-/* ---- À la main : la prise est tirée comme par une ficelle, donc le trait est toujours souple ---- */
+/* ---- By hand: the plug is pulled as if by a string, so the stroke is always smooth -------------- */
 let tip: [number, number] = [0, 0];
 let way = 0;
 function spot(event: PointerEvent): [number, number] {
@@ -118,7 +121,7 @@ function save(): void {
 let wide = 0;
 function resize(): void {
   const canvas = paper.value!;
-  // Sur téléphone, la barre d'adresse change la hauteur à chaque défilement : seule la largeur compte
+  // On phone, the address bar changes the height on every scroll: only the width counts
   if (canvas.clientWidth === wide) return;
   wide = canvas.clientWidth;
   ratio = Math.min(2, devicePixelRatio);

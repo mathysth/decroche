@@ -1,6 +1,6 @@
 /**
- * Le menu : les pages du noyau et des modules allumés, rangées en espaces (shared/spaces.ts), et l'espace où on est. Le
- * menu à gauche, la page « Tout », la recherche ⌘K et ce qui range lisent tous ce fichier.
+ * The menu: the pages of the core and of the enabled modules, arranged in spaces (shared/spaces.ts), and the space you
+ * are in. The left menu, the “All” page, the ⌘K search and the arranging tools all read this file.
  */
 import { computed, ref } from 'vue';
 
@@ -28,16 +28,16 @@ import { layouts, saveSeen } from './arrangement';
 export interface MenuPage {
   key: string;
   to: string;
-  /** Le nom choisi, ou celui de départ */
+  /** The chosen name, or the original one */
   label: string;
   original: string;
   icon: IconName;
   originalIcon: IconName;
   categories: readonly SpaceCategory[];
-  /** Autres mots qui y mènent dans la recherche */
+  /** Other words that lead there in search */
   words: string;
   busy?: () => string | null;
-  /** Ce qui attend, écrit à côté du nom */
+  /** What is waiting, written next to the name */
   count?: () => number;
   adminOnly?: boolean;
   shown?: () => boolean;
@@ -45,7 +45,7 @@ export interface MenuPage {
 export interface MenuSpace extends Space {
   name: string;
   glyph: IconName;
-  /** Ses pages, dans l'ordre, sans celles que la personne n'a pas ici */
+  /** Its pages, in order, without those the person doesn't have here */
   pages: MenuPage[];
 }
 
@@ -57,7 +57,7 @@ export const CATEGORIES: Record<SpaceCategory, { label: string; icon: IconName }
 };
 export const ALL_ROOT = '/all';
 export const ARRANGE_ROOT = '/menu';
-/** Espaces en bas d'un téléphone ; les autres sont dans « Tout » */
+/** Spaces at the bottom of a phone; the others are in “All” */
 export const PHONE_SPACES = 4;
 
 /* ---- Pages ------------------------------------------------------------------------------------------------------------ */
@@ -110,7 +110,7 @@ const allPages = computed<MenuPage[]>(() => {
     )
     .map((page) => ({ words: '', ...page, original: page.label, originalIcon: page.icon }));
 });
-/** Pour ranger le menu de l'équipe, un administrateur voit tout ce qui est allumé ; sinon, ce qui sert à la personne */
+/** To arrange the team's menu, an administrator sees everything that is enabled; otherwise, what the person uses */
 export const pagesFor = (owner: LayoutOwner): MenuPage[] => {
   const owners: LayoutOwner[] = owner === 'team' ? ['team'] : ['team', 'mine'];
   const choices = owners.flatMap((one) => layoutOf(one)?.pages ?? []);
@@ -131,10 +131,10 @@ const available = (owner: LayoutOwner) =>
         ({ adminOnly, shown }) => (!adminOnly || isAdmin.value) && (shown?.() ?? true),
       );
 
-/* ---- Espaces ---------------------------------------------------------------------------------------------------------- */
+/* ---- Spaces ----------------------------------------------------------------------------------------------------------- */
 const person = () => ({ id: me.value?.id ?? 0, role: me.value?.role ?? ('sales' as const) });
 
-/** Les choix d'un propriétaire. Tant qu'il n'a pas touché aux espaces, ceux de son menu d'avant. */
+/** An owner's choices. As long as they haven't touched the spaces, those of their previous menu. */
 export function layoutOf(owner: LayoutOwner): SpacesLayout | null {
   const { spaces, nav, sales } = layouts.value[owner];
   if (spaces) return spaces;
@@ -162,18 +162,18 @@ export function described(space: Space, pages: readonly MenuPage[]): MenuSpace {
 }
 
 export const pages = computed(() => pagesFor('mine'));
-/** Un espace vide ne sert à rien dans le menu ; on le voit en rangeant */
+/** An empty space is useless in the menu; it shows when arranging */
 export const spaces = computed(() =>
   menuFor('mine')
     .spaces.map((space) => described(space, pages.value))
     .filter((space) => space.pages.length),
 );
-/** Dans aucun espace : un module qui n'a pas dit où aller, ou ce qu'on a enlevé partout */
+/** In no space: a module that didn't say where to go, or what was removed everywhere */
 export const loose = computed(() =>
   pages.value.filter(({ key }) => !spaces.value.some((space) => space.keys.includes(key))),
 );
 export const spacesOf = (key: string) => spaces.value.filter(({ keys }) => keys.includes(key));
-/** Réglages a pu être renommé dans le menu d'avant */
+/** Settings may have been renamed in the previous menu */
 export const settingsLabel = computed(
   () =>
     [layoutOf('team'), layoutOf('mine')]
@@ -181,9 +181,9 @@ export const settingsLabel = computed(
       .findLast(({ key }) => key === 'settings')?.label ?? tr('Réglages'),
 );
 
-/* ---- Où on est -------------------------------------------------------------------------------------------------------- */
+/* ---- Where you are ---------------------------------------------------------------------------------------------------- */
 const STORAGE = 'decroche.space';
-/** Le temps de l'onglet : l'espace ouvert, et la dernière page vue dans chacun */
+/** For the life of the tab: the open space, and the last page seen in each */
 const kept = ((): { id: string | null; last: Record<string, string> } => {
   try {
     return { id: null, last: {}, ...JSON.parse(sessionStorage.getItem(STORAGE) ?? '{}') };
@@ -196,7 +196,7 @@ const last = ref<Record<string, string>>({ ...kept.last });
 const path = ref('');
 
 export const openPage = computed(() => pageAt(pages.value, path.value));
-/** Aucun dans Réglages, dans « Tout », ou sur une page qui n'est rangée nulle part */
+/** None in Settings, in “All”, or on a page that isn't arranged anywhere */
 export const openSpace = computed(() =>
   openPage.value ? spaceWith(spaces.value, openPage.value.key, chosen.value) : null,
 );
@@ -208,7 +208,7 @@ export function chooseSpace(id: string): void {
 function remember(): void {
   sessionStorage.setItem(STORAGE, JSON.stringify({ id: chosen.value, last: last.value }));
 }
-/** À chaque adresse : la page ouverte n'est plus nouvelle, et son espace s'en souvient */
+/** On each address: the open page is no longer new, and its space remembers it */
 export function visit(to: string): void {
   path.value = to;
   const page = openPage.value;
@@ -219,7 +219,7 @@ export function visit(to: string): void {
   last.value = { ...last.value, [space.id]: page.key };
   chooseSpace(space.id);
 }
-/** La page choisie pour lui, sinon la dernière qu'on y a vue, sinon la première */
+/** The page chosen for it, otherwise the last one seen there, otherwise the first */
 export function doorOf({ id, home, pages: inside }: MenuSpace): string {
   const page =
     inside.find(({ key }) => key === home) ??
@@ -228,12 +228,12 @@ export function doorOf({ id, home, pages: inside }: MenuSpace): string {
   return page.to;
 }
 
-/* ---- Nouveau ------------------------------------------------------------------------------------------------------------ */
+/* ---- New ---------------------------------------------------------------------------------------------------------------- */
 export const isNew = (key: string): boolean => {
   const { seen } = layouts.value.mine;
   return !!seen && !seen.includes(key);
 };
-/** La première fois, rien n'est nouveau : seulement ce qui arrivera ensuite */
+/** The first time, nothing is new: only what arrives afterwards */
 export function startSeen(): void {
   if (!layouts.value.mine.seen) saveSeen(pages.value.map(({ key }) => key));
 }

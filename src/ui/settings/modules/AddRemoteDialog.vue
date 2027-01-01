@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ajouter un module distant : son adresse, puis ce qu'il demande, à accepter avant de l'installer */
+/** Add a remote module: its address, then what it asks for, to accept before installing it */
 import { computed, ref } from 'vue';
 
 import type { ModuleInfo, ModuleManifest, ModulePermission } from '../../../shared/modules';
@@ -20,7 +20,7 @@ const emit = defineEmits<{
 
 const url = ref('');
 const preview = ref<Preview | null>(null);
-/** L'adresse a changé depuis : ce qui est montré ne vaut plus */
+/** The address has changed since: what is shown no longer applies */
 const shown = computed(() => (preview.value && url.value.trim() ? preview.value : null));
 
 async function submit(): Promise<void> {

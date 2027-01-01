@@ -1,4 +1,4 @@
-/** Blocs de la page « Établissement » d'un client : ceux du noyau et ceux des modules allumés */
+/** Blocks of a client's “Business” page: those of the core and those of the enabled modules */
 import { computed, type Component } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -7,9 +7,9 @@ import { visible } from '../layout/arrangement';
 import { hasLeadBlocks, leadCards } from '../modules/registry';
 
 export interface InfoBlock extends Placed {
-  /** Court : au bas de la carte d'avant plutôt que dans la sienne */
+  /** Short: at the bottom of the previous card rather than in its own */
   joins?: boolean;
-  /** Bloc d'un module ; sans lui, DetailsPanel le dessine */
+  /** A module's block; without it, DetailsPanel draws it */
   component?: Component;
 }
 
@@ -20,7 +20,7 @@ const CORE: InfoBlock[] = [
   { key: 'company', label: tr('Son entreprise'), joins: true },
   { key: 'website', label: tr('Ce que j’ai lu sur son site'), joins: true },
 ];
-/** Blocs décrits par les modules, sans interface à eux : ils ont leurs propres cartes */
+/** Blocks described by modules, with no interface of their own: they have their own cards */
 export const DESCRIBED = 'described';
 
 export const infoBlocks = computed<InfoBlock[]>(() => [
@@ -28,7 +28,7 @@ export const infoBlocks = computed<InfoBlock[]>(() => [
   ...(hasLeadBlocks.value ? [{ key: DESCRIBED, label: tr('Blocs des modules') }] : []),
 ]);
 
-/** Une carte par bloc, les plus courts au bas de celle d'avant */
+/** One card per block, the shortest at the bottom of the previous one */
 export function cardsOf(blocks: readonly InfoBlock[]): InfoBlock[][] {
   const cards: InfoBlock[][] = [];
   for (const block of blocks) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Pour qui est cette vente : on tape quelques lettres, ou on reprend un des derniers clients ouverts. S'il n'est pas
- * encore dans la liste, on l'ajoute avec ce qu'on vient de taper, sans quitter la vente.
+ * Who this sale is for: type a few letters, or pick one of the recently opened clients. If they are not in the list
+ * yet, add them with what was just typed, without leaving the sale.
  */
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -19,11 +19,11 @@ import { leadName, leads, leadsError, recentIds, upsertLead } from '../../leads'
 import { revealInScrollArea } from '../../scroll';
 import { refreshSummary } from '../../summary';
 
-/** `title` : la question posée, si « C'est pour qui ? » ne dit pas assez */
+/** `title`: the question asked, if “Who is it for?” does not say enough */
 defineProps<{ title?: string }>();
 const emit = defineEmits<{ pick: [lead: LeadSummary]; close: [] }>();
 
-/** Tout tient sans défiler, avec « Ajouter … » dessous */
+/** Everything fits without scrolling, with “Add …” below */
 const MAX_SHOWN = 5;
 
 const query = ref('');
@@ -33,7 +33,7 @@ const recent = computed(() =>
   recentIds.value.flatMap((id) => leads.value.find((lead) => lead.id === id) ?? []),
 );
 const shown = computed(() => (typed.value ? clients.value : recent.value).slice(0, MAX_SHOWN));
-/** Au-dessus de la liste ; rien quand les noms trouvés parlent d'eux-mêmes */
+/** Above the list; nothing when the names found speak for themselves */
 const caption = computed(() => {
   if (!typed.value)
     return shown.value.length
@@ -43,14 +43,14 @@ const caption = computed(() => {
   return looking.value ? tr('Je cherche…') : tr('Personne avec ces mots.');
 });
 
-/* ---- Choisir une ligne --------------------------------------------------------------------------------------------------- */
-/** Un client, ou « Ajouter … », toujours la dernière */
+/* ---- Choose a row -------------------------------------------------------------------------------------------------------- */
+/** A client, or “Add …”, always last */
 type Row = number | 'add';
 const rows = computed<Row[]>(() => {
   const ids = shown.value.map(({ id }) => id);
   return typed.value && !leadsError.value ? [...ids, 'add'] : ids;
 });
-/** Retenue par sa clé : une réponse du serveur ajoute des lignes sans déplacer le choix */
+/** Tracked by its key: a server response adds rows without moving the selection */
 const chosen = ref<Row | null>(null);
 const current = computed(() => rows.value.find((row) => row === chosen.value) ?? rows.value[0]);
 const listId = uid('pick-client');
@@ -60,7 +60,7 @@ function take(row: Row | undefined): void {
   if (adding.value) return;
   const lead = shown.value.find(({ id }) => id === row);
   if (lead) emit('pick', lead);
-  // Pas avant la réponse du serveur : il est peut-être déjà dans la liste
+  // Not before the server replies: they may already be in the list
   else if (row === 'add' && !looking.value) void add();
 }
 function move(by: 1 | -1): void {
@@ -79,7 +79,7 @@ function onKey(event: KeyboardEvent): void {
   event.preventDefault();
 }
 
-/* ---- L'ajouter ----------------------------------------------------------------------------------------------------------- */
+/* ---- Add them ------------------------------------------------------------------------------------------------------------ */
 const adding = ref(false);
 const error = ref('');
 watch(typed, () => {
@@ -91,7 +91,7 @@ async function add(): Promise<void> {
   error.value = '';
   try {
     const row = readPasted(typed.value);
-    // « 104 Factory » se lit comme une adresse : c'est pourtant son nom
+    // “104 Factory” reads like an address: yet it is their name
     if (!Object.values(row).some(Boolean)) row.name = typed.value;
     const report = await api.post<ImportReport>('/import/rows', { rows: [row] });
     const id = report.created[0]?.id ?? report.duplicates[0]?.id;
@@ -112,7 +112,7 @@ function refusedBecause(report: ImportReport): string {
   return tr('Il me faut au moins un nom, un site, un e-mail ou un numéro valable.');
 }
 
-/* ---- La fenêtre ---------------------------------------------------------------------------------------------------------- */
+/* ---- The dialog ---------------------------------------------------------------------------------------------------------- */
 const root = ref<HTMLElement | null>(null);
 const field = ref<HTMLInputElement | null>(null);
 function close(): void {
@@ -203,7 +203,7 @@ useModal(root, { close, first: () => field.value });
 </template>
 
 <style scoped>
-/* Hauteur fixe : la fenêtre ne saute pas à chaque lettre */
+/* Fixed height: the dialog does not jump with each letter */
 .results {
   height: 340px;
   margin: 0 -12px;
@@ -237,7 +237,7 @@ useModal(root, { close, first: () => field.value });
   font-weight: 550;
 }
 
-/* Même place que le rond d'un client : les noms restent alignés */
+/* Same position as a client's circle: names stay aligned */
 .plus {
   display: grid;
   flex: none;
@@ -247,7 +247,7 @@ useModal(root, { close, first: () => field.value });
 }
 
 @media (max-width: 860px) {
-  /* Le clavier couvre le bas : la fenêtre prend toute la hauteur pour que les noms restent visibles au-dessus */
+  /* The keyboard covers the bottom: the dialog takes the full height so the names stay visible above */
   .dialog {
     height: 100%;
   }

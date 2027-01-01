@@ -1,6 +1,6 @@
 /**
- * Téléchargement prudent d'une page ou d'une image : délai de 15 s, taille plafonnée, redirections suivies à la main
- * (chaque étape repasse les garde-fous d'url-safety).
+ * Careful download of a page or image: 15 s timeout, capped size, redirects followed by hand (each step goes through
+ * the url-safety safeguards again).
  */
 import { Agent, fetch, type Response } from 'undici';
 
@@ -29,11 +29,11 @@ export interface FetchedResource {
 export interface SafeFetchOptions {
   maxBytes: number;
   accept: string;
-  /** Types de contenu acceptés (préfixes : « text/html », « image/ ») */
+  /** Accepted content types (prefixes: “text/html”, “image/”) */
   contentTypes: readonly string[];
 }
 
-/** Corps d'une réponse, refusé au-delà de `maxBytes` */
+/** Body of a response, refused beyond `maxBytes` */
 export async function readLimited(
   response: Pick<Response, 'headers' | 'body'> | Pick<globalThis.Response, 'headers' | 'body'>,
   maxBytes: number,
@@ -117,7 +117,7 @@ export function fetchHtml(url: string): Promise<FetchedResource> {
 }
 
 export function fetchImage(url: string, maxBytes: number): Promise<FetchedResource> {
-  // Pas d'AVIF demandé : les modules ne prennent que JPEG, PNG et WebP ; vignette d'hébergeur remplacée par l'image en grand
+  // No AVIF requested: modules only take JPEG, PNG and WebP; a host's thumbnail is replaced by the full-size image
   return safeFetch(fullSizeImageUrl(url), {
     maxBytes,
     accept: 'image/webp,image/jpeg,image/png;q=0.9,image/*;q=0.5',
@@ -126,14 +126,14 @@ export function fetchImage(url: string, maxBytes: number): Promise<FetchedResour
 }
 
 export interface ProbeResult {
-  /** Dernier statut HTTP reçu (après redirections) */
+  /** Last HTTP status received (after redirects) */
   status: number;
   finalUrl: string;
 }
 
 /**
- * Le site répond-il ? GET (beaucoup de serveurs refusent HEAD) sans lire le corps, redirections suivies à la main avec
- * les mêmes garde-fous que safeFetch. Lève FetchError ou UnsafeUrlError si l'adresse est refusée ou injoignable.
+ * Does the site respond? GET (many servers refuse HEAD) without reading the body, redirects followed by hand with the
+ * same safeguards as safeFetch. Throws FetchError or UnsafeUrlError if the address is refused or unreachable.
  */
 export async function probeUrl(rawUrl: string, timeoutMs = 10_000): Promise<ProbeResult> {
   let current = rawUrl;

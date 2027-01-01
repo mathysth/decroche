@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'une recherche peut coûter, sauf si on en décide autrement pour elle */
+/** What a search can cost, unless decided otherwise for it */
 import { InputCell } from '../../../../sdk/components';
 import { amountText, currencySymbol, tr, usdOf, type BudgetSlotProps } from '../../../../sdk/ui';
 

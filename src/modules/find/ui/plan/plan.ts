@@ -1,16 +1,16 @@
 /**
- * Le plan d'une recherche côté écran : limites du serveur, colonnes utiles pour un lieu, capacité et prix lus
- * dans ces colonnes. Pur, testé dans plan.spec.ts.
+ * A search plan on the screen side: server limits, columns useful for a place, capacity and price read from those
+ * columns. Pure, tested in plan.spec.ts.
  */
 import { EVERY_KIND, type SearchColumn, trade, trServer } from '../../../../sdk/ui';
 import type { DiscoveryEnrichment, DiscoveryItem, DiscoveryPlan } from '../../shared/types';
 
-/** Limites du serveur (server/search/logic.ts normalizePlan) */
+/** Server limits (server/search/logic.ts normalizePlan) */
 export const MAX_CRITERIA = 8;
 export const MAX_COLUMNS = 8;
 export const MAX_QUERIES = 15;
 export const MAX_TARGET = 100;
-/** Toujours remplies : le serveur les remet si on les retire */
+/** Always filled in: the server puts them back if they are removed */
 export const isRemovable = ({ key }: DiscoveryEnrichment): boolean =>
   key !== 'avis_google' && !trade().columns.some((column) => column.always && column.key === key);
 
@@ -18,9 +18,9 @@ const saysTheSame = ({ matches }: SearchColumn, { key, label }: DiscoveryEnrichm
   !!matches && new RegExp(matches, 'i').test(`${key} ${label}`);
 
 /**
- * Ce que ton métier veut savoir de chaque établissement, et que le plan ne demande pas toujours (la capacité et le prix
- * d'un lieu) ; le même plan s'il n'y a rien à ajouter. En français : ces textes partent à l'IA et dans la base,
- * `trServer` les traduit à l'affichage.
+ * What your trade wants to know about each business, and which the plan doesn't always ask for (a venue's capacity and
+ * price); the same plan if there is nothing to add. In French: these texts go to the AI and into the database,
+ * `trServer` translates them on display.
  */
 export function withUsualColumns(plan: DiscoveryPlan): DiscoveryPlan {
   const missing = trade()
@@ -37,7 +37,7 @@ export function withUsualColumns(plan: DiscoveryPlan): DiscoveryPlan {
 
 type Found = Pick<DiscoveryItem, 'enrichments'>;
 const headColumns = (): SearchColumn[] => trade().columns.filter(({ matches }) => matches);
-/** En tête de la carte d'un candidat : ce qui compte le plus dans ton métier, trouvé ou non */
+/** At the top of a candidate's card: what matters most in your trade, found or not */
 export const headFacts = (item: Found, plan: DiscoveryPlan) =>
   headColumns().map((column) => ({
     key: column.key,
@@ -48,11 +48,11 @@ export const headFacts = (item: Found, plan: DiscoveryPlan) =>
         .map(({ key }) => item.enrichments[key]?.value?.trim())
         .find(Boolean) ?? null,
   }));
-/** Colonnes qui ne sont pas déjà en tête de la carte */
+/** Columns that aren't already at the top of the card */
 export const otherColumns = (plan: DiscoveryPlan): DiscoveryEnrichment[] =>
   plan.enrichments.filter((column) => !headColumns().some((head) => saysTheSame(head, column)));
 
-/** Ce qui part au serveur : sans les lignes laissées vides ; null tant qu'il n'y a aucun critère */
+/** What goes to the server: without the lines left empty; null while there is no criterion */
 export function cleanPlan(plan: DiscoveryPlan): DiscoveryPlan | null {
   const kept = (values: string[]) => values.map((value) => value.trim()).filter(Boolean);
   const criteria = kept(plan.criteria);
@@ -65,7 +65,7 @@ export function cleanPlan(plan: DiscoveryPlan): DiscoveryPlan | null {
   };
 }
 
-/** Une demande en plus (« avec un parc ») devient un critère : c'est ce que la suite de la recherche vérifie */
+/** An extra request (“with a park”) becomes a criterion: that is what the rest of the search verifies */
 export function withWish(plan: DiscoveryPlan, wish: string): DiscoveryPlan {
   const text = wish.trim();
   return text && !plan.criteria.includes(text)

@@ -1,6 +1,6 @@
 /**
- * Ce qu'on demande aux sources pour une recherche : les types cochés dans Réglages → Sources, et, pour un métier que
- * personne n'a décrit, les mots trouvés par le plan. Fonctions pures, testées dans query.spec.ts.
+ * What we ask the sources for a search: the types ticked in Settings → Sources, and, for a trade nobody has described,
+ * the words found by the plan. Pure functions, tested in query.spec.ts.
  */
 import { kindLabel, simplifyText } from '../../../../sdk/server.js';
 import type {
@@ -13,7 +13,7 @@ import type {
 import { effectiveSourcesConfig, placeKinds } from './config.js';
 import { kindsOf, type SourceQuery } from './types.js';
 
-/** Une source qu'on interroge mot par mot : autant de demandes au plus */
+/** A source queried word by word: at most this many requests */
 const MAX_QUERIES = 5;
 
 const LINK_WORDS = new Set(
@@ -23,7 +23,7 @@ const LINK_WORDS = new Set(
 );
 const DIRECTORY = /annuaire|pages jaunes|google|maps|liste|directory|yelp|avis/;
 
-/** « garage automobile Nantes centre » → « garage automobile » : un plan ancien, sans mots à lui */
+/** “garage automobile Nantes centre” → “garage automobile”: an old plan, with no words of its own */
 export function wordsOfQueries(queries: readonly string[], geography: string): string[] {
   const place = new Set(simplifyText(geography).split(' '));
   const found = new Set<string>();
@@ -67,7 +67,7 @@ export function sourceQuery(
   for (const { entityType, words: own = [] } of chosen)
     if (own.length) words[entityType] = [...new Set([...(words[entityType] ?? []), ...own])];
 
-  // Un type que rien ne décrit : le plan dit ce qu'il cherche
+  // A type that nothing describes: the plan says what it is looking for
   const described = new Set([
     ...known.map(({ entityType }) => entityType),
     ...config.sirene.naf.map(({ entityType }) => entityType),

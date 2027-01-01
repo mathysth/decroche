@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une diapo, à n'importe quelle taille : tout se mesure à sa largeur */
+/** A slide, at any size: everything is measured against its width */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -20,7 +20,7 @@ onMounted(() => {
   watcher.observe(el.value!);
 });
 onBeforeUnmount(() => watcher?.disconnect());
-/** Le graphique se dessine à 960 px, puis suit la taille de la diapo */
+/** The chart is drawn at 960 px, then follows the slide size */
 const zoom = computed(() => width.value / 960);
 </script>
 

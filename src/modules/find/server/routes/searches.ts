@@ -1,6 +1,4 @@
-/**
- * API de la recherche de prospects, décrite dans le README (« API de la recherche »).
- */
+/** Lead search API, described in the README (“Search API”). */
 import { z } from 'zod';
 
 import {
@@ -89,7 +87,7 @@ const PlanSchema = z.object({
 
 const Ids = z.object({ ids: z.array(z.number().int().positive()).min(1).max(500) });
 
-/** Un commercial ne voit que ses recherches, l'admin toutes */
+/** A salesperson only sees their own searches, the admin sees all of them */
 searchesRouter.get('/searches', (_req, res) => {
   res.json(listSearches(salesScope()));
 });
@@ -99,7 +97,7 @@ searchesRouter.post('/plan', async (req, res) => {
     z.object({
       prompt: Prompt,
       targetCount: Target.default(25),
-      /** Réglages par tâche, ou Claude / OpenAI pour cette recherche seulement */
+      /** Per-task settings, or Claude / OpenAI for this search only */
       models: z
         .enum(SEARCH_MODEL_MODES, { message: 'Modèles : choix inconnu' })
         .default('settings'),
@@ -112,20 +110,20 @@ searchesRouter.post('/plan', async (req, res) => {
   res.status(201).json(searchDetail(id));
 });
 
-/** Remet la demande au propre avant le plan ; aucune recherche n'est créée */
+/** Cleans up the request before the plan; no search is created */
 searchesRouter.post('/improve', async (req, res) => {
   const { prompt } = parseBody(z.object({ prompt: Prompt }), req.body);
   res.json(await improveRequest(prompt));
 });
 
-/** Comparaison Claude / OpenAI des recherches terminées ou arrêtées, lecture seule */
+/** Claude / OpenAI comparison of finished or stopped searches, read only */
 searchesRouter.get('/benchmark', requireAdmin, (_req, res) => {
   res.json(discoveryBenchmark());
 });
 
 /**
- * Rejoue la recherche avec l'autre fournisseur : nouvelle recherche à lancer, même demande, objectif, plafond,
- * sources et plan, sans rappeler le planificateur. Rien n'est dépensé avant le lancement.
+ * Replays the search with the other provider: a new search to launch, with the same request, goal, cap, sources and
+ * plan, without calling the planner again. Nothing is spent before launch.
  */
 searchesRouter.post('/searches/:id/replay', (req, res) => {
   const id = replaySearch(idParam(req));
@@ -156,11 +154,11 @@ searchesRouter.put('/searches/:id/title', (req, res) => {
   res.json(searchDetail(id));
 });
 
-/** Plafond propre à la recherche, en dollars ; null = plafond par défaut. Accepté même pendant la recherche */
+/** The search's own cap, in dollars; null = default cap. Accepted even during the search */
 searchesRouter.put('/searches/:id/cap', (req, res) => {
   const id = idParam(req);
   const body = parseBody(z.object({ maxUsd: SearchCapSchema.nullable() }), req.body);
-  // Sinon le plafond des réglages, réservé à l'admin, ne limiterait personne
+  // Otherwise the cap from the settings, reserved to the admin, would limit nobody
   const settings = currentSettings();
   const max = settings.discoveryMaxUsdPerSearch;
   if (salesScope() !== null && body.maxUsd !== null && body.maxUsd > max)
@@ -171,7 +169,7 @@ searchesRouter.put('/searches/:id/cap', (req, res) => {
   res.json(searchDetail(id));
 });
 
-/** Parcours donné aux prospects gardés de cette recherche */
+/** Journey given to the leads kept from this search */
 searchesRouter.put('/searches/:id/journey', (req, res) => {
   const id = idParam(req);
   const body = parseBody(z.object({ journey: z.enum(JOURNEYS) }), req.body);
@@ -204,7 +202,7 @@ searchesRouter.delete('/searches/:id', (req, res) => {
   res.status(204).end();
 });
 
-/** Revérifie par Claude les candidats choisis, ou tous ceux en erreur sans liste : payant, sans nouvelle recherche */
+/** Has Claude verify the chosen candidates again, or all those in error if there is no list: paid, no new search */
 searchesRouter.post('/searches/:id/reverify', (req, res) => {
   const id = idParam(req);
   const body = parseBody(
@@ -215,7 +213,7 @@ searchesRouter.post('/searches/:id/reverify', (req, res) => {
   res.json({ count, search: searchDetail(id) });
 });
 
-/** Ajoute ou retire un autre site ; déjà gardé, son prospect suit */
+/** Adds or removes another site; if already kept, its lead follows */
 searchesRouter.patch('/items/:itemId/websites', (req, res) => {
   const itemId = parseId(req.params.itemId);
   const change = parseWebsiteChange(req.body);
@@ -235,7 +233,7 @@ searchesRouter.patch('/items/:itemId/websites', (req, res) => {
   res.json(getItems([itemId])[0]);
 });
 
-/** Ce qu'on compte lui vendre ; déjà gardé, son prospect suit */
+/** What we plan to sell them; if already kept, their lead follows */
 searchesRouter.put('/items/:itemId/sales-plan', (req, res) => {
   const itemId = parseId(req.params.itemId);
   assertItemsAccess([itemId]);
@@ -251,7 +249,7 @@ searchesRouter.put('/items/:itemId/sales-plan', (req, res) => {
   res.json(getItems([itemId])[0]);
 });
 
-/** Téléphone ou e-mail trouvé à la main */
+/** Phone number or email found by hand */
 searchesRouter.post('/items/:itemId/contact', async (req, res) => {
   const itemId = parseId(req.params.itemId);
   const Contact = z
@@ -277,7 +275,7 @@ searchesRouter.post('/items/accept', (req, res) => {
   res.json(acceptItems(ids));
 });
 
-/** Raison de l'écart (code des raisons rapides et note libre) ; code null = « Passer », écarté sans raison */
+/** Reason for the discard (quick reason code and free note); null code = “Skip”, discarded with no reason */
 const RejectReasonSchema = z.object({
   code: z.enum(REJECT_REASON_CODES, { message: 'Raison inconnue' }).nullable(),
   note: z
@@ -297,14 +295,14 @@ searchesRouter.post('/items/status', (req, res) => {
   res.json({ changed: setItemsStatus(body.ids, body.status, body.reason) });
 });
 
-/** Remplace les consignes apprises figées sur la recherche par les consignes actives ; gratuit */
+/** Replaces the learned instructions frozen on the search with the active instructions; free */
 searchesRouter.post('/searches/:id/rules/refresh', (req, res) => {
   const id = idParam(req);
   refreshSearchRules(id);
   res.json(searchDetail(id));
 });
 
-/** Relance les contrôles automatiques (site, registre, téléphone, e-mail) : gratuit, sans appel à Claude */
+/** Reruns the automatic checks (site, register, phone, email): free, no call to Claude */
 searchesRouter.post('/items/recheck', async (req, res) => {
   const body = parseBody(
     z.object({ ids: z.array(z.number().int().positive()).min(1).max(100) }),

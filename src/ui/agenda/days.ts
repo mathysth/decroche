@@ -1,6 +1,6 @@
 /**
- * L'agenda : tout ce qui est à faire, rangé par jour. Le même calcul que la fiche et « À faire » (shared/stages.ts) : un
- * rappel déplacé d'un côté l'est de l'autre. Un client jamais appelé n'y est pas, il attend dans « Nouveaux ».
+ * The agenda: everything to do, sorted by day. The same calculation as the record and “To do” (shared/stages.ts): a
+ * callback moved on one side is moved on the other. A client never called is not there, they wait in “New”.
  */
 import type { LeadSummary } from '../../shared/types';
 import { daysBetween } from '../clients/dates-in-text';
@@ -12,22 +12,22 @@ export interface AgendaItem {
   todo: Todo;
 }
 export interface AgendaDay {
-  /** Une date de ce jour-là */
+  /** A date on that day */
   at: string;
   items: AgendaItem[];
 }
 export interface Agenda {
-  /** On leur a écrit, plus de nouvelles : le plus long silence d'abord */
+  /** We wrote to them, no news since: the longest silence first */
   silent: AgendaItem[];
-  /** Prévu avant aujourd'hui, le plus ancien d'abord */
+  /** Planned before today, oldest first */
   late: AgendaItem[];
-  /** À l'heure dite, puis ce qui est à faire dès que possible */
+  /** At the set time, then what is to do as soon as possible */
   today: AgendaItem[];
-  /** Seulement les jours où il y a quelque chose */
+  /** Only the days with something on them */
   days: AgendaDay[];
 }
 
-/** Une réponse à donner est un message à écrire */
+/** A reply to give is a message to write */
 export const AGENDA_KINDS = ['all', 'silent', 'meeting', 'call', 'email'] as const;
 export type AgendaKind = (typeof AGENDA_KINDS)[number];
 const kindOf = ({ kind }: Todo): AgendaKind => (kind === 'reply' ? 'email' : kind);
@@ -71,7 +71,7 @@ export function agendaOf(items: AgendaItem[], now = new Date()): Agenda {
   return agenda;
 }
 
-/** Intéressés, et rien de prévu avec eux : ceux qu'on oublie. Le premier est celui qu'on a laissé le plus longtemps. */
+/** Interested, and nothing planned with them: the ones we forget. The first is the one left the longest. */
 export const forgotten = (leads: LeadSummary[], now = new Date()): LeadSummary[] =>
   leads
     .filter(

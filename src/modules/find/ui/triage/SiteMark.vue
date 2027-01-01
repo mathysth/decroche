@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Favicon du site d'un candidat (http(s) seulement), ou son initiale si le site n'en a pas */
+/** Favicon of a candidate's site (http(s) only), or its initial if the site has none */
 import { computed, ref, watch } from 'vue';
 
 import { initialOf, safeUrl } from '../../../../sdk/ui';
@@ -22,7 +22,7 @@ const src = computed(() => {
   if (!site) return null;
   try {
     const url = new URL(site);
-    // Pages de réseaux sociaux : le favicon serait celui de la plateforme
+    // Social network pages: the favicon would be the platform's
     if (/(^|\.)(facebook|instagram|linktr|linkedin|tiktok|youtube)\./.test(url.hostname))
       return null;
     return safeUrl(`${url.origin}/favicon.ico`);
@@ -54,7 +54,7 @@ const box = computed(() => ({
 </template>
 
 <style scoped>
-/* Un cran plus foncé que ce qui le porte : Brume sur blanc, plus soutenu sur un bloc Brume */
+/* One shade darker than what carries it: Brume on white, stronger on a Brume block */
 .mark {
   position: relative;
   display: grid;

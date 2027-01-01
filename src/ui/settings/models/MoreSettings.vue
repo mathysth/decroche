@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on règle une fois, puis qu'on oublie : le taux du dollar, et les limites des modules */
+/** What you set once, then forget: the dollar rate, and module limits */
 import { parseAmount } from '../../../shared/money';
 import type { AppSettings } from '../../../shared/types';
 import { tr } from '../../../shared/i18n';

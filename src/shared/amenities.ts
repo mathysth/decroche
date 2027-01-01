@@ -1,8 +1,8 @@
 /**
- * Ce qu'un lieu annonce sur son site : Wi-Fi, toilettes, accès, sonorisation, restauration, bar, et sa règle sur
- * le tabac. Une seule liste pour tout le lieu : un site le décrit dans son ensemble, rarement salle par salle.
+ * What a venue advertises on its website: Wi-Fi, toilets, access, sound system, catering, bar, and its smoking rule. A
+ * single list for the whole venue: a website describes it as a whole, rarely room by room.
  *
- * Les identifiants sont gardés dans les fiches : ils ne changent pas.
+ * The identifiers are kept in the records: they don't change.
  */
 import { trServer } from './i18n.js';
 
@@ -56,7 +56,7 @@ type Group = (typeof GROUPS)[number];
 type KeysOf<T> = T extends Group ? keyof T['items'] : never;
 export type RecordAmenity = KeysOf<Group>;
 
-/** Proposés à l'IA et dans la fiche, dans l'ordre des familles */
+/** Offered to the AI and in the record, in family order */
 export const RECORD_AMENITY_IDS = GROUPS.flatMap(({ items }) => Object.keys(items)) as [
   RecordAmenity,
   ...RecordAmenity[],
@@ -81,7 +81,7 @@ export function isRecordAmenity(value: unknown): value is RecordAmenity {
   return RECORD_AMENITY_IDS.includes(value as RecordAmenity);
 }
 
-/** Sans doublon ni clé inconnue, dans l'ordre de la liste */
+/** No duplicates or unknown keys, in list order */
 export function cleanAmenities(values: readonly unknown[] | null | undefined): RecordAmenity[] {
   const found = new Set((values ?? []).filter(isRecordAmenity));
   return RECORD_AMENITY_IDS.filter((id) => found.has(id));

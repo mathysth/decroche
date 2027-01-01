@@ -1,4 +1,4 @@
-/** Un geste pour plusieurs clients : la sélection, ou toute la liste affichée */
+/** One action for several clients: the selection, or the whole displayed list */
 import { tr, trServer } from '../../shared/i18n';
 import type { OutboxReport, OutboxResponse } from '../../shared/outbox';
 import type { Product } from '../../shared/sales';
@@ -21,7 +21,7 @@ async function attempt(gesture: () => Promise<void>): Promise<boolean> {
   }
 }
 
-/** Suivi par quelqu'un, ou par personne (administrateurs) */
+/** Followed by someone, or by no one (administrators) */
 async function giveTo(ids: number[], userId: number | null): Promise<number> {
   const { changed, leads } = await api.post<{ changed: number; leads: LeadSummary[] }>(
     '/leads/assign',
@@ -35,7 +35,7 @@ export async function assign(
   userId: number | null,
   name: string,
 ): Promise<boolean> {
-  /** Qui les suivait avant : « Annuler » rend chacun au sien */
+  /** Who followed them before: “Undo” returns each to theirs */
   const before = new Map<number | null, number[]>();
   for (const { id, assignedUserId } of list)
     if (assignedUserId !== userId)
@@ -63,7 +63,7 @@ export async function assign(
   });
 }
 
-/** Un statut de plus pour tous ; une seule date de rappel, une seule raison */
+/** One more status for all; a single callback date, a single reason */
 export async function setStatusOfSelected(status: string): Promise<void> {
   const role = roleOfKey(status);
   if (role === 'ne_plus_contacter') return forgetSelected(status);
@@ -79,7 +79,7 @@ export async function setStatusOfSelected(status: string): Promise<void> {
       }),
   );
 }
-/** Le lien est parti autrement que par l'application */
+/** The link went out by some other means than the app */
 export async function linkSentToSelected(linkSent: boolean): Promise<void> {
   const put = (id: number, value: boolean | string) =>
     api.patch<LeadDetail>(`/leads/${id}`, { linkSent: value });
@@ -96,7 +96,7 @@ export async function linkSentToSelected(linkSent: boolean): Promise<void> {
         : tr('{count} {count:client n’a|clients n’ont} pas encore le lien', { count }),
   );
 }
-/** `status` : statut de l'admin qui imite « Ne plus contacter » */
+/** `status`: admin status that mimics “Do not contact” */
 export async function forgetSelected(status?: string): Promise<void> {
   const reason = await ask({
     title: tr('Ne plus contacter {count} {count:client|clients} ?', { count: selected.value.size }),
@@ -125,7 +125,7 @@ export async function tagSelected(tagId: number, label: string): Promise<void> {
     (count) => tr('« {label} » sur {count} {count:client|clients}', { label, count }),
   );
 }
-/** Ce qu'on compte leur vendre. En retirer un se fait client par client : ce qu'on avait rempli part avec lui. */
+/** What we plan to sell them. Removing one is done client by client: what had been filled in goes with it. */
 export async function sellToSelected({ id: productId, name }: Product): Promise<void> {
   const put = (id: number, productIds: number[]) =>
     api.put<LeadDetail>(`/leads/${id}/sales-plan`, { productIds });
@@ -139,7 +139,7 @@ export async function sellToSelected({ id: productId, name }: Product): Promise<
     (count) => tr('« {name} » à vendre à {count} {count:client|clients}', { name, count }),
   );
 }
-/** Une fiche déjà remplie est refaite avec ce que je lis : ce qu'on y a corrigé à la main ne se retrouve pas */
+/** An already filled record is redone with what I read: what was corrected by hand isn't kept */
 export const confirmRewrite = (count: number): Promise<boolean> =>
   confirmAction({
     title: count > 1 ? tr('Refaire {count} fiches ?', { count }) : tr('Refaire sa fiche ?'),
@@ -149,9 +149,9 @@ export const confirmRewrite = (count: number): Promise<boolean> =>
     ),
     confirmLabel: tr('Lire et remplacer'),
   });
-/** Lit leur site et remplit leur fiche ; ceux qui n'ont pas de site sont laissés de côté */
+/** Reads their site and fills in their record; those without a site are left out */
 export async function readSitesOfSelected(): Promise<void> {
-  // Un client a un type dès qu'il a une fiche
+  // A client has a type as soon as they have a record
   const filled = selectedLeads.value.filter((lead) => lead.website && lead.activity).length;
   if (filled && !(await confirmRewrite(filled))) return;
   await forEachSelected(
@@ -164,7 +164,7 @@ export async function readSitesOfSelected(): Promise<void> {
   void refreshSummary();
 }
 
-/** Les premiers e-mails qui attendent un oui partent, puis les relances suivent toutes seules */
+/** The first e-mails awaiting a yes go out, then the follow-ups run on their own */
 export async function approveEmails(leads: readonly LeadSummary[]): Promise<void> {
   await attempt(async () => {
     const { pending, settings } = await api.get<OutboxResponse>('/outbox');
@@ -189,14 +189,14 @@ export async function approveEmails(leads: readonly LeadSummary[]): Promise<void
     if (report.skipped.length) toast(trServer(report.skipped[0]!.reason), 'danger');
     clearSelection();
     await loadLeads();
-    // La conversation ouverte montre aussitôt que les envois ont commencé
+    // The open conversation shows right away that sending has started
     for (const id of [...details.keys()].filter((id) => wanted.has(id)))
       upsertLead(await api.get<LeadDetail>(`/leads/${id}`), { read: true });
     void refreshSummary();
   });
 }
 
-/** Fichier CSV, dans l'ordre affiché (administrateurs) */
+/** CSV file, in displayed order (administrators) */
 export async function exportCsv(ids: number[]): Promise<void> {
   if (!ids.length) return;
   await attempt(async () => {

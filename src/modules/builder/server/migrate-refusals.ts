@@ -1,7 +1,7 @@
 /**
- * Refus devient un module comme les autres (modules/refusals) : ses raisons, ses refus, ses synthèses et ses e-mails rejoignent
- * `builder_records`, et les consignes de ses trois étapes deviennent ses réglages. Une nouvelle installation y trouve les
- * raisons de départ. Les anciennes tables restent telles quelles, pour revenir en arrière.
+ * Refusals becomes a module like any other (modules/refusals): its reasons, refusals, summaries and emails move to
+ * `builder_records`, and the instructions of its three steps become its settings. A new installation finds the starting
+ * reasons there. The old tables stay as they are, so we can go back.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -9,13 +9,13 @@ type Value = string | number | null;
 type Row = Record<string, Value>;
 
 const APP = 'refusals';
-/** Étape de l'IA d'avant → réglage du module */
+/** Former AI step → module setting */
 const INSTRUCTIONS = {
   refusal_reason: 'reading',
   refusal_synthesis: 'synthesis',
   recontact_email: 'recontact',
 };
-/** Un long réglage tient en 4000 caractères */
+/** A long setting fits in 4000 characters */
 const SETTING_MAX = 4000;
 
 export function refusalsToRecords(database: DatabaseSync): void {
@@ -31,7 +31,7 @@ export function refusalsToRecords(database: DatabaseSync): void {
     `INSERT INTO builder_records (app_id, collection, lead_id, data, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
   );
-  /** Rend ancien numéro → nouveau */
+  /** Returns old number → new */
   const move = (collection: string, rows: Row[], dataOf: (row: Row) => object) =>
     new Map(
       rows.map((row) => [
@@ -81,7 +81,7 @@ export function refusalsToRecords(database: DatabaseSync): void {
     quote: row.quote,
     reasonIds: filed.get(Number(row.id)) ?? [],
     startedAt: null,
-    // Pas encore lu, ou raté : il attend avec les autres sur la page
+    // Not read yet, or failed: it waits with the others on the page
     readAt: row.ai_state === 'done' ? row.updated_at : null,
     failure: row.ai_state === 'error' ? row.ai_error : null,
     edited: row.edited_by_hand === 1,
@@ -121,7 +121,7 @@ export function refusalsToRecords(database: DatabaseSync): void {
     sentAt: row.sent_at,
   }));
 
-  /* Consignes écrites par l'équipe */
+  /* Instructions written by the team */
   const stored = database.prepare('SELECT value FROM settings WHERE key = ?');
   const settings = Object.fromEntries(
     Object.entries(INSTRUCTIONS).flatMap(([step, key]) => {
@@ -139,7 +139,7 @@ export function refusalsToRecords(database: DatabaseSync): void {
       )
       .run(`module.${APP}`, JSON.stringify(settings), now);
 
-  /* Le menu et la page d'un client gardent chaque chose à sa place */
+  /* The menu and a client's page keep everything in its place */
   database.exec(`
     UPDATE settings SET value = replace(value, '"sales.refusals"', '"m.refusals"')
       WHERE key = 'layout' OR key LIKE 'layout.user.%'`);

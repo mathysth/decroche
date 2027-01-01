@@ -1,6 +1,6 @@
 /**
- * Un client dans ⌘K : la même recherche que celle de la liste, phrases comprises (« vidéos à faire »,
- * « intéressés à Lyon »). Le serveur cherche en plus dans les fiches, d'où une réponse en deux temps.
+ * A client in ⌘K: the same search as the list's, phrases included (“videos to make”, “interested in Lyon”). The server
+ * also searches in the records, hence a two-step response.
  */
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue';
 
@@ -18,7 +18,7 @@ import { statuses } from '../statuses';
 import { tags } from '../tags';
 
 export function useClientSearch(typed: Ref<string>) {
-  // Chargés par la page Clients ; ⌘K s'ouvre aussi ailleurs
+  // Loaded by the Clients page; ⌘K also opens elsewhere
   if (moduleFilters.value.some((filter) => !filter.options().length)) void loadModuleFilters();
   if (isAdmin.value && !accountOptions.value.length)
     void loadAccountOptions().catch(() => undefined);
@@ -46,12 +46,12 @@ export function useClientSearch(typed: Ref<string>) {
     (words) => {
       window.clearTimeout(timer);
       const mine = ++turn;
-      // Entrée juste après une autre recherche n'ouvre jamais un client de la précédente
+      // Enter right after another search never opens a client from the previous one
       found.value = new Set();
       waiting.value = words.length > 1;
       if (!waiting.value) return;
       timer = window.setTimeout(async () => {
-        // Hors ligne ou serveur occupé : la recherche locale suffit
+        // Offline or server busy: the local search is enough
         const list = await api
           .get<LeadSummary[]>(`/leads?q=${encodeURIComponent(words)}`)
           .catch(() => []);
@@ -66,7 +66,7 @@ export function useClientSearch(typed: Ref<string>) {
   const everyone = computed(() => byUrgency(leads.value));
   const clients = computed<LeadSummary[]>(() => {
     const { parts, spoken } = asked.value;
-    // « clients », « les » : rien à chercher
+    // “clients”, “les”: nothing to search for
     if (!parts.length && !spoken.length) return [];
     return matching(asked.value, everyone.value, {
       now: now.value,

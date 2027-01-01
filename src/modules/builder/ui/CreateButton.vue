@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** En haut de Réglages → Modules */
+/** At the top of Settings → Modules */
 import { Icon } from '../../../sdk/components';
 import { tr } from '../../../sdk/ui';
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on vend à un client : on coche un produit sur place, et ses champs deviennent « À remplir ». */
+/** What we sell to a client: check a product in place, and its fields become “To fill in”. */
 import { computed } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -15,7 +15,7 @@ const sold = computed(() => props.lead.salesPlan?.productIds ?? []);
 const text = computed(() => salesPlanText({ productIds: sold.value }, products.value));
 const items = computed<MenuItem[]>(() =>
   products.value
-    // Archivé, un produit n'est plus proposé qu'à ceux qui l'ont déjà
+    // Archived, a product is only offered to those who already have it
     .filter(({ id, archived }) => !archived || sold.value.includes(id))
     .map(({ id, name }) => ({ key: String(id), label: name, on: sold.value.includes(id) })),
 );
@@ -67,7 +67,7 @@ button {
   cursor: pointer;
 }
 
-/* Rien à lui vendre pour l'instant : la cellule reste vide tant qu'on n'est pas dessus */
+/* Nothing to sell them for now: the cell stays empty until hovered */
 .empty {
   color: var(--muted);
   opacity: 0;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Nouveau devis : coordonnées du client, validité et précisions ; les lignes viennent de la vente */
+/** New quote: client contact details, validity and notes; the lines come from the sale */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';

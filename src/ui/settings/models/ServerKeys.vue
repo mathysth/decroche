@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les clés d'API, chacun les siennes : on colle, c'est vérifié puis chiffré. Une clé en place ne se relit jamais. */
+/** API keys, each provider its own: paste, it is checked then encrypted. A key in place is never read back. */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -90,7 +90,7 @@ async function remove(env: string, name: string): Promise<void> {
   }
 }
 
-/** « Ajouter la clé », ailleurs dans l'application, mène ici : c'est ouvert en arrivant */
+/** “Add key”, elsewhere in the app, leads here: it is open on arrival */
 const route = useRoute();
 const open = ref(false);
 watch(

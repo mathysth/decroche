@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * La demande, écrite comme un message. Un exemple se choisit d'un clic et se corrige ; le reste est derrière
- * « Plus de réglages ». On peut la dicter, et la faire remettre au propre avant de l'envoyer. Le plan prend quelques secondes : on peut aller voir ailleurs, il prévient quand il est prêt.
+ * The request, written like a message. An example is picked with one click and edited; the rest is behind “More
+ * settings”. You can dictate it, and have it tidied up before sending. The plan takes a few seconds: you can go look
+ * elsewhere, it lets you know when it's ready.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -42,7 +43,7 @@ const touch = useMediaQuery(TOUCH_QUERY);
 const phone = useMediaQuery(PHONE_QUERY);
 const SEND_KEYS = navigator.platform.startsWith('Mac') ? '⌘ ↵' : tr('Ctrl Entrée');
 
-/** Écrite ailleurs (l'assistant) : /find?new=1&ask=…&count=25. Lue une fois, puis retirée de l'adresse. */
+/** Written elsewhere (the assistant): /find?new=1&ask=…&count=25. Read once, then removed from the address. */
 watch(
   () => route.query.ask,
   (ask) => {
@@ -181,7 +182,7 @@ function toggleDictation(): void {
   }
 }
 
-// Au doigt, le clavier cacherait les exemples avant qu'on les ait lus
+// On touch, the keyboard would hide the examples before they could be read
 onMounted(() => !touch.value && field.value?.focus());
 
 async function useExample(example: string): Promise<void> {
@@ -191,7 +192,7 @@ async function useExample(example: string): Promise<void> {
   field.value?.focus();
 }
 
-/** Encore devant la demande : sur téléphone, /find seul montre la liste */
+/** Still before the request: on a phone, /find alone shows the list */
 const isHere = () => route.path === '/find' && (!phone.value || 'new' in route.query);
 watch(isHere, (here) => {
   if (!here && recognition) cancelDictation();
@@ -431,7 +432,7 @@ textarea.improving {
   color: var(--text-2);
 }
 
-/* Trop étroit pour le point d'exclamation d'un champ refusé : la raison est écrite dessous */
+/* Too narrow for the exclamation mark of a rejected field: the reason is written underneath */
 .target input {
   width: 76px;
   padding: 0 14px;

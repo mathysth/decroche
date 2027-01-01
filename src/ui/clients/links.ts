@@ -1,4 +1,4 @@
-/** Les liens d'un e-mail, écrits en toutes lettres pendant qu'on le rédige : le vrai lien est posé à l'envoi */
+/** An e-mail's links, written out in words while drafting: the real link is inserted at sending */
 import { emailTokens } from '../modules/registry';
 
 export const toWords = (body: string): string =>

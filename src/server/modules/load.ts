@@ -1,6 +1,6 @@
 /**
- * Trouve les modules livrés dans src/modules : un dossier avec `server/index.ts` suffit, rien n'est à inscrire ailleurs.
- * À appeler avant d'ouvrir la base, pour que leurs tables soient créées.
+ * Finds the modules shipped in src/modules: a folder with `server/index.ts` is enough, nothing needs to be registered
+ * elsewhere. Call before opening the database, so that their tables are created.
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ import { setModuleFailure, setRegisteredModules } from './registered.js';
 import { connectTrade } from './registry.js';
 import type { ServerModule } from './types.js';
 
-/** src/modules en développement, dist/modules une fois construit */
+/** src/modules in development, dist/modules once built */
 const FOLDER = new URL('../../modules/', import.meta.url);
 
 let loading: Promise<void> | null = null;
@@ -34,7 +34,7 @@ async function load(log: (message: string) => void = () => undefined): Promise<v
     const entry = ['index.js', 'index.ts']
       .map((file) => new URL(`${name}/server/${file}`, FOLDER))
       .find((url) => existsSync(fileURLToPath(url)));
-    // Un module peut n'avoir que des écrans
+    // A module may have only screens
     if (!entry) continue;
     try {
       const { default: module } = (await import(entry.href)) as { default?: ServerModule };

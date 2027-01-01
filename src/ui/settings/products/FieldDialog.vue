@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un champ à remplir client par client, comme « Lien du site » : son nom, et ce qu'on y met */
+/** A field to fill in client by client, such as “Website link”: its name, and what goes in it */
 import { computed, ref } from 'vue';
 
 import {
@@ -17,9 +17,9 @@ import UiSegmented from '../../components/ui/UiSegmented.vue';
 
 const props = defineProps<{
   product: Product;
-  /** Null : un nouveau */
+  /** Null: a new one */
   field: ProductField | null;
-  /** Clients qui l'ont déjà rempli */
+  /** Clients who have already filled it in */
   filled: number;
   save: (field: { label: string; type: ProductFieldType }) => Promise<void>;
 }>();

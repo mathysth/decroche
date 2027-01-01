@@ -1,6 +1,6 @@
 /**
- * « Mon activité » : ce que tu vends et à qui. Ajouté aux textes de l'IA, pour que l'outil serve à n'importe quel
- * métier sans toucher au code. Un module qui apporte ses propres textes passe devant.
+ * “My business”: what you sell and to whom. Added to the AI's texts, so the tool serves any trade without touching the
+ * code. A module that brings its own texts takes precedence.
  */
 export const BUSINESS_FIELDS = ['company', 'offer', 'goodFit', 'badFit', 'signature'] as const;
 export type BusinessField = (typeof BUSINESS_FIELDS)[number];
@@ -24,7 +24,7 @@ export const EMPTY_BUSINESS: BusinessProfile = {
 
 export interface BusinessProfileResponse {
   profile: BusinessProfile;
-  /** Modules allumés qui écrivent eux-mêmes ces textes : ce profil n'y est pas ajouté */
+  /** Enabled modules that write these texts themselves: this profile is not added to them */
   writtenBy: { id: string; name: string }[];
 }
 
@@ -51,7 +51,7 @@ const TITLES: Record<'fr' | 'en', { block: string; fields: Record<BusinessField,
   },
 };
 
-/** Bloc ajouté aux textes de base ; vide tant que rien n'est rempli */
+/** Block added to the base texts; empty as long as nothing is filled in */
 export function businessBlock(profile: BusinessProfile, language: 'fr' | 'en'): string {
   const { block, fields } = TITLES[language];
   const lines = BUSINESS_FIELDS.filter((field) => profile[field].trim()).map(

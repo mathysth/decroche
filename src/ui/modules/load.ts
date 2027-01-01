@@ -1,4 +1,4 @@
-/** Trouve les écrans des modules : un dossier avec `ui/index.ts` suffit, rien n'est à inscrire ailleurs */
+/** Finds the module screens: a folder with `ui/index.ts` is enough, nothing to register elsewhere */
 import { linkProblem } from '../../shared/module-links';
 import type { UiModule } from './types';
 import { setUiModules } from './registry';

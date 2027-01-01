@@ -12,8 +12,8 @@ import { getMailboxRow } from './store.js';
 import { forgetTracked, markTrackedSent, pixelUrl, trackEmail } from './tracking.js';
 
 /**
- * E-mail de test vers une adresse du fondateur, même en mode essai (c'est lui qui le demande). Jamais vers un
- * prospect : une adresse connue dans les prospects est refusée. Il porte l'image de suivi, pour l'essayer aussi.
+ * Test email to one of the founder's addresses, even in test mode (they are the one asking). Never to a lead: an
+ * address known among the leads is refused. It carries the tracking image, to try that too.
  */
 export async function sendTestEmail(id: number, to: string): Promise<{ messageId: string }> {
   const row = getMailboxRow(id);

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Où en est la dépense du mois, puis ce qui la limite. Tout est gardé en dollars ; on tape dans la monnaie affichée. */
+/**
+ * Where the month's spending stands, then what limits it. Everything is stored in dollars; you type in the displayed
+ * currency.
+ */
 import { computed } from 'vue';
 
 import type { DisplayCurrency } from '../../../shared/money';

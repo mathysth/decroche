@@ -1,7 +1,7 @@
 /**
- * Écrire dans le tableau : ce qu'on vend à un client, et les champs de ces produits. Ce qu'on tape s'affiche tout
- * de suite et s'enregistre derrière, pendant qu'on remplit le client suivant. Refusé par le serveur, le texte reste dans
- * la cellule avec la raison : rien n'est perdu.
+ * Writing in the table: what we sell to a client, and those products' fields. What you type shows right away and is
+ * saved behind the scenes, while you fill in the next client. Refused by the server, the text stays in the cell with
+ * the reason: nothing is lost.
  */
 import { ref, shallowReactive } from 'vue';
 
@@ -14,21 +14,24 @@ import { leadName, leads, upsertLead } from '../../leads';
 import { keepInView } from '../board/in-view';
 import type { Filling } from './columns';
 
-/* ---- Enregistrer ----------------------------------------------------------------------------------------------------- */
-/** Un à la fois : chaque réponse contient tout le client, une ancienne ne doit pas effacer la suivante */
+/* ---- Save ------------------------------------------------------------------------------------------------------------ */
+/** One at a time: each response contains the whole client, an old one must not erase the next */
 let queue: Promise<void> = Promise.resolve();
 function enqueue(lead: LeadSummary, write: () => Promise<void>): void {
   keepInView(lead.id);
   queue = queue.then(write);
 }
-/** Relu au moment d'écrire : ce qu'on lui vend a pu changer pendant l'attente */
+/** Reread at write time: what we sell them may have changed while waiting */
 const planOf = (id: number): SalesPlan =>
   leads.value.find((lead) => lead.id === id)?.salesPlan ?? { productIds: [] };
-/** `values` : seulement les champs qui changent, le serveur garde les autres */
+/** `values`: only the fields that change, the server keeps the others */
 async function save(id: number, plan: SalesPlan): Promise<void> {
   upsertLead(await api.put<LeadDetail>(`/leads/${id}/sales-plan`, plan));
 }
-/** La cellule est peut-être déjà loin : le refus se dit en bas de l'écran. Rend la raison, à écrire aussi dessous. */
+/**
+ * The cell may already be far away: the refusal is said at the bottom of the screen. Returns the reason, to be written
+ * underneath too.
+ */
 function refuse(lead: LeadSummary, error: unknown): string {
   const reason =
     error instanceof ApiError ? error.message : tr('Le serveur ne répond pas. Réessaie.');
@@ -36,8 +39,8 @@ function refuse(lead: LeadSummary, error: unknown): string {
   return reason;
 }
 
-/* ---- Ce qu'on lui vend ------------------------------------------------------------------------------------------------ */
-/** Décoché, un produit part avec ce qu'on avait rempli pour lui : « Annuler » remet les deux */
+/* ---- What we sell them ------------------------------------------------------------------------------------------------ */
+/** Unchecked, a product goes along with what had been filled in for it: “Undo” restores both */
 export function setProduct(
   lead: LeadSummary,
   product: Product,
@@ -72,12 +75,12 @@ export function setProduct(
   });
 }
 
-/* ---- Un champ ----------------------------------------------------------------------------------------------------------- */
+/* ---- A field ------------------------------------------------------------------------------------------------------------ */
 export const cellOf = (lead: LeadSummary, { field }: Filling) => `${lead.id}/${field.id}`;
-/** Cellule où l'on écrit */
+/** Cell being typed in */
 export const editing = ref('');
 
-/** Tapé et pas encore enregistré ; `error` : pourquoi ça n'a pas marché */
+/** Typed and not saved yet; `error`: why it didn't work */
 interface Typed {
   value: string;
   error: string;
@@ -97,13 +100,13 @@ export function fill(lead: LeadSummary, filling: Filling, value: string): void {
     const { productIds } = planOf(lead.id);
     let error = '';
     try {
-      // Ce produit a pu être décoché entre-temps : il n'y a plus rien à remplir
+      // This product may have been unchecked in the meantime: there's nothing left to fill in
       if (productIds.includes(product.id))
         await save(lead.id, { productIds, values: { [field.id]: value } });
     } catch (reason) {
       error = refuse(lead, reason);
     }
-    // On a retapé autre chose pendant l'enregistrement : la cellule attend le suivant
+    // Something else was typed during the save: the cell waits for the next one
     if (typed.get(cell) !== entry) return;
     if (error) typed.set(cell, { value, error });
     else typed.delete(cell);

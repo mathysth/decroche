@@ -1,10 +1,10 @@
-/** Une boîte d'envoi en une phrase : ce qu'elle fait aujourd'hui, ou ce qui cloche */
+/** A sending mailbox in one sentence: what it does today, or what is wrong */
 import type { MailboxView } from '../../../shared/outbox';
 import { tr, trServer, withColon } from '../../../shared/i18n';
 
 export interface MailboxState {
   text: string;
-  /** Il faut s'en occuper */
+  /** Needs attention */
   broken: boolean;
 }
 
@@ -12,8 +12,8 @@ const sentToday = (sent: number, cap: number): string =>
   tr('{sent} {sent:parti|partis} aujourd’hui sur {cap} au plus', { sent, cap });
 
 /**
- * Un test raté compte jusqu'au prochain test ; la lecture des réponses, elle, repasse toutes les cinq minutes, même en
- * pause : une boîte arrêtée qu'on n'arrive plus à lire reste un problème.
+ * A failed test counts until the next test; reading replies runs again every five minutes, even when paused: a stopped
+ * mailbox that can no longer be read is still a problem.
  */
 export function mailboxState(box: MailboxView): MailboxState {
   const { active, lastCheck, lastPoll } = box;
@@ -37,7 +37,7 @@ export function mailboxState(box: MailboxView): MailboxState {
   return { text: sentToday(box.sentToday, box.capToday), broken: false };
 }
 
-/** Toutes les boîtes d'un coup d'œil : celle qui cloche d'abord, sinon le total du jour */
+/** All mailboxes at a glance: the one with a problem first, otherwise the day's total */
 export function mailboxesState(boxes: MailboxView[]): MailboxState & { title: string } {
   const broken = boxes.find((box) => mailboxState(box).broken);
   const [only] = boxes;

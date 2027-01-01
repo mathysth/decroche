@@ -1,19 +1,19 @@
 /**
- * Les formules du tableur : =SOMME(A1:A9), =SI(B2>10;"oui";"non"), =A1*1,2. Noms français et anglais, « ; » entre deux
- * arguments, ou « , » quand elle ne sépare pas des décimales. Fonctions pures, testées dans formula.spec.ts.
+ * The spreadsheet formulas: =SOMME(A1:A9), =SI(B2>10;"oui";"non"), =A1*1,2. French and English names, “;” between two
+ * arguments, or “,” when it doesn't separate decimals. Pure functions, tested in formula.spec.ts.
  */
 export interface Cell {
-  /** Ce qui est tapé : un texte, un nombre, ou une formule qui commence par « = » */
+  /** What is typed: a text, a number, or a formula starting with “=” */
   v: string | number;
   bold?: boolean;
   format?: 'number' | 'money' | 'percent' | 'date';
 }
 export type Cells = Record<string, Cell>;
 export type Value = number | string | boolean | null;
-/** Montrée dans la cellule à la place de sa valeur */
+/** Shown in the cell in place of its value */
 export class FormulaError extends Error {}
 
-/* ---- Adresses : « B12 » ↔ colonne 1, ligne 11 ------------------------------------------------------------------------ */
+/* ---- Addresses: “B12” ↔ column 1, row 11 ----------------------------------------------------------------------------- */
 export function columnName(index: number): string {
   let name = '';
   for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
@@ -28,7 +28,7 @@ export function parseAddress(name: string): { column: number; row: number } | nu
   return match ? { column: columnIndex(match[1]!), row: Number(match[2]) - 1 } : null;
 }
 
-/** Une formule copiée ailleurs suit : A1 devient A2 une ligne plus bas, $A$1 ne bouge pas */
+/** A formula copied elsewhere follows: A1 becomes A2 one row down, $A$1 doesn't move */
 export function shiftFormula(formula: string, columns: number, rows: number): string {
   return formula.replace(
     /"[^"]*"|(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,5})(?![\w(])/g,
@@ -41,8 +41,8 @@ export function shiftFormula(formula: string, columns: number, rows: number): st
   );
 }
 
-/* ---- Ce qui est tapé ----------------------------------------------------------------------------------------------- */
-/** « 1 234,50 », « 12 % », « 30 € » sont des nombres ; null : du texte */
+/* ---- What is typed ------------------------------------------------------------------------------------------------- */
+/** “1 234,50”, “12 %”, “30 €” are numbers; null: text */
 export function typedNumber(text: string): { value: number; format?: Cell['format'] } | null {
   const plain = text.replace(/[\s\u00a0\u202f]/g, '');
   const match = /^(€|\$|£)?([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))(%|€|\$|£|CHF)?$/.exec(plain);
@@ -52,7 +52,7 @@ export function typedNumber(text: string): { value: number; format?: Cell['forma
   return { value, ...((match[1] || match[3]) && { format: 'money' as const }) };
 }
 
-/* ---- Lire une formule ------------------------------------------------------------------------------------------------ */
+/* ---- Read a formula -------------------------------------------------------------------------------------------------- */
 type Token =
   | { kind: 'number'; value: number }
   | { kind: 'text'; value: string }
@@ -82,7 +82,7 @@ function tokens(source: string, commaDecimals: boolean): Token[] {
   return found;
 }
 
-/** Une valeur seule, ou celles d'une plage */
+/** A single value, or those of a range */
 type Argument = Value | Value[];
 const list = (args: Argument[]): Value[] => args.flat();
 const numbers = (args: Argument[]): number[] =>
@@ -110,10 +110,10 @@ const divide = (a: number, b: number): number => {
 };
 const rounded = (value: number, digits: number, round: (value: number) => number): number => {
   const unit = 10 ** digits;
-  // 1,005 × 100 vaut 100,49999… : on arrondit ce qu'on lit
+  // 1.005 × 100 is 100.49999…: we round what we read
   return round(Number((value * unit).toPrecision(15))) / unit;
 };
-/** « >10 », « <>fait », « Paris » : la condition de NB.SI et SOMME.SI */
+/** “>10”, “<>fait”, “Paris”: the condition of NB.SI and SOMME.SI */
 function matcher(condition: Argument): (value: Value) => boolean {
   const [, sign = '=', wanted = ''] = /^(<>|<=|>=|=|<|>)?(.*)$/s.exec(toText(condition)) ?? [];
   const number = typedNumber(wanted)?.value;
@@ -219,14 +219,14 @@ const FRENCH: Record<string, string> = {
   SIERREUR: 'IFERROR',
 };
 
-/** Plus grand qu'une feuille ne le sera : une plage folle ne bloque pas la page */
+/** Larger than a sheet will ever be: a crazy range doesn't freeze the page */
 const LARGEST_RANGE = 20_000;
 
-/** Calcule une formule, « = » compris. `read` donne la valeur d'une autre cellule. */
+/** Computes a formula, “=” included. `read` gives the value of another cell. */
 function evaluate(source: string, commaDecimals: boolean, read: (name: string) => Value): Value {
   const all = tokens(source.slice(1), commaDecimals);
   let at = 0;
-  /** Une branche de SI qui n'est pas prise se lit sans se calculer */
+  /** An SI branch that isn't taken is read without being computed */
   let idle = false;
   const peek = (value: string) => all[at]?.kind === 'sign' && all[at]!.value === value;
   const take = (value: string): boolean => {
@@ -320,7 +320,7 @@ function evaluate(source: string, commaDecimals: boolean, read: (name: string) =
     while (take('%')) value = toNumber(value) / 100;
     return value;
   }
-  // Comme Excel : -2^2 vaut 4
+  // Like Excel: -2^2 is 4
   function unary(): Argument {
     if (take('-')) return -toNumber(unary());
     if (take('+')) return unary();
@@ -374,7 +374,7 @@ export interface Computed {
   error: string | null;
   format?: Cell['format'];
 }
-/** Lit les cellules à la demande : chacune se calcule une fois, une boucle se voit */
+/** Reads cells on demand: each is computed once, a loop is detected */
 export function calculator(cells: Cells, commaDecimals: boolean): (name: string) => Computed {
   const known = new Map<string, Computed>();
   const running = new Set<string>();
@@ -415,7 +415,7 @@ export function calculator(cells: Cells, commaDecimals: boolean): (name: string)
       return read(name);
     } catch (error) {
       if (error instanceof FormulaError) return { value: null, error: error.message };
-      // Mille cellules qui s'appellent à la file
+      // A thousand cells calling each other in a chain
       if (error instanceof RangeError) return { value: null, error: '#BOUCLE!' };
       throw error;
     }

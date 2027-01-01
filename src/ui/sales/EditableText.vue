@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un texte sous son titre : il se lit comme une page, se modifie en cliquant dedans et s'enregistre en sortant */
+/** A text under its title: it reads like a page, is edited by clicking into it and saves on leaving */
 import { ref, watch } from 'vue';
 
 import RichTextEditor from '../components/ui/RichTextEditor.vue';
@@ -11,7 +11,7 @@ const props = withDefaults(
     value: string | null;
     level?: 2 | 3;
     maxlength?: number;
-    /** Sans mise en forme */
+    /** Without formatting */
     plain?: boolean;
   }>(),
   { level: 2, maxlength: 10_000 },
@@ -19,8 +19,8 @@ const props = withDefaults(
 const emit = defineEmits<{ save: [value: string | null] }>();
 
 /**
- * Ce qu'on a tapé, jusqu'à ce que le serveur renvoie le même texte : ni l'IA, ni une réponse en retard, ni un
- * enregistrement raté ne l'effacent.
+ * What was typed, until the server sends back the same text: neither the AI, a late response nor a failed save erases
+ * it.
  */
 const typed = ref<string | null>(null);
 const isSaved = (text: string) => text.trim() === (props.value ?? '').trim();

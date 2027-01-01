@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce qu'il y a chez un lieu : des pastilles rangées par thème, et le tabac, où un seul choix vaut. Ça
- * vaut pour tout le lieu : chaque salle le reçoit à la création de sa page.
+ * What a venue has: pills grouped by theme, and tobacco, where only one choice applies. It applies to the whole venue:
+ * each room gets it when its page is created.
  */
 import { tr } from '../../../../shared/i18n';
 import {

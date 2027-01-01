@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Liste de valeurs courtes éditée en étiquettes : Entrée ou virgule ajoute la saisie, × retire une valeur,
- * Retour arrière sur un champ vide retire la dernière. Remplace les zones de texte « une valeur par ligne ».
+ * List of short values edited as chips: Enter or comma adds what was typed, × removes a value, Backspace on an empty
+ * field removes the last one. Replaces the “one value per line” text areas.
  */
 import { computed, nextTick, ref } from 'vue';
 
@@ -19,14 +19,14 @@ function add(): void {
   const typed = draft.value.split(',').flatMap((value) => value.trim() || []);
   const fresh = [...new Set(typed)].filter((value) => !model.value.includes(value));
   const room = props.max ? props.max - model.value.length : fresh.length;
-  // Ce qui dépasse reste dans le champ : rien ne disparaît sans qu'on le voie
+  // Whatever exceeds the limit stays in the field: nothing disappears without being seen
   draft.value = fresh.slice(room).join(', ');
   if (fresh.length && room > 0) model.value = [...model.value, ...fresh.slice(0, room)];
 }
 
 async function remove(index: number): Promise<void> {
   model.value = model.value.filter((_, i) => i !== index);
-  // La croix a disparu avec sa valeur : le focus passe à la suivante, ou au champ s'il n'y en a plus
+  // The cross disappeared with its value: focus moves to the next one, or to the field if none is left
   await nextTick();
   const crosses = box.value?.querySelectorAll<HTMLElement>('.remove') ?? [];
   (crosses[Math.min(index, crosses.length - 1)] ?? box.value?.querySelector('input'))?.focus();
@@ -36,7 +36,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter' || event.key === ',') {
     event.preventDefault();
     add();
-    // Touche gardée enfoncée pour effacer sa saisie : on s'arrête à la première valeur
+    // Key held down to erase the typed text: we stop at the first value
   } else if (event.key === 'Backspace' && !event.repeat && !draft.value && model.value.length) {
     model.value = model.value.slice(0, -1);
   }
@@ -132,7 +132,7 @@ function onKeydown(event: KeyboardEvent): void {
   color: var(--text);
 }
 
-/* Sélecteur renforcé : passe devant le style global des champs */
+/* Boosted selector: wins over the global field style */
 .chips-input input.draft:not([type='checkbox']):not([type='radio']):not([type='file']) {
   flex: 1;
   min-width: 140px;
@@ -148,7 +148,7 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: var(--fs-14);
 }
 
-/* 44 px au doigt, sans grossir les étiquettes */
+/* 44 px for touch, without making the chips bigger */
 @media (max-width: 860px) {
   .value {
     min-height: 34px;

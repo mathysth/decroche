@@ -1,4 +1,4 @@
-/** Les numéros d'un client : lequel composer, et comment. Au téléphone on appelle, à l'ordinateur on copie. */
+/** A client's numbers: which one to dial, and how. On a phone you call, on a computer you copy. */
 import { contactNameOf } from '../../shared/contacts';
 import { dialablePhone, formatPhone, phoneList } from '../../shared/phones';
 import type { LeadDetail, LeadSummary } from '../../shared/types';
@@ -8,16 +8,16 @@ import { mainPhoneHint } from '../modules/registry';
 import { TOUCH_QUERY } from '../viewport';
 
 export interface Phone {
-  /** À composer */
+  /** To dial */
   dial: string;
-  /** À lire */
+  /** To read */
   label: string;
-  /** À qui il est : « Anne » */
+  /** Whose it is: “Anne” */
   name?: string;
   hint?: string;
 }
 
-/** Son premier numéro, avant que sa fiche soit chargée : la case peut en contenir plusieurs */
+/** Their first number, before their record is loaded: the slot may hold several */
 export function phoneOf(lead: Pick<LeadSummary, 'phone' | 'contactNames'>): Phone | null {
   const [first] = phoneList([lead.phone ?? '']);
   return first
@@ -25,7 +25,7 @@ export function phoneOf(lead: Pick<LeadSummary, 'phone' | 'contactNames'>): Phon
     : null;
 }
 
-/** Tous ses numéros ; un module peut dire à quoi sert le premier */
+/** All their numbers; a module can say what the first one is for */
 export function phonesOf(lead: LeadDetail): Phone[] {
   const first = lead.record ? phoneList(lead.record.phones)[0] : undefined;
   const hint = first && mainPhoneHint(lead);
@@ -40,7 +40,7 @@ export function phonesOf(lead: LeadDetail): Phone[] {
   return phones.length || !fallback ? phones : [fallback];
 }
 
-/** À appeler dans le clic lui-même : le presse-papiers demande le geste de l'utilisateur */
+/** Call within the click itself: the clipboard requires the user's gesture */
 export function ring(phone: Phone): void {
   if (window.matchMedia(TOUCH_QUERY).matches) window.location.href = `tel:${phone.dial}`;
   else void copyContact('phone', phone.label);

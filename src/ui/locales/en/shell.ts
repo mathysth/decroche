@@ -1,4 +1,4 @@
-/** Navigation, palette ⌘K, connexion */
+/** Navigation, ⌘K palette, sign-in */
 export const shell: Record<string, string> = {
   'La charte de Décroche': 'The Décroche brand guide',
   'Décroche, à faire': 'Décroche, to do',

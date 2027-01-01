@@ -1,6 +1,6 @@
 /**
- * Réglages de l'envoi automatique, enregistrés en JSON sous la clé `sending` de la table settings (à côté
- * des réglages de budget, sans les toucher). Mode essai activé tant que le fondateur ne l'a pas coupé.
+ * Automatic sending settings, saved as JSON under the `sending` key of the settings table (next to the budget settings,
+ * without touching them). Test mode stays on until the founder turns it off.
  */
 import { z } from 'zod';
 
@@ -13,7 +13,7 @@ const KEY = 'sending';
 const time = (label: string) =>
   z.string().refine((value) => parseTime(value) !== null, `${label} : heure « HH:MM » attendue`);
 
-/** Champs des réglages, sans la vérification croisée de la fenêtre (pour les mises à jour partielles) */
+/** Settings fields, without the cross-check of the window (for partial updates) */
 export const SendingSettingsFields = z.object({
   paused: z.boolean(),
   dryRun: z.boolean(),
@@ -45,7 +45,7 @@ export const SendingSettingsSchema = SendingSettingsFields.refine(
   },
 );
 
-/** Réglages effectifs : l'enregistrement s'il est lisible, complété par les valeurs par défaut */
+/** Effective settings: the saved record if it is readable, filled in with the default values */
 export function sendingSettings(): SendingSettings {
   const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(KEY) as
     { value: string } | undefined;

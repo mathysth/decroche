@@ -1,12 +1,12 @@
 /**
- * Texte mis en forme : stocké en texte brut avec quelques marques Markdown (`## titre`, `- puce`, `1. numéro`,
- * `**gras**`, `_italique_`), une ligne par paragraphe. Les anciens textes, l'IA et le script d'appel lisent donc le même
- * format, et ouvrir puis enregistrer un texte sans y toucher le rend à l'identique.
+ * Formatted text: stored as plain text with a few Markdown marks (`## titre`, `- puce`, `1. numéro`, `**gras**`,
+ * `_italique_`), one line per paragraph. Older texts, the AI and the call script therefore read the same format, and
+ * opening then saving a text without touching it returns it identical.
  */
 
 /**
- * rich : titres, listes, gras et italique ; blocks : titres et listes seulement (script d'appel) ; plain : texte envoyé
- * ou recopié tel quel (e-mail, description), sans aucune mise en forme.
+ * rich: headings, lists, bold and italic; blocks: headings and lists only (call script); plain: text sent or copied as
+ * is (email, description), with no formatting at all.
  */
 export type RichTextMode = 'rich' | 'blocks' | 'plain';
 
@@ -23,7 +23,7 @@ export type RichBlock =
   | { type: 'numbers'; start: number; items: RichSpan[][] };
 
 const BOLD = /\*\*(?=\S)(.+?)(?<=\S)\*\*/u;
-/** Entre deux bords de mot : « nom_de_fichier » n'est pas de l'italique */
+/** Between two word edges: “nom_de_fichier” is not italic */
 const ITALIC = /(?<![\p{L}\p{N}_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\p{L}\p{N}_])/u;
 
 function parseSpans(text: string, marks: boolean, bold = false, italic = false): RichSpan[] {
@@ -68,13 +68,13 @@ export function parseRichText(value: string, mode: RichTextMode = 'rich'): RichB
   return blocks;
 }
 
-/** Marque collée au mot : les espaces de bord restent dehors, sinon elle ne se relit pas */
+/** Mark stuck to the word: edge spaces stay outside, otherwise it would not be read back */
 function wrap(text: string, mark: string): string {
   const [, before, core, after] = /^(\s*)(.*?)(\s*)$/su.exec(text)!;
   return core ? `${before}${mark}${core}${mark}${after}` : text;
 }
 
-/** Les morceaux gras qui se suivent partagent une seule paire de marques */
+/** Consecutive bold pieces share a single pair of marks */
 function writeSpans(spans: readonly RichSpan[]): string {
   const runs: { text: string; bold: boolean }[] = [];
   for (const span of spans) {
@@ -98,7 +98,7 @@ export function writeRichText(blocks: readonly RichBlock[]): string {
     .join('\n');
 }
 
-/** Sur une ligne et sans marques, pour un extrait */
+/** On one line and without marks, for an excerpt */
 export function richTextExcerpt(value: string): string {
   return parseRichText(value)
     .flatMap((block) => ('items' in block ? block.items : [block.spans]))

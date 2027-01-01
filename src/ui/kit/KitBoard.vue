@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Des colonnes de cartes. À la souris elles se glissent ; au doigt et au clavier, leur menu les déplace. */
+/** Columns of cards. With a mouse they can be dragged; with touch and keyboard, their menu moves them. */
 import { computed, ref } from 'vue';
 
 import UiMenu from '../components/ui/UiMenu.vue';
@@ -10,7 +10,7 @@ const props = withDefaults(
   defineProps<{
     items: readonly Row[] | null;
     columns: readonly { key: string; label: string }[];
-    /** Clé de l'objet qui dit sa colonne */
+    /** Key of the object that says its column */
     by?: string;
   }>(),
   { by: 'step', items: () => [] },

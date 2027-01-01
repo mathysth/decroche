@@ -20,7 +20,7 @@ export class BadRequestError extends Error {
   }
 }
 
-/** Pas de session valable : l'interface affiche la page de connexion */
+/** No valid session: the interface shows the sign-in page */
 export class UnauthorizedError extends Error {
   constructor(message = 'Connecte-toi pour continuer.') {
     super(message);
@@ -28,7 +28,7 @@ export class UnauthorizedError extends Error {
   }
 }
 
-/** Action réservée aux administrateurs */
+/** Action reserved for administrators */
 export class ForbiddenError extends Error {
   constructor(message = 'Réservé aux administrateurs.') {
     super(message);
@@ -36,7 +36,7 @@ export class ForbiddenError extends Error {
   }
 }
 
-/** Trop d'essais ratés (connexion, mot de passe actuel) : réessayer après `retryAfter` secondes */
+/** Too many failed attempts (sign-in, current password): retry after `retryAfter` seconds */
 export class TooManyAttemptsError extends Error {
   constructor(readonly retryAfter: number) {
     super('Trop d’essais. Réessaie dans quelques minutes.');
@@ -59,14 +59,14 @@ export function idParam(req: Request): number {
   return parseId(req.params.id);
 }
 
-/** Identifiant d'une adresse : des chiffres seulement (« 1.0 », « 0x1 » et « +1 » sont refusés) */
+/** Identifier in an address: digits only (“1.0”, “0x1” and “+1” are refused) */
 export function parseId(value: unknown): number {
   if (typeof value !== 'string' || !/^[1-9]\d{0,14}$/.test(value))
     throw new BadRequestError('Identifiant invalide');
   return Number(value);
 }
 
-/** Corps illisible ou trop lourd, refusé par Express avant la route : statut 4xx porté par l'erreur */
+/** Unreadable or oversized body, refused by Express before the route: 4xx status carried by the error */
 function requestErrorStatus(error: unknown): number | null {
   if (!error || typeof error !== 'object' || !('status' in error) || !('expose' in error))
     return null;
@@ -76,12 +76,12 @@ function requestErrorStatus(error: unknown): number | null {
     : null;
 }
 
-/** Erreurs connues → statut HTTP et message français ; les autres → 500 sans détail (il reste dans la console) */
+/** Known errors → HTTP status and French message; others → 500 without detail (it stays in the console) */
 export function errorHandler(
   error: unknown,
   _req: Request,
   res: Response,
-  // Express reconnaît un gestionnaire d'erreurs à ses quatre paramètres
+  // Express recognizes an error handler by its four parameters
 
   _next: NextFunction,
 ): void {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Filtrer sans taper : on choisit quoi, puis la valeur. Écrire dans le champ cherche dans toutes les valeurs à la
- * fois (« lyon », « resto »). Rien ne se ferme quand on coche : on voit la liste changer derrière.
+ * Filter without typing: pick what, then the value. Typing in the field searches all values at once (“lyon”, “resto”).
+ * Nothing closes when you check a box: you see the list change behind.
  */
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -16,17 +16,17 @@ import { revealInScrollArea } from '../scroll';
 interface Line {
   key: string;
   label: string;
-  /** Ce qui est choisi, à droite du nom d'un filtre */
+  /** What is chosen, to the right of a filter's name */
   value?: string;
   count?: number;
   on?: boolean;
   dot?: string;
   inner?: boolean;
   opens?: boolean;
-  /** Trait avant cette ligne */
+  /** Rule before this line */
   separated?: boolean;
   run: () => void;
-  /** Écarté de la liste */
+  /** Excluded from the list */
   off?: boolean;
   exclude?: () => void;
 }
@@ -49,7 +49,7 @@ const active = ref(0);
 const criterion = computed(() => criteria.value.find((item) => item.key === inside.value) ?? null);
 const heading = computed(() => (inside.value === SORT ? tr('Trier') : criterion.value?.label));
 const sortKey = computed(() => sort.value?.key ?? 'next');
-/** Dit aussi dans quel sens : choisir deux fois le même tri l'inverse */
+/** Also says which direction: picking the same sort twice reverses it */
 const nameOf = (item: (typeof sorts.value)[number]) =>
   item.key === sortKey.value && isReversed.value ? item.reversed : item.label;
 const sortLabel = computed(() =>
@@ -70,7 +70,7 @@ const choiceLine = (choice: Choice): Line => ({
   off: choice.off,
   exclude: choice.exclude,
 });
-/** « Lyon, Sauf Paris » : ce qui est gardé, puis ce qui est écarté */
+/** “Lyon, Except Paris”: what is kept, then what is excluded */
 function summary(choices: Choice[]): string {
   const names = (list: Choice[]) => list.map((choice) => choice.label);
   const off = names(choices.filter((choice) => choice.off));
@@ -93,7 +93,7 @@ const lines = computed<Line[]>(() => {
       }));
   if (criterion.value)
     return criterion.value.choices.filter((choice) => matches(choice.label)).map(choiceLine);
-  // Taper à la racine : toutes les valeurs de tous les filtres
+  // Typing at the root: every value of every filter
   if (wanted)
     return criteria.value.flatMap((item) =>
       item.choices
@@ -130,7 +130,7 @@ function enter(key: string): void {
   const from = inside.value;
   inside.value = key;
   text.value = '';
-  // Au retour, la ligne qu'on vient de quitter est encore sous le doigt
+  // On the way back, the row you just left is still under your finger
   active.value = key
     ? 0
     : Math.max(
@@ -153,7 +153,7 @@ async function toggle(): Promise<void> {
 }
 function onKey(event: KeyboardEvent): void {
   event.stopPropagation();
-  // Sur un bouton (« Enlever les filtres »), Entrée est pour lui
+  // On a button (“Remove filters”), Enter belongs to the button
   if (event.key === 'Enter' && event.target !== field.value) return;
   const last = lines.value.length - 1;
   if (event.key === 'ArrowDown') active.value = active.value >= last ? 0 : active.value + 1;

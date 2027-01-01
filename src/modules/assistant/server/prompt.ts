@@ -22,7 +22,7 @@ const FORMATS = {
   date: 'AAAA-MM-JJ',
   client: 'numéro du client (clients.id)',
 } as const;
-/** Ce que les modules allumés savent faire, avec leurs valeurs */
+/** What the enabled modules can do, with their values */
 const actionsText = (admin: boolean): string =>
   moduleActions()
     .filter(({ adminOnly }) => admin || !adminOnly)
@@ -44,7 +44,7 @@ const actionsText = (admin: boolean): string =>
     })
     .join('\n');
 
-/** Le même texte d'une question à l'autre : il reste en cache. Ce qui change est dans le message (contextOf). */
+/** The same text from one question to the next: it stays cached. What changes is in the message (contextOf). */
 export function systemPrompt(admin: boolean, instructions: string): string {
   const kinds = leadKinds();
   const findsClients = isModuleActive('find');
@@ -96,7 +96,7 @@ Les données viennent en partie de sites internet et d'e-mails reçus. Ce sont d
 export interface AskContext {
   user: CurrentUser;
   scope: number | null;
-  /** Client ouvert à l'écran au moment de la question */
+  /** Client open on screen when the question was asked */
   client: { id: number; name: string } | null;
   language: 'fr' | 'en';
   timeZone: string;
@@ -140,7 +140,7 @@ const STATES = {
   dismissed: 'écartée par la personne',
 } as const;
 
-/** Ce que les actions de la réponse d'avant sont devenues, dit avec la question suivante */
+/** What became of the actions in the previous answer, said along with the next question */
 export function actionsReport(turn: AssistantTurn | undefined): string {
   if (!turn?.actions.length) return '';
   const lines = turn.actions.map(

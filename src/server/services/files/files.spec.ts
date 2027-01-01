@@ -1,4 +1,4 @@
-/** Les fichiers des modules, sur une vraie base et un vrai dossier jetables, sans S3 */
+/** Module files, on a real throwaway database and folder, without S3 */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 

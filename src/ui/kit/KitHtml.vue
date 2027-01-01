@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Du HTML d'un inconnu. L'application autour le nettoie et le mesure (`ui.html`) ; ici, il s'affiche dans un cadre à lui, où
- * rien ne s'exécute.
+ * HTML from a stranger. The application around cleans and measures it (`ui.html`); here, it is shown in its own frame,
+ * where nothing runs.
  */
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
@@ -9,7 +9,7 @@ import { kitHost } from './host';
 
 const props = defineProps<{ html: string; title: string; images?: Record<string, string> }>();
 const emit = defineEmits<{
-  /** Les images du web qui y sont : elles ne se chargent pas toutes seules */
+  /** The web images in it: they don't load by themselves */
   remote: [urls: string[]];
 }>();
 
@@ -46,7 +46,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="box">
-    <!-- Un cadre neuf à chaque texte : en changer sur place ajouterait une étape au retour arrière -->
+    <!-- A fresh frame for each text: changing it in place would add a step to the back button -->
     <iframe
       v-if="shown"
       :key="shown.page"

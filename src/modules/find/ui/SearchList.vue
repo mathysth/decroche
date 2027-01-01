@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les recherches déjà faites : la demande, et où elle en est. Ce qui attend un geste d'abord. */
+/** Past searches: the request, and where it stands. Whatever is waiting for an action comes first. */
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -15,12 +15,13 @@ const emit = defineEmits<{ rename: [] }>();
 
 const route = useRoute();
 const phone = useMediaQuery(PHONE_QUERY);
-/** Sur ordinateur, ce qui est ouvert à côté donne le titre de la page */
+/** On desktop, what is open alongside gives the page its title */
 const heading = computed(() => (phone.value ? 'h1' : 'h2'));
 
 const rows = computed(() =>
   byAttention(searches.value).map((search) => {
-    // Le serveur range la demande avant que son plan soit prêt : on revient l'attendre, il n'y a encore rien à relire
+    // The server stores the request before its plan is ready: we come back to wait for it, there is nothing to review
+    // yet
     const preparing = search.status === 'draft' && search.prompt === planning.value;
     return {
       ...search,
@@ -29,7 +30,7 @@ const rows = computed(() =>
     };
   }),
 );
-/** Ce que tout ça a donné, une fois qu'une recherche a coûté quelque chose */
+/** What all of it has produced, once a search has cost something */
 const total = computed(() => {
   const kept = searches.value.reduce((sum, { counts }) => sum + counts.accepted, 0);
   const cost = searches.value.reduce((sum, { costUsd }) => sum + costUsd, 0);

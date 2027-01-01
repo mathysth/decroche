@@ -1,14 +1,14 @@
 /*
- * Jetons de Décroche. Une seule source : couleurs, police, espacements, rayons, ombres, mouvement. Les
- * composants n'écrivent jamais de valeur en dur. La charte complète est dans docs/design-notes.md et sur la page /brand.
+ * Décroche tokens. A single source: colors, font, spacing, radii, shadows, motion. Components never hard-code values.
+ * The full style guide is in docs/design-notes.md and on the /brand page.
  *
- * Six couleurs ont un nom. Vert : on peut appeler, et rien d'autre. Forêt : le texte sur le vert. Encre : le texte et les
- * boutons. Brume : ce qu'on reçoit, les champs. Menthe : ce qu'on envoie. Brique : en retard, ou qui ne se rattrape pas.
+ * Six colors have a name. Vert: you can call, and nothing else. Forêt: text on the green. Encre: text and buttons.
+ * Brume: what we receive, fields. Menthe: what we send. Brique: overdue, or irreversible.
  */
 @font-face {
   /*
-   * Onest, licence SIL Open Font 1.1. Une seule retouche : le crénage mangeait l'espace devant et derrière V et W, et
-   * collait les mots (« Domaine de Valombre »). À refaire si on remplace le fichier.
+   * Onest, SIL Open Font License 1.1. Only one tweak: kerning ate the space before and after V and W, and stuck words
+   * together (“Domaine de Valombre”). To redo if the file is replaced.
    */
   font-family: 'Onest';
   src: url('../assets/fonts/onest-latin-wght-normal.woff2') format('woff2');
@@ -18,48 +18,48 @@
 }
 
 :root {
-  /* Fonds : blanc partout, Brume pour ce qui est posé dessus */
+  /* Backgrounds: white everywhere, Brume for what sits on top */
   --bg: #ffffff;
   --surface: #ffffff;
-  --sunken: #f1f5f2; /* Brume : champs, cartes, ligne ouverte */
-  --hover: #f7faf8; /* survol d'une ligne */
-  --raised: #e5ece7; /* bouton survolé, bouton posé sur Brume */
-  --raised-hover: #d9e3dc; /* bouton posé sur Brume, survolé */
-  --face: #dfe8e2; /* rond d'un client sans photo */
+  --sunken: #f1f5f2; /* Brume: fields, cards, open row */
+  --hover: #f7faf8; /* hovered row */
+  --raised: #e5ece7; /* hovered button, button on Brume */
+  --raised-hover: #d9e3dc; /* button on Brume, hovered */
+  --face: #dfe8e2; /* circle of a client without a photo */
   --line: #e4eae6;
   --line-soft: #edf1ee;
-  --line-on-soft: #dde5e0; /* la même séparation, posée sur Brume */
-  --line-strong: #ccd8d0; /* ce qui est prévu : contour sans fond */
-  --line-control: #788a7f; /* contour d'une case à cocher, interrupteur éteint, souligné d'un lien : 3 pour 1 partout */
+  --line-on-soft: #dde5e0; /* the same separator, on Brume */
+  --line-strong: #ccd8d0; /* what is scheduled: outline without fill */
+  --line-control: #788a7f; /* checkbox outline, switch off, link underline: 3 to 1 everywhere */
   --text: #12241a; /* Encre */
   --text-2: #45564c;
-  --muted: #5b6a61; /* se lit sur tous les fonds clairs, jusqu'à --face */
+  --muted: #5b6a61; /* readable on all light backgrounds, down to --face */
 
-  /* Boutons principaux : Encre */
+  /* Primary buttons: Encre */
   --primary: #12241a;
   --primary-hover: #24382d;
   --on-primary: #ffffff;
 
-  /* Vert : un seul bouton par écran, celui qui appelle. Texte en Forêt, jamais en blanc (2 pour 1) */
+  /* Vert: only one button per screen, the one that calls. Text in Forêt, never white (2 to 1) */
   --call: #3ed052;
   --call-hover: #33c648;
   --on-call: #0a3314; /* Forêt */
-  --sent: #dcf6df; /* Menthe : ce qu'on envoie */
+  --sent: #dcf6df; /* Menthe: what we send */
 
-  --ring: rgb(18 36 26 / 14%); /* halo de ce qu'on tient au clavier */
+  --ring: rgb(18 36 26 / 14%); /* halo around what has keyboard focus */
   --selection: #b9f0c0;
 
-  /* Sens */
+  /* Meaning */
   --ok: #17662b;
   --ok-soft: #dcf6df;
   --warn: #7d5200;
   --warn-soft: #fbf0d6;
   --danger: #c4351c; /* Brique */
   --danger-soft: #fbe9e4;
-  --danger-strong: #b02d15; /* Brique sur son propre fond clair, et bouton Brique survolé */
-  --danger-bright: #ff9d86; /* Brique sur Encre */
+  --danger-strong: #b02d15; /* Brique on its own light background, and hovered Brique button */
+  --danger-bright: #ff9d86; /* Brique on Encre */
 
-  /* Statuts d'origine : un point de couleur, jamais un aplat. Ceux de l'admin gardent leurs couleurs. */
+  /* Original statuses: a colored dot, never a solid fill. The admin's ones keep their colors. */
   --st-a_appeler: #6f8a7a;
   --st-pas_de_reponse: #93a399;
   --st-rappeler: #c98a12;
@@ -69,7 +69,7 @@
   --st-pas_interesse: #a3aea7;
   --st-ne_plus_contacter: #c4351c;
 
-  /* Séries d'un graphique, toujours dans cet ordre : assez éloignées deux à deux pour un daltonien, sur blanc */
+  /* Chart series, always in this order: far enough apart two by two for a color-blind person, on white */
   --chart-1: #14804a;
   --chart-2: #e0912f;
   --chart-3: #2f7fd1;
@@ -77,9 +77,9 @@
   --chart-5: #7a68c9;
   --chart-6: #2aa39a;
   --chart-7: #b98a1e;
-  --chart-rest: #93a399; /* « Autres » */
+  --chart-rest: #93a399; /* “Others” */
 
-  /* Police : Onest, ses chiffres sont tous différents. Un nom à 650, un numéro à 600, un bouton à 550, le texte à 400. */
+  /* Font: Onest, its digits are all different. A name at 650, a number at 600, a button at 550, text at 400. */
   --font: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fs-12: 12.5px;
   --fs-13: 13.5px;
@@ -94,7 +94,7 @@
   --lh-tight: 1.2;
   --lh: 1.5;
 
-  /* Espacements : grille de 4 */
+  /* Spacing: 4 grid */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -104,7 +104,7 @@
   --s8: 32px;
   --s10: 40px;
 
-  /* Rayons : contrôles 13, blocs 20, bulles 21 avec un coin à 7, pastilles et bouton d'appel ronds */
+  /* Radii: controls 13, blocks 20, bubbles 21 with one corner at 7, pills and call button round */
   --r-xs: 6px;
   --r-sm: 9px;
   --r: 13px;
@@ -113,22 +113,22 @@
   --r-tail: 7px;
   --r-xl: 26px;
 
-  /* Ombres : seulement ce qui flotte au-dessus de la page */
+  /* Shadows: only what floats above the page */
   --shadow-sm: 0 1px 3px rgb(18 36 26 / 16%);
   --shadow-pop: 0 0 0 1px rgb(18 36 26 / 7%), 0 18px 50px rgb(18 36 26 / 16%);
   --shadow-panel: -16px 0 40px rgb(18 36 26 / 10%);
   --scrim: rgb(18 36 26 / 36%);
 
-  /* Gabarit : navigation, liste, contenu */
+  /* Layout: navigation, list, content */
   --rail-w: 82px;
-  --panel-w: 214px; /* les pages d'un espace */
+  --panel-w: 214px; /* a workspace's pages */
   --side-w: 372px;
   --head-h: 71px;
   --row-h: 48px;
   --control-h: 40px;
   --control-h-sm: 34px;
 
-  /* Mouvement : une courbe douce, une courbe qui rebondit pour le combiné, trois durées */
+  /* Motion: a soft curve, a bouncy curve for the handset, three durations */
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   --spring: cubic-bezier(0.2, 1.9, 0.4, 1);
   --t-fast: 150ms;

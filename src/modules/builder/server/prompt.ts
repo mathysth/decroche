@@ -1,4 +1,7 @@
-/** La consigne donnée à l'IA qui écrit les modules. Le kit, le core et les événements y sont lus dans le code : ils ne mentent pas. */
+/**
+ * The instruction given to the AI that writes modules. The kit, the core and the events are read from the code: they
+ * don't lie.
+ */
 import {
   CORE_EVENTS,
   coreMethodsInfo,
@@ -51,7 +54,7 @@ const entries = (list: readonly KitEntry[]) =>
 const fence = (path: string, text: string) => `<fichier chemin="${path}">\n${text}\n</fichier>`;
 
 let cached = '';
-/** Le même texte d'une demande à l'autre : il reste en cache. Ce qui change est dans le message (requestText). */
+/** The same text from one request to the next: it stays cached. What changes is in the message (requestText). */
 export function systemPrompt(): string {
   if (cached) return cached;
   const methods = [...coreOwn(), ...coreMethodsInfo()];
@@ -163,7 +166,7 @@ ${Object.entries(exampleFiles())
 const coreOwn = () => APP_METHODS.filter(({ name }) => !coreNames().has(name)).map(methodInfo);
 const coreNames = () => new Set(coreMethodsInfo().map(({ name }) => name));
 
-/** Au-delà, l'IA lit elle-même les fichiers qu'il lui faut */
+/** Beyond that, the AI reads the files it needs itself */
 const SHOWN = 80_000;
 
 export function requestText(
@@ -223,7 +226,7 @@ const questionsText = (questions: readonly AppQuestion[]): string =>
     )
     .join('\n');
 
-/** Les échanges d'avant, sans les fichiers : ils sont donnés tels qu'ils sont maintenant */
+/** The earlier exchanges, without the files: those are given as they are now */
 export const pastMessages = (turns: readonly AppTurn[], kept = 12) =>
   turns
     .filter(({ state }) => state !== 'running')

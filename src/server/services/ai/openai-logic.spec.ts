@@ -15,7 +15,7 @@ import {
 
 type Node = Record<string, unknown>;
 
-/** Vérifie les règles du mode strict sur tout l'arbre */
+/** Checks the strict mode rules across the whole tree */
 function assertStrict(node: unknown): void {
   if (Array.isArray(node)) return node.forEach(assertStrict);
   if (typeof node !== 'object' || node === null) return;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un nom, une valeur : les détails qui s'ouvrent sous la carte d'un lieu */
+/** A name, a value: the details that open under a place's card */
 import type { Fact } from './candidate';
 
 defineProps<{ rows: Fact[] }>();

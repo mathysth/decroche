@@ -1,4 +1,4 @@
-/** Produits : tout compte les lit pour les relier à ses prospects, l'admin les gère */
+/** Products: every account reads them to link them to its leads, the admin manages them */
 import { Router } from 'express';
 import { z } from 'zod';
 

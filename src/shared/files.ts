@@ -1,18 +1,18 @@
-/** Les fichiers que gardent les modules (`core.files`) */
+/** The files that modules keep (`core.files`) */
 export interface ModuleFile {
   id: number;
   name: string;
-  /** En octets */
+  /** In bytes */
   size: number;
-  /** Chez quel client il est rangé ; null : à toute l'équipe */
+  /** Which client it is filed under; null: for the whole team */
   clientId: number | null;
   addedBy: { id: number; name: string } | null;
   addedAt: string;
 }
 
-/** `files` de module.json : ce que son auteur réserve, depuis une page. Sans rien, tout le monde peut tout. */
+/** `files` of module.json: what its author reserves, from a page. With nothing, everyone can do everything. */
 export interface FileRules {
-  /** Les fichiers rangés chez aucun client : seul un administrateur en ajoute, les change et les supprime */
+  /** Files not filed under any client: only an administrator adds, changes and deletes them */
   team?: 'admin';
   update?: 'admin' | 'author';
   remove?: 'admin' | 'author';
@@ -22,7 +22,9 @@ export const FILE_BYTES = 25 * 1024 * 1024;
 export const FILES_PER_MODULE = 20_000;
 export const FILE_NAME_MAX = 200;
 
-/** Un Mac envoie « é » en deux signes : remis en un seul, le nom se cherche et se compare. Un nom, jamais un chemin. */
+/**
+ * A Mac sends “é” as two characters: put back into one, so the name can be searched and compared. A name, never a path.
+ */
 export const fileName = (name: string): string =>
   name
     .normalize('NFC')
@@ -31,7 +33,7 @@ export const fileName = (name: string): string =>
     .trim()
     .slice(0, FILE_NAME_MAX);
 
-/** « Proposition.pdf » renommé « Offre Royal » reste un PDF : sans son extension, il ne s'ouvrirait plus */
+/** “Proposition.pdf” renamed to “Offre Royal” stays a PDF: without its extension, it would no longer open */
 export function renamedFile(current: string, wanted: string): string {
   const extension = /\.[a-z0-9]{1,8}$/i.exec(current)?.[0] ?? '';
   const name = fileName(wanted);

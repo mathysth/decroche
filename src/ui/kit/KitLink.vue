@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une page du module, une page de Décroche, ou un site : celui-ci s'ouvre dans un nouvel onglet */
+/** A page of the module, a Décroche page, or a website: the latter opens in a new tab */
 import { computed } from 'vue';
 
 import { kitHost } from './host';

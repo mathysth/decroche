@@ -1,4 +1,7 @@
-/** Sources et types écrits dans l'interface : droits, clé et suppression, par de vraies requêtes sur une base jetable */
+/**
+ * Sources and types written in the interface: permissions, key and deletion, through real requests on a throwaway
+ * database
+ */
 
 import { expect, it } from 'vitest';
 
@@ -73,7 +76,7 @@ it('réserve tout à un administrateur, garde la clé pour elle et son nom aprè
   expect(row()).not.toContain(KEY);
   expect(findSource(id)?.name).toBe('Annuaire');
 
-  // La clé gardée ne part pas vers un autre site
+  // The saved key does not go to another site
   const { key: _, ...moved } = source({ url: 'https://autre.fr/?q={query}' });
   expect((await send('PUT', `/own/${id}`, moved)).status).toBe(400);
   const elsewhere = { config: moved.config, id, query: 'garage', city: 'Lyon' };

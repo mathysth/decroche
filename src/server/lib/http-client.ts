@@ -1,10 +1,9 @@
 /**
- * Requêtes HTTP vers les sources ouvertes : User-Agent générique (aucune donnée personnelle dans les en-têtes), délai
- * maximal et espacement minimal par service (Nominatim : 1 requête par seconde ; Recherche d'entreprises : 7 par
- * seconde au plus, on en fait 3).
+ * HTTP requests to open sources: generic User-Agent (no personal data in headers), maximum timeout and minimum spacing
+ * per service (Nominatim: 1 request per second; Recherche d'entreprises: 7 per second at most, we make 3).
  */
 
-/** Identifie l'outil sans donnée personnelle (politique d'usage de Nominatim et de l'API Recherche d'entreprises) */
+/** Identifies the tool without personal data (usage policy of Nominatim and the Recherche d'entreprises API) */
 export const SOURCES_USER_AGENT = 'Decroche/1.0';
 
 const lastCall = new Map<string, number>();
@@ -13,8 +12,8 @@ const chains = new Map<string, Promise<unknown>>();
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Exécute fn en respectant un espacement minimal entre deux appels du même service (file d'attente par service : les
- * appels concurrents attendent leur tour).
+ * Runs fn while keeping a minimum spacing between two calls to the same service (one queue per service: concurrent
+ * calls wait their turn).
  */
 export function throttled<T>(
   service: string,
@@ -68,7 +67,7 @@ export async function fetchJson<T = unknown>(
   return (await response.json()) as T;
 }
 
-/** Une nouvelle tentative après un 429 (Retry-After respecté, 10 s au plus) ou une erreur 5xx */
+/** One retry after a 429 (Retry-After honored, 10 s at most) or a 5xx error */
 export async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();

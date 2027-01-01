@@ -22,13 +22,13 @@ import ModulesPage from './modules/ModulesPage.vue';
 import StatusesPage from './statuses/StatusesPage.vue';
 import TagsPage from './tags/TagsPage.vue';
 
-/** Réservée aux administrateurs, comme son entrée dans `pages.ts` */
+/** Reserved for administrators, like its entry in `pages.ts` */
 const admin = (title: string) => ({ title, adminOnly: true });
 
 export const settingsRoutes: RouteRecordRaw[] = [
   {
     path: SETTINGS_ROOT,
-    // Les modules y ajoutent leurs pages (modules/routes.ts)
+    // Modules add their pages to it (modules/routes.ts)
     name: 'settings',
     component: SectionLayout,
     props: () => ({ title: tr('Réglages'), root: SETTINGS_ROOT, groups: settingsPages.value }),

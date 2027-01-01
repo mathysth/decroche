@@ -12,13 +12,13 @@ import { apiKey } from './services/secrets/index.js';
 
 const log = (message: string) => console.log(`[decroche] ${message}`);
 
-// Avant d'ouvrir la base : les tables des modules se créent avec les autres
+// Before opening the database: modules' tables are created with the others
 await loadModules(log);
 db();
 log(`Base : ${dbPath()}`);
 
-// Jamais en ligne sans compte. Sans aucun compte, le premier admin vient des secrets ; exposé sans compte
-// ni secret, le serveur refuse de démarrer.
+// Never online without accounts. With no account at all, the first admin comes from the secrets; exposed with no
+// account and no secret, the server refuses to start.
 const accounts = await bootstrapAccounts(config, log);
 if (!accounts.ok) {
   console.error(`[decroche] ${accounts.message}`);
@@ -28,16 +28,16 @@ if (isExposed(config) && !config.secureCookies)
   log('Cookie de session sans Secure : mets TRUST_PROXY=true derrière un proxy HTTPS.');
 startAutomaticBackups(log);
 resumeInterruptedWork(log);
-// Envoi des e-mails validés et lecture des boîtes d'envoi
+// Sending approved emails and reading the sending mailboxes
 startOutbox(log);
 startModules(log);
-// Après les modules : ils effacent ailleurs ce qu'ils gardent d'un client
+// After the modules: they erase elsewhere what they keep about a client
 startTrash(log);
 
 if (!apiKey('ANTHROPIC_API_KEY'))
   log('Aucune clé Claude : ajoute la tienne dans Réglages → Modèles et budget.');
 
-// Express appelle aussi cette fonction quand le port est déjà pris
+// Express also calls this function when the port is already taken
 const server = createApp().listen(config.port, config.host, (error?: Error) => {
   if (error) {
     console.error(`[decroche] Impossible d’écouter sur le port ${config.port} : ${error.message}`);
@@ -48,7 +48,7 @@ const server = createApp().listen(config.port, config.host, (error?: Error) => {
   );
 });
 
-/** Requêtes et envois en cours : le temps de finir, mais moins que les 10 s laissées par Docker */
+/** Requests and sends in progress: time to finish, but less than the 10 s Docker allows */
 const SHUTDOWN_MS = 5_000;
 
 function stop(signal: string): void {
@@ -57,7 +57,7 @@ function stop(signal: string): void {
     try {
       closeDatabase();
     } finally {
-      // Tout de suite : une tâche de fond rouvrirait la base
+      // Right away: a background task would reopen the database
       process.exit(0);
     }
   };
@@ -65,6 +65,6 @@ function stop(signal: string): void {
   server.close(finish);
   server.closeIdleConnections();
 }
-// Une seule fois : un deuxième signal arrête tout de suite
+// Only once: a second signal stops right away
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);

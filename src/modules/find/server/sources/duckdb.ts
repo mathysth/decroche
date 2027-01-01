@@ -1,7 +1,7 @@
 /**
- * DuckDB en mémoire, ouvert à la première utilisation, pour lire les fichiers GeoParquet d'Overture Maps et de
- * Foursquare OS Places directement sur le web (extension httpfs, lectures partielles par plages HTTP : seuls les groupes
- * de lignes de la zone sont téléchargés). Les extensions sont rangées dans DATA_DIR/duckdb-extensions.
+ * In-memory DuckDB, opened on first use, to read the Overture Maps and Foursquare OS Places GeoParquet files directly
+ * over the web (httpfs extension, partial reads through HTTP ranges: only the area's row groups are downloaded).
+ * Extensions are stored in DATA_DIR/duckdb-extensions.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ async function open(): Promise<DuckDBInstance> {
   return db;
 }
 
-/** Vrai si DuckDB et httpfs sont utilisables (sinon la raison) */
+/** True if DuckDB and httpfs are usable (otherwise the reason) */
 export async function duckdbAvailable(): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     await duckdb();
@@ -58,8 +58,8 @@ function duckdb(): Promise<DuckDBInstance> {
 export class DuckdbTimeout extends Error {}
 
 /**
- * Exécute une requête et rend ses lignes en JSON (nombres, chaînes, listes). Interrompue au-delà de timeoutMs. setup :
- * instructions jouées avant sur la même connexion (secret Hugging Face…), jamais journalisées.
+ * Runs a query and returns its rows as JSON (numbers, strings, lists). Interrupted beyond timeoutMs. setup: statements
+ * run beforehand on the same connection (Hugging Face secret…), never logged.
  */
 export async function duckdbRows(
   sql: string,
@@ -86,10 +86,10 @@ export async function duckdbRows(
   }
 }
 
-/** Littéral SQL sûr pour une chaîne (guillemets doublés) */
+/** Safe SQL literal for a string (quotes doubled) */
 export const sqlString = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
-/** Nombre fini en littéral SQL (lève une erreur sinon) */
+/** Finite number as a SQL literal (throws otherwise) */
 export function sqlNumber(value: number): string {
   if (!Number.isFinite(value)) throw new Error('Nombre invalide');
   return String(value);

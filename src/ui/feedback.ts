@@ -1,11 +1,11 @@
-/** Retours d'action partagés : messages courts (ToastHost) et questions (ConfirmDialog), jamais alert, confirm ni prompt */
+/** Shared action feedback: short messages (ToastHost) and questions (ConfirmDialog), never alert, confirm or prompt */
 import { reactive, ref, watch } from 'vue';
 
 import { tr } from '../shared/i18n';
 
 export type ToastTone = 'ok' | 'danger' | 'info';
 
-/** Ce qu'un message permet de faire : « Ouvrir » mène à une adresse de l'application, « Annuler » agit sur place */
+/** What a message lets you do: “Open” leads to an address in the application, “Undo” acts in place */
 export type ToastAction = { label: string } & ({ to: string } | { run: () => void });
 
 export interface Toast {
@@ -28,16 +28,16 @@ function show(
   action?: ToastAction,
 ): number {
   const id = nextId++;
-  // Le même message remplace le précédent, sauf s'il porte une action : chaque « Annuler » vaut pour un geste
+  // The same message replaces the previous one, unless it carries an action: each “Undo” applies to one action
   const others = toasts.value.filter((item) => item.action || item.message !== message);
   toasts.value = [...others.slice(-3), { id, message, tone, action }];
-  // Le temps de lire, et de cliquer s'il y a une action
+  // Time to read, and to click if there is an action
   const fallback = tone === 'danger' ? 8000 : action ? 7000 : Math.max(3500, message.length * 65);
   window.setTimeout(expire, durationMs ?? fallback, id);
   return id;
 }
 
-/** Un message avec « Annuler », ou un autre geste. La réponse arrive au clic, ou quand le message s'en va. */
+/** A message with “Undo”, or another action. The answer comes on click, or when the message goes away. */
 export function toastWithUndo(
   message: string,
   label = tr('Annuler'),
@@ -55,7 +55,7 @@ export function toastWithUndo(
   return { id, answer };
 }
 
-/** Rien ne s'efface sous la souris ou sous le focus */
+/** Nothing disappears under the mouse or under focus */
 function expire(id: number): void {
   if (document.querySelector('.toasts:is(:hover, :focus-within)'))
     window.setTimeout(expire, 1000, id);
@@ -66,7 +66,7 @@ export function dismissToast(id: number): void {
   toasts.value = toasts.value.filter((item) => item.id !== id);
 }
 
-/** Copie un texte et le dit ; faux si le navigateur refuse */
+/** Copies a text and says so; false if the browser refuses */
 export async function copyText(value: string, done: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value);
@@ -78,7 +78,7 @@ export async function copyText(value: string, done: string): Promise<boolean> {
   }
 }
 
-/** Clic sur une adresse e-mail ou un numéro : copié au lieu d'ouvrir la messagerie ou le téléphone */
+/** Click on an email address or a number: copied instead of opening the mail app or the phone */
 export async function copyContact(kind: 'email' | 'phone', value: string): Promise<void> {
   await copyText(value, kind === 'email' ? tr('Adresse e-mail copiée') : tr('Numéro copié'));
 }
@@ -88,17 +88,17 @@ export interface ConfirmOptions {
   message?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Action destructive : bouton rouge */
+  /** Destructive action: red button */
   danger?: boolean;
-  /** Champ texte facultatif (ex. raison de « ne plus contacter ») */
+  /** Optional text field (e.g. reason for “do not contact”) */
   input?: { label: string; value: string; maxLength?: number };
   checkbox?: { label: string; checked: boolean };
-  /** Date et heure obligatoires, au format d'un champ `datetime-local` */
+  /** Required date and time, in the format of a `datetime-local` field */
   dateTime?: { label: string };
 }
 
 interface DialogState extends ConfirmOptions {
-  /** Change à chaque question : deux de suite n'ont pas la même boîte */
+  /** Changes with each question: two in a row don't get the same dialog */
   id: number;
   open: boolean;
   value: string;
@@ -115,7 +115,7 @@ export const dialog = reactive<DialogState>({
   resolve: null,
 });
 
-/** Pose la question ; rend la valeur du champ (vide s'il n'y en a pas) si c'est oui, null si c'est non */
+/** Asks the question; returns the field value (empty if there is none) if yes, null if no */
 export async function ask(options: ConfirmOptions): Promise<string | null> {
   return (await askWithChoice(options))?.value ?? null;
 }

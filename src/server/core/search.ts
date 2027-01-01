@@ -1,6 +1,6 @@
 /**
- * Chercher de nouveaux clients. Le moteur est un module (« Trouver ») : le core ne connaît que cette porte, et chaque recherche
- * reste à la personne qui l'a lancée, avec le même budget et le même plafond que depuis son écran.
+ * Find new clients. The engine is a module (“Find”): the core only knows this door, and each search stays with the
+ * person who started it, with the same budget and the same cap as from their screen.
  */
 import { z } from 'zod';
 
@@ -13,7 +13,7 @@ export interface FoundSearch {
   title: string | null;
   request: string;
   running: boolean;
-  /** Ce qui l'a arrêtée, en une phrase */
+  /** What stopped it, in one sentence */
   problem: string | null;
   wanted: number;
   found: number;
@@ -38,14 +38,14 @@ export interface FoundCompany {
   clientId: number | null;
 }
 
-/** Ce qu'un module moteur de recherche fournit (`search.engine`). Il vérifie les droits du compte en cours. */
+/** What a search engine module provides (`search.engine`). It checks the current account's permissions. */
 export interface SearchEngine {
   list: () => FoundSearch[];
   results: (searchId: number) => FoundCompany[];
-  /** Prépare la recherche et la lance ; rend son numéro */
+  /** Prepares the search and starts it; returns its number */
   start: (request: string, count: number) => Promise<number>;
   stop: (searchId: number) => void;
-  /** Chaque entreprise gardée devient un client */
+  /** Each company kept becomes a client */
   keep: (ids: readonly number[]) => { id: number; clientId: number }[];
   reject: (ids: readonly number[], why: string | null) => void;
 }

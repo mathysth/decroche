@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le nom et l'icône d'une page du menu */
+/** The name and icon of a menu page */
 import { ref } from 'vue';
 
 import { tr } from '../../../shared/i18n';

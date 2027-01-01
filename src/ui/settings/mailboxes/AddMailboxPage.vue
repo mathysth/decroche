@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ajouter une boîte, pas à pas : l'adresse, son mot de passe, puis le test. Elle attend en pause jusqu'à un
- * test réussi, sinon les prochains e-mails partiraient d'une boîte qui ne marche pas.
+ * Add a mailbox, step by step: the address, its password, then the test. It waits paused until a test succeeds,
+ * otherwise the next e-mails would leave from a mailbox that does not work.
  */
 import { computed, nextTick, reactive, ref } from 'vue';
 
@@ -39,14 +39,14 @@ const form = reactive({
   appPassword: '',
 });
 
-/** Renseigné dès que la boîte existe : on corrige alors son mot de passe au lieu d'en créer une autre */
+/** Filled in as soon as the mailbox exists: its password is then corrected instead of creating another one */
 const boxId = ref<number | null>(null);
 const result = ref<MailboxTestResult | null>(null);
 const error = ref('');
 const saving = ref(false);
 const works = computed(() => !!result.value?.smtp.ok && !!result.value.imap.ok);
 const { busy, run } = useAction();
-// Google ne montre ce mot de passe qu'une fois : perdu, il faut en refaire un
+// Google shows this password only once: if lost, you have to create a new one
 useUnsaved(() => !!form.appPassword);
 
 const providers = Object.entries(MAILBOX_PROVIDERS).map(([value, { label }]) => ({
@@ -75,7 +75,7 @@ async function saveMailbox(): Promise<void> {
     });
     const added = mailboxes.find((box) => box.address === address.toLowerCase());
     boxId.value = added?.id ?? Math.max(...mailboxes.map(({ id }) => id));
-    // Le serveur l'ajoute en service : un e-mail pourrait partir d'elle avant la fin du test
+    // The server adds it as active: an e-mail could leave from it before the test ends
     await api.patch(`/outbox/mailboxes/${boxId.value}`, { active: false });
   }
   form.appPassword = '';
@@ -102,7 +102,7 @@ async function test(): Promise<void> {
     const tested = await api.post<MailboxTestResult>(`/outbox/mailboxes/${boxId.value}/test`);
     if (tested.smtp.ok && tested.imap.ok)
       await api.patch(`/outbox/mailboxes/${boxId.value}`, { active: true });
-    // Sa boîte de réception apparaît dans le menu
+    // Its inbox appears in the menu
     void loadEnabledModules().catch(() => undefined);
     return tested;
   });
@@ -117,7 +117,7 @@ async function sendToMe(): Promise<void> {
     (await run('test-email', () => sendTestEmail(boxId.value!, to))) ?? testEmail.value;
 }
 
-/** L'adresse d'une boîte ne se corrige pas : on enlève celle qu'on vient d'ajouter */
+/** A mailbox address cannot be corrected: we remove the one just added */
 async function startOver(): Promise<void> {
   if (boxId.value) {
     const removed = await run('remove', () => api.delete(`/outbox/mailboxes/${boxId.value}`));

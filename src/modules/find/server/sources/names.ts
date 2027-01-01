@@ -1,12 +1,12 @@
 /**
- * Chercher un métier par les mots de son nom, quand une base n'a rien de plus précis pour lui : « garage » trouve
- * « Garage du Port » et « GARAGES RÉUNIS ». Fonctions pures, testées dans names.spec.ts.
+ * Searching for a trade by the words in its name, when a database has nothing more precise for it: “garage” finds
+ * “Garage du Port” and “GARAGES RÉUNIS”. Pure functions, tested in names.spec.ts.
  */
 import { simplifyText } from '../../../../sdk/server.js';
 import type { TermsByKind } from '../../shared/types.js';
 import type { SourceQuery } from './types.js';
 
-/** Sans accent, sans pluriel : ce que deux façons d'écrire un métier ont en commun. Lettres, chiffres et espaces seulement. */
+/** Without accents or plurals: what two ways of writing a trade have in common. Letters, digits and spaces only. */
 export function stemOf(word: string): string {
   const plain = simplifyText(word)
     .replace(/[^a-z0-9 ]/g, '')
@@ -21,14 +21,14 @@ export const isNamed = (name: string | null | undefined, words: readonly string[
   const plain = simplifyText(name);
   return stemsOf(words).some((stem) => plain.includes(stem));
 };
-/** Le premier type visé dont un mot est dans le nom */
+/** The first targeted type with a word in the name */
 export const kindNamed = (
   words: TermsByKind,
   kinds: readonly string[],
   name: string,
 ): string | null => kinds.find((kind) => isNamed(name, words[kind] ?? [])) ?? null;
 
-/** Mots des types visés pour lesquels cette source n'a aucun terme à elle */
+/** Words of the targeted types for which this source has no term of its own */
 export function wordsWithout(
   terms: Readonly<Record<string, readonly unknown[] | undefined>>,
   { kinds, words }: Pick<SourceQuery, 'kinds' | 'words'>,
@@ -40,7 +40,7 @@ export function wordsWithout(
   );
 }
 export const allWords = (words: TermsByKind): string[] => Object.values(words).flat();
-/** Pour la clé du cache : rien quand il n'y a pas de mots, et les réponses déjà gardées servent encore */
+/** For the cache key: nothing when there are no words, and already saved responses still work */
 export const wordParams = (words: TermsByKind): { words?: TermsByKind } =>
   Object.keys(words).length ? { words } : {};
 
@@ -53,6 +53,6 @@ const ACCENTS: Record<string, string> = {
   u: '[uùûüÙÛÜ]',
   ' ': '[^a-z0-9]',
 };
-/** Pour une base qui distingue les accents ; la majuscule reste à sa charge */
+/** For a database that distinguishes accents; capitalization is left to it */
 export const accentPattern = (stem: string): string =>
   [...stem].map((letter) => ACCENTS[letter] ?? letter).join('');

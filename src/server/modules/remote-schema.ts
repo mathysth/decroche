@@ -1,6 +1,6 @@
 /**
- * Ce qu'on accepte d'un module distant : tout est vérifié et borné, rien n'est affiché autrement qu'en texte ou
- * en lien http(s). Fonctions pures, testées dans remote-schema.spec.ts.
+ * What we accept from a remote module: everything is checked and bounded, nothing is displayed other than as text or an
+ * http(s) link. Pure functions, tested in remote-schema.spec.ts.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -74,7 +74,7 @@ const Link = z
   .refine((url) => safeUrl(url) !== null, 'adresse http(s) attendue')
   .nullish();
 
-/** Un champ inconnu ou mal écrit fait refuser toute la réponse : mieux vaut le dire que de ranger n'importe quoi */
+/** An unknown or badly written field gets the whole response refused: better to say so than to store just anything */
 export const SuppliedLeadsSchema = z.strictObject({
   records: z
     .array(
@@ -105,7 +105,7 @@ export const SuppliedLeadsSchema = z.strictObject({
     .max(MAX_SUPPLIED),
 }) satisfies z.ZodType<{ records: SuppliedLead[] }>;
 
-/** Droits demandés et pas encore acceptés */
+/** Permissions requested and not yet accepted */
 export const missingPermissions = (
   manifest: Pick<RemoteManifest, 'permissions'>,
   accepted: readonly ModulePermission[],
@@ -119,7 +119,7 @@ export const toManifest = ({ permissions: _, ...manifest }: RemoteManifest): Mod
 export const SIGNATURE_HEADER = 'x-decroche-signature';
 export const TIMESTAMP_HEADER = 'x-decroche-timestamp';
 
-/** L'adresse et l'heure sont signées aussi : un appel recopié ne sert ni ailleurs, ni plus tard */
+/** The address and time are signed too: a copied call works neither elsewhere nor later */
 export function signRequest(
   secret: string,
   request: { timestamp: string; path: string; body: string },
@@ -128,7 +128,7 @@ export function signRequest(
   return `sha256=${createHmac('sha256', secret).update(text).digest('hex')}`;
 }
 
-/** Côté module : la même vérification, à recopier dans n'importe quel langage (docs/modules/remote.md) */
+/** Module side: the same check, to copy into any language (docs/modules/remote.md) */
 export function verifySignature(
   secret: string,
   request: { timestamp: string; path: string; body: string },

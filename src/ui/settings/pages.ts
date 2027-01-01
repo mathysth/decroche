@@ -1,4 +1,4 @@
-/** Pages de Réglages, par sujet ; celles des modules se glissent après la page qu'elles nomment */
+/** Settings pages, by topic; module pages slot in after the page they name */
 import { computed } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -125,14 +125,14 @@ const keyed = <T extends SectionEntry>(page: T) => ({
   ...page,
   key: page.to.slice(SETTINGS_ROOT.length + 1),
 });
-/** Une page dont la voisine n'existe pas va au bout du dernier groupe */
+/** A page whose neighbor does not exist goes to the end of the last group */
 export const settingsPages = computed<SectionGroup[]>(() => {
   let waiting = moduleSettingsPages.value.map(keyed);
   return CORE.map(({ title, items }, at) => {
     const own = items.map(keyed);
     const here = new Set(own.map(({ key }) => key));
     const mine: typeof waiting = [];
-    // Une page de module peut en suivre une autre : on repasse tant qu'il en arrive
+    // A module page may follow another one: we go over again as long as some keep arriving
     for (let found = true; found;) {
       const next = waiting.filter(
         ({ after = [] }) => at === CORE.length - 1 || [after].flat().some((key) => here.has(key)),

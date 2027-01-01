@@ -1,6 +1,6 @@
 /**
- * La boîte des clients : qui attend quelque chose maintenant, qui n'a jamais été appelé. Les jours suivants sont
- * dans l'agenda (agenda/days.ts). Une seule source pour la liste, le nombre dans la navigation, les appels enchaînés et « Au suivant ».
+ * The client inbox: who is waiting for something now, who has never been called. The following days are in the calendar
+ * (agenda/days.ts). A single source for the list, the count in the navigation, call runs and “Next”.
  */
 import { computed, ref } from 'vue';
 
@@ -9,7 +9,7 @@ import type { LeadSummary } from '../../shared/types';
 import { leads } from '../leads';
 import { isFirstCall, periodOf, todosOf, type Period, type Todo } from '../stages';
 
-/** L'heure, à la minute près : un nouveau jour change ce qui est à faire sans recharger la page */
+/** The time, to the minute: a new day changes what's to do without reloading the page */
 export const now = ref(new Date());
 setInterval(() => (now.value = new Date()), 60_000);
 
@@ -31,18 +31,18 @@ function endOfToday(): number {
 }
 const isDue = (todo: Todo) => !todo.at || new Date(todo.at).getTime() <= endOfToday();
 
-/** À égalité, le dernier ajouté : une liste relue garde le même ordre */
+/** On a tie, the last added: a reread list keeps the same order */
 const byScore = (a: LeadSummary, b: LeadSummary) =>
   (b.fitScore ?? -1) - (a.fitScore ?? -1) || b.id - a.id;
-/** La plus ancienne date d'abord ; sans date à la fin, les mieux notés d'abord */
+/** Oldest date first; undated at the end, highest scores first */
 const byDate = (kind: Todo['kind']) => (a: Entry, b: Entry) => {
   const at = ({ todos }: Entry) => todos.find((todo) => todo.kind === kind)?.at ?? '9999';
   return at(a).localeCompare(at(b)) || byScore(a.lead, b.lead);
 };
 
 /**
- * Ordre de travail d'une liste : la date la plus ancienne d'abord, « dès que possible » vaut aujourd'hui, rien de prévu à
- * la fin. À égalité, les mieux notés.
+ * Working order of a list: oldest date first, “as soon as possible” counts as today, nothing planned at the end. On a
+ * tie, highest scores.
  */
 export function byUrgency(list: LeadSummary[]): LeadSummary[] {
   const rank = (lead: LeadSummary) => {
@@ -59,7 +59,7 @@ export function byUrgency(list: LeadSummary[]): LeadSummary[] {
 const silentDays = ({ todos }: Entry) =>
   todos.reduce((days, todo) => (todo.kind === 'silent' ? todo.days : days), 0);
 
-/* ---- À faire : une personne n'apparaît qu'une fois, pour la chose la plus pressée ------------------------------------- */
+/* ---- To do: a person appears only once, for the most urgent thing ----------------------------------------------------- */
 export type DueKind = 'meeting' | 'reply' | 'silent' | 'call' | 'email' | 'approve';
 export const due = computed<Record<DueKind, LeadSummary[]>>(() => {
   const groups: Record<DueKind, Entry[]> = {
@@ -106,8 +106,8 @@ export const dueLeads = computed(() => [
 ]);
 export const dueCount = computed(() => dueLeads.value.length);
 
-/* ---- Appels et e-mails, chacun dans son onglet : en retard, aujourd'hui, à venir -------------------------------------- */
-/** Sa série d'e-mails attend un accord */
+/* ---- Calls and e-mails, each in its tab: late, today, upcoming -------------------------------------------------------- */
+/** Their e-mail sequence is waiting for approval */
 const waitsApproval = (lead: LeadSummary): boolean =>
   !lead.replyAt &&
   !lead.emailDueAt &&
@@ -118,7 +118,7 @@ const byPeriod = (kind: 'call' | 'email') =>
     const groups: Record<Period, Entry[]> = { late: [], today: [], later: [] };
     for (const entry of entries.value) {
       const { lead } = entry;
-      // Une réponse à donner ou des e-mails à valider ont leur propre groupe
+      // A reply to give or e-mails to approve have their own group
       if (kind === 'email' && (lead.replyAt || waitsApproval(lead))) continue;
       const period = periodOf(lead, kind, now.value);
       if (period) groups[period].push(entry);
@@ -134,9 +134,9 @@ export const toApprove = computed(() =>
 );
 export const calls = byPeriod('call');
 export const emails = byPeriod('email');
-/** À appeler maintenant, y compris si une réponse ou un e-mail est aussi à traiter */
+/** To call now, including when a reply or an e-mail also needs handling */
 export const dueCalls = computed(() => [...calls.value.late, ...calls.value.today]);
-/** Tout ce qu'il y a à écrire maintenant : réponses et e-mails à valider compris */
+/** Everything there is to write now: replies and e-mails to approve included */
 export const dueEmails = computed(() => [
   ...due.value.reply,
   ...toApprove.value,
@@ -144,7 +144,7 @@ export const dueEmails = computed(() => [
   ...emails.value.today,
 ]);
 
-/* ---- E-mails partis, sans réponse : ceux qui les ouvrent d'abord, c'est là qu'un appel tombe bien ----------------------- */
+/* ---- E-mails sent, no reply: those who open them first, that's where a call lands well ---------------------------------- */
 const unanswered = computed(() => {
   const above = new Set([...dueEmails.value, ...emails.value.later].map(({ id }) => id));
   return leads.value.filter(
@@ -165,7 +165,7 @@ const bySent = (state: 'maybe' | 'no') =>
 export const maybeOpenedEmails = computed(() => bySent('maybe'));
 export const neverOpenedEmails = computed(() => bySent('no'));
 
-/* ---- Nouveaux : les plus prometteurs d'abord ; ceux qu'on a déjà eus au téléphone sans décider, à la fin --------------- */
+/* ---- New: most promising first; those already reached by phone without deciding, at the end ---------------------------- */
 export const fresh = computed(() =>
   entries.value
     .filter((entry) => entry.todos.some((todo) => isFirstCall(entry.lead, todo)))

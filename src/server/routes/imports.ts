@@ -22,7 +22,7 @@ const RowSchema = z.object({
 
 const MAX_ROWS = 5000;
 
-/** Parcours des prospects importés */
+/** Journey of imported leads */
 const JourneyField = z.enum(JOURNEYS).default('call_first');
 
 importsRouter.post('/rows', (req, res) => {

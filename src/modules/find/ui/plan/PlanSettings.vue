@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Plus de réglages » d'un plan : ce qui a déjà une bonne valeur, et ce que la recherche utilise */
+/** “More settings” of a plan: what already has a good value, and what the search uses */
 import { computed, onMounted, ref } from 'vue';
 
 import { ChipsInput, JourneyField, UiField } from '../../../../sdk/components';
@@ -33,7 +33,7 @@ const props = defineProps<{
 }>();
 const plan = defineModel<DiscoveryPlan>('plan', { required: true });
 
-/** Plafond et façon de commencer : enregistrés à part du plan, même pendant la recherche */
+/** Cap and way of starting: saved separately from the plan, even during the search */
 async function put(what: 'cap' | 'journey', body: object): Promise<void> {
   try {
     props.update(
@@ -54,7 +54,7 @@ const queries = computed({
     (plan.value = { ...plan.value, searchQueries: text.split('\n').slice(0, MAX_QUERIES) }),
 });
 
-/** Un métier que rien ne décrit : les bases de lieux cherchent les mots du plan, qui se corrigent ici */
+/** A trade that nothing describes: the place databases search for the plan's words, which are corrected here */
 const words = computed(() => {
   const { terms, entityType } = plan.value;
   const asked = entityType === EVERY_KIND ? leadKinds().map(({ id }) => id) : [entityType];
@@ -64,13 +64,13 @@ const words = computed(() => {
 const setWords = (next: string[]) =>
   (plan.value = { ...plan.value, terms: { ...plan.value.terms!, words: next } });
 
-/* ---- Ce que la recherche utilise et ce qu'elle a coûté --------------------------------------------------------------- */
+/* ---- What the search uses and what it has cost ----------------------------------------------------------------------- */
 const catalog = ref<ModelSettingsResponse['catalog']>([]);
 onMounted(async () => {
   try {
     ({ catalog: catalog.value } = await api.get<ModelSettingsResponse>('/models'));
   } catch {
-    // Sans le catalogue, l'identifiant du modèle suffit
+    // Without the catalog, the model identifier is enough
   }
 });
 const models = computed(() => {

@@ -1,4 +1,4 @@
-/** Droits sur les recherches et note d'un client, par de vraies requêtes sur une base jetable */
+/** Permissions on searches and a client's note, through real requests on a throwaway database */
 
 import { expect, it } from 'vitest';
 
@@ -45,20 +45,20 @@ it('garde chaque commercial dans ses recherches', async () => {
     (await fetch(`${base()}/modules/find${path}`, { headers: as })).status;
   expect(await read(`/searches/${salesSearch}`, headers)).toBe(200);
   expect(await read(`/searches/${adminSearch}`, headers)).toBe(404);
-  // L'identifiant est vérifié une fois décodé
+  // The identifier is checked once decoded
   expect(await read(`/searches/%3${adminSearch}`, headers)).toBe(404);
   for (const path of ['/benchmark', '/learning', '/sources/overview'])
     expect([path, await read(path, headers)]).toEqual([path, 403]);
   expect(await read('/learning', adminHeaders)).toBe(200);
 
-  // Raisons des doublons : selon le propriétaire de la recherche, pas selon qui la lance
+  // Duplicate reasons: based on the search owner, not on who launches it
   const bySales = duplicateVisibility(salesSearch);
   expect([bySales.lead(salesLead), bySales.lead(adminLead)]).toEqual([true, false]);
   expect([bySales.search(salesSearch), bySales.search(adminSearch)]).toEqual([true, false]);
   const byAdmin = duplicateVisibility(adminSearch);
   expect([byAdmin.lead(salesLead), byAdmin.search(salesSearch)]).toEqual([true, true]);
 
-  // Le plafond des réglages ne limiterait personne si un commercial pouvait le dépasser
+  // The cap from the settings would limit nobody if a salesperson could exceed it
   const max = currentSettings().discoveryMaxUsdPerSearch;
   const setCap = async (maxUsd: number | null) =>
     (

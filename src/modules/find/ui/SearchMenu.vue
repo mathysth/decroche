@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on fait rarement sur une recherche ; ce qui coûte dit combien avant */
+/** Rare actions on a search; those that cost money say how much first */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -28,7 +28,7 @@ onMounted(async () => {
   try {
     openai.value = (await api.get<ModelSettingsResponse>('/models')).openaiConfigured;
   } catch {
-    // Le serveur refusera s'il manque la clé
+    // The server will refuse if the key is missing
   }
 });
 
@@ -75,7 +75,7 @@ const items = computed<MenuItem[]>(() => {
     key: 'replay',
     label: tr('Refaire la même avec {name}', { name: providerName(other) }),
     icon: 'copy',
-    // Arrêtée avant d'avoir rien dépensé, elle ne dit pas ce que l'autre coûterait
+    // Stopped before spending anything, it doesn't say what the other one would cost
     hint: costUsd
       ? tr('Environ {cost}, et rien ne part avant que tu lances', { cost: formatMoney(costUsd) })
       : tr('Rien ne part avant que tu lances'),

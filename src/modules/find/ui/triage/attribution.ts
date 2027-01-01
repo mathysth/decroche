@@ -1,14 +1,14 @@
 /**
- * Attribution des données d'un candidat à leurs connecteurs : qui l'a trouvé, quel connecteur a fourni chaque
- * coordonnée (avec la page citée), à quel connecteur appartient une page lue. Fonctions pures, sans deviner : une valeur
- * sans trace enregistrée est rendue comme « source non enregistrée ».
+ * Attribution of a candidate's data to their connectors: who found it, which connector provided each contact detail
+ * (with the cited page), which connector a read page belongs to. Pure functions, no guessing: a value with no recorded
+ * trace is reported as “source not recorded”.
  *
- * Données utilisées (voir DiscoveryItem) :
- * - origins : fiches des sources ouvertes rattachées au candidat (Sirene, OSM, Overture, Foursquare, Google) ;
- * - fieldSources : connecteur qui a fourni chaque donnée reprise d'une source ouverte, « claude » quand la recherche web
- *   IA l'a remplacée par une valeur différente ;
- * - contactSources : page citée par la recherche web IA pour chaque coordonnée (ou fiche de la source ouverte quand la
- *   donnée ouverte a été gardée faute de page citée).
+ * Data used (see DiscoveryItem):
+ * - origins: records from the open sources attached to the candidate (Sirene, OSM, Overture, Foursquare, Google);
+ * - fieldSources: connector that provided each piece of data taken from an open source, “claude” when the AI web
+ *   search replaced it with a different value;
+ * - contactSources: page cited by the AI web search for each contact detail (or the open source record when the
+ *   open data was kept for lack of a cited page).
  */
 import { pageLabel, safeUrl, tr } from '../../../../sdk/ui';
 import type { DiscoveryItem, DiscoverySourceId } from '../../shared/types';
@@ -19,9 +19,9 @@ export type AttributedField =
 
 export interface FieldSource {
   source: DiscoverySourceId;
-  /** Page citée ou fiche de la source */
+  /** Cited page or source record */
   url: string | null;
-  /** Précision courte (« vu sur lamarbrerie.fr/privatisation », « confirmé par… ») */
+  /** Short detail (“seen on lamarbrerie.fr/privatisation”, “confirmed by…”) */
   note: string;
 }
 
@@ -30,12 +30,14 @@ type ItemLike = Pick<
   'origins' | 'fieldSources' | 'contactSources' | 'manualFields' | 'discoveryNote' | 'foundVia'
 >;
 
-/** Début de la note écrite, toujours en français, pour un candidat des sources ouvertes (sources/merge.ts discoveryNoteOf) */
+/**
+ * Start of the written note, always in French, for a candidate from the open sources (sources/merge.ts discoveryNoteOf)
+ */
 const OPEN_DATA_NOTE = 'Données ouvertes';
 
 /**
- * Trouvé (aussi) par la recherche web IA : aucune fiche ouverte, ou une note de découverte écrite par la recherche web
- * (le candidat a été trouvé sur le web puis rattaché à des fiches ouvertes).
+ * Found (also) by the AI web search: no open record, or a discovery note written by the web search (the candidate was
+ * found on the web then attached to open records).
  */
 export function webFound(item: ItemLike): boolean {
   return (
@@ -44,14 +46,14 @@ export function webFound(item: ItemLike): boolean {
   );
 }
 
-/** Connecteurs qui ont trouvé le candidat, recherche web IA d'abord */
+/** Connectors that found the candidate, AI web search first */
 export function foundBy(item: ItemLike): DiscoverySourceId[] {
   const list: DiscoverySourceId[] = webFound(item) ? ['claude'] : [];
   for (const origin of item.origins) if (!list.includes(origin.source)) list.push(origin.source);
   return list;
 }
 
-/** Page (fiche) d'une source ouverte → son connecteur */
+/** Page (record) of an open source → its connector */
 function originUrls(item: ItemLike): Map<string, DiscoverySourceId> {
   const map = new Map<string, DiscoverySourceId>();
   for (const origin of item.origins) {
@@ -61,14 +63,14 @@ function originUrls(item: ItemLike): Map<string, DiscoverySourceId> {
   return map;
 }
 
-/** Connecteur d'une page vue ou lue : la fiche d'une source ouverte, sinon la recherche web IA */
+/** Connector of a page seen or read: the record of an open source, otherwise the AI web search */
 export function urlConnector(item: ItemLike, url: string): DiscoverySourceId {
   return originUrls(item).get(safeUrl(url) ?? url) ?? 'claude';
 }
 
 /**
- * Connecteurs qui ont fourni une donnée du candidat, dans l'ordre : celui qui l'a donnée, puis celui qui l'a confirmée.
- * Liste vide : la valeur existe mais sa source n'a pas été enregistrée.
+ * Connectors that provided a piece of the candidate's data, in order: the one that gave it, then the one that confirmed
+ * it. Empty list: the value exists but its source wasn't recorded.
  */
 export function fieldSources(item: ItemLike, field: AttributedField): FieldSource[] {
   if ((field === 'phone' || field === 'email') && item.manualFields.includes(field)) return [];
@@ -85,7 +87,7 @@ export function fieldSources(item: ItemLike, field: AttributedField): FieldSourc
         ? tr('fiche {source}', { source: sourceName(fromOpen) })
         : tr('fiche {sourceNames} (sans lien public)', { sourceNames: sourceName(fromOpen) }),
     });
-    // La recherche web IA a retrouvé la même valeur sur une page : elle la confirme
+    // The AI web search found the same value on a page: it confirms it
     if (cited && !opened.has(cited))
       out.push({
         source: 'claude',
@@ -111,7 +113,7 @@ export function fieldSources(item: ItemLike, field: AttributedField): FieldSourc
     );
     return out;
   }
-  // Pas de page citée : on ne l'attribue à la recherche web que si elle seule a pu la donner
+  // No cited page: attribute it to the web search only if nothing else could have given it
   if (fromOpen === 'claude' || item.origins.length === 0)
     out.push({ source: 'claude', url: null, note: tr('page non citée') });
   return out;

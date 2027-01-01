@@ -1,6 +1,6 @@
 /**
- * Lecture et écriture des réglages (table settings). Lus à chaque vérification de budget : un changement s'applique
- * tout de suite, sans redémarrer.
+ * Reading and writing settings (settings table). Read at every budget check: a change applies right away, without
+ * restarting.
  */
 import { DEFAULT_FOLLOW_UP_DELAYS } from '../../../shared/follow-up.js';
 import type { AppSettings, SettingsResponse } from '../../../shared/types.js';
@@ -13,7 +13,7 @@ import {
   SETTING_KEYS,
 } from './schema.js';
 
-/** Valeurs initiales : .env (MONTHLY_BUDGET_USD, DISCOVERY_MAX_USD_PER_SEARCH, USD_TO_EUR) ou valeurs par défaut */
+/** Initial values: .env (MONTHLY_BUDGET_USD, DISCOVERY_MAX_USD_PER_SEARCH, USD_TO_EUR) or default values */
 export function defaultSettings(): AppSettings {
   return {
     monthlyBudgetUsd: config.monthlyBudgetUsd,
@@ -39,20 +39,20 @@ export function settingsResponse(): SettingsResponse {
   return { values, defaults, stored };
 }
 
-/** Valeurs effectives, lues dans la base à chaque appel */
+/** Effective values, read from the database on every call */
 export function currentSettings(): AppSettings {
   return settingsResponse().values;
 }
 
 export type SettingsUpdate = { [K in keyof AppSettings]?: AppSettings[K] | null };
 
-/** Enregistre les réglages fournis (déjà validés) ; null remet la valeur initiale */
+/** Saves the settings provided (already validated); null restores the initial value */
 export function saveSettings(update: SettingsUpdate): void {
   transaction(() => {
     for (const key of SETTING_KEYS) {
       const value = update[key];
       if (value === undefined) continue;
-      // L'ancienne clé en euros ne doit plus reprendre la main après un changement
+      // The old key in euros must no longer take over after a change
       for (const [legacy, current] of Object.entries(LEGACY_EUR_KEYS))
         if (current === key) db().prepare('DELETE FROM settings WHERE key = ?').run(legacy);
       if (value === null) db().prepare('DELETE FROM settings WHERE key = ?').run(key);

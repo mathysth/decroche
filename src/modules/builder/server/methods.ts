@@ -1,4 +1,6 @@
-/** Ce que le core ajoute pour un module écrit dans l'application : ses données, ses réglages, le réseau, les autres modules */
+/**
+ * What the core adds for a module written in the application: its data, its settings, the network, the other modules
+ */
 import {
   AppError,
   assertLeadAccess,
@@ -33,22 +35,22 @@ import { readSecret } from './store.js';
 
 export interface AppCaller extends CoreCaller {
   manifest: AppManifest;
-  /** Sites acceptés */
+  /** Accepted sites */
   hosts: readonly string[];
-  /** Lire les données d'un autre module : demandé, et accepté par un administrateur */
+  /** Reading another module's data: requested, and accepted by an administrator */
   canRead: (module: string) => boolean;
-  /** Null : cet autre module est éteint, ou pas pour cette personne */
+  /** Null: that other module is off, or not for this person */
   manifestOf: (module: string) => AppManifest | null;
-  /** Lance une action de son `server.js` */
+  /** Runs an action of its `server.js` */
   runAction: (name: string, input: unknown) => Promise<unknown>;
-  /** La même, sans l'attendre */
+  /** The same, without waiting for it */
   startAction: (name: string, input: unknown) => void;
   /**
-   * L'appel vient de son `server.js`, pas d'une page. Une page est ouverte par tout le monde, et son appel se réécrit dans le
-   * navigateur : une clé ne sert qu'à ce que le module a prévu.
+   * The call comes from its `server.js`, not from a page. Anyone can open a page, and its call can be rewritten in the
+   * browser: a key only serves what the module planned.
    */
   fromServer: boolean;
-  /** Dans l'éditeur, avant toute mise en ligne */
+  /** In the editor, before any publishing */
   draft: boolean;
 }
 
@@ -63,7 +65,7 @@ const From = z
   .optional()
   .describe('un autre module, « expenses », à déclarer dans reads ; sans lui, celui-ci');
 
-/** De quel module on lit les données. Le sien, ou un autre, avec l'accord d'un administrateur et les droits de la personne. */
+/** Which module's data we read. Its own, or another, with an administrator's consent and the person's rights. */
 function sourceOf(module: string | undefined, collection: string, caller: AppCaller): string {
   if (module === undefined || module === caller.moduleId) {
     assertMay('read', collection, caller);
@@ -81,7 +83,7 @@ function sourceOf(module: string | undefined, collection: string, caller: AppCal
   return module;
 }
 const ADMIN = 'Seul un administrateur peut faire ça.';
-/** `collections` de module.json : ce qu'une page ne fait pas à la place d'un autre. `server.js` vérifie lui-même. */
+/** `collections` from module.json: what a page may not do in someone else's place. `server.js` checks for itself. */
 function assertMay(
   what: 'read' | 'create' | 'update' | 'remove',
   collection: string,
@@ -101,7 +103,7 @@ function assertMay(
     403,
   );
 }
-/** Avec `log`, ce qui change dans ses données s'inscrit au journal des ventes, ou rien ne change */
+/** With `log`, what changes in its data is recorded in the sales audit log, or nothing changes */
 function logged<T>(
   { moduleId, manifest, can }: AppCaller,
   log: string | undefined,
@@ -271,7 +273,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
           if (!value) throw new AppError(`Donne d’abord le secret ${name} de ce module.`, 409);
           return value;
         });
-      // Le site se lit avant de poser une clé : elle ne choisit jamais où elle va
+      // The site is read before setting a key: the key never chooses where it goes
       let host: string;
       try {
         const target = new URL(url);
@@ -294,7 +296,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
         method,
         headers: sent,
         ...(body !== undefined && { body: JSON.stringify(body) }),
-        // Une redirection vers un site non accepté emmènerait les données ailleurs
+        // A redirect to a site that was not accepted would take the data elsewhere
         secret: true,
         timeoutMs: 20_000,
       });
@@ -313,9 +315,9 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     run: ({ name, clientId, data }, { moduleId, manifest, draft }: AppCaller) => {
       if (!manifest.events.some((event) => event.name === name))
         throw new AppError(`Déclare « ${name} » dans events de module.json.`);
-      // Pas encore en ligne : il n'est dans aucun registre, personne ne l'écoute
+      // Not live yet: it is in no registry, nobody listens to it
       if (draft) return;
-      // Personne n'annonce rien sur un client qu'il ne suit pas
+      // Nobody announces anything about a client they don't follow
       if (clientId && salesScope() !== null) assertLeadAccess(clientId);
       emit(`${moduleId}.${name}` as never, { leadId: clientId ?? null, data: data as never });
     },
@@ -329,7 +331,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
     returns: 'any | null',
     run: ({ service: name, input }) => {
       const run = service(name as never) as unknown as BuiltService | null;
-      // Un service d'un module livré attend d'autres arguments, et ne vérifie pas les droits d'un module
+      // A shipped module's service expects other arguments, and does not check a module's permissions
       return run && builtServices.has(run) ? run(input) : null;
     },
   }),
@@ -353,7 +355,7 @@ const OWN: readonly CoreMethod<AppCaller>[] = [
 ];
 
 export type BuiltService = (input: unknown) => Promise<unknown>;
-/** Services qui suivent les règles d'ici : une seule entrée, en JSON */
+/** Services that follow the rules here: a single input, as JSON */
 export const builtServices = new WeakSet<BuiltService>();
 
 export const APP_METHODS: readonly CoreMethod<AppCaller>[] = [
@@ -363,7 +365,7 @@ export const APP_METHODS: readonly CoreMethod<AppCaller>[] = [
 const byName = new Map(APP_METHODS.map((method) => [method.name, method]));
 const WRITES = new Set(['data.create', 'data.createMany', 'data.update', 'data.remove']);
 export async function callApp(name: string, input: unknown, caller: AppCaller): Promise<unknown> {
-  // Écrire ne vise jamais que ses propres données. Le dire vaut mieux que de les confondre.
+  // Writing only ever targets its own data. Better to say it than to mix them up.
   const module = WRITES.has(name) ? (input as { module?: unknown } | null)?.module : undefined;
   if (module !== undefined && module !== caller.moduleId)
     throw new AppError(

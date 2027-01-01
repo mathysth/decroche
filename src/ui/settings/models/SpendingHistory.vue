@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Mois par mois : une barre pour comparer, et ce que chaque fournisseur a fait pour ce prix */
+/** Month by month: a bar to compare, and what each provider did for that price */
 import { computed } from 'vue';
 
 import type { ProviderUsageMonth } from '../../../shared/types';

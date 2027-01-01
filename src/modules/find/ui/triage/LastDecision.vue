@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce qui vient d'être décidé, au-dessus des deux gestes : de quoi annuler, et pourquoi on écarte. La raison sert à mieux
- * chercher la prochaine fois ; elle ne bloque rien, on peut passer au suivant sans répondre.
+ * What has just been decided, above the two actions: a way to undo, and why it is being rejected. The reason helps
+ * search better next time; it blocks nothing, you can move on to the next one without answering.
  */
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -30,7 +30,7 @@ const said = computed(() => {
 });
 const why = computed(() => whyRejected(props.decision.reason));
 
-/* ---- La raison, puis des mots en plus ---- */
+/* ---- The reason, then extra words -------- */
 const noting = ref(false);
 const note = ref('');
 const field = ref<HTMLInputElement | null>(null);
@@ -46,26 +46,26 @@ async function write(): Promise<void> {
 }
 function choose(code: RejectReasonCode): void {
   emit('explain', { code, note: null });
-  // « Autre » ne dit rien tout seul
+  // “Other” says nothing on its own
   if (code === 'other') void write();
 }
-/** Ce qui est tapé compte aussi quand on passe au suivant sans appuyer sur « Ajouter » */
+/** What is typed also counts when moving on to the next one without pressing “Add” */
 function saveNote(): void {
   const text = note.value.trim();
   if (noting.value && text) emit('explain', { code: props.decision.reason.code, note: text });
   noting.value = false;
 }
 function onLeave(event: FocusEvent): void {
-  // L'onglet perd la main, pas le champ
+  // The tab loses focus, not the field
   if (document.activeElement !== event.target) saveNote();
 }
 function forget(): void {
   note.value = '';
   noting.value = false;
 }
-/** Il demande pourquoi : les touches 1 à 7 répondent */
+/** It asks why: keys 1 to 7 answer */
 const asking = computed(() => rejected.value && !why.value);
-/** Une raison choisie d'un clic : on peut encore en dire plus */
+/** A reason picked with one click: you can still say more */
 const bare = computed(() => !!props.decision.reason.code && !props.decision.reason.note);
 defineExpose({ asking, choose });
 </script>

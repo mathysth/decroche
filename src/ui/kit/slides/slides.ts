@@ -1,4 +1,4 @@
-/** Une présentation : ce que dit chaque diapo. La mise en page est la même partout, c'est ce qui la rend propre. */
+/** A presentation: what each slide says. The layout is the same everywhere, which is what keeps it clean. */
 import { tr } from '../../../shared/i18n';
 import type { ChartType, Series } from '../chart/series';
 import type { Row, ValueFormat } from '../values';
@@ -42,7 +42,7 @@ export const startingChart = (): SlideChart => ({
   rows: [],
 });
 
-/** Un tableau collé depuis Excel : la première ligne nomme les séries, la première colonne les libellés */
+/** A table pasted from Excel: the first row names the series, the first column the labels */
 export function chartFromText(text: string, type: ChartType | undefined): SlideChart {
   const lines = text
     .split(/\r?\n/)

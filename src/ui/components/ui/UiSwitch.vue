@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Interrupteur : un réglage qui prend effet tout de suite (activer une source, une boîte d'envoi) */
+/** Switch: a setting that takes effect right away (turning on a source, a sending mailbox) */
 const props = defineProps<{
   modelValue: boolean;
   disabled?: boolean;
@@ -107,7 +107,7 @@ function toggle(): void {
   font-size: var(--fs-13);
 }
 
-/* Téléphone : cible de 44 px autour de l'interrupteur */
+/* Phone: 44 px target around the switch */
 @media (max-width: 860px) {
   .track::after {
     content: '';

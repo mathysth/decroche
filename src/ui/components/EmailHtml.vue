@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un morceau d'e-mail en HTML, montré à part de la page : rien ne s'y exécute, et ses styles restent chez lui */
+/** A piece of an HTML email, shown apart from the page: nothing runs in it, and its styles stay inside */
 import { computed, ref } from 'vue';
 
 const props = defineProps<{ html: string; title: string }>();
@@ -9,7 +9,7 @@ const page = computed(
   () =>
     `<!doctype html><meta charset="utf-8"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2328;overflow-wrap:anywhere">${props.html}</body>`,
 );
-/** Les images arrivent après le texte : `load` les attend toutes */
+/** Images arrive after the text: `load` waits for all of them */
 const measure = () => (height.value = frame.value?.contentDocument?.body.scrollHeight ?? 0);
 </script>
 

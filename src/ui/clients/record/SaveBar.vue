@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** Ce qu'on vient de changer n'est pas encore enregistré : là seulement, une barre en bas */
+/** What was just changed isn't saved yet: only then, a bar at the bottom */
 import { tr } from '../../../shared/i18n';
 import type { Problem } from './draft';
 
 defineProps<{
-  /** Ce qui a empêché d'enregistrer : un clic y ramène */
+  /** What prevented saving: a click takes you back to it */
   problem: Problem | undefined;
-  /** Je suis en train de relire son site : la fiche va encore changer */
+  /** I'm rereading their site: the record will still change */
   reading: boolean;
   saving: boolean;
 }>();
@@ -61,7 +61,7 @@ footer {
     padding-left: 16px;
   }
 
-  /* Un message long passe au-dessus des boutons, qui prennent toute la largeur */
+  /* A long message goes above the buttons, which take the full width */
   .bar {
     flex-wrap: wrap;
   }

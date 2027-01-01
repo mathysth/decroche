@@ -1,12 +1,13 @@
 /**
- * Annuler une issue notée ou un changement d'étape.
+ * Undo a recorded outcome or a stage change.
  *
- * Avant l'action, on photographie ce qu'elle peut changer : statut et date de rappel du prospect, séquence d'e-mails
- * ouverte et ses e-mails en attente, dernière ligne de la liste « ne plus contacter ». Après, on note ce qu'elle a
- * ajouté : appels, notes, lignes de la liste. Annuler supprime ces ajouts, prévient les modules si c'était un refus, et remet le reste comme avant.
+ * Before the action, we take a snapshot of what it may change: the lead's status and callback date, the open email
+ * sequence and its pending emails, the last line of the “do not contact” list. Afterwards, we record what it added:
+ * calls, notes, list entries. Undoing deletes these additions, notifies the modules if it was a refusal, and restores
+ * the rest as before.
  *
- * On n'annule que la dernière action encore active d'un prospect, et seulement s'il n'a pas changé de statut depuis :
- * sinon on écraserait un changement fait après coup.
+ * Only the last still-active action of a lead can be undone, and only if their status hasn't changed since: otherwise
+ * we would overwrite a change made afterwards.
  */
 import type { OutgoingStatus, SequenceStatus, StopReason } from '../../../shared/outbox.js';
 import { removeDnc } from '../../db/dnc.js';
@@ -25,10 +26,10 @@ interface EmailSnapshot {
 }
 
 interface Snapshot {
-  /** Clés de statut */
+  /** Status keys */
   before: {
     status: string;
-    /** Absent des annulations gardées avant les statuts multiples */
+    /** Missing from undo entries kept from before multiple statuses */
     alsoStatuses?: string | null;
     awaitingSince?: string | null;
     nextActionAt: string | null;
@@ -37,10 +38,10 @@ interface Snapshot {
   afterStatus: string;
   callIds: number[];
   eventIds?: number[];
-  /** C'était un refus (avant : ce que les modules en gardaient) */
+  /** It was a refusal (before: what the modules kept of it) */
   refused?: unknown;
   dncIds: number[];
-  /** Séquence ouverte avant l'action, avec ses e-mails en attente (l'action a pu l'arrêter) */
+  /** Sequence open before the action, with its pending emails (the action may have stopped it) */
   sequence: {
     id: number;
     status: SequenceStatus;
@@ -50,11 +51,11 @@ interface Snapshot {
   } | null;
 }
 
-/** Ce que l'action a ajouté et qu'Annuler supprimera */
+/** What the action added and Undo will delete */
 export interface UndoableResult {
   callIds?: number[];
   eventIds?: number[];
-  /** C'est un refus : l'annuler le dit aux modules */
+  /** It's a refusal: undoing it tells the modules */
   refused?: boolean;
 }
 
@@ -73,7 +74,7 @@ function maxDncId(): number {
   return row.id;
 }
 
-/** Exécute l'action et garde de quoi l'annuler ; renvoie l'identifiant à passer à `undoAction` */
+/** Runs the action and keeps what is needed to undo it; returns the id to pass to `undoAction` */
 export function withUndo(leadId: number, label: string, action: () => UndoableResult): number {
   return transaction(() => {
     const lead = getLeadRow(leadId);
@@ -122,7 +123,7 @@ export function withUndo(leadId: number, label: string, action: () => UndoableRe
   });
 }
 
-/** Remet le prospect comme avant l'action `undoId` */
+/** Restores the lead to how they were before action `undoId` */
 export function undoAction(leadId: number, undoId: number): void {
   const row = db().prepare('SELECT * FROM lead_undo WHERE id = ?').get(undoId) as
     UndoRow | undefined;
@@ -151,7 +152,7 @@ export function undoAction(leadId: number, undoId: number): void {
         .run(id, leadId);
     for (const id of snapshot.dncIds) removeDnc(id);
 
-    // Séquence arrêtée par l'action : elle reprend, avec les e-mails qu'elle avait annulés
+    // Sequence stopped by the action: it resumes, with the emails it had cancelled
     const sequence = snapshot.sequence;
     const current = sequence ? getSequenceRow(sequence.id) : null;
     if (sequence && current && current.status !== sequence.status && current.stopped_at) {
@@ -168,7 +169,7 @@ export function undoAction(leadId: number, undoId: number): void {
     }
 
     updateLead(leadId, {
-      // Statut supprimé depuis par l'admin : celui des nouveaux prospects
+      // Status deleted by the admin since: the one for new leads
       status: isStatusKey(snapshot.before.status) ? snapshot.before.status : defaultStatus(),
       ...('alsoStatuses' in snapshot.before
         ? {

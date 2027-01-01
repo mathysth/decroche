@@ -1,4 +1,7 @@
-/** Sa boîte e-mail, lue au moment où on la demande : rien n'est gardé dans la base (services/outbox/read-mail.ts) */
+/**
+ * Their email mailbox, read at the moment it is requested: nothing is kept in the database
+ * (services/outbox/read-mail.ts)
+ */
 import type { EmailOpens } from './email-tracking.js';
 
 export interface Person {
@@ -6,26 +9,26 @@ export interface Person {
   address: string;
 }
 export type MailFolder = 'inbox' | 'sent';
-/** Où est un message : sa boîte, son dossier, son numéro */
+/** Where a message is: its mailbox, its folder, its number */
 export interface MailPlace {
   boxId: number;
   folder: MailFolder;
   uid: number;
 }
 
-/** Le client à qui est une adresse */
+/** The client an address belongs to */
 export interface MailClient {
-  /** Seulement si la personne peut l'ouvrir */
+  /** Only if the person can open it */
   client: { id: number; name: string } | null;
-  /** C'est un client, mais suivi par quelqu'un d'autre */
+  /** It's a client, but followed by someone else */
   taken: boolean;
 }
 
-/** Une ligne de la liste */
+/** A row of the list */
 export interface MailLine extends MailClient {
   uid: number;
   folder: MailFolder;
-  /** Son `Message-ID`, et ceux auxquels il fait suite : ce qui range deux messages dans le même fil */
+  /** Its `Message-ID`, and those it follows on from: what puts two messages in the same thread */
   messageId: string;
   references: string[];
   from: Person;
@@ -35,61 +38,61 @@ export interface MailLine extends MailClient {
   seen: boolean;
   answered: boolean;
   hasFiles: boolean;
-  /** S'il a été ouvert ; null pour un message reçu, ou parti sans suivi */
+  /** Whether it was opened; null for a received message, or one sent without tracking */
   opens: EmailOpens | null;
 }
 
 export interface MailPage {
   lines: MailLine[];
-  /** Messages non lus dans toute la boîte de réception ; 0 pour les envoyés */
+  /** Unread messages in the whole inbox; 0 for sent ones */
   unread: number;
-  /** Il en reste de plus anciens */
+  /** There are older ones left */
   more: boolean;
 }
 
 export interface Conversation {
-  /** Le reste du même fil, du plus récent au plus ancien */
+  /** The rest of the same thread, newest to oldest */
   thread: MailLine[];
-  /** Les autres échanges avec cette personne, dans d'autres fils */
+  /** Other exchanges with this person, in other threads */
   others: MailLine[];
 }
 
 export interface Mail extends MailLine {
   cc: Person[];
-  /** Où part la réponse */
+  /** Where the reply goes */
   replyTo: Person;
-  /** Tel que reçu : à montrer dans <Html>, jamais dans la page */
+  /** As received: to be shown in <Html>, never in the page */
   html: string;
-  /** La personne a déjà voulu voir les images de cet expéditeur */
+  /** The person has already asked to see this sender's images */
   showImages: boolean;
-  /** Ses dernières ouvertures, la plus récente d'abord */
+  /** Their latest opens, most recent first */
   openLog: string[];
   files: { index: number; name: string; size: number }[];
 }
 
-/** Rattaché à un client : de quoi annuler */
+/** Attached to a client: what's needed to undo */
 export interface MailAttachment {
   clientId: number;
   eventId: number;
   addedEmail: string | null;
 }
 
-/** Écrit et pas parti : à valider, prévu, ou refusé */
+/** Written and not sent: to be approved, scheduled, or refused */
 export interface WaitingMail {
   id: number;
   state: 'failed' | 'pending' | 'scheduled';
   clientId: number;
   clientName: string;
   subject: string;
-  /** Quand il part ; null : dès que possible */
+  /** When it goes out; null: as soon as possible */
   at: string | null;
   error: string | null;
 }
 
-/** Personne ne lit ces adresses : les retenir pour un client lui donnerait les messages de tous les autres */
+/** Nobody reads these addresses: keeping them for a client would give them the messages of all the others */
 const AUTOMATIC =
   /^(?:no|ne-?pas|do-?not|dont)[._-]?(?:reply|repondre|répondre)|^(?:notifications?|mailer-daemon|postmaster|bounces?)(?:[+._-]|@)/i;
 export const isAutomatic = (address: string): boolean => AUTOMATIC.test(address);
-/** L'adresse de la personne : l'expéditeur, sinon celle où répondre (un formulaire de site écrit de « no-reply ») */
+/** The person's address: the sender, otherwise the reply-to one (a website form writes from “no-reply”) */
 export const personalAddress = ({ from, replyTo }: Pick<Mail, 'from' | 'replyTo'>): string | null =>
   [from.address, replyTo.address].find((address) => address && !isAutomatic(address)) ?? null;

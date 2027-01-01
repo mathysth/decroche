@@ -1,4 +1,4 @@
-/** Les gestes sur une vente, les mêmes depuis Ventes et depuis la fiche d'un client */
+/** The actions on a sale, the same from Sales and from a client's record */
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -16,7 +16,7 @@ import { saleLinks } from '../../modules/registry';
 import { localDay } from '../../sales';
 import type { SaleAction } from './deals';
 
-/** Ces trois gestes demandent une saisie : ils s'ouvrent dans SaleDialogs */
+/** These three actions require input: they open in SaleDialogs */
 export type SaleDialogKind = 'edit' | 'payment' | 'quote';
 
 export const quoteUrl = (quote: SaleQuote): string => `/api/sales/quotes/${quote.id}/pdf`;
@@ -48,15 +48,15 @@ function save(sale: Sale, change: Partial<Pick<Sale, 'status' | 'soldOn'>> = {})
   return api.put<Sale>(`/sales/${sale.id}`, { status, soldOn, depositPercent, lines, notes });
 }
 
-/** `changed` relit les ventes affichées */
+/** `changed` rereads the displayed sales */
 export function useSaleActions(changed: () => unknown) {
   const router = useRouter();
   const route = useRoute();
   const dialog = ref<{ kind: SaleDialogKind; sale: Sale } | null>(null);
-  /** Rien ne part tant que les ventes ne sont pas relues : une vente s'enregistre en entier, l'ancienne écraserait tout */
+  /** Nothing goes out until the sales are reread: a sale is saved as a whole, the old one would overwrite everything */
   const busy = ref(false);
 
-  /** Fait le geste et le dit ; `undo` revient en arrière depuis le message */
+  /** Performs the action and says so; `undo` reverts it from the message */
   async function run(
     action: () => Promise<unknown>,
     done: string,
@@ -150,14 +150,14 @@ export function useSaleActions(changed: () => unknown) {
     }
   }
 
-  /** Une fenêtre vient d'enregistrer `sale` */
+  /** A dialog just saved `sale` */
   function dialogDone(kind: SaleDialogKind, sale: Sale): void {
     dialog.value = null;
     void refresh();
     if (kind === 'edit') toast(tr('Vente enregistrée'));
     else if (kind === 'quote') notifySaleCreated(sale);
     else if (kind === 'payment') {
-      // Celui qu'on vient de noter a le plus grand numéro, quelle que soit sa date
+      // The one just recorded has the highest number, whatever its date
       const id = Math.max(...sale.payments.map((payment) => payment.id));
       toast(tr('Paiement noté'), 'ok', undefined, {
         label: tr('Annuler'),

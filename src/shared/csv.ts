@@ -1,13 +1,13 @@
 /**
- * Lecture et écriture de CSV pour l'import des prospects et les exports. Séparateur « , » ou « ; » détecté, guillemets
- * doublés, BOM et fins de ligne Windows tolérés. Fonctions pures, testées dans csv.spec.ts.
+ * Reading and writing CSV for lead import and exports. Separator “,” or “;” detected, doubled quotes, BOM and Windows
+ * line endings tolerated. Pure functions, tested in csv.spec.ts.
  */
 import type { ImportRow } from './types.js';
 import { normalizeEmail, normalizeUrl, simplifyText } from './normalize.js';
 
 export type CsvSeparator = ',' | ';';
 
-/** Séparateur le plus fréquent hors guillemets sur la première ligne non vide */
+/** Most frequent separator outside quotes on the first non-empty line */
 export function detectSeparator(text: string): CsvSeparator {
   const firstLine =
     text
@@ -25,7 +25,7 @@ export function detectSeparator(text: string): CsvSeparator {
   return semicolons > commas ? ';' : ',';
 }
 
-/** Lignes et cellules d'un CSV (RFC 4180 tolérant) ; les lignes vides sont ignorées */
+/** Rows and cells of a CSV (lenient RFC 4180); empty rows are ignored */
 export function parseCsv(
   text: string,
   separator: CsvSeparator = detectSeparator(text),
@@ -67,7 +67,7 @@ export function parseCsv(
 
 export type ImportField = keyof ImportRow;
 
-/** En-têtes reconnus, simplifiés (minuscules, sans accents ni ponctuation) */
+/** Recognised headers, simplified (lowercase, no accents or punctuation) */
 const HEADER_SYNONYMS: Record<ImportField, readonly string[]> = {
   name: [
     'nom',
@@ -132,7 +132,7 @@ function headerField(header: string): ImportField | null {
   ][]) {
     if (synonyms.includes(simple)) return field;
   }
-  // « Site web du studio », « Téléphone fixe » : un mot-clé en tête d'en-tête suffit
+  // “Site web du studio”, “Téléphone fixe”: a keyword at the start of the header is enough
   for (const [field, synonyms] of Object.entries(HEADER_SYNONYMS) as [
     ImportField,
     readonly string[],
@@ -146,13 +146,13 @@ function headerField(header: string): ImportField | null {
 const PHONE_LIKE = /^\+?[\d\s().-]{8,20}$/;
 
 /**
- * Colonnes du CSV : d'après la ligne d'en-tête si elle en contient au moins une reconnue, sinon d'après le contenu
- * des premières lignes (URL → site, « @ » → e-mail, chiffres → téléphone, premier texte libre → nom).
+ * CSV columns: from the header row if it contains at least one recognised one, otherwise from the content of the first
+ * rows (URL → website, “@” → email, digits → phone, first free text → name).
  */
 export function detectColumns(rows: string[][]): { mapping: ColumnMapping; hasHeader: boolean } {
   const header = rows[0] ?? [];
   const mapping: ColumnMapping = {};
-  // Une ligne qui contient une adresse, un e-mail ou un numéro est une ligne de données, pas d'en-tête
+  // A row that contains an address, an email or a number is a data row, not a header
   const looksLikeData = header.some(
     (cell) =>
       normalizeEmail(cell) !== null ||
@@ -196,7 +196,7 @@ export function detectColumns(rows: string[][]): { mapping: ColumnMapping; hasHe
   return { mapping, hasHeader: false };
 }
 
-/** Prospects d'un CSV : colonnes détectées, cellules vides → null */
+/** Leads from a CSV: detected columns, empty cells → null */
 export function csvToImportRows(text: string): {
   rows: ImportRow[];
   mapping: ColumnMapping;
@@ -217,7 +217,7 @@ export function csvToImportRows(text: string): {
   return { rows, mapping, separator };
 }
 
-/** URL par ligne d'une zone de texte (lignes vides et commentaires « # » ignorés) */
+/** One URL per line from a text area (empty lines and “#” comments ignored) */
 export function urlsToImportRows(text: string): ImportRow[] {
   return text
     .split(/\r?\n/)
@@ -226,12 +226,11 @@ export function urlsToImportRows(text: string): ImportRow[] {
     .map((line) => ({ website: line }));
 }
 
-/** Cellule CSV échappée (« ; » comme séparateur, pour Excel en français) */
+/** Escaped CSV cell (“;” as separator, for French Excel) */
 function csvCell(value: unknown, separator: CsvSeparator): string {
   if (value === null || value === undefined) return '';
   const text = String(value);
-  // Pas de formule interprétée à l'ouverture dans un tableur
-  // (un numéro « +41 79 123 45 67 » n'en est pas une)
+  // No formula interpreted when opened in a spreadsheet (a number “+41 79 123 45 67” is not one)
   const safe = /^[=+\-@\t\r]/.test(text) && !/^\+\d[\d ]*$/.test(text) ? `'${text}` : text;
   return /["\n\r]/.test(safe) || safe.includes(separator) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }

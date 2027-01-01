@@ -1,6 +1,6 @@
 /**
- * Les filtres à cliquer, pour ce qu'on ne pense pas à écrire dans la recherche. Chaque choix dit combien de
- * clients il garde, sans compter les autres choix du même filtre.
+ * Clickable filters, for what you don't think of typing in the search. Each choice says how many clients it keeps,
+ * without counting the other choices of the same filter.
  */
 import { computed } from 'vue';
 
@@ -56,12 +56,15 @@ export interface Choice {
   count: number;
   on: boolean;
   dot?: string;
-  /** Un statut dans une étape qui en réunit plusieurs */
+  /** A status in a stage that groups several */
   inner?: boolean;
   toggle: () => void;
-  /** Écarté : « tout le monde, sauf ceux-là » */
+  /** Excluded: “everyone except those” */
   off?: boolean;
-  /** Écarter, ou ne plus écarter. Absent quand l'autre choix dit déjà le contraire (« Avec un site », « Sans site »). */
+  /**
+   * Exclude, or stop excluding. Absent when the other choice already says the opposite (“With a website”, “No
+   * website”).
+   */
   exclude?: () => void;
 }
 export interface Criterion {
@@ -74,7 +77,7 @@ type ListKey = {
   [K in keyof ViewFilters]: ViewFilters[K] extends readonly unknown[] ? K : never;
 }[keyof ViewFilters];
 
-/** Les clients gardés par tous les autres filtres */
+/** Clients kept by all the other filters */
 function others(cleared: Partial<ViewFilters>): LeadSummary[] {
   const rest = { ...filters.value, ...cleared };
   return leads.value.filter((lead) => matchesView(lead, rest, now.value));
@@ -87,12 +90,12 @@ type ExcludedKey = Exclude<keyof Excluded, 'modules'>;
 const setExcluded = (next: Partial<Excluded>): Pick<ViewFilters, 'excluded'> => ({
   excluded: { ...filters.value.excluded, ...next },
 });
-/** Une valeur est gardée ou écartée, jamais les deux : choisir l'un enlève l'autre */
+/** A value is kept or excluded, never both: choosing one removes the other */
 function exclusion(
   values: readonly (string | number)[],
   excluded: readonly (string | number)[],
   save: (values: (string | number)[]) => Pick<ViewFilters, 'excluded'>,
-  /** Les filtres sans ces valeurs */
+  /** The filters without these values */
   dropped: () => Partial<ViewFilters>,
 ) {
   const off = values.length > 0 && values.every((value) => excluded.includes(value));
@@ -100,7 +103,7 @@ function exclusion(
   return {
     off,
     exclude: () => setFilters(off ? save(rest) : { ...dropped(), ...save([...rest, ...values]) }),
-    /** À joindre au choix de ces valeurs */
+    /** To add to the selection of these values */
     allowed: save(rest),
   };
 }
@@ -111,7 +114,7 @@ const excluding = (
 ) =>
   exclusion(values, filters.value.excluded[key], (next) => setExcluded({ [key]: next }), dropped);
 
-/** Un filtre à plusieurs valeurs : seules celles qui servent sont proposées */
+/** A filter with several values: only those in use are offered */
 function listCriterion<T extends string | number>(
   key: ListKey & ExcludedKey,
   label: string,
@@ -132,7 +135,7 @@ function listCriterion<T extends string | number>(
   );
 }
 
-/** Le même, pour le filtre d'un module */
+/** The same, for a module's filter */
 const moduleCriterion = (filter: LeadFilter & { id: string }): Criterion =>
   choicesOf(
     {
@@ -222,7 +225,7 @@ function stepCriterion(): Criterion {
             const inner = excluding('statuses', [status.key], without([status.key]));
             return {
               off: inner.off && !except.off,
-              // Toute l'étape était écartée : il ne reste que ce statut
+              // The whole stage was excluded: only this status is left
               exclude: except.off
                 ? () =>
                     setFilters(
@@ -301,7 +304,7 @@ function todoCriterion(): Criterion {
   };
 }
 
-/** À part de l'étape : « Intéressé » et « Lien envoyé » se cochent ensemble */
+/** Separate from the stage: “Interested” and “Link sent” are checked together */
 function linkCriterion(): Criterion {
   const chosen = filters.value.link;
   const pool = others({ link: null });
@@ -318,7 +321,7 @@ function linkCriterion(): Criterion {
   };
 }
 
-/** Seulement ceux à qui Décroche a écrit : pour les autres, on ne sait pas */
+/** Only those Décroche has written to: for the others, we don't know */
 function openedCriterion(): Criterion {
   const chosen = filters.value.opened;
   const pool = others({ opened: null, ...setExcluded({ opened: [] }) }).filter(
@@ -360,7 +363,7 @@ function websiteCriterion(): Criterion {
   };
 }
 
-/** Un champ est rempli ou ne l'est pas : choisir l'un enlève l'autre. « Tout rempli » remplace le détail. */
+/** A field is filled in or it isn't: choosing one removes the other. “All filled in” replaces the detail. */
 function isReplacedBy(key: string, chosen: string): boolean {
   const [old, next] = [readProductFieldKey(key), readProductFieldKey(chosen)];
   return (
@@ -370,7 +373,10 @@ function isReplacedBy(key: string, chosen: string): boolean {
   );
 }
 
-/** Par produit, et pour chacun ses champs : « Site web », ceux dont le lien est rempli, ceux où il reste à le remplir */
+/**
+ * Per product, and for each its fields: “Website”, those whose link is filled in, those where it still has to be filled
+ * in
+ */
 function productCriterion(): Criterion {
   const { products: chosen, productFields } = filters.value;
   const pool = others({
@@ -393,7 +399,7 @@ function productCriterion(): Criterion {
         label: name,
         count: count((lead) => !!lead.salesPlan?.productIds.includes(id)),
         on: chosen.includes(id),
-        // Tout le produit : ses champs ne trient plus
+        // The whole product: its fields no longer filter
         toggle: () =>
           setFilters({
             products: toggled(chosen, id),
@@ -492,14 +498,14 @@ export const criteria = computed<Criterion[]>(() => {
   ].filter((criterion) => criterion.choices.length);
 });
 
-/** Combien de filtres cliqués sont posés */
+/** How many clicked filters are active */
 export const filterCount = computed(() => activeFilters(filters.value).length);
 export function clearFilters(): void {
   filters.value = { ...EMPTY_FILTERS, sort: filters.value.sort };
 }
 
-/** Ordres proposés dans le menu ; le tableau trie aussi par ses en-têtes */
-/** Dans l'ordre habituel, puis à l'envers quand on le choisit une deuxième fois */
+/** Sort orders offered in the menu; the table also sorts by its headers */
+/** In the usual order, then reversed when chosen a second time */
 const SORTS: { key: SortKey; label: string; reversed: string }[] = [
   { key: 'next', label: tr('Le plus pressé d’abord'), reversed: tr('Le moins pressé d’abord') },
   {
@@ -516,7 +522,7 @@ const SORTS: { key: SortKey; label: string; reversed: string }[] = [
   { key: 'city', label: tr('Par ville, de A à Z'), reversed: tr('Par ville, de Z à A') },
   { key: 'status', label: tr('Par étape'), reversed: tr('Par étape, la dernière d’abord') },
 ];
-/** Rangé par identifiant : le premier et le dernier type disent le sens */
+/** Sorted by identifier: the first and last type give the direction */
 function activitySort() {
   const ids = leadKinds()
     .map(({ id }) => id)

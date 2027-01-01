@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le déroulé d'une recherche, à ouvrir : ce qui a été regardé, vérifié, trouvé et dépensé */
+/** The course of a search, opened on demand: what was looked at, verified, found and spent */
 import { computed } from 'vue';
 
 import { LevelMeter } from '../../../../sdk/components';

@@ -1,6 +1,6 @@
 /**
- * La boîte e-mail de la personne connectée, jamais celle d'un autre, même pour un administrateur. Tout s'appelle depuis une
- * page qu'elle a ouverte : `server.js`, qui tourne aussi quand elle fait autre chose, n'y a pas accès.
+ * The mailbox of the signed-in person, never someone else's, even for an administrator. Everything is called from a
+ * page they opened: `server.js`, which also runs while they do something else, has no access to it.
  */
 import { z } from 'zod';
 
@@ -51,14 +51,14 @@ const WHO =
 const PERSON = '{ name: string; address: string }';
 const LINE = `{ uid: number; folder: "inbox" | "sent"; messageId: string; references: string[] /* messageId d’avant dans le fil */; from: ${PERSON}; to: (${PERSON})[]; subject: string; at: string; seen: boolean; answered: boolean; hasFiles: boolean; opens: { openedAt: string | null; lastOpenedAt: string | null; opens: number; maybeOpenedAt: string | null } | null /* null : reçu, ou parti sans suivi */; ${WHO} }`;
 
-/** Rattacher touche aussi à la fiche : lire ses e-mails ne suffit pas */
+/** Linking also touches the record: reading its emails is not enough */
 function assertWritesClients({ can }: CoreCaller, clientId: number): void {
   if (!can('clients:write'))
     throw new AppError('Ajoute « clients:write » à permissions pour rattacher un e-mail.', 403);
   assertLeadAccess(clientId);
 }
 
-/** « Le 30 décembre 2026 à 14:05, Léa Martin <lea@…> a écrit : », dans la langue de la réponse */
+/** “On December 30, 2026 at 14:05, Léa Martin <lea@…> wrote:”, in the language of the reply */
 function introOf(at: string, { name, address }: Person, english: boolean): string {
   const when = formatter(english ? 'en' : 'fr').date(at, {
     dateStyle: 'long',
@@ -89,7 +89,7 @@ async function reply(answer: Answer, { boxId, uid }: { boxId: number; uid: numbe
       ...answer,
       mailboxId: answer.from,
       to: [to],
-      // Dans le fil de ce message, pas à la suite d'un autre sujet
+      // In this message's thread, not as a follow-on to another subject
       thread: [...origin.references, messageId].filter((id) => MESSAGE_ID.test(id)).slice(-50),
     });
   else
@@ -105,7 +105,7 @@ async function reply(answer: Answer, { boxId, uid }: { boxId: number; uid: numbe
           }
         : null,
     });
-  // Parti : ne pas savoir le marquer ne doit pas faire croire à un échec
+  // Sent: failing to mark it must not make it look like a failure
   await markMail(boxId, uid, { answered: true }).catch(() => undefined);
   return sent(clientId, to);
 }
@@ -122,7 +122,7 @@ async function write(answer: Answer, to: string) {
   return sent(null, to);
 }
 
-/** Ce qui attend dans les envois automatiques, d'une de ses adresses ou pas encore attribué à une boîte */
+/** What is waiting in automatic sends, from one of their addresses or not yet assigned to a mailbox */
 function waiting(): WaitingMail[] {
   const own = new Set(
     ownMailboxes().flatMap(({ addresses }) => addresses.map(({ address }) => address)),
@@ -307,7 +307,7 @@ const methods: CoreMethod[] = [
 ];
 export const mail: CoreMethod[] = methods.map((method) => ({ ...method, pageOnly: true }));
 
-/** Une pièce jointe, enregistrée par la page autour du module : elle n'entre pas dans son code */
+/** An attachment, saved by the page around the module: it does not enter the module's code */
 export function readAttachment(
   { can }: CoreCaller,
   place: MailPlace,

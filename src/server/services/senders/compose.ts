@@ -1,14 +1,13 @@
 /**
- * E-mail prêt à envoyer d'un prospect, commun à l'envoi manuel et à l'envoi automatique : « Ne plus
- * contacter » revérifié, adresse du client, et repères des modules ({{…}}) remplacés par leur vraie
- * valeur.
+ * A lead's email ready to send, shared by manual and automatic sending: “Do not contact” checked again, client's
+ * address, and module placeholders ({{…}}) replaced with their real value.
  */
 import { isEmailKind, type TextKind, type TextLanguage } from '../../../shared/types.js';
 import { assertContactable } from '../../db/dnc.js';
 import { getLeadRow, getTexts, leadEmails, leadIdentifiers, type LeadRow } from '../../db/leads.js';
 import { emailTokens } from '../../modules/registry.js';
 
-/** E-mail qui ne peut pas partir tel quel (texte manquant, lien de reprise absent ou expiré…) : 400 */
+/** Email that cannot go out as is (missing text, resume link absent or expired…): 400 */
 export class EmailNotReadyError extends Error {
   constructor(message: string) {
     super(message);
@@ -16,10 +15,10 @@ export class EmailNotReadyError extends Error {
   }
 }
 
-/** Adresse à qui écrire : la principale, sinon la première adresse valable de la fiche, sinon une ajoutée à la main */
+/** Address to write to: the main one, otherwise the first valid address on the record, otherwise one added by hand */
 export const emailToWrite = (row: LeadRow): string | null => leadEmails(row)[0] ?? null;
 
-/** Celles choisies pour ce message, toutes sur sa fiche ; sans choix, l'adresse principale */
+/** Those chosen for this message, all on their record; with no choice, the main address */
 export function recipientsOf(row: LeadRow, chosen: string[] | undefined): string {
   if (!chosen?.length) return emailToWrite(row) ?? '';
   const known = leadEmails(row);
@@ -29,7 +28,7 @@ export function recipientsOf(row: LeadRow, chosen: string[] | undefined): string
 }
 
 export interface ResolvedEmail {
-  /** Plusieurs adresses : séparées par des virgules */
+  /** Several addresses: comma-separated */
   to: string;
   subject: string;
   body: string;
@@ -39,7 +38,7 @@ export interface ResolvedEmail {
 export async function resolvedEmail(
   id: number,
   kind: TextKind,
-  /** Un message collé dans un formulaire de contact n'a pas besoin d'adresse */
+  /** A message pasted into a contact form doesn't need an address */
   options: { requireRecipient?: boolean; to?: string[] } = {},
 ): Promise<ResolvedEmail> {
   if (!isEmailKind(kind)) throw new EmailNotReadyError("Le script d'appel ne s'envoie pas.");
@@ -53,7 +52,7 @@ export async function resolvedEmail(
   let body = text.body;
   for (const { token, resolve } of emailTokens())
     if (body.includes(token)) body = body.split(token).join(await resolve(id));
-  // Le module qui remplaçait ce repère est éteint : le client recevrait « {{…}} »
+  // The module that replaced this placeholder is turned off: the client would receive “{{…}}”
   const left = /\{\{[a-z_]+\}\}/.exec(body);
   if (left)
     throw new EmailNotReadyError(

@@ -1,6 +1,6 @@
 /**
- * Un module écrit dans l'application : des fichiers (`module.json`, des pages, un fichier serveur), un brouillon où l'on
- * travaille, et des versions mises en ligne. Il ne voit que le core.
+ * A module written in the application: files (`module.json`, pages, a server file), a draft you work in, and published
+ * versions. It only sees the core.
  */
 import type {
   AppCode,
@@ -19,14 +19,14 @@ import type {
   SpaceCategory,
 } from '../../../sdk/shared.js';
 
-/** Chemin → contenu */
+/** Path → content */
 export type AppFiles = Record<string, string>;
 
 export const LIMITS = {
   files: 60,
   fileBytes: 200_000,
   totalBytes: 1_000_000,
-  /** Une donnée du module : une présentation avec ses images tient dedans */
+  /** A piece of module data: a presentation with its images fits in it */
   recordBytes: 3_000_000,
   records: 50_000,
   request: 20_000,
@@ -39,60 +39,63 @@ const PATH = new RegExp(
 export const isFilePath = (path: string): boolean =>
   path.length <= 120 && PATH.test(path) && !path.includes('..');
 
-/** Quand une page est dans le menu. « mailbox » : la personne a connecté sa boîte e-mail. */
+/** When a page is in the menu. “mailbox”: the person has connected their email mailbox. */
 export const APP_CONDITIONS = ['mailbox'] as const;
 export interface AppPage {
-  /** La fin de son adresse : « » pour la première, « stats » pour /m/<module>/stats */
+  /** The end of its address: “” for the first one, “stats” for /m/<module>/stats */
   path: string;
   label: string;
   file: string;
   icon?: string;
-  /** Faux : elle s'ouvre depuis une autre page, pas depuis le menu */
+  /** False: it opens from another page, not from the menu */
   menu?: boolean;
-  /** Dans le menu seulement dans ce cas ; la page s'ouvre toujours par son adresse */
+  /** In the menu only in this case; the page always opens by its address */
   when?: (typeof APP_CONDITIONS)[number];
-  /** Sa place de départ dans le menu : après cette page (« clients », « agenda », « m.expenses »…) */
+  /** Its starting place in the menu: after this page (“clients”, “agenda”, “m.expenses”…) */
   after?: string;
-  /** D'autres mots qui y mènent dans la recherche ⌘K */
+  /** Other words that lead to it in the ⌘K search */
   words?: string;
-  /** Pour les administrateurs ; le bloc chez un client et les autres pages restent à tout le monde */
+  /** For administrators; the block on a client and the other pages stay open to everyone */
   adminOnly?: boolean;
 }
 export interface AppEvent {
-  /** Sans le nom du module : « signed » devient « <module>.signed » */
+  /** Without the module name: “signed” becomes “<module>.signed” */
   name: string;
   about: string;
 }
 export interface AppSecret {
-  /** Majuscules, chiffres et _ : s'écrit {{NOM}} dans un en-tête de core.http.json */
+  /** Capitals, digits and _: written as {{NOM}} in a core.http.json header */
   name: string;
   label: string;
 }
 
 /**
- * Ce que le module sait d'un client, montré dans la liste des clients : une colonne, l'export, et un filtre si on veut.
- * Lu dans ses données, celles de `collection` qui ont un `clientId`.
+ * What the module knows about a client, shown in the client list: a column, the export, and a filter if wanted. Read
+ * from its data, those of `collection` that have a `clientId`.
  */
 export interface AppClientField {
   key: string;
   label: string;
   collection: string;
-  /** `value` se lit dans une autre donnée : celle de `link.collection` dont le numéro est dans `link.field` */
+  /** `value` is read from another piece of data: that of `link.collection` whose number is in `link.field` */
   link?: { field: string; collection: string };
-  /** Le champ à montrer ; plusieurs données pour un client : une virgule entre elles */
+  /** The field to show; several pieces of data for a client: a comma between them */
   value: string;
   filter?: boolean;
-  /** Dans une recherche écrite : « Chez {name} » */
+  /** In a written search: “Chez {name}” */
   say?: string;
 }
 /**
- * Qui, depuis une page : tout le monde sans rien dire, un administrateur, ou celui qui l'a ajoutée (et un administrateur).
- * `server` : personne, seulement `server.js`, pour une donnée qui se fige.
+ * Who, from a page: everyone if nothing is said, an administrator, or whoever added it (and an administrator).
+ * `server`: nobody, only `server.js`, for data that gets frozen.
  */
 export type AppWho = 'admin' | 'author' | 'server';
-/** Ce qu'on dit d'une sorte de donnée, et qui y touche depuis une page. `server.js` n'est pas tenu par ces droits : c'est lui qui vérifie. */
+/**
+ * What is said about a kind of data, and who touches it from a page. `server.js` is not bound by these rights: it does
+ * the checking.
+ */
 export interface AppCollection {
-  /** Pour l'assistant et l'IA qui écrit d'autres modules */
+  /** For the assistant and the AI that writes other modules */
   about?: string;
   read?: 'admin';
   create?: 'admin';
@@ -100,30 +103,30 @@ export interface AppCollection {
   remove?: AppWho;
 }
 
-/** Ce qu'on dit des fichiers qu'il garde (`core.files`), avec les mêmes règles */
+/** What is said about the files it keeps (`core.files`), with the same rules */
 export interface AppFileRules extends FileRules {
   about?: string;
 }
 
-/** Ce que le journal des ventes dit d'un module. Lu même éteint : le passé reste lisible. */
+/** What the sales audit log says about a module. Read even when disabled: the past stays readable. */
 export interface AppJournal {
-  /** Les gestes de `log` (core.data.create et update) et leur nom : « Contrat validé » */
+  /** The `log` actions (core.data.create and update) and their names: “Contract approved” */
   actions: Record<string, string>;
-  /** Les champs comparés, dans ses données qui ont un `saleId`. `like` : se lit comme ce champ d'une vente (« lines ») */
+  /** The compared fields, in its data that has a `saleId`. `like`: reads like that field of a sale (“lines”) */
   fields: Record<string, { label: string; like?: string }>;
-  /** À côté d'un geste sur une vente dont il gardait déjà quelque chose : « Déjà sous contrat. » */
+  /** Next to an action on a sale it already held something about: “Already under contract.” */
   note?: string;
 }
-/** Sur chaque vente : un bloc, un geste de plus dans son menu, et le journal */
+/** On every sale: a block, one more action in its menu, and the log */
 export interface AppSale {
   label: string;
   file: string;
-  /** Ouvre `page` avec le numéro de la vente. `empty` : le nom du geste tant qu'il ne garde rien sur elle */
+  /** Opens `page` with the sale's number. `empty`: the action's name as long as it keeps nothing on it */
   menu?: { page: string; label: string; empty?: string };
   journal?: AppJournal;
 }
 
-/** Ce que l'assistant peut proposer de faire dans le module : une `action` de server.js, avec ses valeurs */
+/** What the assistant can propose to do in the module: a server.js `action`, with its values */
 export interface AppAssistantAction {
   action: string;
   label: string;
@@ -132,15 +135,15 @@ export interface AppAssistantAction {
   adminOnly?: boolean;
 }
 
-/** Un type de lieu dans les bases ouvertes (Réglages → Sources). Ce qui n'est pas écrit est vide, et il est coché. */
+/** A type of place in the open databases (Settings → Sources). What is not written is empty, and it is checked. */
 export type AppTarget = Pick<PlaceKindInfo, 'id' | 'label' | 'entityType'> &
   Partial<Omit<PlaceKindInfo, 'id' | 'label' | 'entityType' | 'naf'>> & {
     naf?: { code: string; label?: string; keywords?: string[] }[];
   };
-/** Le métier des clients qu'on cherche : leurs types, ce qu'on note sur eux, ce qu'on demande et où on cherche */
+/** The trade of the clients we look for: their types, what we note about them, what we ask and where we search */
 export interface AppTrade {
   kinds?: Omit<LeadKind, 'own'>[];
-  /** Champs ajoutés à la fiche de chaque client ; avec `ask`, l'IA les remplit */
+  /** Fields added to every client's record; with `ask`, the AI fills them in */
   fields?: RecordField[];
   fit?: SearchFit;
   columns?: SearchColumn[];
@@ -148,7 +151,7 @@ export interface AppTrade {
   targets?: AppTarget[];
   exclude?: SearchExclusion[];
 }
-/** Tel que le registre des modules le lit */
+/** As the module registry reads it */
 export const tradeManifest = (
   trade: AppTrade | undefined,
 ): Pick<ModuleManifest, 'leadKinds' | 'recordFields' | 'search'> => {
@@ -178,12 +181,12 @@ export interface AppManifest {
   description: string;
   icon: string;
   category?: SpaceCategory;
-  /** Ses pages, son bloc et ses données : pour les administrateurs seulement */
+  /** Its pages, block and data: for administrators only */
   adminOnly?: boolean;
   pages: AppPage[];
-  /** Un bloc sur la page de chaque client ; `tab` : un onglet entier, à côté de ses notes */
+  /** A block on every client's page; `tab`: a whole tab, next to their notes */
   client?: { label: string; file: string; tab?: boolean };
-  /** Un bloc sur chaque entreprise trouvée par une recherche, avant qu'elle devienne un client */
+  /** A block on every company found by a search, before it becomes a client */
   found?: { label: string; file: string };
   clientFields: AppClientField[];
   collections: Record<string, AppCollection>;
@@ -191,26 +194,26 @@ export interface AppManifest {
   sale?: AppSale;
   assistant: AppAssistantAction[];
   trade?: AppTrade;
-  /** Faux : il attend qu'un administrateur l'allume */
+  /** False: it waits for an administrator to turn it on */
   enabledByDefault?: boolean;
   permissions: CorePermission[];
-  /** Sites à qui core.http.json peut parler : « api.exemple.com » */
+  /** Sites core.http.json may talk to: “api.exemple.com” */
   hosts: string[];
-  /** Autres modules dont il lit les données, sans pouvoir y toucher : leur nom d'adresse, « expenses » */
+  /** Other modules whose data it reads, without being able to touch it: their address name, “expenses” */
   reads: string[];
   secrets: AppSecret[];
   events: AppEvent[];
   settings: ModuleSetting[];
 }
 
-/** Ce qu'un administrateur a accepté */
+/** What an administrator has accepted */
 export interface AppGrant {
   permissions: CorePermission[];
   hosts: string[];
   reads: string[];
 }
 export const NOTHING: AppGrant = { permissions: [], hosts: [], reads: [] };
-/** Ce qui manque encore ; vide : tout est accepté */
+/** What is still missing; empty: everything is accepted */
 export const missingGrant = (
   { permissions, hosts, reads }: AppGrant,
   granted: AppGrant,
@@ -228,11 +231,11 @@ export interface CodeError {
   message: string;
 }
 
-/** Ce que tout le monde reçoit d'un module en ligne et allumé */
+/** What everyone receives from a live, enabled module */
 export interface LiveApp {
   id: string;
   version: number;
-  /** Livré avec Décroche, et personne ne l'a changé */
+  /** Shipped with Décroche, and nobody has changed it */
   original: boolean;
   name: string;
   icon: string;
@@ -245,33 +248,33 @@ export interface LiveApp {
 }
 export interface BuilderStatus {
   apps: LiveApp[];
-  /** Traductions de leurs noms, de leurs pages et de leurs réglages, éteints compris */
+  /** Translations of their names, pages and settings, disabled ones included */
   texts: LocaleTexts;
-  /** Module → ce que le journal en dit, éteints compris */
+  /** Module → what the log says about it, disabled ones included */
   journals: Record<string, AppJournal>;
-  /** Ceux qui sont livrés avec Décroche */
+  /** Those shipped with Décroche */
   shipped: string[];
-  /** L'IA peut écrire : la clé de Claude est en place, et la personne est administrateur */
+  /** The AI can write: the Claude key is in place, and the person is an administrator */
   ai: boolean;
 }
 
-/** Livré avec Décroche : tel quel, ou changé ici */
+/** Shipped with Décroche: as is, or changed here */
 export type ShippedState = 'original' | 'changed';
 
-/** Une ligne de Réglages → Modules */
+/** A line in Settings → Modules */
 export interface AppSummary {
   id: string;
   name: string;
   description: string;
   icon: string;
-  /** Null : jamais mis en ligne */
+  /** Null: never published */
   version: number | null;
   enabled: boolean;
-  /** Le brouillon n'est plus ce qui est en ligne */
+  /** The draft is no longer what is live */
   changed: boolean;
   records: number;
   storedFiles: number;
-  /** Null : fait ici */
+  /** Null: made here */
   shipped: ShippedState | null;
 }
 
@@ -283,16 +286,16 @@ export interface AppVersion {
   live: boolean;
 }
 
-/** Le module ouvert dans l'éditeur */
+/** The module open in the editor */
 export interface AppDraft {
   id: string;
   files: AppFiles;
-  /** Change à chaque écriture : deux personnes ne s'effacent pas l'une l'autre */
+  /** Changes on every write: two people don't erase each other's work */
   revision: number;
   manifest: AppManifest | null;
   code: AppCode | null;
   errors: CodeError[];
-  /** Droits demandés et pas encore acceptés */
+  /** Permissions requested and not accepted yet */
   missing: AppGrant;
   secrets: { name: string; label: string; set: boolean }[];
   version: number | null;
@@ -308,7 +311,7 @@ export interface LogLine {
   text: string;
 }
 
-/* ---- Demander à l'IA -------------------------------------------------------------------------------------------------- */
+/* ---- Ask the AI ------------------------------------------------------------------------------------------------------- */
 
 /** What the AI needs to know before going on */
 export interface AppQuestion {
@@ -321,7 +324,7 @@ export type TurnState = 'running' | 'done' | 'stopped' | 'failed';
 export interface AppTurn {
   id: number;
   request: string;
-  /** Envoyée toute seule, parce que l'aperçu s'est arrêté */
+  /** Sent automatically, because the preview stopped */
   repair: boolean;
   answer: string;
   steps: string[];
@@ -343,7 +346,7 @@ export type BuildEvent =
   | { type: 'draft'; draft: AppDraft; check?: string }
   | { type: 'end'; turn: AppTurn; draft: AppDraft };
 
-/** Le fichier qu'on s'envoie */
+/** The file people send each other */
 export interface AppExport {
   format: 'decroche-module';
   version: 1;

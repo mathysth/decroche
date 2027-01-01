@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Donner un nouveau mot de passe à quelqu'un : ses sessions ouvertes se ferment */
+/** Give someone a new password: their open sessions are closed */
 import { ref } from 'vue';
 
 import type { AccountPasswordResult, AccountView } from '../../../shared/accounts';

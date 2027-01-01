@@ -1,6 +1,6 @@
 /**
- * La demande envoyée à une source ajoutée : l'adresse et le contenu avec leurs variables remplies, et la clé à sa place.
- * Fonctions pures, testées dans request.spec.ts ; la lecture passe par les garde-fous du noyau (`fetchPublicJson`).
+ * The request sent to an added source: the address and body with their variables filled in, and the key in its place.
+ * Pure functions, tested in request.spec.ts; reading goes through the core safeguards (`fetchPublicJson`).
  */
 import { BadRequestError, checkUrlShape, type JsonRequest } from '../../../../../sdk/server.js';
 import {
@@ -14,7 +14,7 @@ export type RequestConfig = Pick<OwnSourceConfig, 'url' | 'method' | 'body' | 'a
 export type Values = Record<Variable, string>;
 
 const ORIGIN = /^https?:\/\/[^/?#\s{}]+/i;
-/** Ce que l'envoi règle lui-même, ou qui changerait le site visé */
+/** What the sending sets itself, or what would change the targeted site */
 const OWN_HEADERS =
   /^(host|content-length|content-type|content-encoding|transfer-encoding|connection|keep-alive|upgrade|te|trailer|expect|cookie|origin|referer|proxy-.*|sec-.*|x-forwarded-.*|forwarded)$/i;
 const KEY_NAME =
@@ -41,7 +41,7 @@ function checkKeys(value: unknown): void {
 const KEY_IN_CLEAR =
   'Ne mets pas ta clé dans l’adresse ni dans ce qu’on envoie : écris-la dans « Clé », elle y est gardée chiffrée.';
 
-/** Refuse une demande mal écrite, avant tout envoi. La clé n'a pas à être connue. */
+/** Rejects a badly written request, before anything is sent. The key does not need to be known. */
 export function checkRequest(config: RequestConfig): void {
   const { url, body, auth } = config;
   if (!ORIGIN.test(url))
@@ -52,7 +52,7 @@ export function checkRequest(config: RequestConfig): void {
     (name) => !VARIABLES.includes(name as Variable),
   );
   if (unknown) throw new BadRequestError(`Variable inconnue : {${unknown}}`);
-  // Les nombres passent partout où un mot passe
+  // Numbers go anywhere a word goes
   const example = Object.fromEntries(VARIABLES.map((name) => [name, '1'])) as Values;
   const target = checkUrlShape(fillUrl(url, example));
   for (const [name, value] of new URL(url).searchParams)
@@ -73,7 +73,7 @@ export function checkRequest(config: RequestConfig): void {
   }
 }
 
-/** Une clé tient sur une ligne, sans accent : rien qui puisse ajouter un en-tête */
+/** A key fits on one line, without accents: nothing that could add a header */
 export function checkKey(key: string): string {
   const clean = key.trim();
   if (!/^[\x20-\x7e]{6,2000}$/.test(clean))
@@ -87,7 +87,7 @@ const fill = (text: string, values: Values, write: (value: string) => string): s
   );
 const fillUrl = (url: string, values: Values) => fill(url, values, encodeURIComponent);
 
-/** « {lat} » seul dans ses guillemets devient un nombre, comme l'attendent la plupart des services */
+/** “{lat}” alone in its quotes becomes a number, as most services expect */
 function fillBody(value: unknown, values: Values): unknown {
   if (typeof value === 'string') {
     const alone = /^\{([a-z_]{1,30})\}$/i.exec(value)?.[1];
@@ -138,7 +138,7 @@ export const requestOrigin = (url: string): string | null => {
   }
 };
 
-/** Un service peut répéter la clé dans sa réponse : elle n'ira ni à l'écran, ni dans la base */
+/** A service may repeat the key in its response: it will go neither to the screen nor to the database */
 export function withoutKey<T>(answer: T, key: string | null): T {
   if (!key) return answer;
   const forms = [...new Set([key, encodeURIComponent(key), encodeURI(key)])];

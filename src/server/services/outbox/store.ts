@@ -1,6 +1,6 @@
 /**
- * Accès à la base de l'envoi automatique : boîtes d'envoi, séquences, e-mails de la file et messages reçus.
- * Le mot de passe chiffré d'une boîte ne sort jamais d'ici vers l'interface.
+ * Database access for automatic sending: mailboxes, sequences, queued emails and received messages. A mailbox's
+ * encrypted password never leaves here for the interface.
  */
 import type {
   AutoSequenceView,
@@ -22,10 +22,10 @@ export interface MailboxRow {
   id: number;
   provider: MailboxProvider;
   address: string;
-  /** Adresse de connexion quand `address` est un alias ; null : la même */
+  /** Login address when `address` is an alias; null: the same one */
   login: string | null;
   signature_html: string | null;
-  /** Seule personne à pouvoir lire ses messages ; null : personne */
+  /** The only person who can read its messages; null: nobody */
   owner_user_id: number | null;
   display_name: string;
   password_enc: string;
@@ -51,10 +51,10 @@ export interface SequenceRow {
   mailbox_id: number | null;
   status: SequenceStatus;
   dry_run: number;
-  /** Savoir s'il ouvre les e-mails de cette suite */
+  /** Know whether they open the emails of this sequence */
   track_opens: number;
   approved_at: string | null;
-  /** Compte qui a validé l'envoi */
+  /** Account that approved the sending */
   approved_by_user_id: number | null;
   started_at: string | null;
   finish_after: string | null;
@@ -65,10 +65,10 @@ export interface SequenceRow {
   updated_at: string;
 }
 
-/** Un e-mail parti auquel il répond, qu'il soit parti au clic ou tout seul */
+/** A sent email that it replies to, whether it went out on a click or on its own */
 export interface AnsweredEmail {
   lead_id: number;
-  /** null : envoi au clic */
+  /** null: sent on click */
   sequence_id: number | null;
   dry_run: number;
   to_address: string;
@@ -94,7 +94,7 @@ export interface OutgoingRow {
   updated_at: string;
 }
 
-// ---- Boîtes ----------------------------------------------------------------------------------------------------
+// ---- Mailboxes -------------------------------------------------------------------------------------------------
 
 export function listMailboxRows(): MailboxRow[] {
   return db().prepare('SELECT * FROM mailboxes ORDER BY id').all() as unknown as MailboxRow[];
@@ -170,10 +170,10 @@ export function deleteMailbox(id: number): void {
   db().prepare('DELETE FROM mailboxes WHERE id = ?').run(id);
 }
 
-/** Envois au clic de cette boîte : ils comptent dans la même journée que les envois automatiques */
+/** Click sends from this mailbox: they count in the same day as the automatic sends */
 const DIRECT_SENT = 'SELECT sent_at FROM sent_emails WHERE mailbox_id = ? AND outgoing_id IS NULL';
 
-/** Heures d'envoi (faits ou programmés) d'une boîte sur un jour de Paris */
+/** Sending times (done or scheduled) of a mailbox on a Paris day */
 export function mailboxTimesOnDay(mailboxId: number, day: string): Date[] {
   const start = zonedTime(day, 0, SENDING_TIME_ZONE).toISOString();
   const end = zonedTime(day, 24 * 60, SENDING_TIME_ZONE).toISOString();
@@ -213,7 +213,7 @@ export function lastSentAt(mailboxId: number): Date | null {
   return row.at ? new Date(row.at) : null;
 }
 
-/** Charge d'une boîte : e-mails programmés ou en cours, et séquences actives qu'elle porte */
+/** Load of a mailbox: emails scheduled or in progress, and the active sequences it carries */
 export function mailboxLoad(mailboxId: number): number {
   return (
     db()
@@ -233,7 +233,7 @@ export function mailboxCapOn(row: MailboxRow, settings: SendingSettings, day: st
   });
 }
 
-/** L'adresse d'où cette personne écrit par défaut, si elle en a choisi une */
+/** The address this person writes from by default, if they chose one */
 export function preferredMailboxId(userId: number | null): number | null {
   if (userId === null) return null;
   const row = db()
@@ -283,7 +283,7 @@ export function toMailboxView(
   };
 }
 
-// ---- Séquences et e-mails --------------------------------------------------------------------------------------
+// ---- Sequences and emails --------------------------------------------------------------------------------------
 
 export function getSequenceRow(id: number): SequenceRow | null {
   return (
@@ -292,7 +292,7 @@ export function getSequenceRow(id: number): SequenceRow | null {
   );
 }
 
-/** Dernière séquence d'un prospect */
+/** Latest sequence of a lead */
 export function latestSequence(leadId: number): SequenceRow | null {
   return (
     (db()
@@ -301,7 +301,7 @@ export function latestSequence(leadId: number): SequenceRow | null {
   );
 }
 
-/** Séquence en attente de validation ou en cours */
+/** Sequence awaiting approval or running */
 export function openSequence(leadId: number): SequenceRow | null {
   return (
     (db()
@@ -312,7 +312,7 @@ export function openSequence(leadId: number): SequenceRow | null {
   );
 }
 
-/** Une seule séquence ouverte par prospect : un index unique refuse la deuxième */
+/** Only one open sequence per lead: a unique index refuses the second one */
 function oneOpenSequence<T>(write: () => T): T {
   try {
     return write();
@@ -335,7 +335,7 @@ export function insertSequence(leadId: number, dryRun: boolean): number {
   return Number(result.lastInsertRowid);
 }
 
-/** `from` : ne change rien si la séquence n'est plus dans cet état. Renvoie false si rien n'a changé. */
+/** `from`: changes nothing if the sequence is no longer in that state. Returns false if nothing changed. */
 export function updateSequence(
   id: number,
   fields: Partial<Omit<SequenceRow, 'id' | 'lead_id' | 'created_at' | 'updated_at'>>,
@@ -396,7 +396,7 @@ export function getOutgoingRow(id: number): OutgoingRow | null {
   );
 }
 
-/** `from` : ne change rien si l'e-mail n'est plus dans cet état. Renvoie false si rien n'a changé. */
+/** `from`: changes nothing if the email is no longer in that state. Returns false if nothing changed. */
 export function updateOutgoing(
   id: number,
   fields: Partial<
@@ -424,7 +424,7 @@ export function sequenceEmails(sequenceId: number): OutgoingRow[] {
     .all(sequenceId) as unknown as OutgoingRow[];
 }
 
-/** Annule les e-mails pas encore partis d'une séquence */
+/** Cancels the emails of a sequence that haven't gone out yet */
 export function cancelPendingEmails(sequenceId: number, reason: string): void {
   db()
     .prepare(
@@ -434,8 +434,8 @@ export function cancelPendingEmails(sequenceId: number, reason: string): void {
 }
 
 /**
- * E-mail qui porte un de ces Message-ID, quel que soit son état : si le client le cite, il l'a reçu, même noté en échec
- * après une coupure au milieu de l'envoi. Son « stop » compte autant.
+ * Email that carries one of these Message-IDs, whatever its state: if the client quotes it, they received it, even if
+ * it was marked as failed after a cut in the middle of sending. Their “stop” counts just as much.
  */
 export function emailByMessageIds(ids: readonly string[]): AnsweredEmail | null {
   if (ids.length === 0) return null;
@@ -455,7 +455,7 @@ export function emailByMessageIds(ids: readonly string[]): AnsweredEmail | null 
   );
 }
 
-/** Dernier e-mail parti à cette adresse */
+/** Last email sent to this address */
 export function emailByRecipient(address: string): AnsweredEmail | null {
   const to = address.toLowerCase();
   return (
@@ -474,7 +474,10 @@ export function emailByRecipient(address: string): AnsweredEmail | null {
   );
 }
 
-/** Boîtes d'où cette personne peut écrire à ce client : sa préférée d'abord, sinon celle du dernier e-mail, sinon la sienne */
+/**
+ * Mailboxes this person can write to this client from: their preferred one first, otherwise the one of the last email,
+ * otherwise their own
+ */
 export function mailboxesFor(
   leadId: number,
   user: { id: number; email: string } | null,
@@ -498,7 +501,7 @@ export function mailboxesFor(
     .sort((a, b) => rank(a) - rank(b) || a.id - b.id);
 }
 
-/** Au moins un e-mail vraiment parti (hors essai) pour ce prospect */
+/** At least one email actually sent (not in test mode) to this lead */
 export function hasRealSends(leadId: number): boolean {
   return !!db()
     .prepare(
@@ -576,7 +579,7 @@ export function sequenceView(row: SequenceRow): AutoSequenceView {
   };
 }
 
-// ---- Messages reçus --------------------------------------------------------------------------------------------
+// ---- Received messages -----------------------------------------------------------------------------------------
 
 export function inboundSeen(mailboxId: number, uidValidity: string, uid: number): boolean {
   return !!db()
@@ -586,7 +589,7 @@ export function inboundSeen(mailboxId: number, uidValidity: string, uid: number)
     .get(mailboxId, uidValidity, uid);
 }
 
-/** Un alias et sa boîte, ajoutés tous les deux, relèvent le même courrier : il ne compte qu'une fois */
+/** An alias and its mailbox, both added, fetch the same mail: it counts only once */
 export function readInAnotherMailbox(mailboxId: number, messageId: string | null): boolean {
   return (
     !!messageId &&

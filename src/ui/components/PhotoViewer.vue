@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Une photo d'un client en grand : d'où elle vient, sa vraie taille, ce que les modules en disent. ← → pour changer,
- * Échap ou un clic à côté pour fermer, et on glisse au doigt. Fenêtre native (<dialog>) : la page derrière est inerte et
- * le focus revient à la vignette. Usage : <PhotoViewer v-model:index="open" :photos="list" />, index null = fermée.
+ * A client's photo full size: where it comes from, its real size, what the modules say about it. ← → to switch, Escape
+ * or a click outside to close, and you can swipe with a finger. Native dialog (<dialog>): the page behind is inert and
+ * focus returns to the thumbnail. Usage: <PhotoViewer v-model:index="open" :photos="list" />, index null = closed.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
@@ -15,7 +15,7 @@ const props = defineProps<{ photos: ViewerPhoto[]; index: number | null }>();
 const emit = defineEmits<{ 'update:index': [index: number | null] }>();
 
 const total = computed(() => props.photos.length);
-/** La liste a pu raccourcir depuis le clic */
+/** The list may have shrunk since the click */
 const at = computed(() =>
   props.index === null || !total.value ? null : Math.min(props.index, total.value - 1),
 );
@@ -29,13 +29,13 @@ function go(step: number): void {
   if (total.value > 1) emit('update:index', neighbour(step));
 }
 
-/* ---- Ouvrir et fermer ----------------------------------------------------------------------------------------------- */
+/* ---- Open and close ------------------------------------------------------------------------------------------------- */
 const dialog = ref<HTMLDialogElement | null>(null);
 const close = () => dialog.value?.close();
 watch(
   () => at.value !== null,
   async (open) => {
-    // Le contenu d'abord : le focus va sur son premier bouton, « Fermer »
+    // Content first: focus goes to its first button, “Close”
     await nextTick();
     if (open) dialog.value?.showModal();
     else close();
@@ -51,10 +51,10 @@ function onClick({ target }: MouseEvent): void {
 let touch: { x: number; y: number } | null = null;
 function onTouchStart({ touches }: TouchEvent): void {
   const [finger] = touches;
-  // À deux doigts, on zoome
+  // With two fingers, we zoom
   touch = finger && touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null;
 }
-/** À gauche ou à droite pour changer de photo, vers le bas pour fermer */
+/** Left or right to change photo, downward to close */
 function onTouchEnd({ changedTouches }: TouchEvent): void {
   const [finger] = changedTouches;
   if (!touch || !finger) return;
@@ -64,7 +64,7 @@ function onTouchEnd({ changedTouches }: TouchEvent): void {
   else if (dy > 96 && dy > Math.abs(dx) * 1.5) close();
 }
 
-/* ---- La photo ------------------------------------------------------------------------------------------------------- */
+/* ---- The photo ------------------------------------------------------------------------------------------------------ */
 const state = ref<'loading' | 'ready' | 'broken'>('loading');
 const natural = ref<{ width: number; height: number } | null>(null);
 function onLoad({ target }: Event): void {
@@ -72,14 +72,14 @@ function onLoad({ target }: Event): void {
   natural.value = { width, height };
   state.value = 'ready';
 }
-/** Sa vraie taille ; en attendant, celle que leur site annonce */
+/** Its real size; in the meantime, the one their site declares */
 const size = computed(() => {
   if (natural.value) return tr('{width} × {height} px', natural.value);
   const { width, height } = current.value?.origin ?? {};
   return width && height ? tr('{width} × {height} px annoncés', { width, height }) : null;
 });
 
-/** Un message de l'application passerait derrière la fenêtre : le bouton répond lui-même */
+/** An application message would appear behind the dialog: the button answers by itself */
 const copied = ref<boolean | null>(null);
 const copyLabel = computed(() => {
   if (copied.value === null) return tr('Copier le lien');
@@ -97,7 +97,7 @@ async function copyLink(): Promise<void> {
   timer = window.setTimeout(() => (copied.value = null), 2000);
 }
 
-/** Les voisines se chargent en avance : on passe à la suivante sans attendre */
+/** Neighboring photos load in advance: moving to the next one takes no wait */
 function preload(): void {
   if (total.value < 2) return;
   for (const step of [1, -1]) {
@@ -227,7 +227,7 @@ watch(
 
 <style scoped>
 .viewer {
-  /* Sur un fond d'Encre, le texte et les boutons passent en clair */
+  /* On an Ink background, text and buttons turn light */
   --text: var(--on-primary);
   --muted: color-mix(in srgb, var(--on-primary) 72%, var(--primary));
   --btn-bg: color-mix(in srgb, var(--on-primary) 14%, var(--primary));
@@ -267,7 +267,10 @@ header .btn {
   border-radius: 50%;
 }
 
-/* La photo a toute la place entre l'en-tête et la légende, moins celle des flèches : rien ne bouge de l'une à l'autre */
+/*
+ * The photo gets all the room between the header and the caption, minus that of the arrows: nothing moves from one
+ * photo to the next
+ */
 .stage {
   position: relative;
   display: grid;

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /**
- * En-tête d'un contenu : retour (sur téléphone, ou partout avec `always`), titre, puis les actions à droite. Le slot par
- * défaut remplace le titre quand il faut plus qu'un nom (photo, étape).
+ * Header of a content area: back (on phones, or everywhere with `always`), title, then the actions on the right. The
+ * default slot replaces the title when more than a name is needed (photo, stage).
  */
 import type { RouteLocationRaw } from 'vue-router';
 
 import Icon from '../components/Icon.vue';
 
 defineProps<{
-  /** Une adresse, ou ce qu'il faut faire (dans la page isolée d'un module, sans adresse) */
+  /** An address, or what to do (in a module's isolated page, without an address) */
   back: RouteLocationRaw | (() => void);
-  /** Où mène le retour : « Retour aux recherches » */
+  /** Where back leads: “Back to searches” */
   backLabel: string;
   title?: string;
   text?: string;

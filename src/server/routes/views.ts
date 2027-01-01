@@ -1,4 +1,4 @@
-/** Vues enregistrées de la page Prospects : chaque compte ne voit et ne change que les siennes */
+/** Saved views of the Leads page: each account only sees and changes its own */
 import { Router } from 'express';
 import { z } from 'zod';
 

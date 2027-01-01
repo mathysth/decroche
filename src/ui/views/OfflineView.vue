@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Serveur injoignable à l'ouverture : on le dit et on rappelle tout seul, au lieu de demander un mot de passe */
+/** Server unreachable on opening: we say so and call again on our own, instead of asking for a password */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 import { tr } from '../../shared/i18n';

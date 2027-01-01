@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une réponse mise en forme : textes, listes, tableaux, et chaque client cité s'ouvre d'un clic. Jamais de HTML. */
+/** A formatted answer: text, lists, tables, and every cited client opens with one click. Never any HTML. */
 import { computed, h, type FunctionalComponent } from 'vue';
 import { RouterLink } from 'vue-router';
 

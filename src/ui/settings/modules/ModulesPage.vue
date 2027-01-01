@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modules : ce que l'application sait faire en plus. On allume, on éteint, tout de suite ; rien n'est effacé. */
+/** Modules: what the app can also do. Turn on, turn off, immediately; nothing is erased. */
 import { computed, ref } from 'vue';
 
 import type { ModuleSettingValues } from '../../../shared/module-settings';
@@ -31,11 +31,11 @@ const nameOf = (id: string) => {
   const found = modules.value?.find((module) => module.id === id);
   return found ? trServer(found.name) : id;
 };
-/** Ceux qu'on écrit dans l'application ont leur propre liste, au-dessus (`modules-top`) */
+/** Those written inside the app have their own list, above (`modules-top`) */
 const shipped = computed(() => modules.value?.filter(({ source }) => source !== 'built') ?? []);
 const settingsOf = (id: string) => uiModules.value.find((module) => module.id === id)?.settings;
 
-/** Ce qu'il ajoute aux clients apparaît ou disparaît partout : la liste et les fiches gardées se relisent */
+/** What it adds to clients appears or disappears everywhere: the list and the kept records are reread */
 async function refresh(next: ModuleInfo[]): Promise<void> {
   modules.value = next;
   await loadEnabledModules();
@@ -73,13 +73,13 @@ async function pickSettings(module: ModuleInfo, values: ModuleSettingValues): Pr
   });
   if (ok) toast(tr('C’est noté'));
 }
-/** Un module qui en porte d'autres ne s'éteint pas tant qu'ils tournent */
+/** A module that carries others cannot be turned off while they are running */
 const lockedBy = (module: ModuleInfo) =>
   module.enabled && module.requiredBy.length
     ? tr('Éteins d’abord {names}.', { names: module.requiredBy.map(nameOf).join(', ') })
     : '';
 
-/** Ce que l'allumer allumerait avec lui : ce qui tourne déjà ne s'annonce pas */
+/** What turning it on would turn on with it: what is already running is not announced */
 const needs = computed(() => (module: ModuleInfo) => {
   if (module.enabled) return '';
   const off = module.requires.filter((id) => !modules.value?.find((m) => m.id === id)?.enabled);

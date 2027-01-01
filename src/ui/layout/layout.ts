@@ -1,4 +1,4 @@
-/** Gabarit commun à toute l'application : navigation, liste, contenu */
+/** Template shared by the whole application: navigation, list, content */
 import {
   computed,
   onScopeDispose,
@@ -12,22 +12,22 @@ import {
 
 import { isAdmin } from '../session';
 
-/** Recherche partout (⌘K) */
+/** Search everywhere (⌘K) */
 export const paletteOpen = ref(false);
-/** Module dont le panneau est ouvert à droite de la page (`panel`, modules/types.ts) */
+/** Module whose panel is open to the right of the page (`panel`, modules/types.ts) */
 export const openedPanel = ref<string | null>(null);
 export function openPanel(id: string): void {
   openedPanel.value = id;
 }
-/** « Ajouter un client », demandé depuis ⌘K : la fenêtre s'ouvre où qu'on soit (App.vue) */
+/** “Add a client”, asked from ⌘K: the dialog opens wherever you are (App.vue) */
 export const addingClient = ref(false);
 
-/** Où une page pose le bouton qui replie sa liste, parmi les outils du menu ; rien sur téléphone */
+/** Where a page puts the button that collapses its list, among the menu tools; nothing on phones */
 export const panelControl = shallowRef<HTMLElement | null>(null);
 
-/* ---- Contenu ouvert par-dessus sa liste (téléphone) ---------------------------------------------------------------- */
+/* ---- Content open over its list (phone) ---------------------------------------------------------------------------- */
 const panes = shallowReactive(new Set<symbol>());
-/** La navigation du bas se cache : le contenu prend tout l'écran, avec un retour */
+/** The bottom navigation hides: the content takes the whole screen, with a back button */
 export const paneOpen = computed(() => panes.size > 0);
 export function setPane(id: symbol, open: boolean): void {
   if (open) panes.add(id);
@@ -39,7 +39,7 @@ export function usePane(open: () => boolean): void {
   onScopeDispose(() => setPane(id, false));
 }
 
-/** La liste à gauche d'une page : sa largeur, et repliée ou non, gardées dans ce navigateur */
+/** The list on the left of a page: its width, and whether collapsed, kept in this browser */
 export function useSplit(name: string): { width: Ref<number>; collapsed: Ref<boolean> } {
   const key = `decroche.split.${name}`;
   const width = ref(Number(localStorage.getItem(`${key}.width`)) || 320);
@@ -49,16 +49,16 @@ export function useSplit(name: string): { width: Ref<number>; collapsed: Ref<boo
   return { width, collapsed };
 }
 
-/* ---- Sections : une liste de pages à gauche, la page à droite (Réglages) ------------------------------------- */
+/* ---- Sections: a list of pages on the left, the page on the right (Settings) --------------------------------- */
 export interface SectionEntry {
   to: string;
   label: string;
-  /** Une phrase courte sous le nom, seulement si le nom ne suffit pas */
+  /** A short sentence under the name, only if the name isn't enough */
   hint?: string;
   count?: () => number | null;
-  /** Réservée aux administrateurs */
+  /** Reserved for administrators */
   adminOnly?: boolean;
-  /** Autres mots qui mènent à cette page dans la recherche ⌘K */
+  /** Other words that lead to this page in the ⌘K search */
   words?: string;
 }
 export interface SectionGroup {
@@ -73,7 +73,7 @@ export const visibleGroups = (groups: SectionGroup[]): SectionGroup[] =>
     }))
     .filter((group) => group.items.length);
 
-/** Section qui entoure une page : son nom et son adresse, pour le retour sur téléphone */
+/** Section surrounding a page: its name and address, for the back button on phones */
 export interface Section {
   title: string;
   root: string;

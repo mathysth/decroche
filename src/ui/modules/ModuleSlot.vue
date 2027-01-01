@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Composants posés ici par les modules allumés. Attributs et écouteurs vont à chacun. */
+/** Components placed here by the enabled modules. Attributes and listeners go to each. */
 import { computed } from 'vue';
 
 import { slotComponents } from './registry';

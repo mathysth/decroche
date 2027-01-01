@@ -1,6 +1,7 @@
 /**
- * Essais de mot de passe : comptés AVANT le calcul (sinon des essais lancés en même temps passent tous sous la limite),
- * rendus s'ils réussissent. Le nombre de calculs simultanés est borné : chacun prend 32 Mo et un fil d'exécution.
+ * Password attempts: counted BEFORE the computation (otherwise attempts started at the same time all slip under the
+ * limit), given back if they succeed. The number of simultaneous computations is bounded: each one takes 32 MB and a
+ * thread.
  */
 import { FAILURE_WINDOW_MS, MAX_FAILURES } from '../../auth.js';
 
@@ -12,7 +13,7 @@ interface LimiterOptions {
   now?: () => number;
 }
 
-/** Au plus `max` essais par clé et par fenêtre, comptée depuis le premier essai */
+/** At most `max` attempts per key and per window, counted from the first attempt */
 export class AttemptLimiter {
   private readonly entries = new Map<string, { count: number; since: number }>();
   private readonly max: number;
@@ -32,7 +33,7 @@ export class AttemptLimiter {
     return undefined;
   }
 
-  /** Compte un essai. Renvoie 0 s'il est permis, sinon les secondes à attendre (il n'est alors pas compté). */
+  /** Counts an attempt. Returns 0 if it is allowed, otherwise the seconds to wait (it is then not counted). */
   take(key: string): number {
     const entry = this.current(key);
     if (!entry) {
@@ -46,7 +47,7 @@ export class AttemptLimiter {
     return 0;
   }
 
-  /** Rend un essai qui n'était pas un échec */
+  /** Gives back an attempt that was not a failure */
   giveBack(key: string): void {
     const entry = this.current(key);
     if (!entry) return;
@@ -62,7 +63,7 @@ export class AttemptLimiter {
     this.entries.clear();
   }
 
-  /** Mémoire bornée : les clés expirées d'abord, puis les plus anciennes (jamais tout, ce qui débloquerait une clé) */
+  /** Bounded memory: expired keys first, then the oldest (never everything, which would unblock a key) */
   private trim(): void {
     if (this.entries.size <= MAX_KEYS) return;
     for (const key of [...this.entries.keys()]) this.current(key);
@@ -73,7 +74,7 @@ export class AttemptLimiter {
   }
 }
 
-/** Au plus `concurrency` tâches à la fois ; au-delà de `maxWaiting` en attente, `run` renvoie null sans rien lancer */
+/** At most `concurrency` tasks at once; beyond `maxWaiting` queued, `run` returns null without starting anything */
 export class Slots {
   private active = 0;
   private readonly waiting: (() => void)[] = [];
@@ -86,7 +87,7 @@ export class Slots {
   async run<T>(task: () => Promise<T>): Promise<T | null> {
     if (this.active < this.concurrency) this.active += 1;
     else if (this.waiting.length >= this.maxWaiting) return null;
-    // La place est transmise telle quelle par la tâche qui se termine
+    // The slot is handed over as is by the finishing task
     else await new Promise<void>((resolve) => this.waiting.push(resolve));
     try {
       return await task();

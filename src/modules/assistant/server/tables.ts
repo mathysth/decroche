@@ -1,13 +1,13 @@
 /**
- * Ce que l'assistant peut lire. Ses requêtes SQL ne touchent jamais la vraie base : elles tournent sur une copie en
- * mémoire qui ne contient que ces tables et ces colonnes, limitées aux clients du compte. Mots de passe, sessions, clés,
- * boîtes d'envoi n'y sont pas, donc aucune requête ne peut les atteindre. Les modules ajoutent les leurs (`ai.tables`).
+ * What the assistant can read. Its SQL queries never touch the real database: they run on an in-memory copy holding
+ * only these tables and columns, limited to the account's clients. Passwords, sessions, keys and sending mailboxes are
+ * not in it, so no query can reach them. Modules add their own (`ai.tables`).
  */
 import { DatabaseSync } from 'node:sqlite';
 
 import { dayKey, type AssistantTable } from '../../../sdk/shared.js';
 
-/** Un client que la personne suit, et qui n'est pas supprimé */
+/** A client the person follows, who is not deleted */
 const mine = (column: string) => `$MINE(${column})`;
 
 export const CLIENT_COLUMNS = [
@@ -44,7 +44,7 @@ export const CLIENT_COLUMNS = [
 ] as const;
 export type ClientRow = Record<(typeof CLIENT_COLUMNS)[number], string | number | null>;
 
-/** `kinds` : types d'établissements des modules allumés (« studio, venue ») */
+/** `kinds`: establishment types of the enabled modules (“studio, venue”) */
 export const clientsAbout = (kinds: string): string =>
   `clients(${CLIENT_COLUMNS.join(', ')}) : une ligne par client ou prospect. activity : ${kinds} ou null. stage : to_call (à appeler), to_email (e-mail à envoyer), waiting (en attente), replied (a répondu), won (client), closed (perdu), other. also_statuses : ses autres statuts, vrais en même temps que status (« Pas intéressé » et « Contacté par e-mail »), séparés par des virgules, null s'il n'en a pas. link_sent_at : date où il a reçu le lien de ce qu'on a fait pour lui, null s'il ne l'a pas ; c'est indépendant du statut (on peut être intéressé ou pas intéressé avec le lien envoyé). next_step : call, email, reply ou meeting (rendez-vous), la prochaine chose à faire ; next_step_at null veut dire dès que possible. to_do_today = 1 : dans « À faire » aujourd'hui, en retard compris (les jamais appelés n'y sont pas : never_called = 1). capacity : plus grande salle, en personnes. notes : mémo.`;
 
@@ -172,7 +172,7 @@ export const TABLES: readonly AssistantTable[] = [
   },
 ];
 
-/** `more` : les tables des modules allumés. Une table du même nom que la nôtre ne la remplace pas. */
+/** `more`: the tables of the enabled modules. A table with the same name as ours does not replace it. */
 export function tablesFor(admin: boolean, more: readonly AssistantTable[]): AssistantTable[] {
   const taken = new Set(['clients', ...TABLES.map(({ name }) => name)]);
   const own = more.filter(({ name }) => {
@@ -186,16 +186,16 @@ export function tablesFor(admin: boolean, more: readonly AssistantTable[]): Assi
 export interface SnapshotInput {
   path: string;
   clients: ClientRow[];
-  /** Déjà choisies pour ce compte (tablesFor) */
+  /** Already chosen for this account (tablesFor) */
   tables: AssistantTable[];
-  /** Compte commercial ; null : administrateur, tout */
+  /** Salesperson account; null: administrator, everything */
   scope: number | null;
   timeZone: string;
 }
 
 /**
- * Condition d'accès, écrite en dur : `scope` est un nombre. Les ventes d'un client supprimé restent dans le chiffre
- * d'affaires d'un administrateur ; tout le reste part avec lui.
+ * Access condition, hardcoded: `scope` is a number. Sales of a deleted client stay in an administrator's revenue;
+ * everything else goes with the client.
  */
 export function scoped(sql: string, scope: number | null): string {
   const live = 'SELECT id FROM app.live_leads';
@@ -227,7 +227,7 @@ export function buildSnapshot({
     try {
       memory.exec(`CREATE TABLE main.${name} AS ${scoped(sql, scope)}`);
     } catch (error) {
-      // Celle d'un module mal écrite : l'assistant répond sans elle
+      // That of a badly written module: the assistant answers without it
       if (TABLES.some((table) => table.name === name)) throw error;
     }
   }
@@ -238,7 +238,7 @@ export function buildSnapshot({
   );
   for (const row of clients) insert.run(...CLIENT_COLUMNS.map((column) => row[column]));
 
-  // Un jour civil pour la personne qui demande : « hier » ne dépend pas de l'heure du serveur
+  // A calendar day for the person asking: “yesterday” does not depend on the server's time
   memory.function('day', { deterministic: true }, (value) => {
     if (value === null) return null;
     const text = String(value);
@@ -254,7 +254,7 @@ export function buildSnapshot({
 export interface QueryResult {
   columns: string[];
   rows: (string | number | null)[][];
-  /** Il y en avait plus */
+  /** There were more */
   truncated: boolean;
 }
 

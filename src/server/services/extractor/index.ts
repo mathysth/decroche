@@ -1,6 +1,4 @@
-/**
- * Extraction de la fiche d'un établissement à partir des pages collectées, avec Claude Haiku (modèle configurable).
- */
+/** Extraction of a business's record from the collected pages, with Claude Haiku (configurable model). */
 import type { CollectionSummary, LeadRecord } from '../../../shared/types.js';
 import { modelFor, structuredCall } from '../ai/index.js';
 import { systemPrompt } from '../ai-instructions/index.js';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Le combiné des boutons : plus épais que celui du logo, pour rester lisible à 16 pixels. Levé : on se parle. Posé
- * (`down`) : personne n'a répondu.
+ * The button handset: thicker than the logo's, to stay readable at 16 pixels. Lifted: we are talking. Put down
+ * (`down`): nobody answered.
  */
 withDefaults(defineProps<{ size?: number; down?: boolean }>(), { size: 22, down: false });
 </script>
@@ -38,7 +38,7 @@ withDefaults(defineProps<{ size?: number; down?: boolean }>(), { size: 22, down:
 </template>
 
 <style>
-/* Pas de portée : `.btn.call:hover` (app.css) fait sonner le combiné */
+/* Not scoped: `.btn.call:hover` (app.css) makes the handset ring */
 .handset {
   flex: none;
   overflow: visible;

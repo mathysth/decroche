@@ -1,4 +1,4 @@
-/** Profil « Mon activité », gardé en JSON dans les réglages */
+/** “My business” profile, kept as JSON in the settings */
 import { z } from 'zod';
 
 import {

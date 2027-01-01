@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Blocs que les modules, d'ici ou distants, ajoutent aux infos d'un client. Ils sont décrits, jamais du HTML : c'est
- * l'application qui les dessine. Un module lent ou en panne ne retient que son propre bloc.
+ * Blocks that modules, local or remote, add to a client's info. They are described, never HTML: the application draws
+ * them. A slow or broken module only holds back its own block.
  */
 import { ref, watch } from 'vue';
 
@@ -22,7 +22,7 @@ async function load(id: number): Promise<void> {
   answer.value = null;
   if (!hasLeadBlocks.value) return;
   const next = await api.get<LeadBlocksResponse>(`/leads/${id}/blocks`).catch(() => null);
-  // Réponse d'un client quitté entre-temps : ignorée
+  // Response for a client left in the meantime: ignored
   if (id === ctx.id.value) answer.value = next;
 }
 watch([ctx.id, hasLeadBlocks], ([id]) => void load(id), { immediate: true });

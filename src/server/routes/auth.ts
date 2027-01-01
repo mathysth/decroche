@@ -1,12 +1,13 @@
 /**
- * Connexion :
+ * Sign-in:
  *
- * - GET  /api/auth/state     → AuthState (lisible sans session : la page de connexion sait s'il faut créer un admin)
- * - POST /api/auth/login     { email, password } → CurrentUser et cookie de session
- * - POST /api/auth/setup     { name, email, password } : premier admin, en local et sans aucun compte seulement
+ * - GET  /api/auth/state     → AuthState (readable without a session: the sign-in page knows whether an admin must be
+ *   created)
+ * - POST /api/auth/login     { email, password } → CurrentUser and session cookie
+ * - POST /api/auth/setup     { name, email, password }: first admin, locally and with no account at all only
  * - POST /api/auth/logout
- * - GET  /api/auth/me        → CurrentUser (401 sans session)
- * - POST /api/auth/password  { currentPassword, newPassword } : son propre mot de passe
+ * - GET  /api/auth/me        → CurrentUser (401 without a session)
+ * - POST /api/auth/password  { currentPassword, newPassword }: your own password
  */
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -34,7 +35,7 @@ import {
 import { currentUser } from '../services/accounts/context.js';
 import { parseBody, UnauthorizedError } from './http.js';
 
-/** Jeton de session du cookie (les deux noms : derrière HTTPS ou en local) */
+/** Session token from the cookie (both names: behind HTTPS or locally) */
 export function sessionToken(req: Request): string | null {
   return (
     readCookie(req.headers.cookie, sessionCookieName(true)) ??
@@ -64,7 +65,7 @@ function opened(res: Response, session: OpenedSession): void {
 
 const Password = z.string().min(1, 'Mot de passe obligatoire').max(MAX_PASSWORD_LENGTH);
 
-/** Routes lisibles sans session */
+/** Routes readable without a session */
 export const publicAuthRouter = Router();
 
 publicAuthRouter.get('/state', (_req, res) => {
@@ -102,7 +103,7 @@ publicAuthRouter.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-/** Routes du compte connecté */
+/** Routes of the signed-in account */
 export const authRouter = Router();
 
 authRouter.get('/me', (_req, res) => {

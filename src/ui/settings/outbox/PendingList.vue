@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** À valider : on relit sur place et on valide, ou on en coche plusieurs d'un coup */
+/** To approve: reread in place and approve, or tick several at once */
 import { computed, ref } from 'vue';
 
 import type { OutgoingEmailView } from '../../../shared/outbox';
@@ -9,9 +9,9 @@ import EmailTexts from './EmailTexts.vue';
 
 const props = defineProps<{
   emails: OutgoingEmailView[];
-  /** Pourquoi le serveur vient d'en refuser un, écrit sous son nom */
+  /** Why the server just refused one, written under its name */
   refusals: Map<number, string>;
-  /** Faux tant qu'aucune boîte ne peut envoyer */
+  /** False while no mailbox can send */
   ready: boolean;
   busy: boolean;
 }>();
@@ -22,7 +22,7 @@ const emit = defineEmits<{
 
 const reading = ref<number | null>(null);
 const ticked = ref(new Set<number>());
-/** Un e-mail validé ailleurs quitte la liste, et la sélection avec */
+/** An e-mail approved elsewhere leaves the list, and the selection too */
 const chosen = computed(() => props.emails.filter(({ id }) => ticked.value.has(id)));
 const every = computed(() => chosen.value.length === props.emails.length);
 

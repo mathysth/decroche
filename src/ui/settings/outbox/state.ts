@@ -1,17 +1,17 @@
-/** La réponse en tête des envois : est-ce que ça part, quand, et sinon qu'est-ce qui l'empêche */
+/** The answer at the top of sending: is it going out, when, and if not what is preventing it */
 import type { OutboxResponse } from '../../../shared/outbox';
 import { tr } from '../../../shared/i18n';
 
 export interface SendingState {
   title: string;
   text: string;
-  /** Où aller pour débloquer */
+  /** Where to go to unblock */
   fix?: { to: string; label: string };
-  /** On peut valider : il y a une boîte pour envoyer */
+  /** Approval is possible: there is a mailbox to send from */
   ready: boolean;
 }
 
-/** `when` : une date dite en mots, « demain à 9 h 12 » */
+/** `when`: a date said in words, “tomorrow at 9:12 am” */
 export function sendingState(
   outbox: OutboxResponse,
   admin: boolean,

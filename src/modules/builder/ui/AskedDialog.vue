@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une fenêtre de Décroche ouverte par un module : `done` rend la réponse, null si la personne ferme */
+/** A Décroche dialog opened by a module: `done` returns the answer, null if the person closes it */
 import {
   AddClientDialog,
   PaymentDialog,
@@ -16,7 +16,7 @@ const emit = defineEmits<{ done: [answer: unknown] }>();
 
 async function sold({ id, leadId }: Sale): Promise<void> {
   emit('done', { id });
-  // Sa fiche et la liste connaissent la vente ; ne pas pouvoir les relire n'y change rien
+  // Its record and the list know the sale; being unable to read them again changes nothing
   const lead = await api.get<LeadDetail>(`/leads/${leadId}`).catch(() => null);
   if (lead) upsertLead(lead);
 }

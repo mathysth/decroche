@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un module dans une page de Décroche : sur une entreprise trouvée, sur une vente */
+/** A module inside a Décroche page: on a found company, on a sale */
 import { computed, ref } from 'vue';
 
 import { tr, type FrameContext } from '../../../sdk/ui';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Jauge : une barre d'Encre sur Brume. Elle passe en Brique quand un budget est presque épuisé (`mode="budget"`). */
+/** Gauge: an Ink bar on Mist. It turns Brick when a budget is almost used up (`mode="budget"`). */
 import { computed } from 'vue';
 
 const props = withDefaults(

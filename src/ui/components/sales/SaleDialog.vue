@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Saisie d'une vente : des produits du catalogue ou autre chose, où ça en est, l'acompte */
+/** Entering a sale: catalog products or something else, where it stands, the deposit */
 import { computed, reactive, ref, watch } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -36,10 +36,10 @@ const props = defineProps<{
   leadId: number;
   sale: Sale | null;
   plan?: SalesPlan | null;
-  /** Vente notée hors de sa fiche : on rappelle pour qui */
+  /** Sale noted away from their record: we remind who it's for */
   clientName?: string;
   startWithQuote?: boolean;
-  /** Notée en chemin vers autre chose : le titre et le bouton de cette étape */
+  /** Noted on the way to something else: the title and button of that step */
   title?: string;
   submitLabel?: string;
 }>();
@@ -62,7 +62,7 @@ const totalDiscount = ref(readTotalDiscount(props.sale?.lines ?? []));
 const lines = computed(() => readSaleLines(form.lines, totalDiscount.value));
 const totals = computed(() => draftTotals(form.lines, totalDiscount.value));
 const deposit = computed(() => readDeposit(form.deposit));
-/** Un abonnement seul se paie sans acompte : le champ est caché, ce qu'il contient ne bloque rien */
+/** A subscription alone is paid without a deposit: the field is hidden, what it contains blocks nothing */
 const hasDeposit = computed(() => totals.value.onceCents > 0);
 const canQuote = computed(() => isAdmin.value && !props.sale);
 const withQuote = ref(canQuote.value && !!props.startWithQuote);

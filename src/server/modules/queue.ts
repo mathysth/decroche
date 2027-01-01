@@ -1,6 +1,6 @@
 /**
- * Événements en attente. Ils partent une fois l'action finie, jamais pendant : un module lent ou en panne ne retarde ni
- * n'annule rien. Une transaction annulée retire les siens (db/index.ts).
+ * Pending events. They go out once the action is finished, never during it: a slow or broken module delays and cancels
+ * nothing. A rolled-back transaction removes its own (db/index.ts).
  */
 import type { CoreEventName, ModuleEvent, ModuleEventName } from '../../shared/module-links.js';
 
@@ -17,7 +17,7 @@ export function queueEvent<N extends ModuleEventName>(
   leadId: ModuleEvent<N>['leadId'],
   data: DecrocheEvents[N],
 ): void {
-  // Aucun module à prévenir : rien à garder
+  // No module to notify: nothing to keep
   if (!deliver) return;
   pending.push({ name, leadId, at: new Date().toISOString(), data } as ModuleEvent);
   if (scheduled) return;
@@ -28,7 +28,7 @@ export function queueEvent<N extends ModuleEventName>(
   });
 }
 
-/** Du noyau */
+/** From the core */
 export function emitModuleEvent<N extends CoreEventName>(
   name: N,
   leadId: ModuleEvent<N>['leadId'],

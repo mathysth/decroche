@@ -1,7 +1,7 @@
-/** Ce que dit une case Excel, d'après sa valeur brute et le format choisi dans Excel */
+/** What an Excel cell says, from its raw value and the format chosen in Excel */
 export type CellFormat = 'general' | 'date' | 'time' | 'datetime' | 'percent';
 
-/** « AB12 » : colonne 27, en partant de zéro */
+/** “AB12”: column 27, counting from zero */
 export function columnOf(reference: string): number {
   let column = 0;
   for (const letter of /^[A-Z]+/i.exec(reference)?.[0].toUpperCase() ?? '')
@@ -26,10 +26,10 @@ const BUILT_IN: Record<number, CellFormat> = {
   47: 'time',
 };
 
-/** `code` : le format écrit par la personne, s'il n'est pas d'Excel */
+/** `code`: the format written by the person, if it isn't one of Excel's */
 export function formatOf(id: number, code?: string): CellFormat {
   if (code === undefined) return BUILT_IN[id] ?? 'general';
-  // Les textes entre guillemets, les couleurs et les monnaies entre crochets ne disent rien du format
+  // Quoted text, colors and currencies in brackets say nothing about the format
   const bare = code.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, '').toLowerCase();
   if (bare.includes('%')) return 'percent';
   const day = /[dy]/.test(bare);
@@ -41,7 +41,7 @@ export function formatOf(id: number, code?: string): CellFormat {
 
 const DAY_MS = 86_400_000;
 
-/** Excel compte les jours depuis 1900 (ou 1904, sur d'anciens Mac) */
+/** Excel counts days since 1900 (or 1904, on old Macs) */
 export function dateOf(serial: number, from1904 = false): Date {
   return new Date(
     Math.round((from1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30)) + serial * DAY_MS),

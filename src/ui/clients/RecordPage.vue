@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Sa fiche : ce que l'outil a lu sur son site, relu par nous. Elle sert aux modules et à écrire ses
- * messages. Un autre client repart de zéro (`key`) : ce qu'on tapait pour l'un ne passe jamais à l'autre.
+ * Their record: what the tool read on their site, checked by us. It is used by the modules and to write their messages.
+ * Another client starts from scratch (`key`): what was being typed for one never carries over to another.
  */
 import { computed } from 'vue';
 

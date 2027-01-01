@@ -1,6 +1,6 @@
 /**
- * La fiche ouverte : ce qu'on est en train de changer, ce qui bloque, enregistrer, annuler, et mener à un
- * champ. Une relecture par le serveur n'écrase jamais ce qu'on tape.
+ * The open record: what is being changed, what blocks, saving, cancelling, and going to a field. A reread by the server
+ * never overwrites what is being typed.
  */
 import {
   computed,
@@ -37,7 +37,7 @@ export function useRecord(root: Ref<HTMLElement | null>) {
   const dirty = computed(() => !sameReading(typed.value, before.value));
   useUnsaved(() => dirty.value);
 
-  /** Ce qui bloque se dit au moment d'enregistrer, pas pendant qu'on tape ; ensuite, jusqu'à ce que ce soit corrigé */
+  /** What blocks is said at save time, not while typing; after that, until it is fixed */
   const refused = ref(false);
   const problem = computed(() => (refused.value ? typed.value.problems[0] : undefined));
   watch(
@@ -56,8 +56,8 @@ export function useRecord(root: Ref<HTMLElement | null>) {
     },
   );
 
-  /* ---- Mener à un champ ------------------------------------------------------------------------------------------------ */
-  /** Le champ, sinon ce qui le contient : « rooms.0.prices.2 », puis « rooms.0.prices », puis « rooms.0 » */
+  /* ---- Go to a field --------------------------------------------------------------------------------------------------- */
+  /** The field, otherwise what contains it: “rooms.0.prices.2”, then “rooms.0.prices”, then “rooms.0” */
   function find(field: string): HTMLElement | null {
     const element = root.value?.querySelector<HTMLElement>(`[data-field="${CSS.escape(field)}"]`);
     return element ?? (field.includes('.') ? find(field.replace(/\.[^.]*$/, '')) : null);
@@ -68,7 +68,7 @@ export function useRecord(root: Ref<HTMLElement | null>) {
     const room = block === 'rooms' ? draft.value.rooms[Number(index)] : undefined;
     if (room) {
       room.open = true;
-      // Il manque un tarif : la ligne à remplir est déjà là
+      // A rate is missing: the line to fill in is already there
       if (part === 'prices' && !room.prices.length) room.prices.push(newPrice());
     }
     await nextTick();
@@ -81,24 +81,24 @@ export function useRecord(root: Ref<HTMLElement | null>) {
     input?.focus({ preventScroll: true });
   }
 
-  /** `?field=rooms.0.prices.1`, depuis la page d'un module */
+  /** `?field=rooms.0.prices.1`, from a module's page */
   async function follow(): Promise<void> {
     const { field, ...query } = route.query;
     if (typeof field !== 'string') return;
     await show(field);
     await router.replace({ query });
   }
-  // Au tour suivant : l'éditeur de sa présentation n'est pas encore dans la page
+  // On the next tick: the editor of its presentation isn't in the page yet
   onMounted(() => nextTick(follow));
   watch(() => route.query.field, follow);
 
-  /* ---- Enregistrer, annuler ---------------------------------------------------------------------------------------------- */
+  /* ---- Save, cancel ------------------------------------------------------------------------------------------------------ */
   const reading = computed(
     () => lead.value?.jobState === 'queued' || lead.value?.jobState === 'running',
   );
-  /** Vrai si la fiche est à jour sur le serveur */
+  /** True if the record is up to date on the server */
   async function save(): Promise<boolean> {
-    // Une étiquette ou un numéro encore dans son champ s'ajoute quand on le quitte
+    // A tag or number still in its field is added when you leave it
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     await nextTick();
     refused.value = typed.value.problems.length > 0;
@@ -107,7 +107,7 @@ export function useRecord(root: Ref<HTMLElement | null>) {
       return false;
     }
     if (!dirty.value) return true;
-    // Une lecture qui finit remplace toute la fiche : ce qu'on enregistrerait maintenant serait perdu
+    // A reading that finishes replaces the whole record: what would be saved now would be lost
     if (reading.value)
       toast(tr('Tu pourras enregistrer dès que j’aurai fini de lire son site.'), 'info');
     if (reading.value || busy.value) return false;
@@ -117,7 +117,7 @@ export function useRecord(root: Ref<HTMLElement | null>) {
       () => api.put<LeadDetail>(path, typed.value.record),
       tr('Fiche enregistrée'),
     );
-    // Le temps que la fiche renvoyée remplace celle d'avant : on peut alors quitter sans question
+    // While the returned record replaces the previous one: you can then leave without a prompt
     await nextTick();
     return saved;
   }
@@ -139,7 +139,7 @@ export function useRecord(root: Ref<HTMLElement | null>) {
     if (event.repeat) return;
     const field = document.activeElement;
     await save();
-    // On continue d'écrire là où on était, sauf si un champ à corriger a pris la main
+    // You keep typing where you were, unless a field to fix has taken over
     if (field instanceof HTMLElement && document.activeElement === document.body)
       field.focus({ preventScroll: true });
   }

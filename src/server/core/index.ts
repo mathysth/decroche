@@ -1,6 +1,6 @@
 /**
- * Le core vu du serveur. Un module livré avec l'application l'appelle directement ; un module écrit dans l'application passe
- * par les mêmes méthodes, avec les droits qu'un administrateur lui a donnés.
+ * The core seen from the server. A module shipped with the application calls it directly; a module written in the
+ * application goes through the same methods, with the permissions an administrator gave it.
  */
 import type { CoreMethodInfo } from '../../shared/core.js';
 import { callMethod, methodInfo, type CoreCaller, type CoreMethod } from './method.js';

@@ -1,4 +1,4 @@
-/** Interroger une source ajoutée : page après page, sous des plafonds fixes, sans jamais la presser. */
+/** Querying an added source: page after page, under fixed caps, never rushing it. */
 import {
   FetchError,
   fetchPublicJson,
@@ -26,7 +26,7 @@ const PAUSE_MS = 300;
 
 type Area = Pick<ResolvedArea, 'bbox' | 'label' | 'countryCode'>;
 
-/** Le milieu de la zone, et de quoi la couvrir en entier depuis là */
+/** The middle of the area, and enough to cover all of it from there */
 export function circleOf({ bbox: [west, south, east, north] }: Pick<ResolvedArea, 'bbox'>) {
   const latitude = (south + north) / 2;
   const longitude = (west + east) / 2;
@@ -77,7 +77,7 @@ async function ask(config: RequestConfig, values: Values, key: string | null): P
           : `Elle refuse la demande (HTTP ${error.status}). Il faut peut-être une clé.`,
       );
     if (error instanceof HttpError) throw new FetchError(error.message);
-    // Une réponse faite pour nous perdre : des étages sans fin
+    // A response built to trap us: endless levels
     if (error instanceof RangeError) throw new FetchError('Sa réponse est illisible.');
     throw error;
   }
@@ -86,7 +86,7 @@ async function ask(config: RequestConfig, values: Values, key: string | null): P
 const written = (config: RequestConfig): Set<string> =>
   new Set(variablesIn(config.url + (config.method === 'POST' ? config.body : '')));
 
-/** Un appel, pour voir ce que la réponse contient */
+/** One call, to see what the response contains */
 export async function testOwn(
   config: RequestConfig & Pick<OwnSourceConfig, 'firstPage' | 'pageSize'>,
   key: string | null,
@@ -96,7 +96,7 @@ export async function testOwn(
   return { lists: analyze(await ask(config, valuesFor(config, area, query), key)) };
 }
 
-/** Ce qui change la réponse, sans la clé : `revision` change à chaque modification de la source */
+/** What changes the response, without the key: `revision` changes on every edit of the source */
 export function ownCacheParams(config: OwnSourceConfig, revision: string, query: SourceQuery) {
   const used = written(config);
   return {
@@ -109,7 +109,7 @@ export function ownCacheParams(config: OwnSourceConfig, revision: string, query:
     kinds: query.kinds,
   };
 }
-/** Sans {query}, tout est dans une seule réponse */
+/** Without {query}, everything is in a single response */
 const asksOf = (used: ReadonlySet<string>, { queries, kinds }: SourceQuery) =>
   used.has('query') ? queries : [{ text: '', kind: kinds.length === 1 ? kinds[0]! : null }];
 
@@ -136,7 +136,7 @@ export async function fetchOwn(
       try {
         answer = await ask(config, valuesFor(config, query.area, text, page), key);
       } catch (error) {
-        // La première page dit si ça marche ; plus loin, on garde ce qu'on a déjà
+        // The first page says whether it works; further on, we keep what we already have
         if (requests === 0) throw error;
         stopped = 'arrêtée avant la fin';
         break search;
@@ -145,7 +145,7 @@ export async function fetchOwn(
       const list = valueAt(answer, config.listPath);
       const items = Array.isArray(list) ? list : typeof list === 'object' && list ? [list] : null;
       if (!items) {
-        // Certains services enlèvent la liste quand elle est vide
+        // Some services drop the list when it is empty
         if (page > 0 || records.size > 0 || list === null) break;
         throw new FetchError('Sa réponse a changé : refais l’essai dans ses réglages.');
       }
@@ -161,7 +161,7 @@ export async function fetchOwn(
           records.set(record.externalId, record);
       }
       const short = used.has('limit') && items.length < config.pageSize;
-      // Rien de nouveau : la page demandée n'existe pas, ou le service ignore le numéro
+      // Nothing new: the requested page does not exist, or the service ignores the number
       if (items.length === 0 || short || records.size === before) break;
     }
   return {

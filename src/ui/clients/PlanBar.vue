@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ce qui est prévu avec un client, en haut de sa page : le voir, lui répondre, l'appeler, lui écrire. Tout est là quelle que soit la
- * vue ouverte, se déplace ou se retire d'un geste, et « Rien de prévu » n'est dit que si c'est vrai.
+ * What is planned with a client, at the top of their page: see it, reply, call, write. Everything is there whatever the
+ * open view, can be moved or removed in one gesture, and “Nothing planned” is only said when it's true.
  */
 import { computed, ref, watch } from 'vue';
 
@@ -33,21 +33,21 @@ import WhenChips from './WhenChips.vue';
 import { dayDiff, dayInText, isLate, isPast, momentInText, shortDay, verbOf } from './words';
 
 const emit = defineEmits<{
-  /** Relire ou écrire ce message */
+  /** Reread or write this message */
   write: [kind?: Written];
 }>();
 
 const ctx = useLead();
 const lead = computed(() => ctx.lead.value as LeadDetail);
-/** À ne plus contacter : le fil le dit déjà */
+/** Do not contact: the thread already says so */
 const over = computed(
   () => lead.value.role === 'ne_plus_contacter' || !!lead.value.blockedBy.length,
 );
 const auto = computed(() => (isAutomatic(lead.value) ? lead.value.autoSequenceDetail : null));
 
 /**
- * Le plus proche d'abord, ce qui n'a pas de date en tête. Un client jamais appelé, sans date : le bouton vert suffit.
- * L'envoi automatique a sa propre ligne.
+ * Nearest first, undated items at the top. A client never called, with no date: the green button is enough. Automatic
+ * sending has its own row.
  */
 const todos = computed(() => todosOf(lead.value, now.value));
 const meetings = computed(() =>
@@ -67,7 +67,7 @@ const plans = computed(() =>
 );
 const silent = computed(() => todos.value.find(({ kind }) => kind === 'silent'));
 const { closeFile } = useGestures();
-/** Pendant l'appel, ses notes ont pris la place du message */
+/** During the call, its notes took the message's place */
 const canWrite = computed(() => !isOnCall(lead.value.id));
 
 function whenOf(todo: Todo): string {
@@ -75,10 +75,10 @@ function whenOf(todo: Todo): string {
   return isLate(todo) ? tr('prévu {day}', { day: dayInText(todo.at) }) : momentInText(todo.at);
 }
 
-/* ---- Prévoir, déplacer, retirer ---- */
+/* ---- Plan, move, remove ------------ */
 const choosing = ref<Planned | null>(null);
 const adding = ref<Planned | null>(null);
-/** Ce qui n'est pas encore prévu */
+/** What isn't planned yet */
 const addable = computed<Planned[]>(() => {
   const has = (kind: Planned) => plans.value.some((todo) => todo.kind === kind);
   return [
@@ -86,7 +86,7 @@ const addable = computed<Planned[]>(() => {
     ...(has('email') || auto.value ? [] : (['email'] as const)),
   ];
 });
-/** Quand il ne reste qu'un choix, le bouton dit lequel */
+/** When only one choice is left, the button says which */
 const addLabel = computed(() => {
   if (addable.value.length > 1) return tr('Prévoir un appel ou un e-mail');
   return addable.value[0] === 'call' ? tr('Prévoir un appel') : tr('Prévoir un e-mail');
@@ -108,14 +108,14 @@ async function choose(kind: Planned, at: string): Promise<void> {
   choosing.value = adding.value = null;
   await plan(lead.value, kind, fromLocalInput(at));
 }
-/** Un client à appeler le reste sans date : il n'y a rien à retirer */
+/** A client to call stays so without a date: there is nothing to remove */
 const canRemove = (kind: Planned) =>
   kind === 'email'
     ? !!lead.value.emailDueAt
     : !!lead.value.nextActionAt &&
       !['a_appeler', 'pas_de_reponse', 'rappeler'].includes(lead.value.role);
 
-/* ---- L'e-mail : lequel, et s'il est déjà écrit ---- */
+/* ---- The e-mail: which one, and whether it's already written --- */
 const message = computed(() => nextMessage(lead.value));
 const labelOf = (kind: Written) =>
   kind === 'free' ? tr('Message libre') : emailStepLabel(kind, lead.value);
@@ -130,7 +130,7 @@ const about = computed(() => {
   return message.value === 'free' ? label : tr('{message}, pas encore écrit', { message: label });
 });
 
-/* ---- Les envois automatiques ---- */
+/* ---- Automatic sending ---------- */
 const autoNext = computed(() => {
   const next = auto.value?.next;
   return next
@@ -140,11 +140,11 @@ const autoNext = computed(() => {
       })
     : tr('Tous sont partis, on attend sa réponse.');
 });
-/** Le premier e-mail est parti, il n'a pas répondu : ses relances peuvent partir seules, s'il le faut */
+/** The first e-mail went out, they haven't replied: the follow-ups can go out on their own, if needed */
 const canAutomate = computed(
   () =>
     !auto.value &&
-    // Il se rappelle encore, mais ne reçoit plus de relance
+    // They still get called back, but receive no more follow-ups
     lead.value.role !== 'converti' &&
     lead.value.role !== 'pas_interesse' &&
     lead.value.automaticSending &&
@@ -162,7 +162,7 @@ async function stopSending(): Promise<void> {
     current.status === 'active' ? tr('Relances éteintes') : tr('E-mails retirés'),
   );
 }
-/** Les e-mails déjà partis gardent leur suivi */
+/** E-mails already sent keep their tracking */
 async function setTracking(track: boolean): Promise<void> {
   const current = auto.value;
   if (!current) return;
@@ -511,7 +511,7 @@ async function setTracking(track: boolean): Promise<void> {
     flex-basis: 0;
   }
 
-  /* Sous le texte, et l'interrupteur reste à droite */
+  /* Below the text, and the switch stays on the right */
   .acts {
     order: 1;
     flex-basis: 100%;

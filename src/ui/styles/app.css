@@ -1,6 +1,6 @@
 /*
- * Base et primitives de Décroche : boutons, champs, listes, bulles, tableaux. Les vues n'ajoutent que leur mise
- * en page. Règles d'usage dans docs/design-notes.md.
+ * Décroche base and primitives: buttons, fields, lists, bubbles, tables. Views add only their layout. Usage rules in
+ * docs/design-notes.md.
  */
 *,
 *::before,
@@ -14,7 +14,7 @@ body,
   height: 100%;
 }
 
-/* La page elle-même ne défile jamais : seules les zones .scroll défilent (liste à gauche, contenu à droite) */
+/* The page itself never scrolls: only .scroll areas scroll (list on the left, content on the right) */
 html,
 body {
   overflow: hidden;
@@ -32,7 +32,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Couleurs d'un champ et d'un bouton selon ce qui les porte : Brume sur blanc, blanc sur Brume */
+/* Colors of a field and a button depending on what holds them: Brume on white, white on Brume */
 :root {
   --field-bg: var(--sunken);
   --btn-bg: var(--sunken);
@@ -101,8 +101,9 @@ a {
   text-decoration: none;
 }
 
-/* Lien dans un texte : souligné, dans la couleur du texte. Dans une liste, le lien est souvent toute la ligne : à
- * chacune de choisir `.link`. */
+/*
+ * Link in a text: underlined, in the text color. In a list, the link is often the whole row: each one chooses `.link`.
+ */
 :where(p, dd, td) a:where(:not([class]), [class='']),
 .link {
   padding: 0;
@@ -139,7 +140,7 @@ code {
   background: var(--selection);
 }
 
-/* ---- Petites aides de texte et de mise en page ------------------------------------------------------------------ */
+/* ---- Small text and layout helpers ------------------------------------------------------------------------------ */
 .muted {
   color: var(--muted);
 }
@@ -156,7 +157,7 @@ code {
   font-size: var(--fs-13);
 }
 
-/* Chiffres de même largeur : seulement là où ils s'alignent, ou changent sous les yeux */
+/* Equal-width digits: only where they line up, or change before your eyes */
 :is(.num, .tbl, [role='timer']) {
   font-variant-numeric: tabular-nums;
 }
@@ -211,9 +212,9 @@ code {
 }
 
 /*
- * Un champ .sr-only se place par rapport à son plus proche parent positionné. Sans parent positionné tout près, ce
- * parent est hors de la zone qui défile : en cochant une pastille, le navigateur faisait défiler toute la page pour
- * montrer le champ. Son libellé devient donc ce parent (:where, sans poids : une position déjà donnée l'emporte).
+ * A .sr-only field is positioned relative to its closest positioned parent. Without a positioned parent nearby, that
+ * parent is outside the scrolling area: when ticking a pill, the browser would scroll the whole page to show the field.
+ * Its label therefore becomes that parent (:where, no weight: a position already given wins).
  */
 :where(*):has(> input.sr-only, > select.sr-only, > textarea.sr-only) {
   position: relative;
@@ -233,7 +234,7 @@ code {
   white-space: pre-wrap;
 }
 
-/* ---- Boutons ---------------------------------------------------------------------------------------------------- */
+/* ---- Buttons ---------------------------------------------------------------------------------------------------- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -337,7 +338,7 @@ code {
   flex: none;
 }
 
-/* Le bouton d'appel, seul vert de l'écran. Le combiné sonne au survol. */
+/* The call button, the only green on the screen. The handset rings on hover. */
 .btn.call {
   gap: 10px;
   min-height: 44px;
@@ -372,7 +373,7 @@ code {
   }
 }
 
-/* Bouton rond pour envoyer un message, en bas à droite d'une zone de saisie */
+/* Round button to send a message, at the bottom right of an input area */
 .send {
   display: grid;
   flex: none;
@@ -399,7 +400,7 @@ code {
   transform: scale(0.92);
 }
 
-/* ---- Pastilles à choisir : filtres, issues d'un appel, dates -------------------------------------------------------- */
+/* ---- Selectable pills: filters, call outcomes, dates ---------------------------------------------------------------- */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -455,13 +456,13 @@ code {
   flex: none;
 }
 
-/* Le nombre à côté d'un filtre */
+/* The number next to a filter */
 .chip .count {
   font-weight: 400;
   opacity: 0.62;
 }
 
-/* Rangée de filtres qui défile sans se replier (téléphone, colonne étroite) */
+/* Row of filters that scrolls without wrapping (phone, narrow column) */
 .chips.line {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -472,8 +473,8 @@ code {
   flex: none;
 }
 
-/* ---- Champs ----------------------------------------------------------------------------------------------------- */
-/* :where : sans poids, un champ nu dans une vue l'emporte sans détour */
+/* ---- Fields ----------------------------------------------------------------------------------------------------- */
+/* :where: no weight, a bare field in a view wins without fuss */
 input:where(:not([type='checkbox'], [type='radio'], [type='file'], [type='range'])),
 select,
 textarea {
@@ -528,15 +529,15 @@ textarea:disabled {
 }
 
 /*
- * Champ refusé : un trait Brique et un point d'exclamation, pour se lire sans la couleur. Pas pendant qu'on y écrit : le
- * trait Encre du champ actif suffit. Peu de poids, comme un champ nu : une vue le change sans détour.
+ * Refused field: a Brique line and an exclamation mark, readable without color. Not while typing in it: the active
+ * field's Encre line is enough. Low weight, like a bare field: a view changes it without fuss.
  */
 :where(input, textarea, .ui-select)[aria-invalid='true']:where(:not(:focus)) {
   outline: 1.5px solid var(--danger);
   outline-offset: -1.5px;
 }
 
-/* Un champ de date a déjà son dessin à droite */
+/* A date field already has its icon on the right */
 :where(
     input:not([type='date'], [type='time'], [type='datetime-local']),
     textarea
@@ -548,7 +549,7 @@ textarea:disabled {
   background-repeat: no-repeat;
 }
 
-/* Rempli par le navigateur, un champ garde nos couleurs : Chrome le peint en bleu */
+/* Filled by the browser, a field keeps our colors: Chrome paints it blue */
 input:autofill {
   box-shadow: inset 0 0 0 100px var(--field-bg);
   -webkit-text-fill-color: var(--text);
@@ -559,7 +560,7 @@ input[type='file'] {
   font-size: var(--fs-14);
 }
 
-/* Curseur : une piste, la partie remplie en Encre (--fill : 0% à 100%) */
+/* Slider: a track, the filled part in Encre (--fill: 0% to 100%) */
 input[type='range'] {
   width: 100%;
   height: 28px;
@@ -644,8 +645,8 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   gap: var(--s4);
 }
 
-/* ---- Blocs ------------------------------------------------------------------------------------------------------ */
-/* Un bloc Brume sans bord ni ombre. Jamais un bloc dans un bloc : un titre et de l'espace suffisent. */
+/* ---- Blocks ----------------------------------------------------------------------------------------------------- */
+/* A Brume block with no border or shadow. Never a block inside a block: a heading and space are enough. */
 .card {
   padding: var(--s5) var(--s6) var(--s6);
   border-radius: var(--r-lg);
@@ -679,7 +680,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   margin-top: 0;
 }
 
-/* Une partie rangée dans son propre bloc garde le même écart avec ce qui la précède */
+/* A section placed in its own block keeps the same gap with what precedes it */
 :is(section, .cells) + section > .section-title:first-child {
   margin-top: var(--s8);
 }
@@ -695,12 +696,12 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   font-size: var(--fs-14);
 }
 
-/* Avec un bouton, le texte se centre dessus */
+/* With a button, the text centers on it */
 .notice:has(> .btn) {
   align-items: center;
 }
 
-/* Posé dans une page, il ne colle pas à ce qui suit ; la page peut choisir un autre écart */
+/* Placed in a page, it does not stick to what follows; the page may choose another gap */
 :where(.page > .notice:not(:last-child)) {
   margin-bottom: var(--s6);
 }
@@ -730,7 +731,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   padding-left: var(--s4);
 }
 
-/* Liste de réglages, comme dans un téléphone : une ligne par réglage, le contrôle à droite */
+/* Settings list, as on a phone: one row per setting, the control on the right */
 .cells {
   margin: 0;
   padding: 0;
@@ -799,12 +800,12 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   background: var(--raised);
 }
 
-/* Dedans : la liste coupe ce qui dépasse de ses coins ronds */
+/* Inside: the list clips what overflows its rounded corners */
 :is(a, button).cell:focus-visible {
   outline-offset: -3px;
 }
 
-/* ---- Bulles : ce qu'on reçoit à gauche en Brume, ce qu'on envoie à droite en Menthe ------------------------------ */
+/* ---- Bubbles: what we receive on the left in Brume, what we send on the right in Menthe -------------------------- */
 .them,
 .me {
   width: fit-content;
@@ -825,7 +826,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   background: var(--sent);
 }
 
-/* Ce qui est prévu : un contour, pas encore de fond */
+/* What is scheduled: an outline, no fill yet */
 .ahead {
   width: fit-content;
   max-width: min(92%, 560px);
@@ -835,7 +836,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 
-/* ---- Trois colonnes : navigation (App.vue), liste, contenu --------------------------------------------------------- */
+/* ---- Three columns: navigation (App.vue), list, content ------------------------------------------------------------ */
 .split {
   display: grid;
   flex: 1;
@@ -872,7 +873,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   scrollbar-width: thin;
 }
 
-/* Colonne de texte centrée dans un contenu qui défile */
+/* Text column centered in scrolling content */
 .flow {
   width: 100%;
   max-width: 780px;
@@ -884,7 +885,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   max-width: 1160px;
 }
 
-/* Page d'une section (Ventes, Réglages) : titre, une phrase, puis le contenu */
+/* Page of a section (Sales, Settings): heading, one sentence, then the content */
 .page {
   width: 100%;
   max-width: 1160px;
@@ -910,7 +911,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   color: var(--muted);
 }
 
-/* ---- Tableaux : nus, une ligne de séparation, rien d'autre ----------------------------------------------------------- */
+/* ---- Tables: bare, a separator line, nothing else -------------------------------------------------------------------- */
 .tbl-wrap {
   overflow: auto;
   scrollbar-width: thin;
@@ -976,7 +977,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   left: 0;
 }
 
-/* :where, sans poids de plus : la colonne fixée suit le survol et le choix de sa ligne */
+/* :where, without extra weight: the pinned column follows the hover and selection of its row */
 .tbl.sticky-first :where(td:first-child) {
   background: var(--surface);
 }
@@ -1002,7 +1003,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   color: var(--text);
 }
 
-/* ---- Étiquettes et petits repères ------------------------------------------------------------------------------- */
+/* ---- Labels and small markers ----------------------------------------------------------------------------------- */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -1038,7 +1039,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   color: var(--text);
 }
 
-/* Point de couleur d'un statut */
+/* Color dot of a status */
 .status-dot {
   display: inline-block;
   flex: none;
@@ -1063,7 +1064,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   line-height: 1;
 }
 
-/* Squelette de chargement : un aplat, sans scintillement */
+/* Loading skeleton: a flat fill, no shimmer */
 .skeleton {
   display: block;
   height: 12px;
@@ -1114,8 +1115,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   font-weight: 400;
 }
 
-/* Barre d'actions collée en bas de la zone qui défile. Cette zone ne doit pas avoir de marge basse : la barre
- * s'arrêterait au-dessus et le contenu passerait dessous. */
+/*
+ * Action bar stuck to the bottom of the scrolling area. That area must have no bottom margin: the bar would stop above
+ * it and the content would pass underneath.
+ */
 .sticky-bar {
   position: sticky;
   z-index: 4;
@@ -1124,7 +1127,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2) var(--s3);
-  /* 4px de plus de chaque côté : couvre le contour d'un champ actif qui passe dessous */
+  /* 4px more on each side: covers the outline of an active field passing underneath */
   margin: var(--s5) -4px 0;
   padding: var(--s3) 4px;
   border-top: 1px solid var(--line);
@@ -1135,7 +1138,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   justify-content: flex-end;
 }
 
-/* Texte mis en forme, en lecture comme dans l'éditeur */
+/* Formatted text, both when reading and in the editor */
 .rich-text {
   line-height: var(--lh);
   overflow-wrap: anywhere;
@@ -1174,7 +1177,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   color: var(--muted);
 }
 
-/* ---- Listes flottantes (UiSelect, UiMenu, filtres), rendues dans <body> -------------------------------------------- */
+/* ---- Floating lists (UiSelect, UiMenu, filters), rendered in <body> ------------------------------------------------ */
 .ui-pop {
   z-index: 90;
   display: flex;
@@ -1297,7 +1300,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   font-size: var(--fs-14);
 }
 
-/* ---- Fenêtres (ConfirmDialog, FormDialog et celles des vues) -------------------------------------------------------- */
+/* ---- Dialogs (ConfirmDialog, FormDialog and those of views) --------------------------------------------------------- */
 .scrim {
   position: fixed;
   z-index: 90;
@@ -1345,7 +1348,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   }
 }
 
-/* Sur téléphone, listes et fenêtres montent du bas */
+/* On phones, lists and dialogs slide up from the bottom */
 @keyframes sheet-in {
   from {
     opacity: 0;
@@ -1368,9 +1371,11 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   margin-top: var(--s2);
 }
 
-/* ---- Téléphone et petite tablette (860 px) : une colonne à la fois ---------------------------------------------------
- * La liste d'abord, puis le contenu en plein écran avec un retour (.split.open). Contrôles de 44 px, champs à 16 px pour
- * que iOS ne zoome pas. */
+/*
+ * ---- Phone and small tablet (860 px): one column at a time --------------------------------------------------- The
+ * list first, then the content full screen with a back button (.split.open). 44 px controls, 16 px fields so iOS does
+ * not zoom.
+ */
 @media (max-width: 860px) {
   .split {
     display: flex;
@@ -1399,7 +1404,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     padding: 20px 16px 40px;
   }
 
-  /* Les boutons passent sous le titre dès qu'ils ne lui laissent plus une largeur de lecture */
+  /* Buttons move under the heading as soon as they no longer leave it a readable width */
   .page-head {
     flex-wrap: wrap;
     margin-bottom: var(--s5);
@@ -1450,8 +1455,8 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   }
 
   /*
-   * Ce qui fait moins de 44 px garde sa taille mais se touche sur 44 px ; `tap` pour un contrôle propre à une vue.
-   * :where : une position donnée par la vue l'emporte.
+   * Anything under 44 px keeps its size but is tappable over 44 px; `tap` for a control specific to a view. :where: a
+   * position given by the view wins.
    */
   :where(.btn.sm, .chip, .segmented button, .ui-select, .send, .tap) {
     position: relative;
@@ -1467,13 +1472,13 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     transform: translate(-50%, -50%);
   }
 
-  /* La place de ces 44 px, sinon la rangée défilerait aussi de haut en bas */
+  /* Room for those 44 px, otherwise the row would also scroll vertically */
   .chips.line {
     margin-block: -4px;
     padding-block: 4px;
   }
 
-  /* Une liste s'ouvre en bas de l'écran, la page derrière s'assombrit comme derrière une fenêtre */
+  /* A list opens at the bottom of the screen, the page behind dims as behind a dialog */
   .ui-pop {
     top: auto !important;
     right: var(--s2) !important;
@@ -1508,8 +1513,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     min-height: 48px;
   }
 
-  /* Tableau simple → lignes empilées. Chaque cellule porte son libellé dans data-label ; .cell-main prend toute la
-   * largeur (le nom), .check se place en haut à droite, .cell-hide-sm disparaît. */
+  /*
+   * Simple table → stacked rows. Each cell carries its label in data-label; .cell-main takes the full width (the name),
+   * .check sits at the top right, .cell-hide-sm disappears.
+   */
   .tbl.stack-sm,
   .tbl.stack-sm tbody {
     display: block;
@@ -1538,7 +1545,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     border-bottom: 0;
   }
 
-  /* Choisie, toute la ligne se teinte d'un bord à l'autre de l'écran, pas seulement ses cases */
+  /* Selected, the whole row is tinted from one edge of the screen to the other, not just its cells */
   .tbl.stack-sm tbody tr:is(.selected, .current) {
     background: var(--sunken);
     box-shadow: 0 0 0 100vmax var(--sunken);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Taille d'une note posée en changeant d'étape, en caractères */
+/** Size of a note left when changing stage, in characters */
 export const STATUS_NOTE_MAX = 4_000;
 
 const StatusNoteSchema = z.object({

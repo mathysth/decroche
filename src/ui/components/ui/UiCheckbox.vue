@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * Case à cocher : bouton `role="checkbox"`, Espace pour cocher, état « partiel » pour « tout sélectionner ».
- * Avec un libellé (slot ou `label`), toute la ligne est cliquable.
+ * Checkbox: `role="checkbox"` button, Space to check, “partial” state for “select all”. With a label (slot or `label`),
+ * the whole line is clickable.
  */
 const props = defineProps<{
   modelValue: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
   label?: string;
-  /** Libellé lu par les lecteurs d'écran quand rien n'est affiché à côté */
+  /** Label read by screen readers when nothing is displayed next to it */
   ariaLabel?: string;
   hint?: string;
 }>();
@@ -115,7 +115,7 @@ function toggle(): void {
   font-size: var(--fs-13);
 }
 
-/* Téléphone : cible de 44 px autour de la case (l'écart part du bord intérieur) */
+/* Phone: 44 px target around the box (the offset starts from the inner edge) */
 @media (max-width: 860px) {
   .box {
     position: relative;

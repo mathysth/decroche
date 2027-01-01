@@ -1,4 +1,4 @@
-/** L'IA, pour un module : un texte, ou une réponse à la forme imposée. Prise sur le budget du mois. */
+/** AI, for a module: a text, or a response with an enforced shape. Taken from the month's budget. */
 import { z } from 'zod';
 
 import { businessBlock } from '../../shared/business-profile.js';
@@ -15,11 +15,11 @@ const Business = z
   .default(false)
   .describe('lui dire aussi ce que vend l’équipe, d’après ses réglages');
 
-/** Le métier de l'équipe après les consignes du module */
+/** The team's trade after the module's instructions */
 export const withBusiness = (system: string, business: boolean): string =>
   [system, business && businessBlock(businessProfile(), 'fr')].filter(Boolean).join('\n\n');
 
-/** Le schéma JSON d'un module, vérifié : il décrit un objet */
+/** A module's JSON schema, checked: it describes an object */
 export function objectSchema(schema: Record<string, unknown>, method: string): z.ZodObject {
   let shape: z.ZodType;
   try {

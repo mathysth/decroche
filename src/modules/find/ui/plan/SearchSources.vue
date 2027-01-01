@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Où il cherche, pour cette recherche : les sources, et la zone comprise par les bases de lieux gratuites.
- * Chaque geste est enregistré tout de suite.
+ * Where it searches, for this search: the sources, and the area as understood by the free place databases. Each action
+ * is saved right away.
  */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 
@@ -34,7 +34,7 @@ async function load(): Promise<void> {
 }
 onMounted(load);
 
-/* ---- Un envoi après l'autre : deux gestes rapides gardent leur ordre, et la réponse du dernier fait foi ---- */
+/* ---- One send after another: two quick actions keep their order, and the response to the last one wins ----- */
 let line = Promise.resolve(true);
 function save(change: Partial<SearchSourcesSelection>): Promise<boolean> {
   if (!data.value) return line;
@@ -57,7 +57,7 @@ function saveArea(): Promise<boolean> {
   return areaQuery === data.value?.selection.areaQuery ? line : save({ areaQuery });
 }
 
-/** Zone comprise pour ce qui est écrit maintenant ; une ancienne réponse ne compte plus */
+/** Area understood for what is written now; an old response no longer counts */
 const found = computed(() => {
   const { selection, stats } = data.value ?? {};
   return stats?.area && stats.area.query === (selection?.areaQuery ?? props.geography)
@@ -79,7 +79,7 @@ async function locate(): Promise<void> {
   }
 }
 
-/* ---- Suggestions de villes et de régions pendant la saisie ---------------------------------------------------------- */
+/* ---- City and region suggestions while typing ----------------------------------------------------------------------- */
 const listId = uid('area');
 const suggestions = ref<{ label: string }[]>([]);
 let timer = 0;
@@ -87,7 +87,7 @@ let asked = '';
 function suggest(): void {
   window.clearTimeout(timer);
   asked = area.value.trim();
-  // Choisie dans la liste : on vérifie la zone sans attendre
+  // Picked from the list: check the area without waiting
   if (suggestions.value.some(({ label }) => label === asked)) {
     void locate();
     return;
@@ -101,7 +101,7 @@ function suggest(): void {
       );
       if (query === asked) suggestions.value = items;
     } catch {
-      // Les suggestions sont un plus : la zone s'écrit très bien sans elles
+      // Suggestions are a bonus: the area can be typed perfectly well without them
     }
   }, 300);
 }

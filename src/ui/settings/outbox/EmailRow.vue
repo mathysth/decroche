@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un e-mail prévu, raté ou parti : à qui, lequel, quand, et ce qui s'est passé */
+/** An e-mail scheduled, failed or sent: to whom, which one, when, and what happened */
 import { computed } from 'vue';
 
 import type { OutgoingEmailView } from '../../../shared/outbox';
@@ -11,7 +11,7 @@ import { departure } from './times';
 
 const props = defineProps<{
   email: OutgoingEmailView;
-  /** Dire depuis quelle boîte : inutile quand il n'y en a qu'une */
+  /** Say from which mailbox: pointless when there is only one */
   from: boolean;
 }>();
 
@@ -38,7 +38,7 @@ const planned = computed(() => props.email.status === 'scheduled');
     <div class="label">
       <RouterLink :to="`/clients/${email.leadId}`" class="client">{{ email.leadName }}</RouterLink>
       <small>{{ line }}</small>
-      <!-- Un envoi raté repart tout seul : la raison reste écrite le temps du nouvel essai -->
+      <!-- A failed send retries on its own: the reason stays written while the new attempt is pending -->
       <small v-if="planned && email.error" class="danger-text">{{ trServer(email.error) }}</small>
       <small v-if="planned && email.dryRun">{{ tr('Un essai : rien ne partira vraiment') }}</small>
       <small v-if="from && email.mailbox" class="address">{{

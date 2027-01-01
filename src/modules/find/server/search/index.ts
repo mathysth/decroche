@@ -1,14 +1,14 @@
 /**
- * Recherche de prospects à partir d'un prompt, façon Exa Websets :
+ * Lead search from a prompt, Exa Websets style:
  *
- * 1. plan : le prompt devient type d'établissement, zone, critères vérifiables, colonnes et requêtes (éditables) ;
- * 2. découverte : Claude (DISCOVERY_MODEL) cherche largement sur le web et rend un lot de candidats ;
- * 3. vérification : pour chaque candidat, Claude (DISCOVERY_VERIFY_MODEL) juge chaque critère (oui / non / incertain,
- *    avec preuve et sources), remplit les coordonnées et les colonnes, et donne un score ;
- * 4. validation à la main : « Garder » crée un prospect dans le pipeline et lance la collecte de son site.
+ * 1. plan: the prompt becomes a business type, area, verifiable criteria, columns and queries (editable);
+ * 2. discovery: Claude (DISCOVERY_MODEL) searches the web broadly and returns a batch of candidates;
+ * 3. verification: for each candidate, Claude (DISCOVERY_VERIFY_MODEL) judges each criterion (yes / no / uncertain,
+ *    with evidence and sources), fills in the contact details and columns, and gives a score;
+ * 4. manual validation: “Keep” creates a lead in the pipeline and starts collecting from its site.
  *
- * Les candidats déjà connus (prospects existants) ou dans « Ne plus contacter » sont marqués duplicate / blocked et ne
- * sont pas vérifiés. Les tours s'enchaînent jusqu'à l'objectif, au plafond de la recherche ou au budget du mois.
+ * Already known candidates (existing leads) or ones in “Do not contact” are marked duplicate / blocked and are not
+ * verified. Rounds follow one another until the goal, the search cap or the monthly budget is reached.
  */
 import {
   assertBudgetAvailable,
@@ -130,14 +130,14 @@ import {
 } from '../learning/index.js';
 import { parseRulesSnapshot, withLearnedRules } from '../learning/logic.js';
 
-/** Vérifications menées en parallèle pendant une recherche */
+/** Verifications run in parallel during a search */
 const VERIFY_CONCURRENCY = 3;
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Une recherche à la fois, à côté de la file des collectes (qui garde ses deux places pour les sites) */
+/** One search at a time, alongside the collection queue (which keeps its two slots for sites) */
 export const discoveryQueue = new TaskQueue(1, (key, error) => {
   const id = Number(key.split(':')[1]);
   if (!Number.isFinite(id)) return;
@@ -145,13 +145,13 @@ export const discoveryQueue = new TaskQueue(1, (key, error) => {
     updateSearch(id, { status: 'error', progress: null, error: errorText(error) });
     emit('find.finished', { data: { searchId: id } });
   } catch {
-    // recherche supprimée entre-temps
+    // search deleted in the meantime
   }
 });
 
-// --- Lecture --------------------------------------------------------------------------------------------------------
+// --- Reading --------------------------------------------------------------------------------------------------------
 
-/** Consignes apprises figées sur la recherche : les mêmes pour tous ses appels, cache des prompts stable */
+/** Learned instructions frozen on the search: the same for all its calls, so the prompt cache stays stable */
 function searchRules(row: { rules_json: string | null }) {
   return parseRulesSnapshot(row.rules_json);
 }
@@ -186,7 +186,7 @@ export function searchDetail(id: number): DiscoverySearchDetail {
   };
 }
 
-/** Recherche d'origine d'une recherche rejouée ; null si elle a été supprimée depuis */
+/** Original search of a replayed search; null if it has been deleted since */
 function originalOf(row: { replay_of: number | null }) {
   if (row.replay_of === null) return null;
   try {
@@ -199,8 +199,8 @@ function originalOf(row: { replay_of: number | null }) {
 // --- 1. Plan --------------------------------------------------------------------------------------------------------
 
 /**
- * Crée la recherche et prépare son plan. `mode` choisit les modèles : réglages par tâche, ou Claude / OpenAI
- * pour le plan, la découverte et la vérification de cette recherche seulement.
+ * Creates the search and prepares its plan. `mode` chooses the models: per-task settings, or Claude / OpenAI for the
+ * plan, discovery and verification of this search only.
  */
 export async function planSearch(
   prompt: string,
@@ -216,12 +216,12 @@ export async function planSearch(
     enrichments: [],
     searchQueries: [],
   };
-  // Fournisseur et modèle de chaque étape, figés sur la recherche à sa création
+  // Provider and model of each stage, frozen on the search when it is created
   const models = searchModels(mode);
   const planner = models.discoveryPlan;
   const discovery = models.discoverySearch;
   const verification = models.verification;
-  // Consignes apprises figées dès le plan, puis reprises par la découverte et la vérification
+  // Learned instructions frozen from the plan on, then reused by discovery and verification
   const rules = rulesSnapshot();
   const id = insertSearch({
     prompt,
@@ -255,7 +255,7 @@ export async function planSearch(
   }
 }
 
-/** « Améliorer » : remet la demande au propre avant le plan. Rien n'est enregistré, l'interface la remplace. */
+/** “Improve”: cleans up the request before the plan. Nothing is saved, the interface replaces it. */
 export async function improveRequest(prompt: string): Promise<ImprovedRequest> {
   const { data } = await structuredCall({
     ...modelFor('writing'),
@@ -278,10 +278,9 @@ export async function improveRequest(prompt: string): Promise<ImprovedRequest> {
 export const isActive = (status: string) => status === 'queued' || status === 'running';
 
 /**
- * « Rejouer avec l'autre fournisseur » : nouvelle recherche à lancer, avec la même demande, le même objectif,
- * le même plafond, les mêmes sources et le même plan (sans rappeler le planificateur, pour une comparaison juste). Les
- * modèles sont ceux de l'autre fournisseur (réglage de la tâche s'il est de ce fournisseur, sinon modèle conseillé).
- * Comme après un plan, elle attend que tu la lances.
+ * “Replay with the other provider”: a new search to launch, with the same request, goal, cap, sources and plan (without
+ * calling the planner again, for a fair comparison). The models are the other provider's (the task setting if it is
+ * from that provider, otherwise the recommended model). As after a plan, it waits for you to launch it.
  */
 export function copySearchPlan(id: number): number {
   const row = getSearchRow(id);
@@ -319,14 +318,14 @@ export function replaySearch(id: number): number {
     provider: models.discoverySearch.provider,
     verifyProvider: models.verification.provider,
     replayOf: { id: row.id, maxUsd: row.max_usd },
-    // Comparaison juste : mêmes consignes que la recherche d'origine
+    // Fair comparison: same instructions as the original search
     rules: row.rules_json ? { json: row.rules_json, hash: row.rules_hash ?? '' } : undefined,
   });
 }
 
 /**
- * « Appliquer les consignes actuelles » : remplace les consignes figées sur la recherche par les consignes
- * actives. Pas pendant qu'elle tourne (ses appels en cours gardent les leurs).
+ * “Apply the current instructions”: replaces the instructions frozen on the search with the active ones. Not while it
+ * is running (its ongoing calls keep theirs).
  */
 export function refreshSearchRules(id: number): void {
   const row = getSearchRow(id);
@@ -345,9 +344,9 @@ export function editPlan(id: number, plan: DiscoveryPlan, targetCount: number): 
   updateSearchPlan(id, normalized, clampTarget(targetCount));
 }
 
-// --- Lancement, « Trouver plus », arrêt ---------------------------------------------------------------------------
+// --- Launch, “Find more”, stop -------------------------------------------------------------------------------------
 
-/** Lance la recherche (brouillon) ou la poursuit avec `more` résultats de plus (« Trouver plus ») */
+/** Launches the search (draft) or continues it with `more` extra results (“Find more”) */
 export function launchSearch(id: number, more: number | null): void {
   const row = getSearchRow(id);
   if (isActive(row.status) || discoveryQueue.has(`search:${id}`))
@@ -369,8 +368,8 @@ export function launchSearch(id: number, more: number | null): void {
 }
 
 /**
- * Plafond propre à une recherche, en dollars (null = plafond par défaut). Modifiable à tout moment, même pendant la
- * recherche : guard() relit la ligne avant chaque appel.
+ * A search's own cap, in dollars (null = default cap). Can be changed at any time, even during the search: guard()
+ * rereads the row before each call.
  */
 export function setSearchCap(id: number, maxUsd: number | null): void {
   getSearchRow(id);
@@ -383,9 +382,9 @@ export function requestStop(id: number): void {
   updateSearch(id, { stop_requested: 1, progress: 'Arrêt demandé…' });
 }
 
-// --- 2 et 3. Découverte et vérification -----------------------------------------------------------------------------
+// --- 2 and 3. Discovery and verification ----------------------------------------------------------------------------
 
-/** Arrêt propre : à la demande, ou plafond / budget atteint */
+/** Clean stop: on request, or cap / budget reached */
 class StopSearch extends Error {
   constructor(
     readonly status: 'stopped' | 'stopped_budget',
@@ -396,8 +395,8 @@ class StopSearch extends Error {
 }
 
 /**
- * Vérifié avant chaque requête à Claude : arrêt demandé, budget du mois, plafond de la recherche (réserve comprise). La
- * ligne et les réglages sont relus à chaque appel : un plafond changé pendant la recherche s'applique tout de suite.
+ * Checked before each request to Claude: stop requested, monthly budget, search cap (reserve included). The row and the
+ * settings are reread on each call: a cap changed during the search applies right away.
  */
 function guard(searchId: number, reserveUsd: number): () => void {
   return () => {
@@ -426,17 +425,17 @@ interface Context {
   known: KnownLead[];
   rules: DncRule[];
   /**
-   * Clés (site, téléphone, nom + ville) des établissements déjà statués, avec la raison affichée : prospects
-   * (même sous un autre site) et candidats écartés dans une autre recherche. Un prospect supprimé n'y est plus.
+   * Keys (site, phone, name + city) of businesses already decided on, with the displayed reason: leads (even under
+   * another site) and candidates discarded in another search. A deleted lead is no longer there.
    */
   settled: Map<string, string>;
-  /** Établissements déjà connus, pour la liste à exclure donnée à Claude */
+  /** Already known businesses, for the exclusion list given to Claude */
   excluded: { name: string; domain: string | null; city: string | null }[];
-  /** Clients et recherches que le propriétaire de cette recherche peut reconnaître */
+  /** Clients and searches that the owner of this search is allowed to recognize */
   visible: ReturnType<typeof duplicateVisibility>;
 }
 
-/** Clé nom + ville, seulement si la ville est connue : un même nom dans deux villes peut être deux établissements */
+/** Name + city key, only if the city is known: the same name in two cities can be two businesses */
 function placeKey(name: string | null, city: string | null): string | null {
   const simpleName = simplifyText(name);
   const simpleCity = simplifyText(city);
@@ -470,7 +469,7 @@ function context(searchId: number): Context {
   return { known: knownLeads(), rules: dncRules(), settled, excluded, visible };
 }
 
-/** Doublon d'un prospect existant ou contact bloqué ? */
+/** Duplicate of an existing lead or blocked contact? */
 function classify(
   identity: {
     name: string;
@@ -519,7 +518,7 @@ async function discoverRound(searchId: number, round: number, wanted: number): P
   const plan = searchPlan(row);
   const items = listItems(searchId);
   const ctx = context(searchId);
-  // Ceux de cette recherche d'abord, puis les établissements déjà statués ailleurs
+  // Those from this search first, then businesses already decided on elsewhere
   const exclusion = buildExclusionText(
     [
       ...items.map((item) => ({ name: item.name, domain: item.domain, city: item.city })),
@@ -557,7 +556,7 @@ async function discoverRound(searchId: number, round: number, wanted: number): P
     beforeRequest: guard(searchId, callReserveUsd(row.model, DISCOVERY_CALL_PROFILE, row.provider)),
   });
 
-  // Requêtes réellement lancées : gardées pour l'historique de la recherche (« Sources » de l'interface)
+  // Queries actually run: kept for the search history (“Sources” in the interface)
   const previous = JSON.parse(getSearchRow(searchId).queries_run_json || '[]') as string[];
   updateSearch(searchId, {
     queries_run_json: JSON.stringify(
@@ -565,7 +564,7 @@ async function discoverRound(searchId: number, round: number, wanted: number): P
     ),
   });
 
-  // Un candidat doit avoir été vu sur au moins une page consultée : Claude ne peut pas en inventer
+  // A candidate must have been seen on at least one consulted page: Claude cannot invent one
   const seen = seenUrlSet(seenUrls);
   const hosts = seenHosts(seen);
   const grounded = data.candidates
@@ -641,7 +640,7 @@ function verificationPrompt(item: DiscoveryItem, plan: DiscoveryPlan, prompt: st
     .join('\n\n');
 }
 
-/** Applique une vérification : seules les données sourcées par une page vue sont gardées */
+/** Applies a verification: only data sourced from a seen page is kept */
 export function applyVerification(
   item: DiscoveryItem,
   plan: DiscoveryPlan,
@@ -670,7 +669,7 @@ export function applyVerification(
   const website = websiteOk ? foundWebsite : item.website;
   contactSources.website = websiteOk ? normalizeUrl(result.contact.website.source) : null;
 
-  // Critères obligatoires d'abord, puis ceux de la recherche : alignés ensemble, puis séparés
+  // Mandatory criteria first, then the search's own: aligned together, then separated
   const mandatoryList = mandatoryLabels(plan.geography);
   const aligned: DiscoveryCriterionResult[] = alignCriteria(
     [...mandatoryList, ...plan.criteria],
@@ -748,7 +747,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
       ),
     });
     update = applyVerification(item, plan, data, seenUrls, fetchedUrls);
-    // Données des sources ouvertes que Claude n'a pas pu sourcer : gardées, avec la fiche comme source
+    // Data from open sources that Claude could not source: kept, with the record as the source
     if (item.origins.length > 0) {
       const kept = keepOpenData(item, update);
       Object.assign(update, kept.values, {
@@ -757,7 +756,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
       });
       if (kept.values.website) update.domain = siteKey(kept.values.website);
     }
-    // Un contact ajouté à la main l'emporte sur celui de l'IA
+    // A contact added by hand wins over the AI's
     if (item.manualFields.length > 0) {
       const sources = JSON.parse(update.contact_sources_json ?? '{}') as Record<string, unknown>;
       for (const field of item.manualFields) {
@@ -767,7 +766,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
       update.contact_sources_json = JSON.stringify(sources);
     }
   } catch (error) {
-    // Arrêt : le candidat reste à vérifier (« Trouver plus » ou relance le reprendra)
+    // Stop: the candidate remains to be verified (“Find more” or a rerun will pick it up)
     updateItem(item.id, {
       verify_state: error instanceof StopSearch ? 'queued' : 'error',
       verify_error: error instanceof StopSearch ? null : errorText(error),
@@ -775,7 +774,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
     throw error;
   }
 
-  // Nouvelles coordonnées : doublon d'un prospect, contact bloqué, ou même établissement qu'un autre candidat
+  // New contact details: duplicate of a lead, blocked contact, or same business as another candidate
   const ctx = context(searchId);
   const { status, reason } = classify(
     {
@@ -809,7 +808,7 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
       finalReason = `Même établissement que « ${twin.name} » dans cette recherche`;
     }
   }
-  // Contrôles automatiques (site, entreprise, coordonnées), seulement pour un candidat encore à décider
+  // Automatic checks (site, company, contact details), only for a candidate still to be decided
   if (finalStatus === 'pending' && item.status === 'pending') {
     const checks = await runChecks({
       name: update.name ?? item.name,
@@ -830,8 +829,8 @@ async function verifyItem(searchId: number, item: DiscoveryItem): Promise<void> 
 }
 
 /**
- * Relance les contrôles automatiques (gratuits : site, registre, DNS) de candidats déjà vérifiés, par exemple ceux
- * vérifiés avant ou après la correction d'un site. Aucun appel à Claude.
+ * Reruns the automatic checks (free: site, register, DNS) on already verified candidates, for example those verified
+ * before or after a site was corrected. No call to Claude.
  */
 export async function recheckItems(ids: readonly number[]): Promise<number> {
   let checked = 0;
@@ -853,7 +852,7 @@ export async function recheckItems(ids: readonly number[]): Promise<number> {
   return checked;
 }
 
-/** Téléphone ou e-mail trouvé à la main pendant la revue ; les contrôles sont refaits, sans appel à Claude */
+/** Phone number or email found by hand during review; the checks are redone, no call to Claude */
 export async function setItemContact(
   id: number,
   input: { phone?: string | null; email?: string | null },
@@ -893,7 +892,7 @@ export async function setItemContact(
   await recheckItems([id]);
 }
 
-/** Vérifie les candidats, quelques-uns à la fois ; s'arrête proprement au premier arrêt (demande ou plafond) */
+/** Verifies candidates, a few at a time; stops cleanly at the first stop (request or cap) */
 async function verifyAll(searchId: number, items: DiscoveryItem[], label: string): Promise<void> {
   let next = 0;
   let done = 0;
@@ -909,7 +908,7 @@ async function verifyAll(searchId: number, items: DiscoveryItem[], label: string
         await verifyItem(searchId, item);
       } catch (error) {
         if (error instanceof StopSearch) stop = error;
-        // Autre erreur : le candidat est marqué en erreur, on continue avec les suivants
+        // Other error: the candidate is marked in error, we carry on with the next ones
       }
       done += 1;
       progress();
@@ -921,7 +920,7 @@ async function verifyAll(searchId: number, items: DiscoveryItem[], label: string
 
 const qualifiedCount = (searchId: number) => listItems(searchId).filter(isQualified).length;
 
-/** Candidat de la réserve des sources gratuites → candidat de la recherche */
+/** Candidate from the free sources pool → search candidate */
 function insertPoolCandidate(searchId: number, round: number) {
   return (
     candidate: {
@@ -951,11 +950,11 @@ function insertPoolCandidate(searchId: number, round: number) {
 async function runSearch(searchId: number): Promise<void> {
   updateSearch(searchId, { status: 'running', error: null });
   try {
-    // Candidats laissés en attente par un arrêt ou une interruption
+    // Candidates left waiting by a stop or an interruption
     const leftovers = itemsToVerify(searchId);
     if (leftovers.length > 0) await verifyAll(searchId, leftovers, 'Reprise');
 
-    // Sources gratuites : réserve de candidats à 0 €, versée avant la recherche web de Claude
+    // Free sources: pool of candidates at €0, poured in before Claude's web search
     const selection = searchSelection(searchId);
     await fillPool({
       searchId,
@@ -1015,15 +1014,17 @@ async function runSearch(searchId: number): Promise<void> {
 }
 
 /**
- * « Revérifier » : remet en file la vérification par Claude des candidats choisis (ou, sans liste, de tous ceux en
- * erreur), sans chercher de nouveaux candidats. Seuls les candidats encore à décider sont repris. Renvoie leur nombre.
+ * “Verify again”: puts Claude's verification of the chosen candidates back in the queue (or, without a list, of all
+ * those in error), without looking for new candidates. Only candidates still to be decided are picked up. Returns their
+ * number.
  */
 export function reverifyItems(searchId: number, ids: readonly number[] | null): number {
   const row = getSearchRow(searchId);
   if (isActive(row.status) || discoveryQueue.has(`search:${searchId}`))
     throw new StateError('Cette recherche tourne déjà.');
   const wanted = ids ? new Set(ids) : null;
-  // La recherche ne tourne pas : un candidat « en attente » ou « en cours » a été coupé (arrêt, redémarrage) et se reprend
+  // The search is not running: a candidate “waiting” or “in progress” was cut off (stop, restart) and is picked up
+  // again
   const unfinished = (state: string) =>
     state === 'error' || state === 'queued' || state === 'running';
   const targets = listItems(searchId).filter(
@@ -1073,7 +1074,7 @@ async function runReverify(searchId: number): Promise<void> {
   }
 }
 
-// --- 4. Validation à la main ----------------------------------------------------------------------------------------
+// --- 4. Manual validation -------------------------------------------------------------------------------------------
 
 function leadNotes(item: DiscoveryItem, prompt: string): string {
   const lines = [
@@ -1113,7 +1114,7 @@ function leadNotes(item: DiscoveryItem, prompt: string): string {
   return lines.join('\n').slice(0, 5000);
 }
 
-/** « Garder » : crée les prospects (statut « à appeler ») et lance la collecte de leur site */
+/** “Keep”: creates the leads (status “to call”) and starts collecting from their sites */
 export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
   const report: DiscoveryAcceptReport = { accepted: [], skipped: [] };
   for (const item of getItems(ids)) {
@@ -1126,7 +1127,7 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
       continue;
     }
     const prompt = getSearchRow(item.searchId).prompt;
-    // Un contact jugé invalide n'est jamais repris comme bon : il reste dans les notes, signalé
+    // A contact judged invalid is never reused as good: it stays in the notes, flagged
     const emailOk = !item.checks || ['valid', 'unknown'].includes(item.checks.email.status);
     const phoneOk = !item.checks || item.checks.phone.status === 'valid';
     const result = importRows(
@@ -1148,9 +1149,9 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
     );
     const created = result.created[0];
     if (created) {
-      // Ce que les modules ont noté sur lui pendant le tri le suit
+      // What modules noted about it during triage follows it
       emit('find.accepted', { leadId: created.id, data: { itemId: item.id } });
-      // Ce qu'on voulait lui vendre aussi
+      // So does what we wanted to sell them
       if (item.salesPlan) updateLead(created.id, { sales_plan: JSON.stringify(item.salesPlan) });
       if (item.otherWebsites.length)
         updateLead(created.id, { other_websites: JSON.stringify(item.otherWebsites) });
@@ -1161,7 +1162,7 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
         reject_code: null,
         reject_note: null,
       });
-      // Gardé après avoir été écarté : l'écart ne compte plus pour les consignes
+      // Kept after being discarded: the discard no longer counts for the instructions
       if (item.status === 'rejected') withdrawFeedback(item.id);
       report.accepted.push({ itemId: item.id, leadId: created.id });
       continue;
@@ -1175,9 +1176,9 @@ export function acceptItems(ids: readonly number[]): DiscoveryAcceptReport {
 }
 
 /**
- * « Écarter » (rejected) ou remettre en attente (pending) ; un candidat gardé, doublon ou bloqué ne change pas.
- * L'écart garde sa raison (code et note, ou aucune avec « Passer ») sur le candidat et dans l'historique des
- * écarts ; remettre à valider retire l'écart de l'historique (il ne compte plus pour les consignes).
+ * “Discard” (rejected) or put back to pending (pending); a kept, duplicate or blocked candidate does not change. The
+ * discard keeps its reason (code and note, or none with “Skip”) on the candidate and in the discard history; putting it
+ * back up for validation removes the discard from the history (it no longer counts for the instructions).
  */
 export function setItemsStatus(
   ids: readonly number[],
@@ -1194,7 +1195,7 @@ export function setItemsStatus(
     for (const item of getItems(ids)) {
       if (item.status !== 'pending' && item.status !== 'rejected') continue;
       if (status === 'rejected') {
-        // Déjà écarté : on met à jour sa raison, l'ancien écart est retiré
+        // Already discarded: its reason is updated, the old discard is removed
         if (item.status === 'rejected') withdrawFeedback(item.id);
         updateItem(item.id, { status, reject_code: reason.code, reject_note: reason.note });
         recordRejection(item, promptOf(item.searchId), reason);

@@ -1,7 +1,7 @@
 /**
- * Textes de prospection d'un prospect, avec le modèle choisi pour la rédaction (Claude ou OpenAI, réglage « writing ») :
- * script d'appel structuré, et trois propositions pour chaque e-mail de la séquence de suivi, chacune
- * en un seul appel à sortie structurée. Le budget du mois est vérifié avant chaque appel (structuredCall).
+ * Prospecting texts for a lead, with the model chosen for writing (Claude or OpenAI, “writing” setting): structured
+ * call script, and three suggestions for each email of the follow-up sequence, each in a single structured-output call.
+ * The monthly budget is checked before each call (structuredCall).
  */
 import type { EmailContext } from '../../../shared/outbox.js';
 import type { EmailKind, EmailVariant, LeadRecord, TextLanguage } from '../../../shared/types.js';
@@ -23,7 +23,7 @@ import {
   type FreeEmailRequest,
 } from './free-email.js';
 
-/** Script d'appel structuré, rangé en texte éditable : voir shared/call-script.ts */
+/** Structured call script, stored as editable text: see shared/call-script.ts */
 export async function writeCallScript(input: {
   leadId: number;
   record: LeadRecord;
@@ -44,7 +44,7 @@ export async function writeCallScript(input: {
   return { callScript: formatCallScript(data, input.language), costUsd };
 }
 
-/** Trois propositions (courte, chaleureuse, centrée sur un bénéfice) d'un e-mail de la séquence, en un appel */
+/** Three suggestions (short, warm, focused on one benefit) for a sequence email, in one call */
 export async function writeEmailVariants(input: {
   leadId: number;
   kind: EmailKind;
@@ -72,7 +72,7 @@ export async function writeEmailVariants(input: {
   return { variants: finalizeVariants(data), costUsd };
 }
 
-/** Un e-mail écrit, ou repris, selon la consigne donnée ; sans fiche aussi */
+/** An email written, or reworked, following the given instruction; without a record too */
 export async function writeFreeEmail(
   input: FreeEmailRequest & { leadId: number },
 ): Promise<FreeEmail> {

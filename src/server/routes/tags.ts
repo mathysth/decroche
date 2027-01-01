@@ -1,6 +1,5 @@
 /**
- * Tags des prospects : tout compte en crée depuis une fiche, l'admin les renomme, les recolore et les supprime
- * (Réglages → Tags).
+ * Lead tags: any account can create them from a record, the admin renames, recolors and deletes them (Settings → Tags).
  */
 import { Router } from 'express';
 import { z } from 'zod';

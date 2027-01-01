@@ -1,10 +1,10 @@
 /**
- * Ce que le tableau cache de chaque côté : un trait sépare alors les colonnes restées en place, le nom et le
- * combiné, de celles qui passent dessous.
+ * What the table hides on each side: a rule then separates the columns that stay put, the name and the phone button,
+ * from those passing underneath.
  */
 import { ref, watch, type Ref } from 'vue';
 
-/** `box` : la zone qui défile ; `measure` : à appeler quand elle défile */
+/** `box`: the scrolling area; `measure`: call it when it scrolls */
 export function useEdges(box: Ref<HTMLElement | null>) {
   const left = ref(false);
   const right = ref(false);
@@ -12,10 +12,10 @@ export function useEdges(box: Ref<HTMLElement | null>) {
     if (!box.value) return;
     const { scrollLeft, clientWidth, scrollWidth } = box.value;
     left.value = scrollLeft > 0;
-    // Un pixel de marge : un écran agrandi compte en demi-pixels
+    // One pixel of margin: a zoomed screen counts in half pixels
     right.value = scrollLeft + clientWidth < scrollWidth - 1;
   }
-  // Une colonne de plus, une fenêtre plus petite : ce qui dépasse change sans qu'on défile
+  // One more column, a smaller window: what overflows changes without scrolling
   watch(box, (element, _before, onCleanup) => {
     if (!element) return;
     const watcher = new ResizeObserver(measure);

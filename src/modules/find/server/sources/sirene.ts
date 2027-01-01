@@ -1,11 +1,11 @@
 /**
- * Sirene via l'API Recherche d'entreprises (recherche-entreprises.api.gouv.fr, gratuite, sans clé) : établissements
- * actifs par code NAF et département. Limite publiée : 7 requêtes par seconde par adresse IP (429 + Retry-After
- * au-delà), 10 000 résultats au plus par requête (page × per_page ≤ 10 000, per_page ≤ 25). Licence Ouverte 2.0.
+ * Sirene through the Recherche d'entreprises API (recherche-entreprises.api.gouv.fr, free, no key): active businesses
+ * by NAF code and department. Published limit: 7 requests per second per IP address (429 + Retry-After beyond), 10,000
+ * results at most per query (page × per_page ≤ 10,000, per_page ≤ 25). Licence Ouverte 2.0.
  * https://recherche-entreprises.api.gouv.fr/docs/
  *
- * Le filtre activite_principale porte sur l'unité légale ; les établissements de la zone sont dans
- * matching_etablissements (filtrés par département). On garde ceux qui sont actifs et dans la zone.
+ * The activite_principale filter applies to the legal unit; the businesses in the area are in matching_etablissements
+ * (filtered by department). We keep those that are active and in the area.
  */
 import { z } from 'zod';
 
@@ -20,7 +20,7 @@ import { SourceSkipped, type SourceQuery, type SourceRecord, type SourceResult }
 const API_URL = 'https://recherche-entreprises.api.gouv.fr/search';
 export const SIRENE_LICENSE = 'Licence Ouverte 2.0 (Etalab), Insee Sirene';
 const PER_PAGE = 25;
-/** Au plus 15 départements par recherche (une région) */
+/** At most 15 departments per search (one region) */
 const MAX_DEPARTEMENTS = 15;
 
 const EtablissementSchema = z
@@ -74,13 +74,13 @@ const toNumber = (value: string | number | null | undefined): number | null => {
   return Number.isFinite(number) ? number : null;
 };
 
-/** Un code d'activité à demander ; `code` null : on cherche les mots dans tous les noms */
+/** An activity code to request; `code` null: the words are searched in all names */
 type Rule = Pick<SireneNafRule, 'label' | 'entityType'> & { code: string | null };
 
 /**
- * Résultats de l'API → fiches : un établissement actif (état A) dans la zone = une fiche. Le nom retenu est l'enseigne,
- * sinon le nom commercial, sinon le nom de l'entreprise. `words` : l'un d'eux doit être dans un de ses noms, l'API les
- * cherche aussi dans l'adresse et les dirigeants. Pur, testé dans sirene.spec.ts.
+ * API results → records: an active business (state A) in the area = one record. The name used is the shop sign name,
+ * otherwise the trade name, otherwise the company name. `words`: one of them must be in one of its names, since the API
+ * also searches them in the address and the directors. Pure, tested in sirene.spec.ts.
  */
 export function sireneRecords(
   results: readonly SireneResult[],
@@ -141,7 +141,7 @@ export function sireneRecords(
   return records;
 }
 
-/** Paramètres d'une requête (un code NAF ou un mot-clé, ou les deux, une page) ; pur, testé dans sirene.spec.ts */
+/** Parameters of a query (a NAF code or a keyword, or both, one page); pure, tested in sirene.spec.ts */
 export function sireneParams(input: {
   code: string | null;
   keyword: string | null;

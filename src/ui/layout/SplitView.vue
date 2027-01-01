@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Une liste à gauche, un contenu à droite. Sur téléphone, une colonne à la fois : la liste, puis le contenu en plein écran
- * quand `open` est vrai (la navigation du bas se cache).
+ * A list on the left, content on the right. On phones, one column at a time: the list, then the content full screen
+ * when `open` is true (the bottom navigation hides).
  */
 import { useId } from 'vue';
 import { useRoute } from 'vue-router';
@@ -14,7 +14,7 @@ import SplitToggle from './SplitToggle.vue';
 
 const props = defineProps<{
   open: boolean;
-  /** Nom de la liste, pour les lecteurs d'écran */
+  /** Name of the list, for screen readers */
   label: string;
 }>();
 

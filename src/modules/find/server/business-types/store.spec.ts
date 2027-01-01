@@ -14,7 +14,7 @@ it('donne au noyau un type de client, et où le chercher', () => {
     google: 'car_repair',
   });
   expect(kind).toMatchObject({ id: 'my-garage', label: 'Garage', plural: 'Garages', own: true });
-  // Son nom sert d'expression régulière : rien d'autre que des lettres et des espaces
+  // Its name is used as a regular expression: nothing but letters and spaces
   expect(new RegExp(`^(${kind.words!.fr})$`).test('garages')).toBe(true);
   expect(target).toMatchObject({
     entityType: 'my-garage',

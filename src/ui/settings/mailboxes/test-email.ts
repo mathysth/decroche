@@ -1,4 +1,4 @@
-/** Un vrai e-mail vers soi, même en mode essai : est-ce qu'il arrive, et sous quel nom */
+/** A real e-mail to yourself, even in test mode: does it arrive, and under what name */
 import { tr } from '../../../shared/i18n';
 import { api } from '../../api';
 import { ask, toast } from '../../feedback';
@@ -14,7 +14,7 @@ export async function askTestEmail(): Promise<string | null> {
   return address?.trim() || null;
 }
 
-/** Parti : de quoi demander ensuite s'il a été ouvert */
+/** Sent: what is needed to then ask whether it was opened */
 export interface TestEmail {
   boxId: number;
   to: string;

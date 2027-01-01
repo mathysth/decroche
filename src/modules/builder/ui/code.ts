@@ -1,4 +1,4 @@
-/** Le code d'un module en ligne, lu une fois par version : dix clients ouverts à la suite ne le relisent pas dix fois */
+/** A live module's code, read once per version: ten clients opened in a row don't read it ten times */
 import { shallowRef, watch, type Ref } from 'vue';
 
 import { api, errorMessage, type AppCode } from '../../../sdk/ui';

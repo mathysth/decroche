@@ -1,38 +1,38 @@
 /**
- * Place de chaque onglet et de chaque bloc d'un client. Le noyau et les modules proposent des éléments dans un ordre de
- * départ ; un administrateur les range, les renomme ou les cache pour toute l'équipe, puis chacun peut les arranger pour
- * lui par-dessus. Le menu suit la même idée, en espaces : spaces.ts. Fonctions pures, testées dans layout.spec.ts.
+ * Place of each tab and each block of a client. The core and modules offer items in a starting order; an administrator
+ * arranges, renames or hides them for the whole team, then each person can arrange them for themselves on top. The menu
+ * follows the same idea, with spaces: spaces.ts. Pure functions, tested in layout.spec.ts.
  */
 import type { OldMenu, SpacesLayout } from './spaces.js';
 
-/** Onglets d'un client, blocs de sa page */
+/** Tabs of a client, blocks of their page */
 export const LAYOUT_AREAS = ['lead-tabs', 'lead-blocks'] as const;
 export type LayoutArea = (typeof LAYOUT_AREAS)[number];
 
-/** Un élément proposé. La clé ne change plus une fois publiée : c'est elle qui est retenue. */
+/** An offered item. The key no longer changes once published: it's what gets remembered. */
 export interface Placed {
   key: string;
   label: string;
-  /** Déjà caché par la disposition d'avant (celle de l'équipe) */
+  /** Already hidden by the underlying layout (the team's) */
   hidden?: boolean;
 }
-/** Ce qu'on a choisi pour lui */
+/** What was chosen for it */
 export interface LayoutEntry {
   key: string;
-  /** Son nom à la place de celui de départ, le même dans toutes les langues */
+  /** Its name instead of the starting one, the same in all languages */
   label?: string;
   hidden?: boolean;
 }
 /**
- * Tout ce qu'un propriétaire a choisi. `nav` et `sales` sont le menu d'avant les espaces : lus tant qu'il n'a pas rangé ses
- * espaces, jamais réécrits.
+ * Everything an owner has chosen. `nav` and `sales` are the menu from before spaces: read as long as they haven't
+ * arranged their spaces, never rewritten.
  */
 export interface Layout extends Partial<Record<LayoutArea, LayoutEntry[]>>, OldMenu {
   spaces?: SpacesLayout;
-  /** Pages déjà ouvertes par cette personne : les autres sont nouvelles */
+  /** Pages already opened by this person: the others are new */
   seen?: string[];
 }
-/** `team` : la commune, choisie par un administrateur. `mine` : ce que la personne a changé pour elle */
+/** `team`: the shared one, chosen by an administrator. `mine`: what the person changed for themselves */
 export const LAYOUT_OWNERS = ['team', 'mine'] as const;
 export type LayoutOwner = (typeof LAYOUT_OWNERS)[number];
 export type Layouts = Record<LayoutOwner, Layout>;
@@ -42,13 +42,13 @@ export const LAYOUT_LABEL_MAX = 40;
 export const LAYOUT_ENTRIES_MAX = 100;
 export const SEEN_MAX = 300;
 
-/** Jamais cachés : sans eux, on ne retrouverait plus son chemin */
+/** Never hidden: without them, you couldn't find your way back */
 export const ALWAYS_SHOWN: Record<LayoutArea, readonly string[]> = {
   'lead-tabs': ['info'],
   'lead-blocks': [],
 };
 
-/** Ordre de départ : chaque élément de plus vient juste après celui qu'il nomme, sinon à la fin */
+/** Starting order: each extra item comes right after the one it names, otherwise at the end */
 export function insertAfter<T extends { key: string }>(
   base: readonly T[],
   extras: readonly (T & { after?: string | readonly string[] })[],
@@ -57,7 +57,7 @@ export function insertAfter<T extends { key: string }>(
   const wanted = ({ after = [] }: { after?: string | readonly string[] }) => [after].flat();
   let waiting = [...extras];
   while (waiting.length) {
-    // Un module peut se placer après la page d'un autre module, quel que soit l'ordre où ils arrivent
+    // A module can place itself after another module's page, whatever order they arrive in
     const ready = waiting.filter(
       (extra) => !waiting.some((other) => other !== extra && wanted(extra).includes(other.key)),
     );
@@ -74,7 +74,7 @@ export function insertAfter<T extends { key: string }>(
 
 export type Arranged<T> = T & { hidden: boolean; renamed: boolean };
 
-/** Ce qui est inconnu des choix (un module qu'on vient d'ajouter) garde sa place de départ, après le même voisin */
+/** Anything the choices don't know about (a module just added) keeps its starting place, after the same neighbour */
 export function arrange<T extends Placed>(
   items: readonly T[],
   entries: readonly LayoutEntry[] = [],
@@ -100,7 +100,7 @@ export function arrange<T extends Placed>(
   });
 }
 
-/** Un module éteint n'est pas à l'écran quand on range : sa place est gardée pour son retour */
+/** A disabled module is not on screen while arranging: its place is kept for its return */
 export function keepAbsent(
   next: readonly LayoutEntry[],
   before: readonly LayoutEntry[] = [],

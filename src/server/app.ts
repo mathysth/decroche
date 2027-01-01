@@ -34,12 +34,12 @@ import { tagsRouter } from './routes/tags.js';
 import { salesRouter } from './routes/sales.js';
 import { auditRouter, trashRouter } from './routes/trash.js';
 
-/** En-tête exigé sur les requêtes qui modifient : une page web tierce ne peut pas l'ajouter sans pré-vérification CORS */
+/** Header required on requests that modify: a third-party web page cannot add it without a CORS preflight */
 export const CSRF_HEADER = 'x-decroche';
 
 /**
- * Un relais devant l'application (Caddy, nginx) les laisse passer tels quels : la page des modules a les siens. HSTS lui
- * revient, puisqu'il porte le HTTPS.
+ * A relay in front of the application (Caddy, nginx) passes them through as is: the modules page has its own. HSTS is
+ * the relay's job, since it carries HTTPS.
  */
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
@@ -56,14 +56,14 @@ function securityHeaders(_req: Request, res: Response, next: NextFunction): void
   next();
 }
 
-/** Une modification en cours (rédaction, plan de recherche, envoi de test…) empêche de restaurer une sauvegarde */
+/** A change in progress (writing, search plan, test send…) prevents restoring a backup */
 function trackChanges(req: Request, res: Response, next: NextFunction): void {
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.path !== '/data/restore')
     res.once('close', beginActivity('une action dans l’outil'));
   next();
 }
 
-/** Hôte de la requête dans la liste (localhost…) : bloque le DNS rebinding */
+/** Request host is in the list (localhost…): blocks DNS rebinding */
 function hostGuard(req: Request, res: Response, next: NextFunction): void {
   const host = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
   if (!config.allowedHosts.includes(host)) {
@@ -76,12 +76,12 @@ function hostGuard(req: Request, res: Response, next: NextFunction): void {
 }
 
 /**
- * Protection CSRF des requêtes qui modifient, en plus du cookie SameSite=Lax :
+ * CSRF protection for requests that modify, on top of the SameSite=Lax cookie:
  *
- * - en-tête X-Decroche exigé : une page tierce ne peut pas l'ajouter sans pré-vérification CORS, que le serveur
- *   n'accorde jamais (pas d'en-têtes Access-Control-*) ; un formulaire HTML ne peut pas l'envoyer ;
- * - en-tête Origin, quand le navigateur l'envoie, dans ALLOWED_HOSTS (deuxième barrière si une faille laissait passer
- *   l'en-tête personnalisé).
+ * - X-Decroche header required: a third-party page cannot add it without a CORS preflight, which the server
+ *   never grants (no Access-Control-* headers); an HTML form cannot send it;
+ * - Origin header, when the browser sends it, in ALLOWED_HOSTS (second barrier in case a flaw let
+ *   the custom header through).
  */
 function csrfGuard(req: Request, res: Response, next: NextFunction): void {
   if (req.method === 'GET' || req.method === 'HEAD') {
@@ -109,8 +109,8 @@ function csrfGuard(req: Request, res: Response, next: NextFunction): void {
 }
 
 /**
- * Session : le compte du cookie, s'il est valable, est porté par la requête (services/accounts/context).
- * Prolongée au plus une fois par heure ; le cookie est alors renvoyé avec la nouvelle durée.
+ * Session: the cookie's account, if valid, is carried by the request (services/accounts/context). Extended at most once
+ * an hour; the cookie is then sent back with the new lifetime.
  */
 function sessionMiddleware(req: Request, res: Response, next: NextFunction): void {
   const token = sessionToken(req);
@@ -123,7 +123,7 @@ function sessionMiddleware(req: Request, res: Response, next: NextFunction): voi
   runAsUser(session.user, next);
 }
 
-/** Le compte est lu dans le contexte posé par sessionMiddleware */
+/** The account is read from the context set by sessionMiddleware */
 function requireSession(_req: Request, _res: Response, next: NextFunction): void {
   if (!currentUserOrNull()) throw new UnauthorizedError();
   next();
@@ -134,12 +134,12 @@ export function createApp(): express.Express {
   app.disable('x-powered-by');
   app.use(securityHeaders);
   app.use(hostGuard);
-  // Image des e-mails envoyés, chargée par la messagerie du client : ni compte, ni en-tête à elle
+  // Image in sent emails, loaded by the client's mail app: no account, no header of its own
   app.get('/i/:token.gif', pixel);
   app.use(sessionMiddleware);
 
-  // Toute l'API passe par un compte, sauf la connexion. L'interface elle-même (fichiers construits) est
-  // servie sans session : elle n'affiche que la page de connexion tant que /api/auth/me répond 401.
+  // The whole API goes through an account, except sign-in. The interface itself (built files) is served without a
+  // session: it only shows the sign-in page as long as /api/auth/me answers 401.
   const api = express.Router();
   api.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -154,17 +154,17 @@ export function createApp(): express.Express {
   api.use('/auth', authRouter);
   api.use('/accounts', accountsRouter);
   api.use('/summary', summaryRouter);
-  // Place des onglets et des blocs, la même pour toute l'équipe
+  // Position of tabs and blocks, the same for the whole team
   api.use('/layout', layoutRouter);
-  // Vues enregistrées de la page Prospects, propres à chaque compte
+  // Saved views of the Prospects page, specific to each account
   api.use('/views', viewsRouter);
-  // Statuts gérés par l'admin (lecture pour tous)
+  // Statuses managed by the admin (readable by everyone)
   api.use('/statuses', statusesRouter);
   api.use('/tags', tagsRouter);
   api.use('/products', productsRouter);
-  // Ventes (un commercial : celles de ses prospects) ; paiements et devis réservés à l'admin
+  // Sales (a salesperson: those of their leads); payments and quotes reserved for the admin
   api.use('/sales', salesRouter);
-  // Modules, et ce qu'ils ajoutent à chaque client
+  // Modules, and what they add to each client
   api.use('/modules', modulesRouter());
   api.use('/leads', moduleLeadsRouter(), meetingsRouter, leadsRouter);
   api.use('/trash', trashRouter);
@@ -182,10 +182,10 @@ export function createApp(): express.Express {
   });
   app.use('/api', api);
 
-  // Production : l'interface construite (vite build → dist/ui)
+  // Production: the built interface (vite build → dist/ui)
   const uiDir = join(PACKAGE_ROOT, 'dist', 'ui');
   if (existsSync(uiDir)) {
-    // La page où tourne un module écrit dans l'application : ses propres règles, plus serrées, et rien d'autre ne l'ouvre
+    // The page where a module written in the application runs: its own rules, stricter, and nothing else opens it
     app.get(MODULE_FRAME, (req, res) => {
       res.removeHeader('X-Frame-Options');
       res.set(
@@ -198,7 +198,7 @@ export function createApp(): express.Express {
     app.use(
       express.static(uiDir, {
         index: false,
-        // Cette page n'a pas d'origine à elle : sans cet en-tête, le navigateur lui refuserait nos scripts et la police
+        // This page has no origin of its own: without this header, the browser would refuse it our scripts and the font
         setHeaders: (res, path) => {
           if (/[\\/]assets[\\/]/.test(path)) res.setHeader('Access-Control-Allow-Origin', '*');
         },

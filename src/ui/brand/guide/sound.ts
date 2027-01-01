@@ -1,4 +1,4 @@
-/** Sons de la charte, fabriqués par le navigateur et seulement quand on appuie : tonalités du clavier et sonnerie */
+/** Style guide sounds, made by the browser and only on press: keypad tones and ringing */
 let audio: AudioContext | undefined;
 function open(): AudioContext {
   audio ??= new AudioContext();
@@ -27,13 +27,13 @@ function play(notes: number[], from: number, long: number, loud: number): void {
 const KEYS = '123456789*0#';
 const ROWS = [697, 770, 852, 941];
 const COLS = [1209, 1336, 1477];
-/** Deux fréquences par touche, comme sur un vrai téléphone */
+/** Two frequencies per key, like on a real phone */
 export function tone(key: string): void {
   const at = KEYS.indexOf(key);
   if (at >= 0) play([ROWS[Math.floor(at / 3)]!, COLS[at % 3]!], 0, 0.16, 0.05);
 }
 
-/** Deux coups brefs, puis plus rien */
+/** Two short rings, then nothing */
 export function ring(): void {
   for (const from of [0, 0.55])
     for (let i = 0; i < 8; i++) play([i % 2 ? 1040 : 1310], from + i * 0.045, 0.045, 0.045);

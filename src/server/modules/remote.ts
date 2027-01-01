@@ -1,7 +1,7 @@
 /**
- * Modules distants : un service web, dans n'importe quel langage, qui reçoit ce qui se passe et renvoie des
- * blocs à afficher. Chaque appel est signé, court et borné. En ligne : HTTPS et adresse publique obligatoires, pour qu'un
- * module ne serve pas à atteindre le réseau du serveur. En local, l'adresse de sa machine est permise pour développer.
+ * Remote modules: a web service, in any language, that receives what happens and returns blocks to display. Each call
+ * is signed, short and bounded. Online: HTTPS and a public address are mandatory, so that a module cannot be used to
+ * reach the server's network. Locally, your machine's address is allowed for development.
  */
 import { randomBytes } from 'node:crypto';
 import { Agent, fetch, type Response } from 'undici';
@@ -36,7 +36,7 @@ import { deleteRemote, moduleRows, saveRemote, updateRemote, type ModuleRow } fr
 
 const TIMEOUT_MS = 5_000;
 const MAX_BYTES = 256 * 1024;
-/** Chercher des clients prend plus de temps que remplir un bloc, et répond plus long */
+/** Finding clients takes more time than filling a block, and the response is longer */
 const SUPPLY_LIMITS = { timeoutMs: 20_000, maxBytes: 1024 * 1024 };
 const publicOnly = new Agent({ connect: { lookup: publicLookup } });
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -44,11 +44,11 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 export interface RemoteModule {
   row: ModuleRow;
   manifest: RemoteManifest;
-  /** Acceptés par un administrateur et toujours demandés */
+  /** Accepted by an administrator and still requested */
   permissions: ModulePermission[];
 }
 
-/** Adresse de base sans barre finale ; lève si elle n'est pas permise ici */
+/** Base address without a trailing slash; throws if it is not allowed here */
 async function baseUrl(raw: string): Promise<{ base: string; local: boolean }> {
   let url: URL;
   try {
@@ -80,7 +80,7 @@ async function call<S extends z.ZodType>(
     response = await fetch(`${base}${request.path}`, {
       method: request.method,
       ...(body ? { body } : {}),
-      // Une redirection emmènerait les données d'un client ailleurs que là où elles ont été autorisées
+      // A redirect would take a client's data somewhere other than where it was authorized
       redirect: 'error',
       ...(local ? {} : { dispatcher: publicOnly }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -126,7 +126,7 @@ async function call<S extends z.ZodType>(
   return parsed.data;
 }
 
-/* ---- Ajouter, mettre à jour, retirer ---------------------------------------------------------------------------------- */
+/* ---- Add, update, remove ---------------------------------------------------------------------------------------------- */
 
 export async function previewRemote(
   url: string,
@@ -140,7 +140,7 @@ export async function previewRemote(
   return { url: base, manifest };
 }
 
-/** Le secret n'est rendu qu'ici : il se colle dans la configuration du module, puis on l'allume */
+/** The secret is only returned here: you paste it into the module's configuration, then turn it on */
 export async function addRemote(
   url: string,
   accepted: readonly ModulePermission[],
@@ -149,7 +149,7 @@ export async function addRemote(
   const { id } = manifest;
   if (moduleRows().has(id) || registeredModules().some((module) => module.manifest.id === id))
     throw new ConflictError(`Un module « ${id} » est déjà installé.`);
-  // Le module a changé entre la demande et l'accord : on ne donne pas ce qui n'a pas été montré
+  // The module changed between the request and the approval: we do not grant what was not shown
   if (missingPermissions(manifest, accepted).length)
     throw new ConflictError('Ce module demande maintenant d’autres droits : relis-les.');
   const secret = randomBytes(32).toString('base64url');
@@ -184,7 +184,7 @@ export function removeRemote(id: string): void {
   deleteRemote(id);
 }
 
-/* ---- Lire ------------------------------------------------------------------------------------------------------------ */
+/* ---- Read ------------------------------------------------------------------------------------------------------------ */
 
 export function remoteModules(): RemoteModule[] {
   return [...moduleRows().values()].flatMap((row) => {
@@ -213,7 +213,7 @@ const allowed = (permission: ModulePermission): RemoteModule[] =>
     ({ row, permissions }) => row.enabled === 1 && permissions.includes(permission),
   );
 
-/** Seulement ce que ses droits lui donnent */
+/** Only what its permissions give it */
 function remoteLead(leadId: number, permissions: readonly ModulePermission[]): RemoteLead | null {
   if (!permissions.includes('lead:read')) return null;
   const row = getLeadRow(leadId);
@@ -272,7 +272,7 @@ export async function runRemoteAction(id: string, leadId: number, action: string
   );
 }
 
-/** Modules distants allumés qui apportent de nouveaux clients */
+/** Turned-on remote modules that bring new clients */
 export const leadSuppliers = (): { id: string; name: string }[] =>
   allowed('leads:supply').map(({ row, manifest }) => ({ id: row.id, name: manifest.name }));
 
@@ -288,7 +288,7 @@ export async function askSupplier(id: string, query: LeadSupplyQuery): Promise<S
   return records;
 }
 
-/** Sans nouvel essai : un module qui a manqué un événement relit le client quand il en a besoin */
+/** No retry: a module that missed an event rereads the client when it needs to */
 export async function notifyRemotes(event: ModuleEvent): Promise<void> {
   await Promise.all(
     allowed('events').map(async (module) => {
@@ -297,7 +297,7 @@ export async function notifyRemotes(event: ModuleEvent): Promise<void> {
         try {
           if (event.leadId !== null) lead = remoteLead(event.leadId, module.permissions);
         } catch (error) {
-          // Supprimé : l'événement part quand même, sans le client
+          // Deleted: the event still goes out, without the client
           if (!(error instanceof NotFoundError)) throw error;
         }
         await call(

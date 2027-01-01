@@ -1,4 +1,4 @@
-/** Supprimer un client, récupérable 30 jours : dans « Clients supprimés », ou tout de suite avec « Annuler » */
+/** Delete a client, recoverable for 30 days: in “Deleted clients”, or right away with “Undo” */
 import { tr } from '../../../shared/i18n';
 import { api, errorMessage } from '../../api';
 import { TRASH_DAYS } from '../../../shared/audit';

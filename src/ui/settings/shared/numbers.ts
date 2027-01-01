@@ -1,4 +1,4 @@
-/** Nombre entier tapé dans un réglage. Hors limites, l'erreur est la phrase à montrer sous le champ. */
+/** Integer typed into a setting. Out of bounds, the error is the sentence to show under the field. */
 import { tr } from '../../../shared/i18n';
 
 export function wholeNumber(text: string, min: number, max: number): number {

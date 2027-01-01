@@ -34,7 +34,7 @@ describe('rulesBlock / withLearnedRules', () => {
     expect(prompt.startsWith('SYSTEM\n\n')).toBe(true);
     expect(prompt).toContain(RULES_HEADING);
     expect(prompt.indexOf('Baisser le score')).toBeLessThan(prompt.indexOf('Écarter les écoles'));
-    // Même consignes dans un autre ordre : même texte (cache des prompts stable)
+    // Same instructions in another order: same text (stable prompt cache)
     expect(withLearnedRules('SYSTEM', [...rules].reverse())).toBe(prompt);
   });
 

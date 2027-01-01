@@ -1,12 +1,12 @@
 /**
- * Réglages des sources de données gratuites : valeurs par défaut, validation et lecture tolérante. Enregistrés
- * en JSON dans la table settings (clé `sourcesConfig`). Fonctions pures, testées dans logic.spec.ts et config.spec.ts.
+ * Settings of the free data sources: default values, validation and tolerant reading. Saved as JSON in the settings
+ * table (`sourcesConfig` key). Pure functions, tested in logic.spec.ts and config.spec.ts.
  *
- * On coche des types de lieux (« Studios de répétition », « Salles de concert »…) ; chacun correspond
- * ici à des codes d'activité Sirene, des tags OpenStreetMap et des catégories Overture et Foursquare. Les listes par
- * source de la configuration (sirene.naf, osm.*, overture.*, foursquare.*) ne gardent que les ajouts faits à la main
- * (réglages avancés). effectiveSourcesConfig réunit les deux pour les connecteurs. Une configuration enregistrée avant
- * les types de lieux (sans placeKinds) est convertie à la lecture par migrateLegacyConfig.
+ * You tick place types (“Rehearsal studios”, “Concert halls”…); each one maps here to Sirene activity codes,
+ * OpenStreetMap tags and Overture and Foursquare categories. The configuration's per-source lists (sirene.naf, osm.*,
+ * overture.*, foursquare.*) only keep the additions made by hand (advanced settings). effectiveSourcesConfig merges the
+ * two for the connectors. A configuration saved before place types (without placeKinds) is converted on read by
+ * migrateLegacyConfig.
  */
 import { z } from 'zod';
 
@@ -22,21 +22,21 @@ import { defaultEnabled, isSourceId } from './registry.js';
 
 export const SOURCES_SETTING_KEY = 'sourcesConfig';
 
-/** Quota gratuit mensuel du SKU « Text Search Enterprise » (téléphone et site sont des champs Enterprise) */
+/** Monthly free quota of the “Text Search Enterprise” SKU (phone and site are Enterprise fields) */
 export const GOOGLE_FREE_TIER = 1_000;
-/** Plafond le plus haut accepté : marge de 10 % sous le quota gratuit */
+/** Highest cap accepted: 10% margin under the free quota */
 export const GOOGLE_MAX_CAP = 900;
 
-/** Types de lieux proposés par les modules allumés */
+/** Place types offered by the enabled modules */
 export const placeKinds = (): readonly PlaceKindInfo[] => searchTargets().targets;
 
 const defaultPlaceKinds = (): Record<PlaceKindId, boolean> =>
   Object.fromEntries(placeKinds().map(({ id, enabledByDefault }) => [id, enabledByDefault]));
 
-/** Seuils proposés pour la confiance Overture : tous les lieux, la plupart, seulement les plus sûrs */
+/** Suggested thresholds for Overture confidence: all places, most of them, only the most reliable */
 export const CONFIDENCE_LEVELS = { all: 0, most: 0.5, surest: 0.8 } as const;
 
-/** Valeurs par défaut : types de lieux par défaut, aucun ajout à la main */
+/** Default values: default place types, no manual additions */
 export function defaultSourcesConfig(): SourcesConfig {
   return {
     enabled: defaultEnabled(),
@@ -54,9 +54,9 @@ export function defaultSourcesConfig(): SourcesConfig {
 const unique = (values: readonly string[]) => [...new Set(values)];
 
 /**
- * Configuration lue par les connecteurs : les codes, tags et catégories des types de lieux cochés, plus les ajouts
- * faits à la main. Deux types qui partagent un code NAF (répétition et enregistrement : 59.20Z) donnent une seule règle
- * dont les mots du nom sont réunis ; une règle sans mot (tous les établissements du code) l'emporte.
+ * Configuration read by the connectors: the codes, tags and categories of the ticked place types, plus the manual
+ * additions. Two types that share a NAF code (rehearsal and recording: 59.20Z) give a single rule with their name words
+ * combined; a rule with no word (every business of the code) wins.
  */
 export function effectiveSourcesConfig(config: SourcesConfig): SourcesConfig {
   const kinds = placeKinds().filter((kind) => config.placeKinds[kind.id]);
@@ -98,22 +98,22 @@ export function effectiveSourcesConfig(config: SourcesConfig): SourcesConfig {
   };
 }
 
-/** Les mots d'une source pour les types visés, dans l'ordre des types */
+/** A source's words for the targeted types, in the order of the types */
 export const termsFor = (terms: TermsByKind, kinds: readonly string[]): string[] =>
   unique(kinds.flatMap((kind) => terms[kind] ?? []));
-/** Le premier type visé dont un mot correspond */
+/** The first targeted type with a matching word */
 export const kindMatching = (
   terms: TermsByKind,
   kinds: readonly string[],
   matches: (term: string) => boolean,
 ): string | null => kinds.find((kind) => terms[kind]?.some(matches)) ?? null;
 
-/** Configuration enregistrée avant Listes complètes par source, sans types de lieux */
+/** Configuration saved before Full lists per source, no place types */
 export type LegacySourcesConfig = Omit<SourcesConfig, 'placeKinds'> & {
   placeKinds?: Partial<Record<PlaceKindId, boolean | undefined>>;
 };
 
-/** Anciens mots enregistrés, sans équivalent exact dans un type de lieu */
+/** Old saved words, with no exact equivalent in a place type */
 const LEGACY_TAGS: Record<string, PlaceKindId[]> = {
   'studio~^(audio|music|recording|musical_instrument_practice|rehearsal)$': [
     'recording_studio',
@@ -122,18 +122,18 @@ const LEGACY_TAGS: Record<string, PlaceKindId[]> = {
 };
 
 /**
- * Convertit une configuration d'avant Un type de lieu est coché si l'un de ses codes NAF actifs, tags ou
- * catégories figurait dans la configuration ; ce qu'aucun type ne recouvre reste en ajout à la main. Les codes NAF
- * inactifs qu'aucun type ne recouvre sont abandonnés (ils n'étaient pas interrogés).
+ * Converts an old configuration A place type is ticked if one of its active NAF codes, tags or categories was in the
+ * configuration; what no type covers stays as a manual addition. Inactive NAF codes that no type covers are dropped
+ * (they were not queried).
  */
 export function migrateLegacyConfig(legacy: LegacySourcesConfig): SourcesConfig {
   if (legacy.placeKinds) {
-    // Type de lieu ajouté après l'enregistrement : sa valeur par défaut
+    // Place type added after saving: its default value
     const stored = legacy.placeKinds;
     const chosen: Record<PlaceKindId, boolean> = Object.fromEntries(
       placeKinds().map(({ id, enabledByDefault }) => [id, stored[id] ?? enabledByDefault]),
     );
-    // Le choix fait pour un module éteint l'attend
+    // The choice made for a disabled module waits for it
     for (const [id, on] of Object.entries(stored)) chosen[id] ??= on ?? false;
     return { ...legacy, placeKinds: chosen };
   }
@@ -196,7 +196,7 @@ const NafRuleSchema = z.object({
   enabled: z.boolean(),
 });
 
-/** Sélecteur Overpass : clé=valeur ou clé~expression, sans guillemets ni crochets (aucune injection possible) */
+/** Overpass selector: key=value or key~expression, without quotes or brackets (no injection possible) */
 const OsmSelector = z
   .string()
   .trim()
@@ -213,13 +213,13 @@ const FsqCategory = z
   .trim()
   .regex(/^[\p{L}0-9 &'’-]{2,60}$/u, 'Catégorie Foursquare : lettres, chiffres, espaces');
 
-/** Type de lieu de Google Maps (`car_repair`) */
+/** Google Maps place type (`car_repair`) */
 export const GoogleType = z
   .string()
   .trim()
   .regex(/^[a-z][a-z0-9_]{1,59}$/, 'Type Google : minuscules et « _ »');
 export const Word = z.string().trim().min(2, 'Deux lettres au moins').max(60);
-/** Ce qu'une base sait nommer : les mêmes règles que pour les réglages faits à la main */
+/** What a database can name: the same rules as for settings made by hand */
 export const KindTerms = {
   words: list(10, Word),
   osm: list(15, OsmSelector),
@@ -227,7 +227,7 @@ export const KindTerms = {
   overture: list(30, OvertureCategory),
 };
 
-/** Proposé par l'IA : ce qui n'a pas la bonne forme est écarté. Une expression libre d'OpenStreetMap aussi. */
+/** Suggested by the AI: anything with the wrong shape is discarded. So is a free OpenStreetMap expression. */
 export function cleanTerms(terms: PlanTerms): PlanTerms {
   const keep = (values: readonly string[], item: z.ZodType<string>, max: number) =>
     unique(
@@ -245,7 +245,7 @@ export function cleanTerms(terms: PlanTerms): PlanTerms {
 }
 
 const terms = (max: number, item: z.ZodString) => z.record(KindId, list(max, item));
-/** Enregistré avant : `studioTags` et `venueTags` au lieu de `tags.studio` et `tags.venue` */
+/** Saved before: `studioTags` and `venueTags` instead of `tags.studio` and `tags.venue` */
 const byKind = (suffix: string, key: string) => (value: unknown) => {
   if (typeof value !== 'object' || value === null || key in value) return value;
   const {
@@ -256,9 +256,9 @@ const byKind = (suffix: string, key: string) => (value: unknown) => {
   return studio || venue ? { ...rest, [key]: { studio: studio ?? [], venue: venue ?? [] } } : value;
 };
 
-/** Interrupteurs par source ; une source inconnue est oubliée par `knownOnly` */
+/** Per-source switches; an unknown source is dropped by `knownOnly` */
 export const EnabledSources = z.record(z.string().refine(isSourceId), z.boolean());
-/** Une source ajoutée depuis prend sa valeur par défaut, une source retirée disparaît */
+/** A source added since takes its default value, a removed source disappears */
 export function knownOnly(enabled: Record<string, boolean>): Record<string, boolean> {
   return Object.fromEntries(
     Object.entries(defaultEnabled()).map(([id, usual]) => [id, enabled[id] ?? usual]),
@@ -266,8 +266,8 @@ export function knownOnly(enabled: Record<string, boolean>): Record<string, bool
 }
 
 /**
- * Forme reçue (PUT) ou enregistrée. placeKinds est facultatif pour lire une configuration d'avant Passer le
- * résultat par migrateLegacyConfig (parseSourcesConfig le fait).
+ * Received (PUT) or saved shape. placeKinds is optional so that a configuration from before can be read Pass the result
+ * through migrateLegacyConfig (parseSourcesConfig does).
  */
 export const SourcesConfigSchema = z.object({
   enabled: EnabledSources,
@@ -314,8 +314,8 @@ export const SourcesConfigSchema = z.object({
 });
 
 /**
- * Réglages effectifs : la configuration enregistrée si elle est valide, sinon les valeurs par défaut. Une valeur abîmée
- * dans la base ne bloque jamais l'outil.
+ * Effective settings: the saved configuration if valid, otherwise the default values. A damaged value in the database
+ * never blocks the tool.
  */
 export function resolveSourcesConfig(raw: string | undefined): {
   config: SourcesConfig;
@@ -330,7 +330,7 @@ export function resolveSourcesConfig(raw: string | undefined): {
       return { config: { ...config, enabled: knownOnly(config.enabled) }, stored: true };
     }
   } catch {
-    // JSON abîmé
+    // Damaged JSON
   }
   return { config: defaults, stored: false };
 }

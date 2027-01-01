@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'il note sur chaque lieu en plus de ses coordonnées : une ligne par chose à relever, à corriger sur place */
+/** What it notes about each place besides its contact details: one line per thing to record, edited in place */
 import { nextTick, ref } from 'vue';
 
 import { Icon } from '../../../../sdk/components';
@@ -12,7 +12,7 @@ defineProps<{ disabled: boolean }>();
 const model = defineModel<DiscoveryEnrichment[]>({ required: true });
 
 const list = ref<HTMLElement | null>(null);
-/** Ligne ouverte */
+/** Open line */
 const editing = ref<number | null>(null);
 
 async function open(index: number): Promise<void> {
@@ -20,14 +20,14 @@ async function open(index: number): Promise<void> {
   await nextTick();
   list.value?.querySelector('input')?.focus();
 }
-/** Une ligne laissée sans nom s'en va */
+/** A line left without a name goes away */
 function close(): void {
   editing.value = null;
   model.value = model.value.filter(({ label }) => label.trim());
 }
 function add(): void {
   const index = model.value.length;
-  // Clé vide : le serveur la déduit du nom
+  // Empty key: the server derives it from the name
   model.value = [...model.value, { key: '', label: '', description: '' }];
   void open(index);
 }

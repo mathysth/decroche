@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** L'entreprise derrière un nom ou un site : cherchée au registre, choisie, ou donnée par son SIRET */
+/** The company behind a name or a site: searched in the register, chosen, or given by its SIRET */
 import type { CompanyCandidate, CompanyInfo } from '../../shared/company';
 import CompanyCard, { type CompanySource } from '../components/CompanyCard.vue';
 import { core } from './functions';

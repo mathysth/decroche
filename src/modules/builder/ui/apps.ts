@@ -1,4 +1,4 @@
-/** Les modules écrits ici, vus de l'interface : ceux qui tournent, leurs adresses, et ce que veulent dire leurs droits */
+/** The modules written here, as seen from the UI: those running, their addresses, and what their permissions mean */
 import { computed, ref } from 'vue';
 
 import { isIcon, type IconName } from '../../../sdk/components';
@@ -26,22 +26,22 @@ export const API = '/modules/builder';
 export const LIST_PAGE = '/settings/modules';
 export const NEW_PAGE = '/modules/new';
 export const NEW_LIST_PAGE = '/modules/new/list';
-/** « detail/12 », ou « ?month=2026-03 » pour la première page */
+/** “detail/12”, or “?month=2026-03” for the first page */
 export const pageOf = (id: string, path = ''): string =>
   `/m/${id}${path && !path.startsWith('?') ? '/' : ''}${path}`;
 export const editPageOf = (id: string): string => `/modules/${id}/edit`;
 
 const status = computed(() => {
   const found = moduleStatus<BuilderStatus>('builder');
-  // Leurs noms et leurs réglages se traduisent ensuite partout, comme ceux des autres modules
+  // Their names and settings are then translated everywhere, like those of other modules
   addMessages(found?.texts);
   return found;
 });
 export const liveApps = computed<LiveApp[]>(() => status.value?.apps ?? []);
 export const aiReady = computed(() => status.value?.ai ?? false);
 
-/* ---- Dans la liste des clients (`clientFields`) ------------------------------------------------------------------------- */
-/** Valeurs de leurs filtres, chez les clients que la personne voit : « <module>.<champ> » */
+/* ---- In the client list (`clientFields`) -------------------------------------------------------------------------------- */
+/** Values of their filters, across the clients the person sees: “<module>.<champ>” */
 const fieldChoices = ref<Record<string, string[]>>({});
 export async function loadFieldChoices(): Promise<void> {
   fieldChoices.value = await api.get<Record<string, string[]>>(`${API}/fields`);
@@ -77,7 +77,7 @@ export const fieldFilters = computed<LeadFilter[]>(() =>
     })),
 );
 
-/* ---- Le journal des ventes : ce qu'ils y inscrivent, éteints compris ---------------------------------------------------- */
+/* ---- The sales audit log: what they record in it, disabled ones included ------------------------------------------------ */
 export const journal = computed<ModuleJournal>(() => {
   const all = Object.entries(status.value?.journals ?? {});
   const named = <T, R>(id: string, list: Record<string, T>, read: (value: T) => R) =>
@@ -104,10 +104,10 @@ export const exportApp = (id: string): void =>
     download: '',
   }).click();
 
-/** Un module reçu peut nommer une icône que cette version n'a pas */
+/** A received module may name an icon this version does not have */
 export const iconOf = (name: string | undefined): IconName => (isIcon(name) ? name : 'grid');
 
-/** La page la plus précise pour cette fin d'adresse, et ce qu'il en reste : « detail/12 » → detail, ['12'] */
+/** The most specific page for this end of address, and what is left of it: “detail/12” → detail, ['12'] */
 export function findPage(
   pages: readonly AppPage[],
   parts: readonly string[],
@@ -134,7 +134,7 @@ export function contextOf(id: string, part: Partial<FrameContext>): FrameContext
     ...part,
   };
 }
-/** Avant toute mise en ligne, un module n'a que ses valeurs de départ */
+/** Before any publishing, a module only has its starting values */
 export const draftSettings = (id: string, manifest: AppManifest | null): ModuleSettingValues => ({
   ...Object.fromEntries(
     (manifest?.settings ?? []).map(({ key, default: value }) => [key, value ?? '']),
@@ -142,7 +142,7 @@ export const draftSettings = (id: string, manifest: AppManifest | null): ModuleS
   ...moduleSettings<ModuleSettingValues>(id),
 });
 
-/** Où parle un module en ligne */
+/** Where a live module talks */
 export const liveUrl = (id: string): string => `${API}/live/${id}`;
 
 const PERMISSIONS: Record<CorePermission, string> = {
@@ -168,7 +168,7 @@ const PERMISSIONS: Record<CorePermission, string> = {
 };
 export const permissionText = (permission: CorePermission): string => PERMISSIONS[permission];
 
-/** Une demande écrite sur la page de création : l'éditeur l'envoie en s'ouvrant */
+/** A request written on the creation page: the editor sends it when it opens */
 export const pendingRequest: { id: string; text: string } = { id: '', text: '' };
 
 const EMPTY_WORDS = new Set(
@@ -176,7 +176,7 @@ const EMPTY_WORDS = new Set(
     ' ',
   ),
 );
-/** Un nom de travail tiré de la demande, qui fait aussi l'adresse ; l'IA choisit ensuite celui qui s'affiche */
+/** A working name drawn from the request, which also makes the address; the AI then chooses the one displayed */
 export function nameFrom(request: string): string {
   const words = request
     .split(/[^\p{L}\p{N}]+/u)

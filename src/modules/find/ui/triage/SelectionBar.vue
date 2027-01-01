@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Sous le tableau : ce qu'on fait de ceux qu'on a choisis, ou de tous ceux qui correspondent */
+/** Under the table: what to do with those selected, or with all those that match */
 import { computed } from 'vue';
 
 import { formatMoney, plural, tr } from '../../../../sdk/ui';
@@ -9,7 +9,7 @@ import { checkingCost } from '../words';
 
 const props = defineProps<{
   picked: DiscoveryItem[];
-  /** Rien de choisi : ceux qui correspondent, à garder d'un coup */
+  /** Nothing selected: the matching ones, to keep in one go */
   matching: DiscoveryItem[];
   search: DiscoverySearchDetail;
   active: boolean;

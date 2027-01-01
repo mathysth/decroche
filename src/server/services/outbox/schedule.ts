@@ -1,7 +1,7 @@
 /**
- * Créneaux d'envoi : jours ouvrés seulement, dans une fenêtre horaire (heure de Paris), plafond par boîte et
- * par jour avec montée en charge les premiers jours, envois étalés au hasard dans la fenêtre avec un écart minimal, et
- * répartition des prospects entre les boîtes. Fonctions pures (l'aléa est injecté), testées dans schedule.spec.ts.
+ * Sending slots: business days only, within a time window (Paris time), cap per mailbox and per day with a ramp-up over
+ * the first days, sendings spread at random within the window with a minimum gap, and distribution of leads across
+ * mailboxes. Pure functions (randomness is injected), tested in schedule.spec.ts.
  */
 
 import { clockTime, dayKey, zonedParts } from '../../../shared/zoned.js';
@@ -10,7 +10,7 @@ export { clockTime, dayKey };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** « HH:MM » → minutes depuis minuit ; null si illisible */
+/** “HH:MM” → minutes since midnight; null if unreadable */
 export function parseTime(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
   if (!match) return null;
@@ -29,29 +29,29 @@ export function addDays(key: string, days: number): string {
   return new Date(dayUtc(key) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Lundi à vendredi */
+/** Monday to Friday */
 export function isBusinessDay(key: string): boolean {
   const weekday = new Date(dayUtc(key)).getUTCDay();
   return weekday >= 1 && weekday <= 5;
 }
 
-/** Décalage du fuseau à cet instant, en millisecondes (heure locale − UTC) */
+/** Time zone offset at this instant, in milliseconds (local time − UTC) */
 function offsetMs(date: Date, timeZone: string): number {
   const p = zonedParts(date, timeZone);
   const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
   return asUtc - Math.floor(date.getTime() / 1000) * 1000;
 }
 
-/** Instant correspondant à `minutes` après minuit, heure locale du jour `key` dans le fuseau */
+/** Instant corresponding to `minutes` after midnight, local time of day `key` in the time zone */
 export function zonedTime(key: string, minutes: number, timeZone: string): Date {
   const guess = dayUtc(key) + minutes * 60_000;
   let result = guess - offsetMs(new Date(guess), timeZone);
-  // Second passage : l'heure d'été peut changer entre l'estimation et le résultat
+  // Second pass: daylight saving time can change between the estimate and the result
   result = guess - offsetMs(new Date(result), timeZone);
   return new Date(result);
 }
 
-/** Jours ouvrés entre `start` (compris) et `day` (exclu) : 0 le premier jour */
+/** Business days between `start` (included) and `day` (excluded): 0 on the first day */
 export function businessDayIndex(start: string, day: string): number {
   if (day <= start) return 0;
   let count = 0;
@@ -59,7 +59,7 @@ export function businessDayIndex(start: string, day: string): number {
   return count;
 }
 
-/** Plafond d'une boîte un jour donné : son plafond, limité par la montée en charge des premiers jours ouvrés */
+/** A mailbox's cap on a given day: its cap, limited by the ramp-up over the first business days */
 export function capForDay(input: {
   dailyCap: number;
   rampUp: readonly number[];
@@ -72,27 +72,27 @@ export function capForDay(input: {
 }
 
 export interface SlotInput {
-  /** Pas avant cet instant */
+  /** Not before this instant */
   earliest: Date;
   timeZone: string;
-  /** Fenêtre en minutes depuis minuit, heure locale */
+  /** Window in minutes since midnight, local time */
   windowStart: number;
   windowEnd: number;
   minGapMs: number;
-  /** Plafond de la boîte ce jour-là */
+  /** The mailbox's cap that day */
   capFor: (day: string) => number;
-  /** Envois déjà faits ou programmés pour la boîte ce jour-là */
+  /** Sendings already done or scheduled for the mailbox that day */
   taken: (day: string) => Date[];
-  /** Nombre aléatoire dans [0, 1) */
+  /** Random number in [0, 1) */
   random: () => number;
-  /** Jours explorés au plus (30 par défaut) */
+  /** Maximum days explored (30 by default) */
   maxDays?: number;
 }
 
 /**
- * Prochain créneau d'envoi : premier jour ouvré, à partir de `earliest`, où la boîte a encore de la place, à une heure
- * tirée au hasard dans ce qui reste de la fenêtre et à distance des autres envois de la boîte. null si rien dans
- * `maxDays` jours (plafond à 0, fenêtre vide).
+ * Next sending slot: first business day, from `earliest`, where the mailbox still has room, at a time drawn at random
+ * in what remains of the window and away from the mailbox's other sendings. null if nothing within `maxDays` days (cap
+ * at 0, empty window).
  */
 export function planSendTime(input: SlotInput): Date | null {
   if (input.windowEnd <= input.windowStart) return null;
@@ -114,7 +114,7 @@ export function planSendTime(input: SlotInput): Date | null {
   return null;
 }
 
-/** Instant dans la fenêtre d'un jour ouvré ? */
+/** Instant within the window of a business day? */
 export function insideWindow(
   at: Date,
   timeZone: string,
@@ -130,7 +130,7 @@ export function insideWindow(
   );
 }
 
-/** Boîte la moins chargée (e-mails programmés ou à venir), la plus ancienne à égalité : rotation des prospects */
+/** Least loaded mailbox (e-mails scheduled or upcoming), the oldest in case of a tie: lead rotation */
 export function pickMailbox<T extends { id: number; load: number }>(
   candidates: readonly T[],
 ): T | null {
@@ -145,7 +145,7 @@ export function pickMailbox<T extends { id: number; load: number }>(
   return best;
 }
 
-/** Montée en charge saisie « 5, 8, 11 » → [5, 8, 11] ; null si illisible */
+/** Ramp-up entered as “5, 8, 11” → [5, 8, 11]; null if unreadable */
 export function parseRampUp(value: string): number[] | null {
   const items = value
     .split(/[,;\s]+/)

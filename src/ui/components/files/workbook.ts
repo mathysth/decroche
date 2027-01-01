@@ -1,4 +1,4 @@
-/** Un fichier .xlsx lu dans le navigateur : ses feuilles, leurs textes et leurs liens. Ni macros ni calculs. */
+/** An .xlsx file read in the browser: its sheets, their text and their links. No macros or calculations. */
 import { safeUrl } from '../../../shared/safe-url';
 import { columnOf, formatOf, numberText, type CellFormat } from './cells';
 import { openZip } from './unzip';
@@ -12,20 +12,20 @@ export interface Cell {
 export interface Sheet {
   name: string;
   rows: (Cell | undefined)[][];
-  /** Il y en a plus que ce qu'on montre */
+  /** There are more than what we show */
   cut: boolean;
 }
 
 const MAX_ROWS = 1000;
 const MAX_COLUMNS = 100;
 
-/** Le préfixe des balises change d'un logiciel à l'autre */
+/** The tag prefix changes from one program to another */
 const all = (node: Document | Element, name: string) => [...node.getElementsByTagNameNS('*', name)];
 const attribute = (node: Element, name: string): string | null =>
   [...node.attributes].find(({ localName }) => localName === name)?.value ?? null;
 const relation = (node: Element): string | null =>
   [...node.attributes].find(({ name }) => /^\w+:id$/.test(name))?.value ?? null;
-/** Sans la prononciation que le japonais écrit au-dessus */
+/** Without the pronunciation that Japanese writes above */
 const textOf = (node: Element): string =>
   all(node, 't')
     .filter((text) => (text.parentNode as Element | null)?.localName !== 'rPh')
@@ -105,14 +105,14 @@ export async function readWorkbook(bytes: Uint8Array, locale: string): Promise<S
         if (text)
           cells[column] = {
             text,
-            // Un lien posé dans Excel, ou une adresse écrite telle quelle
+            // A link set in Excel, or an address written as is
             url: safeUrl((reference && links.get(reference)) || text),
             bold: style?.bold ?? false,
             number,
           };
       }
     }
-    // Une ligne vide au milieu compte ; à la fin, non
+    // An empty row in the middle counts; at the end, it doesn't
     while (rows.length && !rows.at(-1)?.some(Boolean)) rows.pop();
     sheets.push({
       name: attribute(node, 'name') ?? '',

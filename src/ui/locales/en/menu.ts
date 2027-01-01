@@ -1,11 +1,11 @@
-/** Les espaces du menu : les ouvrir, les ranger */
+/** The menu spaces: open them, arrange them */
 export const menu: Record<string, string> = {
-  // Espaces de départ
+  // Initial spaces
   Prospection: 'Prospecting',
   Suivi: 'Follow-up',
   Pilotage: 'Overview',
   Espace: 'Space',
-  // Le menu
+  // The menu
   Tout: 'All',
   'Tous les modules': 'All modules',
   'nouveau : {names}': 'new: {names}',
@@ -18,7 +18,7 @@ export const menu: Record<string, string> = {
   espace: 'space',
   tout: 'all everything',
   'espaces ordre renommer icône personnaliser': 'spaces order rename icon customise',
-  // Tout
+  // All
   Autres: 'Other',
   'Chercher un module': 'Search for a module',
   'Dans aucun espace': 'In no space',
@@ -28,7 +28,7 @@ export const menu: Record<string, string> = {
   'Dans ces espaces': 'In these spaces',
   '{name} est dans {space}': '{name} is in {space}',
   '{name} n’est plus dans {space}': '{name} is no longer in {space}',
-  // Ranger
+  // Arrange
   'Ranger le menu': 'Arrange the menu',
   'Menu, onglets et blocs': 'Menu, tabs and blocks',
   'espaces ordre ranger renommer cacher personnaliser disposition':
@@ -55,7 +55,7 @@ export const menu: Record<string, string> = {
   'L’espace {name} est supprimé. Ses pages restent dans Tout.':
     '{name} is deleted. Its pages are still in All.',
   'Enlever de cet espace': 'Take out of this space',
-  // Un espace, une page
+  // A space, a page
   'Nouvel espace': 'New space',
   'Créer l’espace': 'Create this space',
   'Rendez-vous, chantiers, caisse…': 'Meetings, job sites, till…',
@@ -71,7 +71,7 @@ export const menu: Record<string, string> = {
   'Les commerciaux': 'Salespeople',
   'Ça range le menu, ça ne ferme aucun accès : les autres gardent ses pages dans Tout.':
     'This tidies the menu, it doesn’t block any access: everyone else still has its pages in All.',
-  // Icônes
+  // Icons
   Cible: 'Target',
   Cœur: 'Heart',
   Graphique: 'Chart',

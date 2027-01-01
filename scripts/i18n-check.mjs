@@ -1,8 +1,8 @@
 /**
- * Traductions de l'interface : chaque texte passé à tr() ou plural() doit exister en anglais, avec les
- * mêmes repères et les mêmes espaces au bord. Le noyau a son dictionnaire (ui/locales/en.ts), chaque module le sien
- * (modules/<id>/ui/locales/en.ts), où vont aussi les textes de son manifeste. Échoue s'il en manque ou s'il y en a trop ;
- * `--list` affiche les textes manquants en JSON.
+ * UI translations: every text passed to tr() or plural() must exist in English, with the same placeholders and the same
+ * spaces at the edges. The core has its dictionary (ui/locales/en.ts), each module its own
+ * (modules/<id>/ui/locales/en.ts), where the texts of its manifest go too. Fails if any are missing or extra; `--list`
+ * prints the missing texts as JSON.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,7 @@ const unquote = (raw) =>
     .replace(/\\n/g, '\n')
     .replace(/\\(.)/g, '$1');
 
-/** Texte → premier fichier où il sert */
+/** Text → first file where it is used */
 function usedIn(folders) {
   const used = new Map();
   const files = folders
@@ -33,7 +33,7 @@ function usedIn(folders) {
     const add = (key) => used.set(key, file.slice(root.length + 1));
     for (const match of source.matchAll(new RegExp(`\\btr\\(\\s*(${STRING})`, 'g')))
       add(unquote(match[1]));
-    // plural(count, 'écart') : le singulier et le pluriel (« s » par défaut)
+    // plural(count, 'écart'): the singular and the plural (“s” by default)
     for (const match of source.matchAll(
       new RegExp(`\\bplural\\(\\s*[^'"]*?,\\s*(${STRING})(?:\\s*,\\s*(${STRING}))?`, 'g'),
     )) {
@@ -46,7 +46,7 @@ function usedIn(folders) {
 
 const load = (path) => import(pathToFileURL(join(root, path)).href);
 
-/** Textes d'un manifeste montrés à l'écran, traduits par trServer */
+/** Manifest texts shown on screen, translated by trServer */
 function manifestTexts({
   name,
   description,
@@ -74,7 +74,7 @@ function manifestTexts({
   ].filter(Boolean);
 }
 
-/** Étapes de l'IA déclarées par un module (`ai.steps`) : comment la page « Instructions » les dit */
+/** AI steps declared by a module (`ai.steps`): how the “Instructions” page words them */
 function stepTexts(path) {
   if (!existsSync(join(root, path))) return [];
   const [, steps = ''] =
@@ -92,7 +92,7 @@ const core = {
   en: (await load('ui/locales/en.ts')).en,
   enServer: (await load('ui/locales/en-server.ts')).enServer,
 };
-// tr(verb) dans next-action.ts
+// tr(verb) in next-action.ts
 for (const key of ['Appeler', 'Rappeler']) core.used.set(key, 'ui/next-action.ts');
 
 const modules = [];
@@ -113,14 +113,14 @@ for (const id of readdirSync(join(root, 'modules'))) {
   });
 }
 
-/** Ceux de `modules/`, dans le format de tout le monde : écrits en anglais avec t(), et leur français dans locales/fr.json */
+/** Those in `modules/`, in everyone's format: written in English with t(), with their French in locales/fr.json */
 const packed = readdirSync(join(root, '../modules')).map((id) => {
   const folder = join(root, '../modules', id);
   const used = new Map();
   for (const name of readdirSync(folder, { recursive: true }).map(String)) {
     if (!/\.(vue|js|ts)$/.test(name) || /\.spec\./.test(name)) continue;
     const source = readFileSync(join(folder, name), 'utf8');
-    // Les refus se lisent à l'écran aussi
+    // Refusals are read on screen too
     const said = '(?<![\\w.$])t\\(|new Error\\(';
     for (const match of source.matchAll(new RegExp(`(?:${said})\\s*(${STRING})`, 'g')))
       used.set(unquote(match[1]), `../modules/${id}/${name}`);
@@ -195,7 +195,7 @@ for (const { id, used, shown, fr } of packed) {
   for (const key of shown)
     if (fr[key] === undefined) missing.push([key, `../modules/${id}/module.json`]);
   noExtra(new Map([...used, ...shown.map((key) => [key, id])]), fr, `../modules/${id}`);
-  // Le serveur renvoie le français : deux textes qui s'y confondent n'auraient plus qu'un anglais
+  // The server returns French: two texts that merge there would be left with a single English one
   const french = new Map();
   for (const [key, text] of Object.entries(fr)) {
     const twin = french.get(text);
@@ -222,7 +222,7 @@ for (const [key, text] of [core, ...modules, ...packed].flatMap(
   const known = names(key);
   for (const name of names(text))
     if (!known.has(name)) problems.push(`Repère inconnu {${name}} : ${JSON.stringify(key)}`);
-  // Un repère oublié perd une valeur ; seuls les accords (« s », « part »…) peuvent disparaître
+  // A forgotten placeholder loses a value; only agreement endings (“s”, “part”…) may disappear
   for (const name of known)
     if (!names(text).has(name) && !/^(s|e|es|x|ent|a|ont|sont|nt|part)\d*$/.test(name))
       problems.push(`Repère oublié {${name}} : ${JSON.stringify(key)}`);

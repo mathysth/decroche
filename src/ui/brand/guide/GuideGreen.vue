@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Le vert : un seul bouton par écran. On le prouve par un jeu, puis on donne les six couleurs et leur contraste. */
+/** Green: a single button per screen. We prove it with a game, then give the six colors and their contrast. */
 import { computed, onUnmounted, ref } from 'vue';
 
 import { formatter } from '../../../shared/base';
@@ -28,7 +28,7 @@ onUnmounted(() => window.clearTimeout(shift));
 const fmt = formatter(currentLocale());
 const score = computed(() => {
   if (seconds.value === null) return '';
-  // Trop long : il lisait la page, pas les boutons
+  // Too long: they were reading the page, not the buttons
   if (seconds.value > 8) return tr('Trouvé.');
   const time = fmt.number(seconds.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return seconds.value < 1.95
@@ -62,7 +62,7 @@ const copy = (hex: string) => copyText(hex, tr('{value} copié', { value: hex })
         <p class="score" role="status">{{ score }}</p>
       </div>
       <div class="grid">
-        <!-- Il change de place par son ordre, sans être recréé : au clavier, il garde le focus -->
+        <!-- It changes place through its order, without being recreated: with the keyboard, it keeps focus -->
         <button type="button" :style="{ order: live }" :aria-label="tr('Appeler')" @click="found">
           <Handset :size="34" />
         </button>

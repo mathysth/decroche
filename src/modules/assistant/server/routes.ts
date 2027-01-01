@@ -1,4 +1,4 @@
-/** L'assistant : ses conversations, propres à chaque compte, et ses réponses envoyées au fil de l'écriture */
+/** The assistant: its conversations, private to each account, and its answers sent as they are written */
 import { setTimeout } from 'node:timers/promises';
 
 import {
@@ -73,7 +73,7 @@ routes.delete('/conversations/:id', (req, res) => {
   res.json(listConversations(account().id));
 });
 
-/** Comptes à qui l'assistant répond : une question à la fois */
+/** Accounts the assistant is answering: one question at a time */
 const busy = new Set<number>();
 
 routes.post('/conversations/:id/ask', async (req, res) => {
@@ -95,14 +95,14 @@ routes.post('/conversations/:id/ask', async (req, res) => {
     client = { id, name: name ?? website ?? `Client ${id}` };
   }
   assertBudgetAvailable();
-  // Celle qu'on vient d'arrêter met un instant à finir
+  // The one just stopped takes a moment to finish
   for (let wait = 0; busy.has(user.id) && wait < 20; wait += 1) await setTimeout(100);
   if (busy.has(user.id))
     throw new BadRequestError('Je réponds déjà à une question. Attends la fin, ou arrête-la.');
 
   busy.add(user.id);
   const stop = new AbortController();
-  // Onglet fermé ou bouton « Arrêter » : on ne paie pas la suite
+  // Tab closed or “Stop” button: we don't pay for the rest
   res.on('close', () => stop.abort());
   res.writeHead(200, {
     'content-type': 'text/event-stream; charset=utf-8',
@@ -112,7 +112,7 @@ routes.post('/conversations/:id/ask', async (req, res) => {
   const send = (event: AssistantEvent) => {
     if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(event)}\n\n`);
   };
-  // Pendant qu'il réfléchit, rien ne s'écrit : sans signe de vie, un relais pourrait couper
+  // While it thinks, nothing is written: with no sign of life, a proxy could cut the connection
   const alive = setInterval(() => res.write(': ok\n\n'), 15_000);
   try {
     const turnId = startTurn(conversationId, body.question);
@@ -132,7 +132,7 @@ routes.post('/conversations/:id/ask', async (req, res) => {
       send,
     });
   } catch (error) {
-    // La réponse a commencé : il n'y a plus de statut HTTP à donner. L'interface relit la conversation.
+    // The answer has started: there is no HTTP status left to give. The UI reloads the conversation.
     console.error('[assistant]', error);
   } finally {
     clearInterval(alive);
@@ -158,7 +158,7 @@ routes.patch('/turns/:id/actions/:index', (req, res) => {
   res.json({ ok: true });
 });
 
-/** L'action d'un module, acceptée d'un clic : elle tourne avec le compte de la personne */
+/** A module's action, accepted with one click: it runs with the person's account */
 routes.post('/actions/run', async (req, res) => {
   const { module, action, input } = parseBody(
     z.object({
@@ -175,7 +175,7 @@ routes.post('/actions/run', async (req, res) => {
   res.json({ ok: true });
 });
 
-/** « Garder la liste » : ces clients-là, comme une recherche dans les fiches */
+/** “Keep the list”: those clients, like a search in the records */
 routes.post('/lists', (req, res) => {
   const { name, clients } = parseBody(
     z.object({

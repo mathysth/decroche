@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Remplacer toute la base. Une copie d'avant croit devoir encore envoyer des e-mails partis depuis : on le dit, et le
- * serveur met les envois en pause en même temps qu'il remplace la base, sauf avis contraire.
+ * Replace the whole database. An earlier copy thinks it still has to send e-mails that have gone out since: we say so,
+ * and the server pauses sending at the same time as it replaces the database, unless told otherwise.
  */
 import { computed, ref } from 'vue';
 
@@ -12,7 +12,7 @@ import UiField from '../../components/UiField.vue';
 import UiCheckbox from '../../components/ui/UiCheckbox.vue';
 
 defineProps<{
-  /** Ce qu'il y aura à la place */
+  /** What will be there instead */
   hint: string;
   restore: (pause: boolean) => Promise<void>;
 }>();

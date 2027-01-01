@@ -6,7 +6,7 @@ import { contractsToRecords } from './migrate-contracts.js';
 import { documentsToFiles } from './migrate-documents.js';
 import { inboxToCore } from './migrate-inbox.js';
 
-/** Aucune table ne se crée à la demande : les données de tous les modules écrits ici sont dans `builder_records` */
+/** No table is created on demand: the data of all modules written here is in `builder_records` */
 export const migrations: ModuleMigration[] = [
   `
   CREATE TABLE builder_apps (
@@ -85,8 +85,8 @@ export const migrations: ModuleMigration[] = [
   CREATE INDEX idx_builder_logs_app ON builder_logs(app_id, id);
   `,
   /*
-   * Dépenses et Appels passés deviennent des modules comme les autres (modules/). Les dépenses rejoignent `builder_records` ;
-   * leur ancienne table reste telle quelle, pour revenir en arrière. Le menu garde leurs pages là où on les a rangées.
+   * Expenses and Calls made become modules like any other (modules/). Expenses move to `builder_records`; their old
+   * table stays as it is, so we can go back. The menu keeps their pages where they were put.
    */
   `
   ALTER TABLE builder_apps ADD COLUMN shipped_hash TEXT;
@@ -107,7 +107,7 @@ export const migrations: ModuleMigration[] = [
     WHERE key = 'layout' OR key LIKE 'layout.user.%';
   `,
   competitorsToRecords,
-  // Une donnée qui parle d'une vente s'efface avec elle, module éteint compris
+  // A piece of data about a sale is erased with it, disabled module included
   `
   ALTER TABLE builder_records ADD COLUMN sale_id INTEGER REFERENCES sales(id) ON DELETE CASCADE;
   CREATE INDEX idx_builder_records_sale ON builder_records(sale_id);

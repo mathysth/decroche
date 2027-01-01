@@ -1,6 +1,6 @@
 /**
- * Envoi automatique : page « À envoyer » (file à valider, e-mails programmés, derniers envois), réglages de
- * l'envoi, boîtes d'envoi (ajout, test, e-mail de test), séquences (arrêt) et relève des boîtes.
+ * Automatic sending: “To send” page (queue to approve, scheduled e-mails, latest sends), sending settings, sending
+ * mailboxes (add, test, test e-mail), sequences (stopping) and mailbox checking.
  */
 import { Router } from 'express';
 import { z } from 'zod';
@@ -54,8 +54,8 @@ export const outboxRouter = Router();
 const Ids = z.object({ ids: z.array(z.number().int().positive()).min(1).max(500) });
 
 /**
- * Un commercial ne voit et ne valide que les e-mails de ses prospects ; réglages de l'envoi, relève et boîtes
- * d'envoi sont réservés aux administrateurs. Après une action, la page est renvoyée avec le même périmètre.
+ * A salesperson only sees and approves the e-mails of their own leads; sending settings, mailbox checking and sending
+ * mailboxes are admin-only. After an action, the page is returned with the same scope.
  */
 const scopedOutbox = () => outboxResponse(salesScope());
 
@@ -72,14 +72,14 @@ outboxRouter.put('/settings', requireAdmin, (req, res) => {
   res.json(scopedOutbox());
 });
 
-/** Met des prospects dans la file « À envoyer » (premier e-mail à valider) */
+/** Puts leads in the “To send” queue (first e-mail to approve) */
 outboxRouter.post('/enqueue', async (req, res) => {
   const { ids } = parseBody(Ids, req.body);
   assertLeadsAccess(ids);
   res.json(await enqueueLeads(ids));
 });
 
-/** Valide des e-mails de la file : boîte choisie par rotation, premier créneau, relances automatiques ensuite */
+/** Approves e-mails from the queue: mailbox picked by rotation, first slot, then automatic follow-ups */
 outboxRouter.post('/approve', async (req, res) => {
   const { ids } = parseBody(Ids, req.body);
   assertOutgoingAccess(ids);
@@ -100,7 +100,7 @@ outboxRouter.post('/emails/:id/retry', (req, res) => {
   res.json(scopedOutbox());
 });
 
-/** Arrête une séquence depuis la fiche du prospect */
+/** Stops a sequence from the lead's record */
 outboxRouter.post('/sequences/:id/stop', (req, res) => {
   const id = idParam(req);
   assertSequenceAccess(id);
@@ -108,7 +108,7 @@ outboxRouter.post('/sequences/:id/stop', (req, res) => {
   res.json(leadDetail(sequence.lead_id));
 });
 
-/** Savoir ou non s'il ouvre les prochains e-mails de la suite */
+/** Whether or not to know if they open the next e-mails of the sequence */
 outboxRouter.put('/sequences/:id/tracking', (req, res) => {
   const id = idParam(req);
   assertSequenceAccess(id);
@@ -117,7 +117,7 @@ outboxRouter.put('/sequences/:id/tracking', (req, res) => {
   res.json(leadDetail(getSequenceRow(id)!.lead_id));
 });
 
-/** Allume les relances d'un client dont le premier e-mail est déjà parti */
+/** Turns on follow-ups for a client whose first e-mail has already gone out */
 outboxRouter.post('/leads/:id/follow-ups', async (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
@@ -126,7 +126,7 @@ outboxRouter.post('/leads/:id/follow-ups', async (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Réponse traitée : le prospect quitte « Réponses à traiter » */
+/** Reply handled: the lead leaves “Replies to handle” */
 outboxRouter.post('/leads/:id/reply-handled', (req, res) => {
   const id = idParam(req);
   getLeadRow(id);
@@ -135,14 +135,14 @@ outboxRouter.post('/leads/:id/reply-handled', (req, res) => {
   res.json(leadDetail(id));
 });
 
-/** Relève les boîtes tout de suite */
+/** Checks the mailboxes right away */
 outboxRouter.post('/poll', requireAdmin, async (_req, res) => {
   res.json(await pollMailboxes());
 });
 
-// ---- Boîtes d'envoi (admin) ------------------------------------------------------------------------------------
+// ---- Sending mailboxes (admin) ------------------------------------------------------------------------------------
 
-/** Pour l'aperçu d'un e-mail, que tout le monde voit ; à part, car une signature peut contenir une image */
+/** For the preview of an e-mail, which everyone sees; separate, because a signature can contain an image */
 outboxRouter.get('/signatures/:id', (req, res) => {
   const row = getMailboxRow(idParam(req));
   if (!row) throw new NotFoundError('Boîte introuvable');
@@ -202,7 +202,7 @@ outboxRouter.patch('/mailboxes/:id', (req, res) => {
   res.json(scopedOutbox());
 });
 
-/** L'adresse d'où la personne connectée écrit par défaut ; ne change rien pour les autres */
+/** The address the signed-in person writes from by default; changes nothing for others */
 outboxRouter.put('/mailboxes/:id/preferred', (req, res) => {
   const id = idParam(req);
   const { preferred } = parseBody(z.object({ preferred: z.boolean() }), req.body);
@@ -211,7 +211,7 @@ outboxRouter.put('/mailboxes/:id/preferred', (req, res) => {
   res.json(scopedOutbox());
 });
 
-/** Supprime une boîte : ses séquences en cours s'arrêtent (les relances partent toujours de la même boîte) */
+/** Deletes a mailbox: its ongoing sequences stop (follow-ups always go out from the same mailbox) */
 outboxRouter.delete('/mailboxes/:id', (req, res) => {
   const id = idParam(req);
   if (!getMailboxRow(id)) throw new NotFoundError('Boîte introuvable');
@@ -234,7 +234,7 @@ outboxRouter.post('/mailboxes/:id/test-email', async (req, res) => {
   res.json(await sendTestEmail(idParam(req), to));
 });
 
-/** L'e-mail de test a-t-il été ouvert ; `message` est rendu à l'envoi, seul celui qui l'a envoyé le connaît */
+/** Whether the test e-mail was opened; `message` is returned on sending, only the person who sent it knows it */
 outboxRouter.get('/mailboxes/:id/test-email', (req, res) => {
   const { message } = parseBody(z.object({ message: z.string().min(1).max(300) }), req.query);
   const opens = opensByMessageId([message]).get(message);

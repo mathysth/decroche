@@ -1,7 +1,7 @@
 /**
- * Clé qui chiffre ce qu'on garde de secret dans la base (clés d'API, mots de passe des boîtes). Donnée par
- * ENCRYPTION_KEY (ou MAILBOX_ENCRYPTION_KEY, l'ancien nom) ; sinon créée une fois à côté de la base, dans un fichier que
- * seul le serveur lit. Elle n'est dans aucune sauvegarde : une base copiée seule ne livre rien.
+ * Key that encrypts the secrets we keep in the database (API keys, mailbox passwords). Given by ENCRYPTION_KEY (or
+ * MAILBOX_ENCRYPTION_KEY, the old name); otherwise created once next to the database, in a file only the server reads.
+ * It is in no backup: a database copied on its own reveals nothing.
  */
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ export function storedEncryptionKey(dataDir: string): string {
   }
   mkdirSync(dataDir, { recursive: true });
   try {
-    // wx : si un autre processus vient de la créer, la sienne reste
+    // wx: if another process has just created it, theirs stays
     writeFileSync(path, `${randomBytes(32).toString('hex')}\n`, { mode: 0o600, flag: 'wx' });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;

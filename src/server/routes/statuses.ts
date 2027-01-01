@@ -1,6 +1,6 @@
 /**
- * Statuts des prospects : lecture pour tous les comptes, changements par l'admin (page Statuts).
- * Les vues de chaque compte suivent : un statut ajouté a sa vue, renommé elle est renommée, supprimé elle disparaît.
+ * Lead statuses: read by all accounts, changed by the admin (Statuses page). Each account's views follow: an added
+ * status gets its view, a renamed one has it renamed, a deleted one loses it.
  */
 import { Router } from 'express';
 import { z } from 'zod';
@@ -26,7 +26,7 @@ export const statusesRouter = Router();
 const Label = z.string().trim().min(1, 'Donne un nom au statut.').max(40);
 const Color = z.string().regex(HEX_COLOR, 'Couleur invalide');
 
-/** Les nombres de prospects couvrent toutes les fiches : seulement pour l'admin (page Statuts) */
+/** Lead counts cover all records: for the admin only (Statuses page) */
 function payload() {
   return { statuses: listStatuses(), counts: salesScope() === null ? statusLeadCounts() : {} };
 }
@@ -78,7 +78,7 @@ statusesRouter.patch('/:key', requireAdmin, (req, res) => {
   res.json(payload());
 });
 
-/** Suppression avec remplaçant (POST : le client n'envoie pas de corps avec DELETE) */
+/** Deletion with a replacement (POST: the client sends no body with DELETE) */
 statusesRouter.post('/:key/delete', requireAdmin, (req, res) => {
   const key = String(req.params.key);
   const { replacement } = parseBody(

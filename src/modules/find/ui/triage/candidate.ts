@@ -1,21 +1,21 @@
-/** Ce qu'on lit d'un candidat pour décider. Pur, testé dans candidate.spec.ts. */
+/** What we read about a candidate to decide. Pure, tested in candidate.spec.ts. */
 import { displayPhone, kindLabel, OTHER_KIND, safeUrl, tr } from '../../../../sdk/ui';
 import type { DiscoveryCriterionResult, DiscoveryItem } from '../../shared/types';
 import { shortCriterion } from './verdict';
 
-/** Numéro qu'on peut appeler, au format international s'il est lisible ; null s'il manque ou s'il est invalide */
+/** Number that can be called, in international format if readable; null if missing or invalid */
 export const phoneOf = ({ phone, checks }: Pick<DiscoveryItem, 'phone' | 'checks'>) =>
   phone && checks?.phone.status !== 'invalid' ? (checks?.phone.e164 ?? phone) : null;
 
-/** Adresse où on peut écrire ; null si elle manque ou si personne ne reçoit derrière */
+/** Address you can write to; null if missing or if nobody receives mail behind it */
 export const emailOf = ({ email, checks }: Pick<DiscoveryItem, 'email' | 'checks'>) =>
   email && !['invalid', 'no_mx'].includes(checks?.email.status ?? 'valid') ? email : null;
 
-/** Liens venus du web : http(s) seulement */
+/** Links from the web: http(s) only */
 export const safeLinks = (urls: readonly string[]): string[] =>
   urls.flatMap((url) => safeUrl(url) ?? []);
 
-/** « Lieu à Lyon » */
+/** “Venue in Lyon” */
 export function placeOf({ entityType, city }: Pick<DiscoveryItem, 'entityType' | 'city'>): string {
   const kind =
     entityType &&
@@ -24,27 +24,27 @@ export function placeOf({ entityType, city }: Pick<DiscoveryItem, 'entityType' |
   return kind || city || tr('Ville inconnue');
 }
 
-/** Un nom et ce qu'on en sait : « Vu d'abord sur », puis des pages */
+/** A name and what we know about it: “First seen on”, then pages */
 export interface Fact {
   label: string;
   parts: { text: string; href: string | null }[];
 }
-/** Vide quand il n'y a rien à dire */
+/** Empty when there is nothing to say */
 export const textFact = (label: string, text: string | null | undefined): Fact[] =>
   text ? [{ label, parts: [{ text, href: null }] }] : [];
 
 export interface CriterionRow {
-  /** Tel que tu l'as écrit ; un nom court pour ceux qu'on vérifie toujours (« Dans la zone demandée ») */
+  /** As you wrote it; a short name for those we always verify (“In the requested area”) */
   label: string;
   verdict: DiscoveryCriterionResult['verdict'];
   evidence: string;
   links: string[];
-  /** Vérifié pour toutes les recherches : sans surprise quand la réponse est oui */
+  /** Verified for every search: no surprise when the answer is yes */
   usual: boolean;
 }
 const ORDER = { no: 0, unclear: 1, yes: 2 } as const;
 
-/** Les critères et leur preuve, ce qui coince d'abord, puis ce que tu as demandé, puis ce qu'on vérifie toujours */
+/** The criteria and their evidence, what's in the way first, then what you asked for, then what we always verify */
 export function criteriaRows(item: Pick<DiscoveryItem, 'criteria' | 'mandatory'>): CriterionRow[] {
   const row = (result: DiscoveryCriterionResult, usual: boolean): CriterionRow => ({
     label: usual ? shortCriterion(result.criterion) : result.criterion,
@@ -59,7 +59,7 @@ export function criteriaRows(item: Pick<DiscoveryItem, 'criteria' | 'mandatory'>
   ].sort((a, b) => ORDER[a.verdict] - ORDER[b.verdict]);
 }
 
-/** Tout ce qu'il faut pour le contacter, à coller ailleurs */
+/** Everything needed to contact them, to paste elsewhere */
 export const contactText = (item: DiscoveryItem): string =>
   [
     item.name,

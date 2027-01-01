@@ -1,4 +1,4 @@
-/** Conversations avec l'assistant : chaque compte ne voit que les siennes */
+/** Conversations with the assistant: each account sees only its own */
 import { db, NotFoundError, nowIso, transaction } from '../../../sdk/server.js';
 import type {
   AssistantAction,
@@ -21,10 +21,10 @@ interface TurnRow {
   created_at: string;
 }
 
-/** Réponses en cours dans ce programme : une autre laissée « en cours » a été coupée par un redémarrage */
+/** Answers in progress in this program: any other one left “in progress” was cut off by a restart */
 const running = new Set<number>();
 
-/** Avant que chaque module dise ce qu'il sait faire, une dépense avait son action à elle */
+/** Before each module declared what it can do, an expense had its own action */
 interface OldExpense {
   type: 'add_expense';
   name: string;
@@ -138,7 +138,7 @@ export function startTurn(conversationId: number, question: string): number {
 const readTurn = (id: number) =>
   db().prepare('SELECT * FROM assistant_turns WHERE id = ?').get(id) as TurnRow | undefined;
 
-/** Null : la conversation a été supprimée pendant la réponse */
+/** Null: the conversation was deleted during the answer */
 export function finishTurn(
   id: number,
   end: Pick<AssistantTurn, 'answer' | 'steps' | 'actions' | 'error' | 'costUsd'> & {
@@ -164,7 +164,7 @@ export function finishTurn(
   return row ? toTurn(row) : null;
 }
 
-/** Ce qu'une action proposée est devenue */
+/** What became of a proposed action */
 export function settleAction(
   userId: number,
   turnId: number,

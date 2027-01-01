@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** « Code » : les fichiers du module et celui qu'on écrit. Tout s'enregistre au fil de la frappe, l'aperçu suit. */
+/** “Code”: the module's files and the one being written. Everything saves as you type, and the preview follows. */
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 
 import {
@@ -31,7 +31,7 @@ const paths = computed(() =>
       a.localeCompare(b),
   ),
 );
-/** La première page, ce qu'on vient changer le plus souvent */
+/** The first page, what people come to change most often */
 const first = () =>
   draft.value?.manifest?.pages[0]?.file ??
   draft.value?.manifest?.client?.file ??
@@ -59,7 +59,7 @@ watch(paths, (all) => {
 
 const set = (text: string) => change({ ...files.value, [open.value]: text });
 
-/* ---- Fichiers ---- */
+/* ---- Files ------- */
 const naming = ref<{ from: string | null; path: string } | null>(null);
 const badName = computed(() => {
   const path = naming.value?.path.trim() ?? '';
@@ -118,7 +118,7 @@ async function act(key: string): Promise<void> {
   }
 }
 
-/* ---- Erreurs ---- */
+/* ---- Errors ----- */
 const errors = computed(() => draft.value?.errors ?? []);
 const jump = ref<{ line: number } | null>(null);
 function show({ file, line }: { file: string; line: number | null }): void {

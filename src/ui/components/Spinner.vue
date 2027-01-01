@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un anneau qui tourne : quelque chose est en cours. Purement visuel, le texte à côté dit quoi. */
+/** A spinning ring: something is in progress. Purely visual, the text next to it says what. */
 withDefaults(defineProps<{ size?: number }>(), { size: 18 });
 </script>
 

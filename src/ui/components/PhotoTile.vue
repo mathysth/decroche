@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Vignette d'une photo d'un client : clic pour l'ouvrir en grand (PhotoViewer), et sous la photo d'où elle
- * vient (« Leur site, page Accueil »…) avec, si on le sait, la pastille d'un module. Le slot se
- * pose dans le coin de la photo : une case à cocher, par exemple.
+ * Thumbnail of a client's photo: click to open it full size (PhotoViewer), and under the photo where it comes from
+ * (“Their site, Home page”…) with, if known, a module's pill. The slot goes in the corner of the photo: a checkbox, for
+ * example.
  */
 import { computed, ref } from 'vue';
 
@@ -13,11 +13,11 @@ import { tr } from '../../shared/i18n';
 
 const props = defineProps<{
   photo: ViewerPhoto;
-  /** Remplace la pastille des modules : « Pas envoyée », « Pas passée »… */
+  /** Replaces the modules' pill: “Not sent”, “Not passed”… */
   status?: { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } | null;
-  /** La photo seule, sans légende ni pastille d'office */
+  /** The photo alone, with no caption or pill by default */
   plain?: boolean;
-  /** Pas retenue : la photo s'efface */
+  /** Not selected: the photo fades out */
   off?: boolean;
 }>();
 const emit = defineEmits<{ open: [] }>();

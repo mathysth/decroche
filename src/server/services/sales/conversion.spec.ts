@@ -8,7 +8,7 @@ import { convertPayer, revertUnpaid } from './conversion.js';
 
 const statusOf = (leadId: number) => getLeadRow(leadId).status;
 
-/** Un client, ses paiements */
+/** One client, their payments */
 function client(status: LeadStatus, payments = 1) {
   const leadId = insertLead({
     name: 'Studio',

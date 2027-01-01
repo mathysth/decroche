@@ -8,7 +8,7 @@ export const manifest: ModuleManifest = {
   version: '1.0.0',
   author: 'Décroche',
   category: 'manage',
-  // Les modules livrés avec Décroche tournent sur lui
+  // The modules shipped with Décroche run on it
   always: true,
   uses: ['find'],
   settings: [

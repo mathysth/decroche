@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ligne de réglage avec un champ : Entrée, un clic ailleurs ou quitter la page enregistre ; Échap remet la valeur d'avant.
- * Une valeur refusée ne se perd jamais en silence : si la page n'est plus là pour le montrer, un message le dit.
+ * Settings row with a field: Enter, a click elsewhere or leaving the page saves; Esc restores the previous value. A
+ * refused value is never silently lost: if the page is no longer there to show it, a message says so.
  */
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
@@ -15,14 +15,14 @@ const props = withDefaults(
     label: string;
     hint?: string;
     value: string;
-    /** Écrit après le champ : « jours », « % » */
+    /** Written after the field: “days”, “%” */
     unit?: string;
     type?: 'text' | 'time';
     inputmode?: 'text' | 'numeric' | 'decimal';
     maxlength?: number;
-    /** Un nom plutôt qu'un nombre : champ large */
+    /** A name rather than a number: wide field */
     wide?: boolean;
-    /** Lance une erreur pour refuser : elle s'affiche sous le nom et la saisie reste */
+    /** Throws an error to refuse: it is shown under the name and the input stays */
     save: (text: string) => Promise<void>;
   }>(),
   { type: 'text', inputmode: 'numeric' },
@@ -48,7 +48,7 @@ async function commit(): Promise<void> {
   try {
     await props.save(text);
     toast(tr('C’est noté'));
-    // La valeur enregistrée peut s'écrire autrement que la saisie (« 20.0 » → « 20 »)
+    // The saved value may be written differently from the input (“20.0” → “20”)
     await nextTick();
     reset();
   } catch (e) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Un client : tout ce qui s'est passé, ce qui est prévu, et de quoi appeler, écrire ou noter, au même endroit.
- * L'en-tête dit qui c'est et où on en est ; un clic sur son nom ouvre ses infos.
+ * A client: everything that happened, what is planned, and a way to call, write or note, in the same place. The header
+ * says who they are and where things stand; a click on their name opens their details.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -48,7 +48,7 @@ import { contactsText, factsOf } from './words';
 
 const props = defineProps<{
   id: number;
-  /** Une de ses pages, à la place de la conversation */
+  /** One of their pages, in place of the conversation */
   page?: string | null;
 }>();
 
@@ -56,7 +56,7 @@ const route = useRoute();
 const router = useRouter();
 const ctx = useLeadContext(toRef(props, 'id'), () => void router.push('/clients'));
 const { lead, busy, loadError, gone } = ctx;
-/** Ligne de la liste : de quoi afficher l'en-tête avant que la fiche arrive */
+/** List row: enough to show the header before the record arrives */
 const summary = computed(
   () => lead.value ?? leads.value.find((item) => item.id === props.id) ?? null,
 );
@@ -77,7 +77,7 @@ const viewingNotes = computed(() => props.page === 'notes');
 const viewingMail = computed(() => !props.page && route.query.tab === 'mail');
 const mailPath = computed(() => ({ path: discussion.value, query: { tab: 'mail' } }));
 
-/* ---- Où on en est --------------------------------------------------------------------------------------------------- */
+/* ---- Where things stand --------------------------------------------------------------------------------------------- */
 const { toggleStatus } = useGestures();
 const current = computed(() => (summary.value ? statusesOf(summary.value) : []));
 const stages = computed<MenuItem[]>(() =>
@@ -92,7 +92,7 @@ function pickStatus(status: string): void {
   if (summary.value) void toggleStatus(summary.value, status);
 }
 
-/* ---- Appeler, écrire, noter ----------------------------------------------------------------------------------------- */
+/* ---- Call, write, note ---------------------------------------------------------------------------------------------- */
 const composer = ref<InstanceType<typeof Composer> | null>(null);
 const blocked = computed(() => !!lead.value?.blockedBy.length);
 const phones = computed(() => {
@@ -101,7 +101,7 @@ const phones = computed(() => {
   return first ? [first] : [];
 });
 const phone = computed(() => phones.value[0] ?? null);
-/** Plusieurs numéros : à qui est chacun, avant de composer */
+/** Several numbers: whose each one is, before dialing */
 const numbers = computed<MenuItem[]>(() =>
   phones.value.map(({ dial: key, label, name: whose, hint }) => ({
     key,
@@ -110,7 +110,7 @@ const numbers = computed<MenuItem[]>(() =>
   })),
 );
 const onCall = computed(() => isOnCall(props.id));
-/** Un autre appel attend d'être noté */
+/** Another call is waiting to be logged */
 const otherCall = computed(() => toNote.value.some((form) => form.leadId !== props.id));
 function dial(number = phone.value): void {
   if (!summary.value || !number || blocked.value || onCall.value) return;
@@ -131,7 +131,7 @@ async function note(): Promise<void> {
   void composer.value?.note();
 }
 defineExpose({ dial, write, note });
-/** `?write=mail`, depuis la page d'un module : le message s'ouvre, prêt à relire */
+/** `?write=mail`, from a module's page: the message opens, ready to reread */
 watch(
   () => !!lead.value && route.query.write !== undefined,
   async (wanted) => {
@@ -142,7 +142,7 @@ watch(
   { immediate: true, flush: 'post' },
 );
 
-/* ---- La suite ------------------------------------------------------------------------------------------------------- */
+/* ---- What comes next ------------------------------------------------------------------------------------------------ */
 const isDue = () => dueLeads.value.some(({ id }) => id === props.id);
 const wasDue = isDue();
 const mailed = ref(false);
@@ -152,24 +152,24 @@ watch(
   (count) => (callsAtFirst.value ??= count ?? null),
   { immediate: true },
 );
-/** On vient de s'occuper de lui : la suite de la liste est à un clic */
+/** We just took care of them: the rest of the list is one click away */
 const next = computed(() => {
   const called = (lead.value?.calls.length ?? 0) > (callsAtFirst.value ?? Infinity);
   if (!mailed.value && !called && !(wasDue && !isDue())) return null;
-  // Le même que « Suivant », en haut
+  // The same as “Next”, at the top
   const place = placeOf(props.id);
   return place?.leads[place.at + 1] ?? nextAfter(props.id);
 });
-/** On regarde quelqu'un d'autre au milieu d'une série d'appels : elle attend */
+/** Looking at someone else in the middle of a call series: it waits */
 const paused = computed(() => {
   const step = runStep.value;
   if (!step || run.value!.steps.some(({ id }) => id === props.id)) return null;
   return leads.value.find(({ id }) => id === step.id) ?? null;
 });
-/** Rien ne s'ajoute pendant un appel : ce qu'on note mène déjà à la suite */
+/** Nothing is added during a call: what is noted already leads to what comes next */
 const onward = computed(() => (onCall.value ? null : (paused.value ?? next.value)));
 
-/* ---- À savoir ------------------------------------------------------------------------------------------------------- */
+/* ---- Good to know --------------------------------------------------------------------------------------------------- */
 const pinned = ref<string | null>(null);
 const pinEditor = ref<InstanceType<typeof RichTextEditor> | null>(null);
 async function editPin(): Promise<void> {
@@ -185,11 +185,11 @@ async function savePin(): Promise<void> {
   const saved = await ctx.act('notes', () =>
     api.patch<LeadDetail>(`/leads/${props.id}`, { notes: text }),
   );
-  // Refusé par le serveur : ce qui est écrit reste sous les yeux
+  // Refused by the server: what is written stays in view
   if (!saved) pinned.value = text;
 }
 
-/* ---- Le reste ------------------------------------------------------------------------------------------------------- */
+/* ---- The rest ------------------------------------------------------------------------------------------------------- */
 const BACK: Record<Display, string> = {
   chats: tr('Revenir à la liste'),
   steps: tr('Revenir aux étapes'),
@@ -247,16 +247,16 @@ async function pick(key: string): Promise<void> {
   else void router.push(`/clients/${props.id}/${key}`);
 }
 
-/* ---- Le fil reste en bas -------------------------------------------------------------------------------------------- */
+/* ---- The thread stays at the bottom --------------------------------------------------------------------------------- */
 const scroller = ref<HTMLElement | null>(null);
 const flow = ref<HTMLElement | null>(null);
-/** On lit plus haut : rien ne bouge. Sinon le dernier message reste visible quand la place change. */
+/** Reading higher up: nothing moves. Otherwise the last message stays visible when the space changes. */
 let atBottom = true;
 function toBottom(): void {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight;
 }
 function onScroll(): void {
-  // Le dernier défilement arrive parfois quand la conversation est déjà fermée
+  // The last scroll sometimes arrives when the conversation is already closed
   if (!scroller.value) return;
   const { scrollHeight, scrollTop, clientHeight } = scroller.value;
   atBottom = scrollHeight - scrollTop - clientHeight < 48;
@@ -379,7 +379,7 @@ const reading = computed(
     />
   </header>
 
-  <!-- Ce qui est prévu ne dépend pas de la vue ouverte : un e-mail à écrire se voit aussi dans l'historique -->
+  <!-- What is planned does not depend on the open view: an email to write also shows in the history -->
   <PlanBar v-if="lead && !gone && (!page || page === 'info')" @write="write" />
 
   <EmptyState
@@ -534,7 +534,7 @@ const reading = computed(
   min-height: 0;
 }
 
-/* L'ombre de l'appel en cours ne déborde pas sur la liste */
+/* The shadow of the ongoing call does not spill onto the list */
 .talk {
   overflow: clip;
 }
@@ -622,7 +622,7 @@ const reading = computed(
   min-width: 0;
 }
 
-/* Le principal se lit toujours en entier */
+/* The main one is always read in full */
 .one:first-child {
   flex: none;
 }
@@ -673,7 +673,7 @@ button.pin:hover {
   color: var(--muted);
 }
 
-/* Trois lignes au plus : le reste se lit en cliquant */
+/* Three lines at most: the rest is read by clicking */
 .pin > :deep(.rich-text) {
   display: -webkit-box;
   overflow: hidden;
@@ -691,7 +691,7 @@ button.pin:hover {
   min-height: 100%;
 }
 
-/* Une conversation courte se pose en bas, près de ce qu'on écrit */
+/* A short conversation sits at the bottom, near where you write */
 .flow > :deep(:first-child) {
   margin-top: auto;
 }
@@ -786,7 +786,7 @@ button.pin:hover {
     font-size: 17px;
   }
 
-  /* Sous son nom : il reste la place d'appeler */
+  /* Under their name: there is still room to call */
   .stage {
     position: absolute;
     bottom: 6px;

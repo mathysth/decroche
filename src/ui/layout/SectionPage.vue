@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Page d'une section : un titre, une phrase, puis le contenu. C'est elle qui défile. */
+/** Page of a section: a title, a sentence, then the content. It is what scrolls. */
 import { inject } from 'vue';
 
 import Icon from '../components/Icon.vue';
@@ -7,11 +7,11 @@ import { SECTION } from './layout';
 
 defineProps<{
   title: string;
-  /** Une phrase qui dit à quoi sert la page ; rien si le titre suffit */
+  /** A sentence saying what the page is for; nothing if the title is enough */
   text?: string;
-  /** Page d'un niveau au-dessus dans la section (un concurrent → « Concurrents ») */
+  /** Page one level up in the section (a competitor → “Competitors”) */
   back?: { to: string; label: string };
-  /** Texte et réglages : 780 px ; tableaux et graphiques : 1160 px */
+  /** Text and settings: 780 px; tables and charts: 1160 px */
   wide?: boolean;
 }>();
 

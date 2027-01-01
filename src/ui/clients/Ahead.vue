@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * La suite avec un client, en bas du fil : une réponse à donner, la série de messages, ou de quoi reprendre
- * contact. L'appel et l'e-mail prévus sont en haut, dans PlanBar.
+ * What comes next with a client, at the bottom of the thread: a reply to give, the message series, or a way to get back
+ * in touch. The planned call and email are at the top, in PlanBar.
  */
 import { computed, ref } from 'vue';
 
@@ -31,7 +31,7 @@ import { dayInText, momentInText } from './words';
 
 const props = defineProps<{ email: boolean }>();
 const emit = defineEmits<{
-  /** Relire ou écrire ce message, juste en dessous */
+  /** Reread or write this message, just below */
   write: [kind?: Written];
 }>();
 
@@ -44,10 +44,10 @@ const auto = computed(() =>
 );
 
 const replies = computed(() => todosOf(lead.value, now.value).some(({ kind }) => kind === 'reply'));
-/** Pendant l'appel, ses notes ont pris la place du message */
+/** During the call, its notes have taken the message's place */
 const canWrite = computed(() => !isOnCall(lead.value.id));
 
-/* ---- Reprendre contact ---- */
+/* ---- Get back in touch ---- */
 const again = ref(false);
 async function callAgain(at: string): Promise<void> {
   const nextActionAt = fromLocalInput(at);
@@ -67,7 +67,7 @@ async function callAgain(at: string): Promise<void> {
 const labelOf = (kind: Written) =>
   kind === 'free' ? tr('Message libre') : emailStepLabel(kind, lead.value);
 const textOf = (kind: Written) => lead.value.texts.find((text) => text.kind === kind);
-/* ---- La suite des messages ---- */
+/* ---- The following messages --- */
 const listing = ref(false);
 const steps = computed(() =>
   EMAIL_KINDS.map((kind) => {
@@ -100,14 +100,14 @@ function resume(): void {
   );
 }
 
-/* ---- Il a répondu ---- */
+/* ---- They replied ---- */
 const OUTCOMES: { key: FollowUpOutcome; label: string }[] = [
   { key: 'reply_positive', label: tr('Intéressé') },
   { key: 'meeting_booked', label: tr('Rendez-vous pris') },
   { key: 'reply_negative', label: tr('Pas intéressé') },
 ];
 const answering = ref(false);
-/** Les quatre messages sont partis : c'est la seule question qui reste */
+/** All four messages are sent: this is the only question left */
 const asksAnswer = computed(
   () => replies.value || answering.value || (sequence.value.stage === 'finished' && !auto.value),
 );
@@ -130,11 +130,11 @@ async function noteAnswer(outcome: FollowUpOutcome): Promise<void> {
   if (!done) return;
   answer.value = '';
   answering.value = false;
-  // La date se rentre tant qu'on l'a en tête
+  // The date is entered while you have it in mind
   if (outcome === 'meeting_booked') openMeeting(lead.value);
   if (outcome === 'reply_negative') await refused(tr('Réponse négative à un e-mail'));
 }
-/** Un module peut proposer de ranger ce qu'il avait préparé : la fiche affichée est remplacée */
+/** A module can offer to store what it had prepared: the displayed record is replaced */
 async function refused(reason: string): Promise<void> {
   if (ctx.lead.value) ctx.lead.value = await afterRefusal(ctx.lead.value, reason);
 }
@@ -148,7 +148,7 @@ function settle(): void {
 </script>
 
 <template>
-  <!-- C'est fini : une phrase, et de quoi rouvrir la porte -->
+  <!-- It is over: one sentence, and a way to reopen the door -->
   <div v-if="lead.role === 'ne_plus_contacter' || lead.blockedBy.length" class="over">
     <p>
       <b>{{ tr('Il ne veut plus être contacté.') }}</b>
@@ -232,7 +232,7 @@ function settle(): void {
         </div>
       </div>
 
-      <!-- La suite complète, pour qui veut la voir -->
+      <!-- The full sequence, for those who want to see it -->
       <div v-if="listing" class="steps">
         <button
           v-for="step in steps"

@@ -1,12 +1,12 @@
 /**
- * Appel à Claude avec la recherche web et la lecture de pages (outils serveur d'Anthropic), terminé par un outil
- * « submit_* » dont l'entrée est le résultat structuré. On n'utilise pas output_config.format : le résultat passe par un
- * outil strict, appelé une fois quand Claude a fini de chercher.
+ * Call to Claude with web search and page reading (Anthropic server tools), ended by a “submit_*” tool whose input is
+ * the structured result. We don't use output_config.format: the result goes through a strict tool, called once when
+ * Claude has finished searching.
  *
- * - pause_turn : la réponse est renvoyée telle quelle et l'API reprend où elle en était (le conteneur est conservé).
- * - Chaque requête est enregistrée dans claude_usage (jetons + recherches web), rattachée à la recherche.
- * - beforeRequest() est appelé avant chaque requête : il lève une erreur quand un plafond est atteint.
- * - Les URL réellement vues (résultats de recherche, pages lues, citations) sont renvoyées pour filtrer les sources.
+ * - pause_turn: the response is sent back as is and the API picks up where it left off (the container is kept).
+ * - Each request is recorded in claude_usage (tokens + web searches), attached to the search.
+ * - beforeRequest() is called before each request: it throws when a cap is reached.
+ * - The URLs actually seen (search results, pages read, citations) are returned to filter sources.
  */
 import type Anthropic from '@anthropic-ai/sdk';
 
@@ -27,22 +27,22 @@ export interface WebAgentCall<T> {
   webSearch: { maxUses: number; country?: string | null };
   webFetch: { maxUses: number; maxContentTokens: number };
   submitTool: { name: string; description: string; inputSchema: Anthropic.Tool.InputSchema };
-  /** Valide l'entrée de l'outil (zod) ; lève une erreur si elle est illisible */
+  /** Validates the tool's input (zod); throws if it is unreadable */
   parse: (input: unknown) => T;
-  /** Recherche de prospects concernée ; null pour un appel hors recherche */
+  /** Lead search concerned; null for a call outside a search */
   searchId: number | null;
   purpose: string;
   beforeRequest: () => void;
-  /** Requêtes au plus (reprises après pause_turn comprises) */
+  /** Maximum requests (including resumptions after pause_turn) */
   maxRequests?: number;
 }
 
 export interface WebAgentResult<T> {
   data: T;
   seenUrls: string[];
-  /** Requêtes de recherche web lancées, avec leurs résultats */
+  /** Web search queries run, with their results */
   queries: SearchQueryResult[];
-  /** Pages lues en entier (web_fetch) */
+  /** Pages read in full (web_fetch) */
   fetchedUrls: string[];
   costUsd: number;
 }
@@ -86,7 +86,7 @@ export async function webAgentCall<T>(call: WebAgentCall<T>): Promise<WebAgentRe
         .messages.stream({
           model: call.model,
           max_tokens: 32_000,
-          // Prompt système stable mis en cache ; le cache automatique couvre aussi l'historique lors des reprises
+          // Stable system prompt cached; automatic caching also covers the history on resumptions
           system: [{ type: 'text', text: call.system, cache_control: { type: 'ephemeral' } }],
           cache_control: { type: 'ephemeral' },
           output_config: { effort: call.effort },
@@ -139,7 +139,7 @@ export async function webAgentCall<T>(call: WebAgentCall<T>): Promise<WebAgentRe
 
     switch (response.stop_reason) {
       case 'pause_turn':
-        // Reprise : la réponse revient telle quelle, sans message utilisateur
+        // Resumption: the response goes back as is, with no user message
         messages.push({
           role: 'assistant',
           content: response.content as Anthropic.ContentBlockParam[],

@@ -1,6 +1,4 @@
-/**
- * Accès aux écarts expliqués (reject_feedback) et aux consignes apprises (learned_rules).
- */
+/** Access to explained rejections (reject_feedback) and learned instructions (learned_rules). */
 import { db, NotFoundError, nowIso, readSetting, writeSetting } from '../../../../sdk/server.js';
 import type {
   LearnedRule,
@@ -61,7 +59,8 @@ function toRule(row: RuleRow): LearnedRule {
   };
 }
 
-// --- Écarts -----------------------------------------------------------------------------------------------------------
+// --- Rejections
+// -----------------------------------------------------------------------------------------------------------
 
 export function insertFeedback(input: {
   itemId: number;
@@ -88,7 +87,7 @@ export function insertFeedback(input: {
   return Number(result.lastInsertRowid);
 }
 
-/** Candidat remis à valider ou gardé : ses écarts encore valables ne comptent plus */
+/** Candidate put back for validation or kept: its still valid rejections no longer count */
 export function withdrawFeedback(itemId: number): void {
   db()
     .prepare(
@@ -97,7 +96,7 @@ export function withdrawFeedback(itemId: number): void {
     .run(nowIso(), itemId);
 }
 
-/** Historique, du plus récent au plus ancien */
+/** History, from newest to oldest */
 export function listFeedback(limit = 500): RejectFeedback[] {
   const rows = db()
     .prepare('SELECT * FROM reject_feedback ORDER BY created_at DESC, id DESC LIMIT ?')
@@ -105,7 +104,7 @@ export function listFeedback(limit = 500): RejectFeedback[] {
   return rows.map(toFeedback);
 }
 
-/** Écarts expliqués, pas encore envoyés à l'IA ni retirés, du plus récent au plus ancien */
+/** Explained rejections, not yet sent to the AI or removed, from newest to oldest */
 export function unprocessedFeedback(limit: number): RejectFeedback[] {
   const rows = db()
     .prepare(
@@ -134,7 +133,8 @@ export function markFeedbackProcessed(ids: readonly number[]): void {
     .run(nowIso(), ...ids);
 }
 
-// --- Consignes --------------------------------------------------------------------------------------------------------
+// --- Instructions
+// --------------------------------------------------------------------------------------------------------
 
 export function listRules(): LearnedRule[] {
   const rows = db()
@@ -150,7 +150,7 @@ export function getRule(id: number): LearnedRule {
   return toRule(row);
 }
 
-/** Consignes actives, telles qu'elles sont injectées dans les prompts */
+/** Active instructions, as injected into the prompts */
 export function activeRules(): LearnedRuleSnapshot[] {
   return listRules()
     .filter((rule) => rule.enabled)
@@ -194,12 +194,12 @@ export function deleteRule(id: number): void {
   db().prepare('DELETE FROM learned_rules WHERE id = ?').run(id);
 }
 
-// --- Réglages de la page (table settings) -----------------------------------------------------------------------------
+// --- Page settings (settings table) -----------------------------------------------------------------------------
 
 const PROPOSAL_KEY = 'learning.proposal';
 const DISMISSED_KEY = 'learning.suggestionDismissedAt';
 
-/** Dernière proposition de l'IA, gardée tant qu'elle n'est ni acceptée ni abandonnée (elle a été payée) */
+/** The AI's last proposal, kept until it is accepted or dropped (it was paid for) */
 export function storedProposal(): RuleProposal | null {
   const raw = readSetting(PROPOSAL_KEY);
   if (!raw) return null;
@@ -214,7 +214,7 @@ export function saveProposal(proposal: RuleProposal | null): void {
   writeSetting(PROPOSAL_KEY, proposal ? JSON.stringify(proposal) : null);
 }
 
-/** Palier de la suggestion masqué (0 : aucun) */
+/** Dismissed suggestion tier (0: none) */
 export function suggestionDismissedAt(): number {
   return Number(readSetting(DISMISSED_KEY) ?? 0) || 0;
 }

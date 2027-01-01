@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** « Préparer l'appel » : ce qu'on veut lui vendre, ses autres sites, et ce que notent les modules. Tout suit le client une fois gardé. */
+/**
+ * “Prepare the call”: what we want to sell them, their other sites, and what the modules note. Everything follows the
+ * client once kept.
+ */
 import { computed, ref } from 'vue';
 
 import { Fold, ModuleSlot, OtherWebsites, SalesPlanPicker } from '../../../../sdk/components';

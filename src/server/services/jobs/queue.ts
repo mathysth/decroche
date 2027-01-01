@@ -1,6 +1,4 @@
-/**
- * File d'attente en mémoire, deux tâches à la fois. Pure (aucune dépendance à la base), testée dans queue.spec.ts.
- */
+/** In-memory queue, two tasks at a time. Pure (no dependency on the database), tested in queue.spec.ts. */
 import { AsyncResource } from 'node:async_hooks';
 
 export type Task = () => Promise<void>;
@@ -14,11 +12,11 @@ export class TaskQueue {
     private readonly onError: (key: string, error: unknown) => void = () => undefined,
   ) {}
 
-  /** Ajoute une tâche ; ignorée si la même clé attend ou tourne déjà. Renvoie false dans ce cas. */
+  /** Adds a task; ignored if the same key is already waiting or running. Returns false in that case. */
   push(key: string, task: Task): boolean {
     if (this.has(key)) return false;
-    // La tâche tourne dans le contexte de qui l'a ajoutée (compte de la requête), pas dans celui de la tâche
-    // précédente qui la lance en se terminant
+    // The task runs in the context of whoever added it (the request's account), not in that of the previous task that
+    // launches it when finishing
     this.waiting.push({ key, task: AsyncResource.bind(task) });
     this.pump();
     return true;
@@ -36,7 +34,7 @@ export class TaskQueue {
     return this.waiting.length;
   }
 
-  /** Attend que la file soit vide (tests, restauration) */
+  /** Waits for the queue to be empty (tests, restore) */
   async idle(): Promise<void> {
     while (this.active.size > 0 || this.waiting.length > 0) {
       await new Promise((resolve) => setTimeout(resolve, 20));

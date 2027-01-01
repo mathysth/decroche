@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Poignée d'une ligne qu'on range (reorder.ts) : on la glisse, ou on la déplace avec les flèches du clavier */
+/** Handle of a row being reordered (reorder.ts): drag it, or move it with the keyboard arrows */
 import { tr } from '../../../shared/i18n';
 import Icon from '../../components/Icon.vue';
 

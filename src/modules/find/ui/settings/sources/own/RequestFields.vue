@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ce qu'on demande au service : son adresse, ce qui y change à chaque recherche, et la clé */
+/** What we ask the service: its address, what changes in it for each search, and the key */
 import { computed, ref } from 'vue';
 
 import { UiField, UiSegmented, UiSelect } from '../../../../../../sdk/components';
@@ -17,7 +17,7 @@ import { usedVariables, VARIABLE_NAMES } from './own-source';
 const config = defineModel<OwnSourceConfig>('config', { required: true });
 const key = defineModel<string>('apiKey', { required: true });
 defineProps<{
-  /** Les derniers caractères de la clé gardée ; null s'il n'y en a pas */
+  /** The last characters of the stored key; null if there is none */
   keptKey: string | null;
 }>();
 
@@ -25,7 +25,7 @@ const change = (fields: Partial<OwnSourceConfig>) =>
   (config.value = { ...config.value, ...fields });
 const used = computed(() => usedVariables(config.value));
 
-/* ---- Un mot touché s'écrit là où était le curseur ---------------------------------------------------------------------- */
+/* ---- A word that is tapped gets written where the cursor was ----------------------------------------------------------- */
 const url = ref<HTMLInputElement | null>(null);
 const body = ref<HTMLTextAreaElement | null>(null);
 const last = ref<'url' | 'body'>('url');

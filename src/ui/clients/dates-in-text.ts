@@ -1,13 +1,13 @@
 /**
- * Les dates et les mots d'une phrase. Une date dite comme on parle : « lundi à 10 h », « après-demain », « dans
- * deux semaines », « tomorrow at 3 pm ». Sans heure, 10 h ; un « 3 » tout seul est l'après-midi, personne n'appelle à
- * trois heures du matin.
+ * The dates and words of a sentence. A date said the way you speak: “Monday at 10 am”, “the day after tomorrow”, “in
+ * two weeks”, “tomorrow at 3 pm”. Without a time, 10 am; a lone “3” is in the afternoon, nobody calls at three in the
+ * morning.
  */
 import type { Locale } from '../../shared/base';
 
 /**
- * Sans accents, sans majuscules, espaces à la place des tirets et des apostrophes. Même longueur que le texte de départ :
- * une position trouvée dans l'un vaut dans l'autre.
+ * No accents, no capitals, spaces instead of hyphens and apostrophes. Same length as the original text: a position
+ * found in one is valid in the other.
  */
 export const plain = (text: string): string =>
   text
@@ -31,14 +31,14 @@ const NUMBERS: Record<string, number> = {
 };
 export const numberIn = (word: string): number => NUMBERS[word] ?? Number(word);
 
-/** Jours de calendrier d'une date à l'autre : 1 d'hier soir à ce matin, quel que soit le changement d'heure */
+/** Calendar days from one date to another: 1 from last night to this morning, whatever the clock change */
 export function daysBetween(from: Date, to: Date): number {
   const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
   return Math.round((day(to) - day(from)) / 86_400_000);
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-/** Valeur d'un champ `datetime-local`, dans `days` jours ouvrés */
+/** Value of a `datetime-local` field, `days` working days from now */
 export function workday(days: number, at = '10:00', from = new Date()): string {
   const date = new Date(from);
   for (let left = days; left > 0;) {
@@ -48,11 +48,11 @@ export function workday(days: number, at = '10:00', from = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${at}`;
 }
 
-/** Aujourd'hui à cette heure ; passé l'heure, dans une heure : jamais une date déjà en retard */
+/** Today at this time; if the time has passed, in one hour: never a date already late */
 export const todayAt = (hour: number, now = new Date()): string =>
   workday(0, `${pad(Math.min(23, Math.max(hour, now.getHours() + 1)))}:00`, now);
 
-/** Dans l'ordre de Date.getDay() */
+/** In the order of Date.getDay() */
 export const WEEKDAYS: Record<Locale, string[]> = {
   fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
   en: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
@@ -68,7 +68,7 @@ const MONTHS: Record<Locale, string[]> = {
 };
 
 interface Words {
-  /** « dans 2 h », lu avant l'heure : ce n'est pas « à 2 h » */
+  /** “in 2 h”, read before the time: it isn't “at 2” */
   soon: RegExp;
   time: RegExp[];
   dayAfter: RegExp;
@@ -77,7 +77,7 @@ interface Words {
   nextWeek: RegExp;
   within: RegExp;
   weekday: RegExp;
-  /** Le jour du mois est dans `date`, le mois dans `month`, en lettres ou en chiffres */
+  /** The day of the month is in `date`, the month in `month`, in words or digits */
   dates: RegExp[];
   part: RegExp;
 }
@@ -135,13 +135,13 @@ const HOURS: Record<string, number> = {
 };
 
 export interface DateInText {
-  /** Null : aucune date dans ce texte */
+  /** Null: no date in this text */
   at: Date | null;
-  /** Le texte sans les mots de la date */
+  /** The text without the date words */
   rest: string;
 }
 
-/** Le 3 janvier qui vient, ou le 3 qui vient sans le mois ; null : ce jour n'existe pas */
+/** The coming January 3, or the coming 3rd without a month; null: that day doesn't exist */
 function nextDate(day: number, month: number | null, now: Date): Date | null {
   if (month !== null && (month < 0 || month > 11)) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -152,7 +152,7 @@ function nextDate(day: number, month: number | null, now: Date): Date | null {
   return null;
 }
 
-/** `text` : déjà passé par `plain` */
+/** `text`: already run through `plain` */
 export function dateIn(text: string, locale: Locale, now = new Date()): DateInText {
   const words = WORDS[locale];
   const none = { at: null, rest: text };
@@ -189,11 +189,11 @@ export function dateIn(text: string, locale: Locale, now = new Date()): DateInTe
     const { date, month } = found.groups!;
     const named = MONTHS[locale].indexOf(month ?? '');
     at = nextDate(Number(date), month ? (named < 0 ? Number(month) - 1 : named) : null, now);
-    // « lundi 4 janvier » : le nom du jour ne dit rien de plus
+    // “Monday January 4”: the day name says nothing more
     take(words.weekday);
   } else if ((found = take(words.weekday))) {
     const wanted = WEEKDAYS[locale].indexOf(found[1]!);
-    // Dit un lundi, « lundi » est celui de la semaine d'après ; « lundi 14 » est le 14
+    // Said on a Monday, “Monday” is the one of the following week; “Monday 14” is the 14th
     if (found[2]) at = nextDate(Number(found[2]), null, now);
     else at.setDate(at.getDate() + ((wanted - at.getDay() + 7) % 7 || 7));
   } else day = today = !!take(words.today);
@@ -206,10 +206,10 @@ export function dateIn(text: string, locale: Locale, now = new Date()): DateInTe
   if (time?.[3] === 'pm' && hours < 12) hours += 12;
   else if (time && !time[3] && hours > 0 && hours < 8) hours += 12;
   if (hours > 23) return none;
-  // « Aujourd'hui », sans heure : jamais une date déjà passée
+  // “Today”, without a time: never a date already past
   if (today && !time) return { at: new Date(todayAt(hours, now)), rest };
   at.setHours(hours, Number(time?.[2] ?? 0), 0, 0);
-  // Une heure déjà passée, sans jour : demain
+  // A time already past, with no day: tomorrow
   if (!day && at <= now) at.setDate(at.getDate() + 1);
   return { at, rest };
 }

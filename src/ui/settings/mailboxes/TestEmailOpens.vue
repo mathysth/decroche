@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** L'e-mail de test, une fois parti : la page dit toute seule quand il est ouvert */
+/** The test e-mail, once sent: the page says by itself when it is opened */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import type { EmailOpens } from '../../../shared/email-tracking';
@@ -15,7 +15,7 @@ const opens = ref<EmailOpens | null>(null);
 async function look(): Promise<void> {
   if (document.hidden) return;
   const query = new URLSearchParams({ message: props.email.messageId });
-  // Une coupure ne change rien : on redemande dans un instant
+  // A dropped connection changes nothing: we ask again shortly
   opens.value = await api
     .get<EmailOpens>(`/outbox/mailboxes/${props.email.boxId}/test-email?${query}`)
     .catch(() => opens.value);

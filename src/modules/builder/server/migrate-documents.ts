@@ -1,10 +1,10 @@
 /**
- * Documents devient un module comme les autres (modules/documents) : ses fichiers rejoignent `module_files`. Leur contenu ne
- * bouge pas, il garde sa clé dans le stockage. L'ancienne table reste telle quelle, pour revenir en arrière.
+ * Documents becomes a module like any other (modules/documents): its files move to `module_files`. Their content does
+ * not move, it keeps its key in storage. The old table stays as it is, so we can go back.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
-/** L'onglet d'un client garde son nom ; dans le menu, la page change d'adresse */
+/** A client's tab keeps its name; in the menu, the page changes address */
 export function menuRenamed(value: unknown, from: string, to: string): unknown {
   if (value === from) return to;
   if (Array.isArray(value)) return value.map((item) => menuRenamed(item, from, to));
@@ -18,7 +18,7 @@ export function menuRenamed(value: unknown, from: string, to: string): unknown {
 }
 
 export function documentsToFiles(database: DatabaseSync): void {
-  // Une base neuve n'a jamais eu l'ancien module
+  // A fresh database never had the old module
   if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'documents_files'").get())
     database.exec(`
       INSERT INTO module_files (module_id, lead_id, name, size, storage_key, added_at)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Le champ d'un produit pour un client : un lien s'ouvre, un texte se lit, et l'un comme l'autre se remplit sur
- * place. Entrée ou ↓ passe au client suivant. On ne lui vend pas ce produit : la cellule est vide.
+ * A product's field for a client: a link opens, a text is read, and either one is filled in place. Enter or ↓ moves to
+ * the next client. We don't sell them this product: the cell is empty.
  */
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -15,7 +15,7 @@ import { cellOf, editing, fill, forgetTyped, typedIn } from './fill';
 
 const props = defineProps<{ lead: LeadSummary; filling: Filling }>();
 const emit = defineEmits<{
-  /** Écrire le même champ pour le client d'après, ou celui d'avant */
+  /** Write the same field for the next client, or the previous one */
   next: [by: 1 | -1];
 }>();
 
@@ -41,7 +41,7 @@ watch(
 );
 
 function commit(): void {
-  // Entrée referme le champ, qui perd alors le focus : on n'enregistre qu'une fois
+  // Enter closes the field, which then loses focus: saved only once
   if (!isEditing.value) return;
   editing.value = '';
   const text = draft.value.trim();
@@ -50,7 +50,7 @@ function commit(): void {
   else if (failed || text !== value.value) fill(props.lead, props.filling, text);
 }
 function onBlur(): void {
-  // Parti copier le lien dans une autre fenêtre : la cellule l'attend
+  // Gone to copy the link in another window: the cell waits for it
   if (document.hasFocus()) commit();
 }
 async function onKey(event: KeyboardEvent): Promise<void> {
@@ -65,7 +65,7 @@ async function onKey(event: KeyboardEvent): Promise<void> {
     commit();
     emit('next', back ? -1 : 1);
   }
-  // Pas de client après : le clavier reste sur cette cellule
+  // No client after: the keyboard stays on this cell
   await nextTick();
   if (document.activeElement === document.body)
     root.value?.querySelector<HTMLElement>('a, button')?.focus();
@@ -140,7 +140,7 @@ async function onKey(event: KeyboardEvent): Promise<void> {
   color: var(--text);
 }
 
-/* Le texte ne bouge pas quand on commence à écrire */
+/* The text doesn't move when you start typing */
 input[type='text'] {
   width: calc(100% + 20px);
   height: 36px;

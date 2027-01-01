@@ -1,6 +1,6 @@
-/** Erreurs attendues, dites à l'utilisateur telles quelles ; leur statut HTTP est dans routes/http.ts */
+/** Expected errors, told to the user as is; their HTTP status is in routes/http.ts */
 
-/** L'action n'a plus de sens dans l'état actuel (déjà fait, en cours, repris…) */
+/** The action no longer makes sense in the current state (already done, in progress, taken over…) */
 export class ConflictError extends Error {
   constructor(message: string) {
     super(message);
@@ -8,7 +8,7 @@ export class ConflictError extends Error {
   }
 }
 
-/** Action impossible pour l'instant (recherche en cours, plan vide, nom déjà pris…) → 409 */
+/** Action impossible for now (search in progress, empty plan, name already taken…) → 409 */
 export class StateError extends Error {
   constructor(message: string) {
     super(message);
@@ -18,7 +18,7 @@ export class StateError extends Error {
 
 export { AppError } from '../../shared/errors.js';
 
-/** Client, recherche, note… qui n'existe pas, ou que ce compte n'a pas le droit de voir */
+/** Client, search, note… that does not exist, or that this account is not allowed to see */
 export class NotFoundError extends Error {
   constructor(message = 'Client introuvable') {
     super(message);

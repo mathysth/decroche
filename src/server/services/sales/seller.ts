@@ -1,4 +1,4 @@
-/** Émetteur des devis, gardé dans les réglages. Un module peut proposer des valeurs de départ. */
+/** Issuer of the quotes, kept in the settings. A module can suggest starting values. */
 import type { QuoteSeller } from '../../../shared/sales.js';
 import { readSetting, writeSetting } from '../../db/settings.js';
 import { moduleDefaults } from '../../modules/registry.js';
@@ -28,7 +28,7 @@ export function quoteSeller(): QuoteSeller {
 export const saveQuoteSeller = (seller: QuoteSeller): void =>
   writeSetting(KEY, JSON.stringify(seller));
 
-/** Pour un document à envoyer : l'adresse y est obligatoire */
+/** For a document to be sent: the address is required on it */
 export function sellerForQuote(): QuoteSeller {
   const seller = quoteSeller();
   if (!seller.address)

@@ -1,4 +1,4 @@
-/** Une valeur du journal, telle qu'on la lit : jamais un nom de champ ni du JSON. Pur, testé dans values.spec.ts. */
+/** A log value, as it is read: never a field name or JSON. Pure, tested in values.spec.ts. */
 import type { AuditChange } from '../../../shared/audit';
 import { tr } from '../../../shared/i18n';
 import {
@@ -39,14 +39,14 @@ const planned = ({ amountCents, dueOn, label }: PlannedPayment): string =>
 const quote = ({ number, signedAt }: { number: string; signedAt: string | null }): string =>
   signedAt ? tr('{number}, signé le {date}', { number, date: formatDate(signedAt) }) : number;
 
-/** Une adresse, une liste : une ligne par valeur */
+/** An address, a list: one line per value */
 const partsOf = (value: object): string =>
   Object.values(value)
     .filter((part) => part !== null && part !== '')
     .map((part) => (typeof part === 'object' ? partsOf(part as object) : String(part)))
     .join('\n');
 
-/** Vide : il n'y avait rien */
+/** Empty: there was nothing */
 export function valueText({ field }: Pick<AuditChange, 'field'>, value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   const own = moduleAuditField(field);

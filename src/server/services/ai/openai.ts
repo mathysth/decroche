@@ -1,10 +1,10 @@
 /**
- * Appels à l'API OpenAI, avec le SDK officiel et l'API Responses :
- * - structuredCallOpenAi : une sortie structurée (text.format json_schema strict), comme structuredCall pour Claude ;
- * - webAgentCallOpenAi : l'outil intégré web_search, terminé par un outil fonction strict « submit_* » dont les
- *   arguments sont le résultat, comme webAgentCall pour Claude. Pas d'équivalent de web_fetch : la recherche web
- *   d'OpenAI ouvre elle-même les pages (actions open_page / find_in_page), comptées comme pages lues.
- * Chaque réponse est enregistrée dans claude_usage avec provider = 'openai' (coût en dollars, budget commun).
+ * Calls to the OpenAI API, with the official SDK and the Responses API:
+ * - structuredCallOpenAi: a structured output (strict json_schema text.format), like structuredCall for Claude;
+ * - webAgentCallOpenAi: the built-in web_search tool, ended by a strict “submit_*” function tool whose
+ *   arguments are the result, like webAgentCall for Claude. No web_fetch equivalent: OpenAI's web search
+ *   opens pages itself (open_page / find_in_page actions), counted as pages read. Each response is recorded in
+ *   claude_usage with provider = 'openai' (cost in dollars, shared budget).
  */
 import OpenAI from 'openai';
 import type {
@@ -47,7 +47,7 @@ export function openai(): OpenAI {
   return client.openai;
 }
 
-/** Erreur du SDK → message français (les autres erreurs passent telles quelles) */
+/** SDK error → French message (other errors pass through as is) */
 export function toOpenAiError(error: unknown): unknown {
   if (error instanceof OpenAI.AuthenticationError)
     return new OpenAiError('Clé OpenAI refusée : change-la dans Réglages, Modèles et budget.');
@@ -62,7 +62,7 @@ export function toOpenAiError(error: unknown): unknown {
   return error;
 }
 
-/** Clé de cache commune à l'outil : sert au suivi du cache chez OpenAI (le cache est automatique) */
+/** Cache key shared by the whole tool: used to track caching at OpenAI (caching is automatic) */
 const PROMPT_CACHE_KEY = 'decroche';
 
 function outputItems(response: Response): OpenAiOutputItemLike[] {
@@ -131,8 +131,8 @@ export async function structuredCallOpenAi<S extends z.ZodType>(
 }
 
 /**
- * Seule adaptation des prompts communs : ils parlent de « fetch » une page, outil propre à Claude ;
- * chez OpenAI, la recherche web ouvre elle-même les pages.
+ * The only adaptation of the shared prompts: they mention “fetch”ing a page, a tool specific to Claude; with OpenAI,
+ * web search opens pages itself.
  */
 const OPENAI_AGENT_NOTE = `
 
@@ -156,7 +156,7 @@ export async function webAgentCallOpenAi<T>(call: WebAgentCall<T>): Promise<WebA
     strict: true,
   };
   const tools: Tool[] = [webSearch, submit];
-  // Pas de max_uses par outil chez OpenAI : max_tool_calls plafonne les appels aux outils intégrés de la réponse
+  // No per-tool max_uses with OpenAI: max_tool_calls caps the built-in tool calls of the response
   const maxToolCalls = call.webSearch.maxUses + call.webFetch.maxUses;
   const seenUrls: string[] = [];
   const queries: WebAgentResult<T>['queries'] = [];
@@ -171,11 +171,11 @@ export async function webAgentCallOpenAi<T>(call: WebAgentCall<T>): Promise<WebA
     call.beforeRequest();
     const response = await create({
       model: call.model,
-      // Les instructions ne suivent pas previous_response_id : on les renvoie à chaque requête
+      // Instructions do not carry over with previous_response_id: we send them again on every request
       instructions: `${call.system}${OPENAI_AGENT_NOTE}`,
       input,
       tools,
-      // Relance : l'outil submit est imposé, plus de recherche
+      // Retry: the submit tool is forced, no more searching
       tool_choice: nudged ? { type: 'function', name: call.submitTool.name } : 'auto',
       parallel_tool_calls: false,
       max_tool_calls: maxToolCalls,
@@ -183,7 +183,7 @@ export async function webAgentCallOpenAi<T>(call: WebAgentCall<T>): Promise<WebA
       max_output_tokens: 32_000,
       ...(supportsReasoningEffort(call.model) ? { reasoning: { effort: call.effort } } : {}),
       prompt_cache_key: PROMPT_CACHE_KEY,
-      // Conservée chez OpenAI (30 jours) pour reprendre avec previous_response_id
+      // Stored at OpenAI (30 days) to resume with previous_response_id
       store: true,
       ...(previousResponseId ? { previous_response_id: previousResponseId } : {}),
     });

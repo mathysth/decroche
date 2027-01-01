@@ -1,4 +1,4 @@
-/** Rendez-vous d'un client : /leads/:id/meetings. Chaque réponse est la fiche à jour, comme pour ses autres gestes. */
+/** A client's meetings: /leads/:id/meetings. Every response is the updated record, as for its other actions. */
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -24,7 +24,7 @@ const text = (max: number) =>
     .transform((value) => value || null);
 const MeetingBody = z.object({
   at: z.string().datetime({ offset: true }),
-  /** Lien de la visio, ou adresse */
+  /** Video call link, or address */
   place: text(500).default(null),
   contactName: text(120).default(null),
   note: text(2000).default(null),
@@ -36,7 +36,7 @@ const MeetingPatch = z
     contactName: text(120),
     note: text(2000),
     status: z.enum(MEETING_STATUSES),
-    /** Ce qu'on en a retenu, gardé dans la conversation */
+    /** What we took away from it, kept in the conversation */
     summary: text(2000),
   })
   .partial();
@@ -55,7 +55,7 @@ meetingsRouter.patch('/:id/meetings/:meetingId', (req, res) => {
   transaction(() => {
     updateMeeting(meeting.id, { ...meeting, ...changes }, status);
     if (status === meeting.status) return;
-    // « Annuler » : la ligne écrite dans la conversation repart avec lui
+    // “Cancel”: the line written in the conversation goes away with it
     if (meeting.status !== 'planned') removeLastEvent(id, EVENTS[meeting.status]);
     if (status !== 'planned') addEvent(id, EVENTS[status], summary);
   });

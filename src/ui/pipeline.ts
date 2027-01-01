@@ -1,7 +1,8 @@
 /**
- * Étapes d'un client : À contacter → Contacté → Intéressé → Client converti, et Perdu à part. Elles se déduisent du
- * statut, qui reste enregistré tel quel. Le lien envoyé n'en est pas une : on l'envoie à n'importe quelle étape. Ce qu'il reste à faire (rappel, e-mail) n'est pas une étape : voir
- * `todosOf` dans stages.ts. Un statut libre créé par l'admin garde sa propre étape.
+ * Client stages: To contact → Contacted → Interested → Converted client, with Lost apart. They are derived from the
+ * status, which is still stored as is. The link sent is not one: it can be sent at any stage. What remains to be done
+ * (callback, e-mail) is not a stage: see `todosOf` in stages.ts. A free status created by the admin keeps its own
+ * stage.
  */
 import { computed } from 'vue';
 
@@ -14,9 +15,9 @@ export interface Step {
   key: string;
   label: string;
   color: string;
-  /** Statuts réunis dans cette étape */
+  /** Statuses grouped in this stage */
   statuses: string[];
-  /** Hors du parcours : colonne repliée */
+  /** Off the journey: collapsed column */
   lost: boolean;
 }
 
@@ -34,7 +35,7 @@ export const steps = computed<Step[]>(() => {
       statuses.value.filter((status) => status.role === role),
     );
     const only = members.length === 1 ? members[0]! : null;
-    // Statut renommé par l'admin : son nom l'emporte
+    // Status renamed by the admin: its name wins
     const renamed =
       only && isBaseStatus(only.key) && trServer(only.label) !== LEAD_STATUS_LABELS[only.key];
     return {
@@ -62,7 +63,7 @@ export function stepOf(status: string): Step {
   return steps.value.find((step) => step.statuses.includes(status)) ?? steps.value[0]!;
 }
 
-/** Étape dont les statuts sont exactement ceux choisis dans un filtre */
+/** Stage whose statuses are exactly those chosen in a filter */
 export function stepOfStatuses(keys: readonly string[]): Step | null {
   return (
     steps.value.find(
@@ -73,8 +74,8 @@ export function stepOfStatuses(keys: readonly string[]): Step | null {
 }
 
 /**
- * Statut à poser pour passer un client à une étape. `log` : « Contacté » vient d'un appel, dont il faut noter l'issue.
- * `exact` : retour en arrière voulu, sans noter d'appel.
+ * Status to set to move a client to a stage. `log`: “Contacted” comes from a call, whose outcome must be noted.
+ * `exact`: deliberate step back, without logging a call.
  */
 export function moveTo(
   lead: Pick<LeadSummary, 'status' | 'nextActionAt'>,

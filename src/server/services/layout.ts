@@ -1,4 +1,4 @@
-/** Place des onglets, des blocs et du menu : une pour l'équipe, et ce que chacun a changé pour lui */
+/** Position of tabs, blocks and the menu: one for the team, and what each person changed for themselves */
 import { z } from 'zod';
 
 import { USER_ROLES } from '../../shared/accounts.js';
@@ -34,7 +34,7 @@ export const LayoutEntriesSchema = z
   .max(LAYOUT_ENTRIES_MAX)
   .refine((list) => distinct(list.map(({ key }) => key)), TWICE);
 
-/** Ajouté ou enlevé, jamais les deux */
+/** Added or removed, never both */
 const flags = { added: z.literal(true).optional(), removed: z.literal(true).optional() };
 const oneFlag = ({ added, removed }: { added?: true; removed?: true }) => !(added && removed);
 const AudienceSchema = z.strictObject({
@@ -80,7 +80,7 @@ const PARTS: { [K in keyof Layout]-?: z.ZodType<Layout[K]> } = {
 
 const keyOf = (userId: number | null) => (userId === null ? KEY : `${KEY}.user.${userId}`);
 
-/** `null` : la disposition de l'équipe. Lecture tolérante : une partie illisible vaut « rien de changé », pas les autres. */
+/** `null`: the team's layout. Lenient reading: an unreadable part counts as “nothing changed”, not the others. */
 export function readLayout(userId: number | null): Layout {
   try {
     const stored = JSON.parse(readSetting(keyOf(userId)) ?? '{}') as Record<string, unknown> | null;
@@ -100,7 +100,7 @@ function write(userId: number | null, next: Layout): void {
   writeSetting(keyOf(userId), text === '{}' ? null : text);
 }
 
-/** `entries` null : cet endroit revient à la disposition de l'équipe, ou à celle de départ pour l'équipe */
+/** `entries` null: this place goes back to the team's layout, or to the default one for the team */
 export function saveLayout(
   userId: number | null,
   area: LayoutArea,
@@ -116,13 +116,13 @@ export function saveLayout(
   });
 }
 
-/** Le menu d'avant les espaces s'efface avec le premier rangement, ou quand on repart de zéro */
+/** The menu from before workspaces is erased with the first rearrangement, or when starting from scratch */
 export function saveSpaces(userId: number | null, spaces: SpacesLayout | null): void {
   write(userId, {
     ...readLayout(userId),
     nav: undefined,
     sales: undefined,
-    // Garder un espace pour certains n'a de sens que pour l'équipe
+    // Restricting a workspace to some people only makes sense for the team
     spaces:
       userId === null || !spaces
         ? (spaces ?? undefined)

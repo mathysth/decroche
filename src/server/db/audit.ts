@@ -1,4 +1,4 @@
-/** Journal des gestes sensibles. On y ajoute, on n'y change rien : la base elle-même refuse d'en effacer. */
+/** Log of sensitive actions. Entries are added, never changed: the database itself refuses to delete them. */
 import type { AuditAction, AuditChange, AuditEntry, AuditPage } from '../../shared/audit.js';
 import { currentUser } from '../services/accounts/context.js';
 import { db, nowIso } from './index.js';
@@ -10,11 +10,11 @@ export interface AuditInput {
   saleId?: number;
   subject: string | null;
   changes?: AuditChange[];
-  /** Gardé à côté des changements, pour les modules */
+  /** Kept next to the changes, for modules */
   marks?: Record<string, unknown>;
 }
 
-/** À appeler dans la même transaction que le geste : l'un ne va pas sans l'autre */
+/** Call in the same transaction as the action: one does not go without the other */
 export function audit(action: AuditAction, input: AuditInput): void {
   const user = currentUser();
   const { changes = [], marks = {} } = input;
@@ -35,7 +35,7 @@ export function audit(action: AuditAction, input: AuditInput): void {
     );
 }
 
-/** Un client effacé pour de bon n'y laisse pas son nom. Ses ventes gardent le leur, comme la vente elle-même. */
+/** A permanently deleted client does not leave their name there. Their sales keep theirs, like the sale itself. */
 export function forgetClientInAudit(leadId: number): void {
   db()
     .prepare('UPDATE audit_log SET subject = NULL WHERE lead_id = ? AND sale_id IS NULL')
@@ -53,7 +53,7 @@ interface AuditRow {
   detail_json: string | null;
 }
 
-/** Le plus récent d'abord. `before` : la suite après cette ligne. */
+/** Most recent first. `before`: what comes after this row. */
 export function auditPage(before: number | null): AuditPage {
   const rows = db()
     .prepare(

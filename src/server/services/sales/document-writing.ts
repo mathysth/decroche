@@ -1,13 +1,13 @@
-/** Un passage d'un devis ou d'un document de vente, proposé par l'IA */
+/** A passage of a quote or sales document, suggested by the AI */
 import { z } from 'zod';
 
 import { BadRequestError } from '../../routes/http.js';
 import { modelFor, structuredCall } from '../ai/index.js';
 
 export async function draftDocumentText(input: {
-  /** Ce qu'il faut écrire, dit à l'IA : « Conditions et obligations du client » */
+  /** What needs to be written, told to the AI: “Client's terms and obligations” */
   section: string;
-  /** En caractères */
+  /** In characters */
   limit: number;
   instructions: string;
   current: string;

@@ -1,6 +1,6 @@
 /**
- * Programme à part qui répond aux requêtes de l'assistant. SQLite bloque pendant qu'il cherche : ici, une requête trop
- * lourde n'arrête pas l'application, et on peut la couper net (query.ts).
+ * Separate program that answers the assistant's queries. SQLite blocks while it searches: here, a query that is too
+ * heavy does not stop the application, and it can be killed outright (query.ts).
  */
 import { buildSnapshot, runQuery, type SnapshotInput } from './tables.js';
 
@@ -17,5 +17,5 @@ process.on('message', (request: Request) => {
     process.send?.({ error: error instanceof Error ? error.message : String(error) });
   }
 });
-// L'application s'arrête : lui aussi
+// The application stops: so does it
 process.on('disconnect', () => process.exit(0));

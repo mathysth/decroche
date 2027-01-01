@@ -1,6 +1,4 @@
-/**
- * Instructions de l'IA : la liste des prompts système avec tes consignes, et leur modification.
- */
+/** AI instructions: the list of system prompts with your instructions, and editing them. */
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -32,7 +30,7 @@ const business = (): BusinessProfileResponse => ({
     .map(({ manifest: { id, name } }) => ({ id, name })),
 });
 
-/** « Mon activité » : ce que tu vends et à qui, ajouté aux textes neutres */
+/** “My business”: what you sell and to whom, added to the neutral texts */
 aiInstructionsRouter.get('/business', (_req, res) => {
   res.json(business());
 });
@@ -41,7 +39,7 @@ aiInstructionsRouter.put('/business', (req, res) => {
   res.json(business());
 });
 
-/** Corps : tes consignes et le texte de base remplacé ; null ou vide = aucun */
+/** Body: your instructions and the replaced base text; null or empty = none */
 const UpdateSchema = z.object({
   extra: z.string().max(AI_EXTRA_MAX, `${AI_EXTRA_MAX} caractères au plus`).nullable(),
   override: z.string().max(AI_OVERRIDE_MAX, `${AI_OVERRIDE_MAX} caractères au plus`).nullable(),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un module sur la page d'un client : un bloc parmi les autres, ou un onglet entier */
+/** A module on a client's page: one block among others, or a whole tab */
 import { computed, ref } from 'vue';
 
 import { isAdmin, leadName, tr, trServer, useLead } from '../../../sdk/ui';

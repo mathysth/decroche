@@ -1,6 +1,6 @@
 /**
- * GET /api/modules/find/benchmark : lecture seule, Claude ou OpenAI sur la recherche de prospects. Les chiffres
- * sont calculés par buildBenchmark (benchmark-logic.ts).
+ * GET /api/modules/find/benchmark: read only, Claude or OpenAI on lead search. The figures are computed by
+ * buildBenchmark (benchmark-logic.ts).
  */
 import { db } from '../../../../sdk/server.js';
 import type { DiscoveryBenchmarkResponse } from '../../shared/types.js';
@@ -33,7 +33,7 @@ export function discoveryBenchmark(): DiscoveryBenchmarkResponse {
         .all(PLAN_PURPOSE, PLAN_PURPOSE, PLAN_PURPOSE) as unknown as UsageRow[]
     ).map((row) => [row.search_id, row]),
   );
-  // Candidats lus seulement pour les recherches comptées et celles des paires rejouées
+  // Candidates read only for the counted searches and those of replayed pairs
   const paired = new Set(
     rows.flatMap((row) => (row.replay_of === null ? [] : [row.id, row.replay_of])),
   );

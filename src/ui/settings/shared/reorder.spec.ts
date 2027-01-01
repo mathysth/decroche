@@ -9,7 +9,7 @@ it('déplace une ligne sans perdre les autres', () => {
 });
 
 it('échange deux lignes une fois le milieu de la voisine dépassé', () => {
-  // Trois lignes de 40, 80 et 40 px
+  // Three rows of 40, 80 and 40 px
   const middles = [20, 80, 140];
   expect(placeAt(middles, 0, 79)).toBe(0);
   expect(placeAt(middles, 0, 81)).toBe(1);

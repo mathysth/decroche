@@ -1,5 +1,7 @@
 <script setup lang="ts">
-/** L'en-tête d'un champ de produit : ne voir que les clients où il est rempli, ou ceux où il reste à remplir. */
+/**
+ * A product field's header: see only the clients where it is filled in, or those where it still has to be filled in.
+ */
 import { computed } from 'vue';
 
 import { tr } from '../../../shared/i18n';
@@ -57,7 +59,7 @@ function onSelect(key: string): void {
 </template>
 
 <style scoped>
-/* Un champ peut avoir un long nom : il se coupe, sa flèche reste */
+/* A field can have a long name: it gets truncated, its arrow stays */
 .th-sort {
   min-width: 0;
 }

@@ -1,8 +1,7 @@
 /**
- * Contrat des modules, partagé par le serveur, l'interface et les modules distants. Le noyau suit des clients ;
- * tout ce qui dépend d'un métier ou d'un produit précis vit dans un module, qu'on allume et qu'on éteint en un clic.
- * Guide : docs/modules/.
- * Ce que les modules se disent entre eux est dans module-links.ts.
+ * Module contract, shared by the server, the interface and remote modules. The core tracks clients; everything that
+ * depends on a specific trade or product lives in a module, which you turn on and off in one click. Guide:
+ * docs/modules/. What modules say to each other is in module-links.ts.
  */
 
 import type { ModuleSetting, ModuleSettingValues } from './module-settings.js';
@@ -17,80 +16,80 @@ import type {
 } from './trade.js';
 import type { PlaceKindInfo } from './types.js';
 
-/** Minuscules, chiffres et tirets : sert d'adresse, de dossier et de clé dans la base */
+/** Lowercase, digits and hyphens: used as the address, folder and key in the database */
 const MODULE_ID = /^[a-z][a-z0-9-]{1,39}$/;
-/** Pris par les adresses du noyau (/api/modules/admin…) */
+/** Taken by the core's addresses (/api/modules/admin…) */
 const RESERVED = new Set(['admin', 'enabled', 'core']);
 export const isModuleId = (id: string): boolean => MODULE_ID.test(id) && !RESERVED.has(id);
 
 export interface ModuleEnvVar {
   name: string;
-  /** À quoi elle sert, en une phrase */
+  /** What it is for, in one sentence */
   description: string;
-  /** Sans elle, le module ne peut pas travailler */
+  /** Without it, the module can't work */
   required: boolean;
-  /** Clé d'API que chacun tape dans Réglages → Modèles et budget ; se lit avec `apiKey` (sdk/server) */
+  /** API key that each person types in Settings → Models and budget; read with `apiKey` (sdk/server) */
   inApp?: boolean;
 }
 
 export interface ModuleEventInfo {
-  /** « <module>.<nom> » ; ne change plus une fois publié */
+  /** “<module>.<nom>”; no longer changes once published */
   name: string;
-  /** Quand il part, en une phrase */
+  /** When it is sent, in one sentence */
   about: string;
-  /** Les modules distants le reçoivent aussi : rien de privé dans `data` */
+  /** Remote modules receive it too: nothing private in `data` */
   remote?: boolean;
 }
 
-/** Carte d'identité d'un module, la même pour un dossier de code et pour un module distant */
+/** Identity card of a module, the same for a code folder and for a remote module */
 export interface ModuleManifest {
   id: string;
   name: string;
-  /** Ce que ça apporte, en une phrase */
+  /** What it brings, in one sentence */
   description: string;
   version: string;
   author?: string;
   /**
-   * L'espace du menu où vont ses pages : `prospect` trouver des clients, `follow` suivre ceux qu'on a, `sell` vendre et
-   * encaisser, `manage` piloter. Sans lui, elles sont dans « Tout », et chacun les range où il veut.
+   * The menu space where its pages go: `prospect` find clients, `follow` follow the ones you have, `sell` sell and get
+   * paid, `manage` run things. Without it, they are in “All”, and each person puts them where they want.
    */
   category?: SpaceCategory;
-  /** Autres modules dont il a besoin : ils doivent être allumés aussi */
+  /** Other modules it needs: they must be enabled too */
   requires?: readonly string[];
-  /** Autres modules avec qui il s'entend s'ils sont allumés : il marche aussi sans eux */
+  /** Other modules it works with if they are enabled: it also works without them */
   uses?: readonly string[];
-  /** Ce qu'il annonce aux autres modules avec `emit` */
+  /** What it announces to other modules with `emit` */
   events?: readonly ModuleEventInfo[];
-  /** Avant tout choix d'un administrateur ; faux par défaut */
+  /** Before any choice by an administrator; false by default */
   enabledByDefault?: boolean;
-  /** Il fait partie de l'application : il ne s'éteint pas */
+  /** It is part of the app: it can't be turned off */
   always?: boolean;
   env?: readonly ModuleEnvVar[];
-  /** Réglages à remplir dans Réglages → Modules, sans écrire d'interface. Pas de secret : voir `env`. */
+  /** Settings to fill in under Settings → Modules, without writing any interface. No secrets: see `env`. */
   settings?: readonly ModuleSetting[];
-  /** Types d'établissements qu'il apporte (voir shared/trade.ts) */
+  /** Types of establishments it brings (see shared/trade.ts) */
   leadKinds?: readonly LeadKind[];
-  /** Champs ajoutés à la fiche de chaque client, sans écrire d'interface */
+  /** Fields added to each client's record, without writing any interface */
   recordFields?: readonly RecordField[];
-  /** Ce qu'une recherche de clients demande en plus */
+  /** What a client search asks for in addition */
   search?: {
     fit?: SearchFit;
     columns?: readonly SearchColumn[];
-    /** Demandes proposées dans Trouver */
+    /** Requests offered in Find */
     examples?: readonly string[];
-    /** Types de lieux proposés dans Réglages → Sources, et comment chaque base ouverte les appelle */
+    /** Types of venues offered in Settings → Sources, and what each open database calls them */
     targets?: readonly PlaceKindInfo[];
-    /** Ce qu'on écarte d'une base ouverte avant de le vérifier */
+    /** What we discard from an open database before checking it */
     exclude?: readonly SearchExclusion[];
   };
 }
 
-/* ---- Blocs à afficher sur la fiche d'un client -------------------------------------------------------------------- */
+/* ---- Blocks to show on a client's record -------------------------------------------------------------------------- */
 
 export const BLOCK_TONES = ['neutral', 'ok', 'warn', 'danger'] as const;
 export type BlockTone = (typeof BLOCK_TONES)[number];
 
-/** Décrit, jamais du HTML : l'application décide de l'affichage, et rien d'exécutable ne passe */
+/** Described, never HTML: the app decides how to display it, and nothing executable gets through */
 export type BlockItem =
   | { type: 'text'; text: string }
   | { type: 'field'; label: string; value: string }
@@ -100,7 +99,7 @@ export type BlockItem =
 export interface BlockAction {
   id: string;
   label: string;
-  /** Question posée avant d'agir */
+  /** Question asked before acting */
   confirm?: string;
 }
 
@@ -113,7 +112,7 @@ export interface LeadBlock {
 export interface ModuleLeadBlock extends LeadBlock {
   moduleId: string;
 }
-/** Ce que répondent les modules pour un client ; un module en panne n'empêche pas les autres */
+/** What modules answer for a client; a broken module doesn't stop the others */
 export interface LeadBlocksResponse {
   blocks: ModuleLeadBlock[];
   errors: { moduleId: string; name: string; message: string }[];
@@ -121,50 +120,50 @@ export interface LeadBlocksResponse {
 
 /* ---- Assistant ----------------------------------------------------------------------------------------------------- */
 
-/** Une table que l'assistant peut lire, dans une copie en mémoire. Rien de secret : tout ce qui y est peut être répété. */
+/** A table the assistant can read, in an in-memory copy. Nothing secret: everything in it can be repeated. */
 export interface AssistantTable {
-  /** Minuscules et tirets bas */
+  /** Lowercase and underscores */
   name: string;
-  /** Pour l'IA : `ma_table(client_id, prix) : ce que ça contient` */
+  /** For the AI: `ma_table(client_id, prix) : ce que ça contient` */
   about: string;
   /**
-   * Requête sur la vraie base, sous le nom `app`. Une colonne qui désigne un client passe par `$MINE(colonne)` dans le
-   * WHERE : un commercial ne lit que les siens, et un client supprimé n'y est plus. `$ME(colonne)` : la colonne désigne un
-   * compte, et un commercial ne lit que le sien.
+   * Query on the real database, under the name `app`. A column that refers to a client goes through `$MINE(colonne)` in
+   * the WHERE: a salesperson only reads their own, and a deleted client is no longer there. `$ME(colonne)`: the column
+   * refers to an account, and a salesperson only reads their own.
    */
   sql: string;
   adminOnly?: boolean;
 }
 
-/* ---- Ce que l'assistant peut proposer de faire dans un module ----------------------------------------------------- */
+/* ---- What the assistant can suggest doing in a module ------------------------------------------------------------- */
 
-/** Une valeur à remplir, telle qu'elle se lit avant le clic */
+/** A value to fill in, as it reads before the click */
 export interface ModuleActionField {
   label: string;
-  /** Pour l'IA : ce qu'on y met */
+  /** For the AI: what to put in it */
   about?: string;
-  /** money : en centimes. date : AAAA-MM-JJ. client : son numéro, vérifié comme partout. */
+  /** money: in cents. date: YYYY-MM-DD. client: its id, checked as everywhere else. */
   format?: 'money' | 'date' | 'client';
-  /** Valeur → son nom à l'écran */
+  /** Value → its name on screen */
   choices?: Record<string, string>;
   optional?: boolean;
 }
 export interface ModuleActionInfo {
-  /** Le module, et le nom de l'action chez lui */
+  /** The module, and the name of the action within it */
   module: string;
   action: string;
-  /** « Noter une dépense » */
+  /** “Record an expense” */
   label: string;
   about?: string;
   input: Record<string, ModuleActionField>;
   adminOnly?: boolean;
-  /** Où voir le résultat, dans l'application */
+  /** Where to see the result, in the app */
   to?: string;
 }
 
-/* ---- Modules distants --------------------------------------------------------------------------------------------- */
+/* ---- Remote modules ----------------------------------------------------------------------------------------------- */
 
-/** Ce qu'un module distant peut recevoir ou faire : accepté une fois par un administrateur */
+/** What a remote module can receive or do: accepted once by an administrator */
 export const MODULE_PERMISSIONS = [
   'lead:read',
   'lead:contact',
@@ -174,7 +173,7 @@ export const MODULE_PERMISSIONS = [
 ] as const;
 export type ModulePermission = (typeof MODULE_PERMISSIONS)[number];
 
-/** Client tel qu'un module distant le reçoit ; les coordonnées demandent `lead:contact` */
+/** Client as a remote module receives it; contact details require `lead:contact` */
 export interface RemoteLead {
   id: number;
   name: string | null;
@@ -186,31 +185,31 @@ export interface RemoteLead {
   contactName?: string | null;
 }
 
-/** Ce qu'on demande à un module distant qui apporte de nouveaux clients (`leads:supply`) */
+/** What we ask of a remote module that brings new clients (`leads:supply`) */
 export interface LeadSupplyQuery {
-  /** Ce qu'on cherche, un métier par mot : « garage », « carrosserie » */
+  /** What we're looking for, one trade per word: “garage”, “carrosserie” */
   queries: string[];
   city: string;
-  /** Code pays, deux lettres */
+  /** Country code, two letters */
   country: string | null;
   latitude: number;
   longitude: number;
-  /** Autour de ce point, en mètres */
+  /** Around this point, in metres */
   radius: number;
-  /** Ouest, sud, est, nord, en degrés */
+  /** West, south, east, north, in degrees */
   bbox: [number, number, number, number];
-  /** Autant de clients au plus dans la réponse */
+  /** At most this many clients in the response */
   limit: number;
 }
-/** Un client apporté. Seul le nom est obligatoire ; ce qu'on ne sait pas vaut null, ou manque. */
+/** A client brought in. Only the name is required; what isn't known is null, or missing. */
 export interface SuppliedLead {
   name: string;
-  /** Toujours le même pour le même client */
+  /** Always the same for the same client */
   externalId?: string | null;
   website?: string | null;
   phone?: string | null;
   email?: string | null;
-  /** Sur une ligne */
+  /** On one line */
   address?: string | null;
   postcode?: string | null;
   city?: string | null;
@@ -220,11 +219,11 @@ export interface SuppliedLead {
   siret?: string | null;
   category?: string | null;
   closed?: boolean;
-  /** Sa page chez toi, publique */
+  /** Their page on your side, public */
   url?: string | null;
 }
 
-/* ---- Page Réglages → Modules ------------------------------------------------------------------------------------- */
+/* ---- Settings → Modules page ------------------------------------------------------------------------------------- */
 
 export interface ModuleInfo {
   id: string;
@@ -232,44 +231,44 @@ export interface ModuleInfo {
   description: string;
   version: string;
   author: string | null;
-  /** `built` : écrit dans l'application */
+  /** `built`: written in the app */
   source: 'code' | 'built' | 'remote';
   enabled: boolean;
   always: boolean;
   requires: string[];
-  /** Modules allumés qui s'arrêteraient sans lui */
+  /** Enabled modules that would stop without it */
   requiredBy: string[];
-  /** Modules installés avec qui il s'entend, sans en avoir besoin */
+  /** Installed modules it works with, without needing them */
   uses: string[];
-  /** Variables d'environnement obligatoires et absentes */
+  /** Environment variables that are required and missing */
   missingEnv: ModuleEnvVar[];
   settings: ModuleSetting[];
   values: ModuleSettingValues;
-  /** Le module n'a pas pu se charger ou répondre */
+  /** The module couldn't load or respond */
   error: string | null;
-  /** Module distant : son adresse et ce qu'il a le droit de faire */
+  /** Remote module: its address and what it is allowed to do */
   url: string | null;
   permissions: ModulePermission[];
-  /** Nouveaux droits demandés par sa dernière version, à accepter */
+  /** New permissions requested by its latest version, to accept */
   pendingPermissions: ModulePermission[];
 }
 
-/** Lu dans l'interface pour savoir ce qui est allumé, avant d'afficher quoi que ce soit */
+/** Read in the interface to know what is enabled, before showing anything */
 export interface EnabledModules {
   enabled: string[];
-  /** État propre à chaque module, pour son interface (configuration présente ou non…) */
+  /** Each module's own state, for its interface (configuration present or not…) */
   status: Record<string, unknown>;
-  /** Valeurs de leurs réglages */
+  /** Values of their settings */
   settings: Record<string, ModuleSettingValues>;
-  /** Espace du menu que chacun a choisi dans son manifeste */
+  /** Menu space each one chose in its manifest */
   categories: Record<string, SpaceCategory>;
-  /** Au moins un module, d'ici ou distant, a des blocs à montrer sur la fiche d'un client */
+  /** At least one module, local or remote, has blocks to show on a client's record */
   blocks: boolean;
-  /** Types d'établissements, champs et questions apportés par les modules allumés */
+  /** Types of establishments, fields and questions brought by the enabled modules */
   trade: Trade;
 }
 
-/** Valeurs simples d'un module pour la liste des clients (colonne, tri) */
+/** A module's simple values for the client list (column, sort) */
 export type ModuleFacts = Record<
   string,
   string | number | boolean | null | readonly (string | number)[]

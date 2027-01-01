@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** /clients/import : ajouter toute une liste d'un coup */
+/** /clients/import: add a whole list at once */
 import { onUnmounted } from 'vue';
 
 import { tr } from '../../../shared/i18n';
 import { setPane } from '../../layout/layout';
 import ImportPane from './ImportPane.vue';
 
-/** Sur téléphone, la page prend tout l'écran : le menu du bas se cache */
+/** On phones, the page takes the full screen: the bottom menu hides */
 const id = Symbol('import');
 setPane(id, true);
 onUnmounted(() => setPane(id, false));

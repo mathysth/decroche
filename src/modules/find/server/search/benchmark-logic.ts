@@ -1,7 +1,6 @@
 /**
- * Comparaison Claude / OpenAI sur la recherche de prospects : agrégation pure, testée dans
- * benchmark-logic.spec.ts. Seules les recherches terminées ou arrêtées comptent dans les groupes ; les paires rejouées
- * sont toutes listées, chaque côté dit s'il est terminé.
+ * Claude / OpenAI comparison on lead search: pure aggregation, tested in benchmark-logic.spec.ts. Only finished or
+ * stopped searches count in the groups; replayed pairs are all listed, and each side says whether it is finished.
  */
 import type { AiProvider, ModelChoice } from '../../../../sdk/server.js';
 import type {
@@ -23,12 +22,12 @@ export interface BenchmarkSearch {
   verifyProvider: AiProvider;
   verifyModel: string;
   replayOf: number | null;
-  /** Dépense totale, plan compris */
+  /** Total spend, plan included */
   costUsd: number;
-  /** Dépense du plan (appels « recherche : plan ») */
+  /** Plan spend (“recherche : plan” calls) */
   planCostUsd: number;
   items: { status: DiscoveryItemStatus; qualification: DiscoveryQualification | null }[];
-  /** Premier et dernier appel au modèle après le plan */
+  /** First and last model call after the plan */
   firstCallAt: string | null;
   lastCallAt: string | null;
 }
@@ -39,7 +38,7 @@ const RUNNING: readonly DiscoverySearchStatus[] = ['queued', 'running'];
 export const isBenchmarkFinished = (status: DiscoverySearchStatus): boolean =>
   FINISHED.includes(status);
 
-/** Candidats nouveaux : les doublons de prospects existants et les contacts bloqués ne sont pas vérifiés */
+/** New candidates: duplicates of existing leads and blocked contacts are not verified */
 function tally(search: BenchmarkSearch) {
   const fresh = search.items.filter(
     (item) => item.status !== 'duplicate' && item.status !== 'blocked',

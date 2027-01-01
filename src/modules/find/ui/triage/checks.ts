@@ -1,4 +1,4 @@
-/** Les contrôles automatiques d'un candidat (site, registre, téléphone, e-mail), dits en une phrase */
+/** A candidate's automatic checks (site, register, phone, email), said in one sentence */
 import type { IconName } from '../../../../sdk/components';
 import { tr, trServer, withColon } from '../../../../sdk/ui';
 import type {
@@ -11,7 +11,7 @@ import type {
 
 export type Tone = 'ok' | 'warn' | 'danger' | 'none';
 
-/** Un petit repère par ton : jamais la couleur seule */
+/** A small mark for each tone: never color alone */
 export const TONE_ICONS: Record<Tone, IconName> = {
   ok: 'check',
   warn: 'help',
@@ -31,7 +31,7 @@ export interface CheckLine {
 }
 const NOT_YET: CheckLine = { tone: 'none', text: tr('Pas encore contrôlé') };
 
-/** « Numéro invalide : trop court », sans les deux points quand le serveur ne dit pas pourquoi */
+/** “Invalid number: too short”, without the colon when the server doesn't say why */
 const because = (text: string, detail: string | null) => {
   const why = trServer(detail);
   return why ? `${withColon(text)} ${why}` : text;

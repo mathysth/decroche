@@ -1,4 +1,4 @@
-/** Ce que les modules se disent entre eux côté serveur : prévenir, demander, compléter */
+/** What modules say to each other on the server side: notify, ask, complete */
 import {
   ownerOf,
   type HookContext,
@@ -10,7 +10,7 @@ import { queueEvent } from './queue.js';
 import { registeredModules } from './registered.js';
 import { activeModules, isModuleActive, safely } from './registry.js';
 
-/** Prévient les autres modules, une fois l'action finie. Sans effet si le module qui annonce est éteint. */
+/** Notifies the other modules, once the action is finished. No effect if the announcing module is off. */
 export function emit<N extends ModuleEventName>(
   name: N,
   event: { leadId?: number | null; data: DecrocheEvents[N] },
@@ -23,13 +23,13 @@ export function emit<N extends ModuleEventName>(
     queueEvent(name, (event.leadId ?? null) as ModuleEvent<N>['leadId'], event.data);
 }
 
-/** La fonction prêtée par un autre module, ou null s'il est éteint ou absent. À demander à chaque fois. */
+/** The function lent by another module, or null if it is off or absent. To be requested every time. */
 export function service<N extends keyof DecrocheServices>(name: N): DecrocheServices[N] | null {
   const owner = activeModules().find(({ manifest }) => manifest.id === ownerOf(name));
   return owner?.services?.[name] ?? null;
 }
 
-/** Fait passer une valeur par les modules allumés, l'un après l'autre. Celui qui se trompe est sauté. */
+/** Passes a value through the turned-on modules, one after another. One that fails is skipped. */
 export function runHook<N extends keyof DecrocheHooks>(
   name: N,
   value: HookValue<DecrocheHooks[N]>,

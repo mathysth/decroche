@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Titre d'une colonne qui range le tableau ; un second clic inverse l'ordre */
+/** Title of a column that sorts the table; a second click reverses the order */
 import { computed } from 'vue';
 
 import { Icon } from '../../../../sdk/components';
@@ -13,7 +13,7 @@ const on = computed(() => sort.value.key === props.by);
 const order = computed(() => {
   if (!on.value) return undefined;
   if (props.by === 'promise') return 'other';
-  // Les meilleures notes d'abord, les noms de A à Z
+  // Best scores first, names from A to Z
   return (props.by === 'score') === sort.value.reversed ? 'ascending' : 'descending';
 });
 const toggle = () => (sort.value = { key: props.by, reversed: on.value && !sort.value.reversed });

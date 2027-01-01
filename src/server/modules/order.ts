@@ -1,12 +1,14 @@
-/** Ordre et vérifications des modules : fonctions pures, testées dans order.spec.ts */
+/** Module ordering and checks: pure functions, tested in order.spec.ts */
 import { isModuleId } from '../../shared/modules.js';
 
 interface Dependent {
   manifest: { id: string; requires?: readonly string[] };
 }
 
-/** Un module après tous ceux dont il a besoin. Une boucle : écarté, avec la raison. Un appui absent : gardé, il
- * attend son retour (activeModules). */
+/**
+ * A module comes after all those it needs. A loop: set aside, with the reason. A missing dependency: kept, it waits for
+ * its return (activeModules).
+ */
 export function orderModules<M extends Dependent>(
   modules: readonly M[],
 ): { ordered: M[]; rejected: { id: string; reason: string }[] } {
@@ -45,7 +47,7 @@ export function orderModules<M extends Dependent>(
   return { ordered, rejected: [...rejected].map(([id, reason]) => ({ id, reason })) };
 }
 
-/** Modules à allumer avec celui-ci, le plus nécessaire d'abord */
+/** Modules to turn on along with this one, the most needed first */
 export function neededBy(id: string, modules: readonly Dependent[]): string[] {
   const byId = new Map(modules.map(({ manifest }) => [manifest.id, manifest]));
   const found: string[] = [];
@@ -60,7 +62,7 @@ export function neededBy(id: string, modules: readonly Dependent[]): string[] {
   return found;
 }
 
-/** Modules qui s'arrêteraient sans celui-ci, le plus dépendant d'abord */
+/** Modules that would stop without this one, the most dependent first */
 export function dependentsOf(id: string, modules: readonly Dependent[]): string[] {
   return modules
     .filter(({ manifest }) => manifest.id !== id && neededBy(manifest.id, modules).includes(id))

@@ -1,4 +1,4 @@
-/** Clients : les étapes et le tableau */
+/** Clients: the stages and the board */
 export const board: Record<string, string> = {
   'Déplacer vers': 'Move to',
   'Appeler ou déplacer {name}': 'Call or move {name}',

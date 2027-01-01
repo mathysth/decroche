@@ -1,6 +1,6 @@
 /**
- * Réglages modifiables dans l'interface : budget Claude du mois et plafond par défaut d'une recherche (en
- * dollars), monnaie d'affichage, taux dollar → euro, seuil de qualification.
+ * Settings editable in the interface: monthly Claude budget and default cap for a search (in dollars), display
+ * currency, dollar → euro rate, qualification threshold.
  */
 import { Router } from 'express';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ settingsRouter.get('/', (_req, res) => {
   res.json(settingsResponse());
 });
 
-/** Corps : les réglages à changer ; null remet la valeur initiale (.env ou défaut) */
+/** Body: the settings to change; null restores the initial value (.env or default) */
 const UpdateSchema = z.object(
   Object.fromEntries(
     Object.entries(SettingsSchema.shape).map(([key, schema]) => [
@@ -32,7 +32,7 @@ const UpdateSchema = z.object(
 
 settingsRouter.put('/', (req, res) => {
   const update = parseBody(UpdateSchema, req.body);
-  // Délais des relances croissants, vérifiés avec les valeurs qui resteront en place
+  // Increasing follow-up delays, checked with the values that will remain in place
   const current = settingsResponse();
   const merged = { ...current.values };
   for (const key of ['followUpDays1', 'followUpDays2', 'lastMessageDays'] as const) {

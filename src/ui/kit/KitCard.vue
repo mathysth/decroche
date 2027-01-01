@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un contour fin : un tableau ou un graphique garde son fond blanc */
+/** A thin outline: a table or a chart keeps its white background */
 defineProps<{ title?: string; text?: string }>();
 </script>
 

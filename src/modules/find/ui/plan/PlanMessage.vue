@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Sa réponse à la demande : le plan à corriger avant de lancer, une phrase ensuite (le plan entier reste à un clic) */
+/**
+ * Its answer to the request: the plan to correct before launching, one sentence afterwards (the full plan stays one
+ * click away)
+ */
 import { computed, ref } from 'vue';
 
 import { tr } from '../../../../sdk/ui';
@@ -18,7 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{ launch: [] }>();
 
 const open = ref(false);
-/** « Je cherche 25 lieux dans cette zone : Lyon et alentours. » */
+/** “I'm looking for 25 places in this area: Lyon and surroundings.” */
 const said = computed(() => {
   const { targetCount, plan } = props.search;
   const count = howMany(targetCount, plan.entityType);
@@ -33,7 +36,7 @@ const said = computed(() => {
 });
 
 const editor = ref<InstanceType<typeof PlanEditor> | null>(null);
-/** Enregistre ce qui vient d'être tapé dans le plan, s'il est ouvert */
+/** Saves what has just been typed in the plan, if it is open */
 const save = () => editor.value?.save();
 defineExpose({ save });
 </script>

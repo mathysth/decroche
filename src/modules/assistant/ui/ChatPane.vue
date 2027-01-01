@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * La conversation avec l'assistant, en grand (/assistant) ou à côté d'une page (⌘J). `client` : celui qui est à l'écran,
- * pour pouvoir dire « lui » sans le nommer.
+ * The conversation with the assistant, full size (/assistant) or beside a page (⌘J). `client`: the one on screen, so
+ * you can say “them” without naming them.
  */
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -63,10 +63,10 @@ const EXAMPLES = computed(() =>
       ],
 );
 
-/* ---- Lire ---- */
+/* ---- Read ---- */
 const scroller = useTemplateRef<HTMLElement>('scroller');
 const field = useTemplateRef<HTMLTextAreaElement>('field');
-/** On suit la réponse, sauf si on est remonté lire plus haut */
+/** We follow the answer, unless the reader has scrolled up */
 let follows = true;
 function onScroll(): void {
   const area = scroller.value;
@@ -99,7 +99,7 @@ async function read(): Promise<void> {
 watch(() => props.conversation, read, { immediate: true });
 onMounted(() => !touch.value && field.value?.focus());
 
-/* ---- Demander ---- */
+/* ---- Ask --------- */
 async function send(text = question.value): Promise<void> {
   const wanted = text.trim();
   if (!wanted || busy.value) return;
@@ -116,28 +116,28 @@ async function send(text = question.value): Promise<void> {
     error.value = errorMessage(failure);
   }
 }
-/** Entrée envoie, comme dans une messagerie ; au doigt, elle va à la ligne */
+/** Enter sends, as in a messaging app; on touch, it adds a new line */
 function onEnter(event: KeyboardEvent): void {
   if (event.shiftKey || event.isComposing || touch.value) return;
   event.preventDefault();
   void send();
 }
 function start(example: string): void {
-  // Celui-ci attend la suite : ce qu'on va coller
+  // This one waits for the rest: what is about to be pasted
   if (example === tr('Crée une fiche avec ce que je te colle')) {
     question.value = `${tr('Crée une fiche avec ça :')}\n`;
     field.value?.focus();
   } else void send(example);
 }
 
-/* ---- Agir ---- */
+/* ---- Act ----- */
 const left = (turn: AssistantTurn) =>
   turn.actions.flatMap(({ state }, index) => (state === 'proposed' ? [index] : []));
 async function run(turn: AssistantTurn, index: number): Promise<void> {
   const to = await doAction(turn, index);
   if (to) await router.push(to);
 }
-/** Toutes à la suite, sans quitter la conversation ; ce qui ne se rattrape pas garde son propre clic */
+/** All one after another, without leaving the conversation; what cannot be undone keeps its own click */
 const together = (turn: AssistantTurn) =>
   left(turn).filter((index) => turn.actions[index]!.action.type !== 'do_not_contact');
 async function runAll(turn: AssistantTurn): Promise<void> {
@@ -298,7 +298,7 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
   gap: var(--s8);
 }
 
-/* Une colonne de grille s'élargit avec un tableau : elle garde la place qu'elle a */
+/* A grid column widens with a table: it keeps the room it has */
 .thread,
 .turn {
   grid-template-columns: minmax(0, 1fr);

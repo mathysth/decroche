@@ -1,4 +1,4 @@
-/** PDF d'un devis, imprimé par Chromium */
+/** PDF of a quote, printed by Chromium */
 import type { QuoteContent, SaleQuote } from '../../../shared/sales.js';
 import { brandFontCss, launchBrowser } from '../browser/index.js';
 import { buildQuoteHtml } from './quote-html.js';
@@ -12,7 +12,7 @@ export async function documentPdf(html: string): Promise<Buffer> {
   try {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    // Page autonome (police en data: URI) : aucune requête réseau
+    // Standalone page (font as a data: URI): no network requests
     await page.route('**/*', (route) => route.abort());
     await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
     return await page.pdf({

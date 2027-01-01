@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les modules écrits ici, en haut de Réglages → Modules : les ouvrir, les changer, les éteindre, les régler */
+/** The modules written here, at the top of Settings → Modules: open them, change them, turn them off, configure them */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -27,9 +27,9 @@ import { API, editPageOf, exportApp, liveApps, pageOf } from './apps';
 
 const router = useRouter();
 const { data: all, error, load } = useLoad(() => api.get<AppSummary[]>(`${API}/apps`));
-/** Ceux livrés avec Décroche sont dans la liste du dessous */
+/** Those shipped with Décroche are in the list below */
 const apps = computed(() => all.value?.filter(({ shipped }) => !shipped) ?? null);
-/** Leurs réglages se lisent comme ceux des autres modules */
+/** Their settings read like those of other modules */
 const { data: infos } = useLoad(() => api.get<ModuleInfo[]>('/modules/admin'));
 const infoOf = (id: string) => infos.value?.find((info) => info.id === id && info.settings.length);
 const { busy, run } = useAction();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ses numéros ou ses e-mails, un par ligne . On peut en coller plusieurs
- * d'un coup : « 05 36 49 57 71, 06 39 98 25 73 » donne deux lignes. Les numéros français s'affichent par paires.
+ * Their numbers or emails, one per line. Several can be pasted at once: “05 36 49 57 71, 06 39 98 25 73” gives two
+ * lines. French numbers are shown in pairs.
  */
 import { computed, nextTick, ref, useId } from 'vue';
 
@@ -10,14 +10,14 @@ import { formatPhone, phoneList, splitList, splitPhones } from '../../shared/pho
 import { moduleHint } from '../modules/registry';
 import Icon from './Icon.vue';
 
-/** Limite du serveur */
+/** Server limit */
 const MAX = 5;
 
 const props = defineProps<{
   kind: 'phone' | 'email';
   label: string;
   modelValue: string[];
-  /** Pays de la fiche : un numéro national se lit dans ce pays */
+  /** Country of the record: a national number is read in that country */
   country?: string | null;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [values: string[]] }>();
@@ -25,26 +25,26 @@ const emit = defineEmits<{ 'update:modelValue': [values: string[]] }>();
 const id = useId();
 const root = ref<HTMLElement | null>(null);
 const isPhone = computed(() => props.kind === 'phone');
-/** Un module peut dire à quoi sert le premier */
+/** A module can say what the first one is used for */
 const hint = computed(() => moduleHint(isPhone.value ? 'phones' : 'emails'));
 
-/** « 0536495771 » → « 05 36 49 57 71 », « Contact@Studio.fr » → « contact@studio.fr » */
+/** “0536495771” → “05 36 49 57 71”, “Contact@Studio.fr” → “contact@studio.fr” */
 const clean = (value: string): string =>
   isPhone.value
     ? formatPhone(value, props.country).slice(0, 30)
     : value.trim().toLowerCase().slice(0, 254);
 const split = (text: string): string[] =>
   (isPhone.value ? splitPhones(text) : splitList(text)).map(clean);
-/** Fiche d'avant : plusieurs valeurs pouvaient partager une ligne */
+/** Older record: several values could share one line */
 const rows = computed(() =>
   isPhone.value ? phoneList(props.modelValue) : props.modelValue.flatMap(splitList),
 );
 
-/** « +33 5 36 49 57 71 » et « 05 36 49 57 71 » sont le même numéro */
+/** “+33 5 36 49 57 71” and “05 36 49 57 71” are the same number */
 const keyOf = (value: string): string =>
   isPhone.value ? value.replace(/\D/g, '').replace(/^(?:00)?33/, '0') : value;
 
-/** Ce qu'on ajoute, et ce qui dépasse la limite : rien ne disparaît, et une place libérée se remplit */
+/** What we add, and what exceeds the limit: nothing disappears, and a freed slot gets filled */
 const typed = ref('');
 const adding = ref(false);
 function keep(values: string[]): void {
@@ -75,7 +75,7 @@ const putFirst = (index: number): void =>
 async function remove(index: number): Promise<void> {
   keep(rows.value.filter((_, i) => i !== index));
   await nextTick();
-  // La croix est partie avec sa ligne : la suivante prend sa place, ou de quoi en ajouter
+  // The cross left with its line: the next one takes its place, or the control to add one
   const next = root.value?.querySelectorAll<HTMLElement>('.remove, .more')[index];
   next?.focus();
 }
@@ -160,7 +160,7 @@ li input {
   flex: 1;
 }
 
-/* Le premier n'a pas de flèche : les champs restent alignés */
+/* The first one has no arrow: the fields stay aligned */
 li:first-child:not(:only-child) input {
   margin-right: calc(var(--control-h) + 2px);
 }

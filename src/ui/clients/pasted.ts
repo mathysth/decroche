@@ -1,6 +1,6 @@
 /**
- * Ce qu'on colle à la volée (une fiche Google Maps, une signature d'e-mail) rangé dans les bonnes cases : site, e-mail,
- * numéro, ville après un code postal, et le nom pour ce qui reste sur la première ligne.
+ * What you paste on the fly (a Google Maps listing, an e-mail signature) sorted into the right slots: site, e-mail,
+ * number, city after a postal code, and the name for what remains on the first line.
  */
 export interface Pasted {
   name: string;
@@ -13,7 +13,7 @@ export interface Pasted {
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 const SITE =
   /\b(?:https?:\/\/|www\.)[^\s,;<>()]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:fr|com|net|org|eu|io|co|be|ch|ca|lu|uk|au|paris|studio|events?)\b(?:\/[^\s,;<>()]*)?/i;
-/** Sur une seule ligne : le code postal de la ligne d'après n'est pas la fin du numéro */
+/** On a single line: the postal code of the next line isn't the end of the number */
 const PHONE = /(?:\+\d{1,3}|\b0)[\d \t\u00a0\u202f.()-]{7,}\d/;
 const CITY = /\b\d{5}\s+([\p{L}][\p{L}'’ -]{1,60})/u;
 
@@ -24,7 +24,7 @@ export function readPasted(text: string): Pasted {
     if (found) left = left.replace(found, '\n');
     return found.trim();
   };
-  // L'adresse e-mail d'abord : son domaine ressemble à un site
+  // The e-mail address first: its domain looks like a site
   const email = take(EMAIL);
   const website = take(SITE).replace(/[.,]$/, '');
   const phone = take(PHONE);
@@ -37,7 +37,7 @@ export function readPasted(text: string): Pasted {
           .replace(/^(?:tél(?:éphone)?|phone|mail|e-?mail|site(?: web)?|web)\s*:?\s*$/i, '')
           .replace(/^[\s,;:|–—-]+|[\s,;:|–—-]+$/g, ''),
       )
-      // Une adresse postale n'est pas un nom
+      // A postal address isn't a name
       .find((line) => line.length > 1 && !/\b\d{5}\b/.test(line) && !/^\d+[\s,]/.test(line)) ?? '';
   return { name: name.slice(0, 120), website, email, phone, city };
 }

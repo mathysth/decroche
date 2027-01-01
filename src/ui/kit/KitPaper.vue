@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un document en pages A4 : lu à l'écran, puis imprimé seul, sans la page autour */
+/** A document in A4 pages: read on screen, then printed alone, without the page around it */
 import { nextTick, ref } from 'vue';
 
 const props = defineProps<{ title: string }>();
@@ -8,7 +8,7 @@ async function print(): Promise<void> {
   const before = document.title;
   printing.value = true;
   await nextTick();
-  // Le nom proposé pour le PDF
+  // The name suggested for the PDF
   document.title = props.title;
   window.print();
   document.title = before;
@@ -20,7 +20,9 @@ defineExpose({ print });
 <template>
   <article class="kit-sheet"><slot></slot></article>
   <Teleport to="body">
-    <!-- Un tableau : ses bords du haut et du bas se répètent sur chaque page, sans l'adresse du site que le navigateur ajoute dans une marge -->
+    <!--
+      A table: its top and bottom edges repeat on each page, without the site address that the browser adds in a margin
+    -->
     <table v-if="printing" class="kit-paper">
       <thead>
         <tr>

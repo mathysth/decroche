@@ -1,4 +1,4 @@
-/** D'où vient un candidat : qui l'a trouvé, et la page qui donne chaque coordonnée. Pur, testé. */
+/** Where a candidate comes from: who found it, and the page that gives each contact detail. Pure, tested. */
 import { pageLabel, quoted, safeUrl, tr, trServer } from '../../../../sdk/ui';
 import type { DiscoveryEnrichment, DiscoveryItem } from '../../shared/types';
 import { fieldSources, foundBy, urlConnector, webFound, type AttributedField } from './attribution';
@@ -14,13 +14,13 @@ const FIELDS: [AttributedField, string][] = [
   ['siret', tr('SIRET')],
 ];
 
-/** `columns` : ce que le plan demandait de noter, avec la page où c'était écrit */
+/** `columns`: what the plan asked to note, with the page where it was written */
 export function originOf(item: DiscoveryItem, columns: readonly DiscoveryEnrichment[]): Fact[] {
   const links = (label: string, urls: readonly string[]): Fact => ({
     label,
     parts: safeLinks([...new Set(urls)]).map((href) => ({ text: pageLabel(href), href })),
   });
-  /** Pages du web seulement : les fiches des bases ouvertes ont leur propre ligne */
+  /** Web pages only: the open database records have their own row */
   const pages = (label: string, urls: readonly string[]) =>
     links(
       label,

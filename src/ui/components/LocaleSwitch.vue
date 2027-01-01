@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Choix de la langue de l'interface : menu et page de connexion ; la page se recharge */
+/** Choice of interface language: menu and sign-in page; the page reloads */
 import { currentLocale, tr } from '../../shared/i18n';
 import { changeLocale, LOCALE_OPTIONS } from '../i18n';
 

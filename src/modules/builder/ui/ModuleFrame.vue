@@ -9,8 +9,8 @@ export interface FrameProblem {
 
 <script setup lang="ts">
 /**
- * La page isolée d'un module, et ce qui lui répond. Elle n'a ni session ni réseau : chaque demande arrive ici, part au core
- * avec les droits du module, ou se fait sur place (`ui.*`). Un nouveau code repart d'une page neuve.
+ * A module's isolated page, and what answers it. It has neither session nor network: every request arrives here, goes
+ * to the core with the module's permissions, or is done on the spot (`ui.*`). New code starts again from a fresh page.
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -63,11 +63,11 @@ const props = defineProps<{
   title: string;
   code: AppCode;
   context: FrameContext;
-  /** À qui il parle : lui en ligne (`liveUrl`), ou son brouillon dans l'éditeur */
+  /** Who it talks to: the live module (`liveUrl`), or its draft in the editor */
   address: string;
-  /** Prend la hauteur de son contenu ; sinon toute la place */
+  /** Takes the height of its content; otherwise all the room */
   fit?: boolean;
-  /** Dans l'éditeur : changer de page y reste */
+  /** In the editor: changing page stays there */
   preview?: boolean;
 }>();
 const emit = defineEmits<{
@@ -75,23 +75,26 @@ const emit = defineEmits<{
   error: [problem: FrameProblem];
   /** In the editor: drawn, with every answer it asked for */
   settled: [];
-  /** Dans l'éditeur, une page du module */
+  /** In the editor, a page of the module */
   go: [to: string];
-  /** Dépliez-moi : j'ai déjà quelque chose à montrer */
+  /** Unfold me: I already have something to show */
   reveal: [];
 }>();
 
 const router = useRouter();
-/** Un site ne s'ouvre d'ici qu'avec la permission « web » */
+/** A site only opens from here with the “web” permission */
 const opensSites = computed(() => props.code.permissions.includes('web'));
 const ALLOWED = 'allow-scripts allow-forms allow-modals allow-downloads';
-/** Une page ouverte peut mettre le curseur dans son premier champ ; un bloc ne le prend pas à la page autour */
+/** An opened page may put the cursor in its first field; a block does not take it from the surrounding page */
 const CAN = 'fullscreen; clipboard-write';
 const box = ref<HTMLElement | null>(null);
 const frame = ref<HTMLIFrameElement | null>(null);
 const shown = ref(false);
 const height = ref(0);
-/** Un bloc sans rien à dire disparaît avec son titre (DetailsPanel). Un instant de grâce : il lit peut-être ses données. */
+/**
+ * A block with nothing to say disappears along with its title (DetailsPanel). A moment of grace: it may be reading its
+ * data.
+ */
 const nothing = ref(false);
 let wait = 0;
 watch([shown, height], () => {
@@ -100,12 +103,12 @@ watch([shown, height], () => {
     wait = window.setTimeout(() => (nothing.value = true), 400);
   else nothing.value = false;
 });
-/** Change avec le code : le navigateur jette la page d'avant et tout ce qui y tournait */
+/** Changes with the code: the browser throws away the previous page and everything that was running in it */
 const turn = ref(0);
-/** Les réponses d'une page jetée ne vont pas dans la suivante */
+/** Responses from a thrown-away page don't go into the next one */
 let current = 0;
 
-// `*` : une page isolée n'a pas d'origine à nommer. Elle seule reçoit le message, et ne peut pas aller sur un autre site.
+// `*`: an isolated page has no origin to name. Only it receives the message, and it cannot go to another site.
 const send = (message: ToFrame) => frame.value?.contentWindow?.postMessage(message, '*');
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -121,7 +124,7 @@ watch(
     shown.value = false;
   },
 );
-/* ---- Une page à deux colonnes (<Split>) : la largeur de sa liste et le bouton qui la replie sont ici ---- */
+/* ---- A two-column page (<Split>): the width of its list and the button that collapses it are here ------- */
 const columns = useSplit(props.id);
 const split = reactive({ on: false, open: false });
 usePane(() => split.open);
@@ -134,9 +137,9 @@ watch(context, (next) => shown.value && send({ type: 'move', context: plain(next
   deep: true,
 });
 
-/* ---- Ce qu'il garde dans ce navigateur ---- */
+/* ---- What it keeps in this browser -------- */
 const kept = keptBy(props.id);
-/** Venu de cette page : le lui renvoyer effacerait ce qu'on y tape pendant ce temps */
+/** Came from this page: sending it back would erase what is being typed there in the meantime */
 const known = new Map<string, string>();
 watch(kept, (values) => {
   for (const [key, value] of Object.entries(values)) {
@@ -152,8 +155,8 @@ useLiveEvents(({ name, clientId, data }) => {
     send({ type: 'event', name, clientId, data });
 });
 
-/* ---- La place d'un bloc (ui/frame/show.ts) ------------------------------------------------------------------------------- */
-/** Une liste ou une fenêtre du module est ouverte : son cadre passe devant toute l'application */
+/* ---- A block's spot (ui/frame/show.ts) ----------------------------------------------------------------------------------- */
+/** A list or dialog of the module is open: its frame goes in front of the whole application */
 const over = ref(false);
 function place(): void {
   if (!props.fit || !box.value) return;
@@ -165,7 +168,7 @@ function setOver(on: boolean): void {
   if (!props.fit || !element || on === over.value) return;
   over.value = on;
   if (on) {
-    // Au-dessus de tout, quel que soit l'endroit où il est : le navigateur ne recharge pas la page isolée
+    // On top of everything, wherever it is: the browser does not reload the isolated page
     element.popover = 'manual';
     element.showPopover();
   } else element.popover = null;
@@ -173,10 +176,10 @@ function setOver(on: boolean): void {
 }
 const sizes = new ResizeObserver(place);
 
-/* ---- Ce que fait l'application sans le serveur (UI_METHODS) ------------------------------------------------------------ */
+/* ---- What the application does without the server (UI_METHODS) --------------------------------------------------------- */
 const text = (value: unknown, max = 2000): string =>
   (typeof value === 'string' || typeof value === 'number' ? String(value) : '').slice(0, max);
-/** Une fenêtre de Décroche qu'il a ouverte */
+/** A Décroche dialog it opened */
 const asking = ref<{ asked: Asked; resolve: (answer: unknown) => void } | null>(null);
 function answered(value: unknown): void {
   asking.value?.resolve(value);
@@ -192,16 +195,16 @@ async function ask(method: string, input: Record<string, unknown>): Promise<unkn
   const asked = await askedBy(method, input);
   return new Promise((resolve) => (asking.value = { asked, resolve }));
 }
-/** Il garde un texte pas encore enregistré */
+/** It holds a text not saved yet */
 const unsaved = ref(false);
 useUnsaved(() => unsaved.value);
 
 function go(asked: string, replace: boolean): void {
   const { view, rest } = props.context;
-  // Un choix gardé dans l'adresse : la même page
+  // A choice kept in the address: the same page
   const to = asked.startsWith('?')
     ? [view.replace(/^page:/, ''), ...rest].filter(Boolean).join('/') + asked
-    : // La première page du module
+    : // The module's first page
       asked.replace(/^\.\//, '');
   const open = (path: string) => void (replace ? router.replace(path) : router.push(path));
   if (!to.startsWith('/')) {
@@ -209,7 +212,7 @@ function go(asked: string, replace: boolean): void {
     else open(pageOf(props.id, to));
   } else if (props.preview)
     toast(tr('Une fois en ligne, ça ouvre une autre page de Décroche.'), 'info');
-  // Jamais un autre site : « //exemple.com » n'est pas une page d'ici
+  // Never another site: “//exemple.com” is not a page from here
   else if (!to.startsWith('//')) open(to);
 }
 function download(name: string, content: string, type: string): void {
@@ -227,7 +230,7 @@ async function writeEmail(id: number, subject: string, body: string): Promise<vo
   void router.push({ path: `/clients/${id}`, query: { write: 'mail' } });
 }
 
-/* Ses fichiers : leur contenu ne passe pas par son code */
+/* Its files: their content does not go through its code */
 function fileUrl({ id, mail }: Record<string, unknown>): string {
   if (!mail) return `/api${props.address}/files/${Number(id)}`;
   const { boxId, folder, uid, index } = mail as Record<string, unknown>;
@@ -248,7 +251,7 @@ async function upload({ file, name, clientId }: Record<string, unknown>): Promis
   });
   return (await api.upload<{ value: ModuleFile }>(`${props.address}/files?${query}`, file)).value;
 }
-/** Ce qu'on a commencé d'écrire à ses clients, depuis leurs conversations */
+/** What was started being written to its clients, from their conversations */
 async function mailDrafts() {
   if (!props.code.permissions.includes('mail:read'))
     throw new Error(tr('Ajoute « mail:read » à permissions pour lire ces brouillons.'));
@@ -266,8 +269,8 @@ async function mailDrafts() {
   });
 }
 /**
- * Un e-mail part au nom de la personne : elle le confirme, sauf dans un module livré avec Décroche et resté tel quel, dont
- * on connaît le bouton « Envoyer ».
+ * An email goes out in the person's name: they confirm it, except in a module shipped with Décroche and left as is,
+ * whose “Send” button we know.
  */
 async function maySend(input: Record<string, unknown>): Promise<boolean> {
   if (!props.preview && liveApps.value.find(({ id }) => id === props.id)?.original) return true;
@@ -290,7 +293,7 @@ async function maySend(input: Record<string, unknown>): Promise<boolean> {
     confirmLabel: tr('Envoyer'),
   });
 }
-/** Un « Annuler » agit dans la page du module : il part avec elle */
+/** An “Undo” acts in the module's page: it goes away with it */
 const undoable = new Set<number>();
 async function undone(message: string, label?: string): Promise<boolean> {
   const { id, answer } = toastWithUndo(message, label);
@@ -337,22 +340,22 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
     case 'ui.addPayment':
     case 'ui.editSeller':
       return ask(method, input);
-    // Pour useUnsaved
+    // For useUnsaved
     case 'ui.unsaved':
       return void (unsaved.value = input.on === true);
-    // Pour kept
+    // For kept
     case 'ui.keep': {
       const key = text(input.key, 80);
       known.set(key, JSON.stringify(input.value));
       return keep(props.id, key, input.value);
     }
-    // Pour <Split>
+    // For <Split>
     case 'ui.split':
       if (typeof input.width === 'number') columns.width.value = input.width;
       if (typeof input.on === 'boolean') split.on = input.on;
       if (typeof input.open === 'boolean') split.open = input.open;
       return;
-    // Pour <Html>
+    // For <Html>
     case 'ui.html':
       return layHtml(
         typeof input.html === 'string' ? input.html : '',
@@ -372,14 +375,14 @@ async function here(method: string, input: Record<string, unknown>): Promise<unk
     case 'files.upload':
       return upload(input);
     case 'ui.openFile':
-      // Le serveur le fait enregistrer sous son nom, jamais ouvrir
+      // The server has it saved under its name, never opened
       return Object.assign(document.createElement('a'), {
         href: fileUrl(input),
         download: '',
       }).click();
     case 'ui.viewFile':
       return void (viewing.value = { file: named(input), url: fileUrl(input) });
-    // Pour <FileThumb>
+    // For <FileThumb>
     case 'ui.fileThumb':
       return thumbOf(named(input).name, fileUrl(input));
     case 'ui.copy':
@@ -428,7 +431,7 @@ async function answer(id: number, method: string, input: unknown): Promise<void>
   settle();
 }
 
-/* ---- Ce qu'elle dit ------------------------------------------------------------------------------------------------------ */
+/* ---- What it says -------------------------------------------------------------------------------------------------------- */
 function onMessage({ source, data }: MessageEvent<FromFrame>): void {
   if (!frame.value || source !== frame.value.contentWindow) return;
   switch (data?.type) {
@@ -445,7 +448,7 @@ function onMessage({ source, data }: MessageEvent<FromFrame>): void {
     case 'shown':
       shown.value = true;
       place();
-      // La personne a pu changer de page pendant le chargement
+      // The person may have changed page while loading
       send({ type: 'move', context: plain(context.value) });
       settle();
       return emit('shown');
@@ -520,7 +523,7 @@ onBeforeUnmount(() => {
 .fit {
   flex: none;
   min-height: 44px;
-  /* Le bord de 3px gardé dans le cadre (voir frame.css) ne décale pas ce qu'on lit */
+  /* The 3px edge kept in the frame (see frame.css) does not shift what you read */
   margin-inline: -3px;
   overflow: clip;
 }
@@ -547,7 +550,7 @@ iframe[popover] {
   max-height: none;
   margin: 0;
   padding: 0;
-  /* La page reste visible derrière */
+  /* The page stays visible behind */
   background: transparent;
 }
 

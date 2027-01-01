@@ -1,8 +1,8 @@
-/** Les modèles d'IA d'une recherche, par leur nom */
+/** The AI models of a search, by name */
 import { type ModelChoice, type ModelSettingsResponse, tr } from '../../../../sdk/ui';
 import { SEARCH_TASKS, searchModelChoices, type SearchModelMode } from '../../shared/search-models';
 
-/** « Sonnet 5.5 » ; l'identifiant quand le modèle n'est plus au catalogue */
+/** “Sonnet 5.5”; the identifier when the model is no longer in the catalog */
 export const modelName = (
   { provider, model }: ModelChoice,
   catalog: ModelSettingsResponse['catalog'],
@@ -11,7 +11,7 @@ export const modelName = (
     .find((entry) => entry.provider === provider && entry.model === model)
     ?.label.replace(/ \(.*\)$/, '') ?? model;
 
-/** Qui fait quoi : « Sonnet 5.5 fait tout », ou un modèle par étape */
+/** Who does what: “Sonnet 5.5 does everything”, or one model per step */
 export function modelsText(
   mode: SearchModelMode,
   { values, suggested, catalog }: ModelSettingsResponse,

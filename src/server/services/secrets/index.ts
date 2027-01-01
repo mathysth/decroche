@@ -1,6 +1,6 @@
 /**
- * Clés d'API. Celle tapée dans l'application (chiffrée dans la base) passe avant celle du serveur (variable
- * d'environnement). Une clé enregistrée ne ressort jamais : on n'en montre que la fin.
+ * API keys. The one typed into the app (encrypted in the database) takes priority over the server's (environment
+ * variable). A saved key never comes back out: we only show its end.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -18,9 +18,9 @@ interface Row {
 }
 
 const masterKey = (): Buffer => parseEncryptionKey(config.mailboxEncryptionKey);
-/** Chiffre un secret qu'un module garde dans ses propres tables */
+/** Encrypts a secret that a module keeps in its own tables */
 export const sealSecret = (plain: string): string => encryptSecret(plain, masterKey());
-/** Null si la clé de chiffrement a changé : il faut le retaper */
+/** Null if the encryption key changed: it has to be typed again */
 export function openSecret(stored: string): string | null {
   try {
     return decryptSecret(stored, masterKey());
@@ -28,10 +28,10 @@ export function openSecret(stored: string): string | null {
     return null;
   }
 }
-/** « …a1B2 » ; rien d'une clé trop courte pour en montrer un bout */
+/** “…a1B2”; nothing for a key too short to show a bit of it */
 export const secretHint = (plain: string): string => (plain.length >= 16 ? plain.slice(-4) : '');
 
-/** Une restauration ouvre une autre base : ce qui était lu de l'ancienne ne vaut plus */
+/** A restore opens another database: what was read from the old one no longer holds */
 const cache = new WeakMap<DatabaseSync, Map<string, { value: string; hint: string }>>();
 
 function stored(): Map<string, { value: string; hint: string }> {
@@ -51,11 +51,11 @@ function stored(): Map<string, { value: string; hint: string }> {
 
 const fromServer = (name: string): string | undefined => process.env[name]?.trim() || undefined;
 
-/** La clé à utiliser maintenant ; relue à chaque appel, donc un changement compte tout de suite */
+/** The key to use now; re-read on every call, so a change counts right away */
 export const apiKey = (name: string): string | undefined =>
   stored().get(name)?.value ?? fromServer(name);
 
-/** Celles qui se tapent dans l'application : du noyau, et des modules qui le demandent dans leur manifeste */
+/** Those typed into the app: the core's, and those of modules that ask for it in their manifest */
 export function editableKeys(): string[] {
   const own = registeredModules().flatMap(({ manifest }) =>
     (manifest.env ?? []).filter(({ inApp }) => inApp).map(({ name }) => name),

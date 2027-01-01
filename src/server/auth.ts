@@ -1,21 +1,21 @@
 /**
- * Briques de l'authentification par comptes, sans accès à la base : mots de passe (scrypt), jetons de
- * session, cookie, limite des essais ratés. Les comptes et les sessions sont dans services/accounts.
+ * Building blocks of account authentication, without database access: passwords (scrypt), session tokens, cookie, limit
+ * on failed attempts. Accounts and sessions are in services/accounts.
  */
 import { createHash, randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
 import type { Request } from 'express';
 
-/** Essais ratés tolérés par clé (adresse IP ou e-mail) avant blocage, et durée de la fenêtre */
+/** Failed attempts tolerated per key (IP address or email) before blocking, and length of the window */
 export const MAX_FAILURES = 10;
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000;
-/** Longueur minimale d'un mot de passe (comptes et secrets d'amorçage) */
+/** Minimum password length (accounts and bootstrap secrets) */
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 200;
 
-// ---- Mots de passe -----------------------------------------------------------------------------------------------
+// ---- Passwords -----------------------------------------------------------------------------------------------
 
-/** Paramètres scrypt : N = 2^15, r = 8, p = 1 (≈ 32 Mo et quelques dizaines de ms par calcul) */
+/** Scrypt parameters: N = 2^15, r = 8, p = 1 (≈ 32 MB and a few tens of ms per computation) */
 const SCRYPT = { N: 32_768, r: 8, p: 1, keyLength: 64, maxmem: 64 * 1024 * 1024 };
 
 function scryptAsync(
@@ -32,7 +32,7 @@ function scryptAsync(
   });
 }
 
-/** Empreinte « scrypt$N$r$p$sel$clé » (base64url), sel aléatoire de 16 octets propre au compte */
+/** Hash “scrypt$N$r$p$salt$key” (base64url), random 16-byte salt specific to the account */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await scryptAsync(password, salt, SCRYPT.keyLength, {
@@ -51,7 +51,7 @@ export async function hashPassword(password: string): Promise<string> {
   ].join('$');
 }
 
-/** Compare en temps constant ; une empreinte illisible ne correspond à rien */
+/** Compares in constant time; an unreadable hash matches nothing */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split('$');
   if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
@@ -70,8 +70,8 @@ export async function verifyPassword(password: string, stored: string): Promise<
 }
 
 /**
- * Empreinte calculée une fois et comparée quand l'e-mail est inconnu : la réponse prend le même temps qu'avec un
- * compte existant (pas de découverte des adresses par le temps de réponse)
+ * Hash computed once and compared when the email is unknown: the response takes as long as with an existing account
+ * (addresses cannot be discovered through response time)
  */
 let decoyHash: Promise<string> | null = null;
 export function decoyPasswordHash(): Promise<string> {
@@ -79,7 +79,7 @@ export function decoyPasswordHash(): Promise<string> {
   return decoyHash;
 }
 
-/** Problème d'un nouveau mot de passe, ou null s'il convient */
+/** Problem with a new password, or null if it is fine */
 export function passwordProblem(password: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH)
     return `Mot de passe trop court : ${MIN_PASSWORD_LENGTH} caractères au moins.`;
@@ -88,7 +88,7 @@ export function passwordProblem(password: string): string | null {
   return null;
 }
 
-/** Mot de passe généré (affiché une seule fois) : 18 octets aléatoires, 24 caractères base64url */
+/** Generated password (shown only once): 18 random bytes, 24 base64url characters */
 export function generatePassword(): string {
   return randomBytes(18).toString('base64url');
 }
@@ -99,12 +99,12 @@ export function normalizeAccountEmail(email: string): string {
 
 // ---- Sessions ----------------------------------------------------------------------------------------------------
 
-/** Durée d'une session sans activité : chaque visite la prolonge (glissante) */
+/** Lifetime of an inactive session: each visit extends it (sliding) */
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-/** Prolongation écrite au plus une fois par heure, pas à chaque requête */
+/** Extension written at most once an hour, not on every request */
 export const SESSION_TOUCH_MS = 60 * 60 * 1000;
 
-/** Jeton envoyé au navigateur (32 octets aléatoires) ; seule son empreinte SHA-256 est enregistrée */
+/** Token sent to the browser (32 random bytes); only its SHA-256 hash is stored */
 export function newSessionToken(): string {
   return randomBytes(32).toString('base64url');
 }
@@ -114,8 +114,8 @@ export function sessionTokenHash(token: string): string {
 }
 
 /**
- * Nom du cookie : préfixe `__Host-` quand il est Secure (HTTPS derrière Caddy) — le navigateur le refuse alors sans
- * Secure, avec un Domain ou un autre Path, ce qui empêche un sous-domaine voisin de le poser.
+ * Cookie name: `__Host-` prefix when it is Secure (HTTPS behind Caddy). The browser then refuses it without Secure,
+ * with a Domain or another Path, which prevents a neighboring subdomain from setting it.
  */
 export function sessionCookieName(secure: boolean): string {
   return secure ? '__Host-decroche_session' : 'decroche_session';
@@ -139,7 +139,7 @@ export function clearSessionCookie(secure: boolean): string {
   return serializeSessionCookie('', { secure, maxAgeMs: 0 });
 }
 
-/** Valeur d'un cookie de l'en-tête Cookie */
+/** Value of a cookie from the Cookie header */
 export function readCookie(header: string | undefined, name: string): string | null {
   for (const part of (header ?? '').split(';')) {
     const separator = part.indexOf('=');
@@ -152,9 +152,9 @@ export function readCookie(header: string | undefined, name: string): string | n
   return null;
 }
 
-// ---- Requêtes ----------------------------------------------------------------------------------------------------
+// ---- Requests ----------------------------------------------------------------------------------------------------
 
-/** Adresse du visiteur : derrière Caddy, X-Forwarded-For ne contient que l'IP réelle (header_up {client_ip}) */
+/** Visitor address: behind Caddy, X-Forwarded-For only contains the real IP (header_up {client_ip}) */
 export function clientAddress(req: Request, trustProxy: boolean): string {
   const forwarded = trustProxy ? req.get('x-forwarded-for')?.split(',')[0]?.trim() : undefined;
   return forwarded || req.socket.remoteAddress || 'inconnue';

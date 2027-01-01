@@ -5,7 +5,7 @@ import { isLuhnValid, normalizeSiret } from '../../shared/normalize.js';
 import { readCompany } from '../services/company/index.js';
 import { BadRequestError, parseBody } from './http.js';
 
-/** Entreprise du SIRET ou SIREN envoyé (`{ number }`), pour un concurrent ou un prospect */
+/** Company of the SIRET or SIREN sent (`{ number }`), for a competitor or a lead */
 export async function companyByNumber(payload: unknown): Promise<CompanyInfo> {
   const body = parseBody(z.object({ number: z.string().max(40) }), payload);
   const number = normalizeSiret(body.number);

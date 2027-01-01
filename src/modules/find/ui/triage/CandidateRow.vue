@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une ligne du tableau. Elle ouvre la même carte que le tri ; une case de critère montre la phrase trouvée. */
+/** A table row. It opens the same card as sorting; a criterion cell shows the sentence found. */
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -33,7 +33,7 @@ const standing = computed(() => standingOf(props.item, props.active));
 const phone = computed(() => displayPhone(phoneOf(props.item)));
 const email = computed(() => emailOf(props.item));
 const answers = computed(() => criteriaRows(props.item));
-/** Une case par critère demandé, puis une seule pour ce qu'on vérifie toujours : la moins bonne réponse d'abord */
+/** One cell per requested criterion, then a single one for what we always verify: the worst answer first */
 const cells = computed(() => [
   ...props.plan.criteria.map((criterion) =>
     answers.value.filter(({ label, usual }) => !usual && label === criterion),
@@ -120,7 +120,7 @@ const met = computed(() => answers.value.filter(({ verdict }) => verdict === 'ye
 </template>
 
 <style scoped>
-/* Une ligne se lit sur deux niveaux : la réponse, puis pourquoi */
+/* A row reads on two levels: the answer, then why */
 td {
   height: 62px;
 }
@@ -214,7 +214,7 @@ small {
   background: var(--raised);
 }
 
-/* Sur téléphone, les cases des critères laissent place à leur compte */
+/* On a phone, the criterion cells give way to their count */
 .met {
   display: none;
 }

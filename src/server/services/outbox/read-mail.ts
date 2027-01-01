@@ -1,6 +1,7 @@
 /**
- * Lire sa boîte, reçus et envoyés, au moment où on le demande. Tout passe par `inOwnMailbox` : une boîte qui n'est pas à la
- * personne connectée est « introuvable », même pour un administrateur, et rien ne se lit sans personne.
+ * Reading your mailbox, received and sent, at the moment you ask. Everything goes through `inOwnMailbox`: a mailbox
+ * that does not belong to the signed-in person is “not found”, even for an administrator, and nothing is read without a
+ * person.
  */
 import type { FetchMessageObject, ImapFlow, MessageStructureObject, SearchObject } from 'imapflow';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
@@ -28,7 +29,7 @@ import { inOwnMailbox, type OwnFolder } from './own-mail.js';
 import { openLog, opensByMessageId } from './tracking.js';
 
 const PAGE_SIZE = 40;
-/** Au-delà, l'hébergeur lui-même refuse le message : rien d'aussi lourd n'arrive en principe */
+/** Beyond that, the host itself rejects the message: nothing that heavy arrives in principle */
 const MAX_BYTES = 60 * 1024 * 1024;
 
 const GONE = 'Ce message n’est plus dans ta boîte.';
@@ -41,7 +42,7 @@ const people = (value: AddressObject | AddressObject[] | undefined): Person[] =>
   [value ?? []]
     .flat()
     .flatMap((group) => group.value)
-    // « Équipe : a@…, b@… » est un groupe : ses membres sont dedans
+    // “Team: a@…, b@…” is a group: its members are inside
     .flatMap((entry) => entry.group ?? [entry])
     .map(person)
     .filter(({ address }) => address);
@@ -53,7 +54,7 @@ function hasFiles(part: MessageStructureObject | undefined): boolean {
 
 const idsIn = (text: string | undefined): string[] => text?.match(/<[^<>\s]+>/g) ?? [];
 
-/** Un client suivi par quelqu'un d'autre : on dit qu'il est pris, sans dire qui il est */
+/** A client followed by someone else: we say it is taken, without saying who it is */
 function clientOf(leadId: number | null | undefined): MailClient {
   if (!leadId || !isLiveLead(leadId)) return { client: null, taken: false };
   const { id, name, website, assigned_user_id: owner } = getLeadRow(leadId);
@@ -62,7 +63,7 @@ function clientOf(leadId: number | null | undefined): MailClient {
     ? { client: { id, name: name ?? website ?? `Client ${id}` }, taken: false }
     : { client: null, taken: true };
 }
-/** À qui est une adresse qu'on vient de taper */
+/** Who an address just typed belongs to */
 export const clientByAddress = (address: string): MailClient =>
   clientOf(leadsByEmail().get(address));
 
@@ -110,13 +111,13 @@ export interface MailQuery {
   folder: OwnFolder;
   search: string;
   unread: boolean;
-  /** Envoyés avec suivi : seulement ceux qu'on a ouverts, ou pas encore */
+  /** Sent with tracking: only those that were opened, or not yet */
   opened: 'yes' | 'no' | null;
-  /** Seulement ceux arrivés avant celui-ci */
+  /** Only those that arrived before this one */
   before: number | null;
 }
 
-/** L'hébergeur ne connaît pas les ouvertures : on relit les identifiants par paquets, jusqu'à remplir une page */
+/** The host knows nothing about opens: we re-read the identifiers in batches until a page is full */
 async function byOpening(client: ImapFlow, uids: number[], wanted: 'yes' | 'no') {
   const STEP = 200;
   const found: number[] = [];
@@ -145,7 +146,7 @@ export function listMail({
   before,
 }: MailQuery): Promise<MailPage> {
   return inOwnMailbox(boxId, folder, async (client) => {
-    // Une connexion gardée n'apprend les nouveaux messages qu'en parlant au serveur
+    // A kept connection only learns of new messages by talking to the server
     await client.noop();
     const unseen =
       (folder === 'inbox' && (await client.search({ seen: false }, { uid: true }))) || [];
@@ -169,7 +170,7 @@ export function listMail({
   });
 }
 
-/** Ces messages reçus, sans les ouvrir : ceux auxquels on a commencé à répondre */
+/** These received messages, without opening them: those we have started replying to */
 export function mailLines(boxId: number, uids: number[]): Promise<MailLine[]> {
   return inOwnMailbox(boxId, 'inbox', async (client) =>
     toLines(await client.fetchAll(uids, LINE, { uid: true }), 'inbox'),
@@ -180,14 +181,14 @@ interface OpenMail {
   message: FetchMessageObject;
   parsed: ParsedMail;
 }
-/** Les derniers ouverts : enregistrer une pièce jointe ne retélécharge pas tout le message */
+/** The last ones opened: saving an attachment does not download the whole message again */
 const opened = new Map<string, OpenMail>();
 const OPENED_MAX = 4;
 
 async function read(client: ImapFlow, { boxId, folder, uid }: MailPlace): Promise<OpenMail> {
   const validity = client.mailbox ? client.mailbox.uidValidity : '';
   const key = `${boxId}:${folder}:${validity}:${uid}`;
-  // Les drapeaux changent, le message non
+  // The flags change, the message does not
   const message = await client.fetchOne(String(uid), { ...LINE, size: true }, { uid: true });
   if (!message) throw new AppError(GONE, 404);
   const kept = opened.get(key);
@@ -204,17 +205,17 @@ async function read(client: ImapFlow, { boxId, folder, uid }: MailPlace): Promis
   return { message, parsed };
 }
 
-/** Les images posées dans le texte y sont déjà : seul le reste s'enregistre à part */
+/** Images placed in the text are already there: only the rest is saved separately */
 const filesOf = (parsed: ParsedMail) => parsed.attachments.filter((file) => !file.related);
 
-/** À un client, jamais au « no-reply » du formulaire qui a envoyé son message */
+/** To a client, never to the “no-reply” of the form that sent their message */
 function replyToOf(parsed: ParsedMail, { from, client }: MailLine): Person {
   const replyTo = people(parsed.replyTo)[0] ?? from;
   const personal = client && personalAddress({ from, replyTo });
   return personal === from.address ? from : replyTo;
 }
 
-/** Ouvre un message ; reçu, il est marqué comme lu, dans la boîte aussi */
+/** Opens a message; if received, it is marked as read, in the mailbox too */
 export function openMail(place: MailPlace): Promise<Mail> {
   const { boxId, folder, uid } = place;
   return inOwnMailbox(boxId, folder, async (client) => {
@@ -243,7 +244,7 @@ export function openMail(place: MailPlace): Promise<Mail> {
 
 const NEARBY_MAX = 60;
 
-/** Autour d'un message : la suite de son fil, reçue et envoyée, puis les autres échanges avec la même personne */
+/** Around a message: the rest of its thread, received and sent, then the other exchanges with the same person */
 export async function conversationOf({ boxId, folder, uid }: MailPlace): Promise<Conversation> {
   const linesOf = async (client: ImapFlow, uids: number[], from: OwnFolder) =>
     uids.length ? toLines(await client.fetchAll(uids, LINE, { uid: true }), from) : [];
@@ -266,7 +267,7 @@ export async function conversationOf({ boxId, folder, uid }: MailPlace): Promise
       return linesOf(client, uids.sort((a, b) => b - a).slice(0, NEARBY_MAX), from);
     });
     for (const line of lines) {
-      // Écrit à soi-même, un message est dans les deux dossiers
+      // Written to yourself, a message is in both folders
       const twin = [mail, ...found].some((other) =>
         line.messageId
           ? other.messageId === line.messageId
@@ -277,7 +278,7 @@ export async function conversationOf({ boxId, folder, uid }: MailPlace): Promise
   }
   found.sort((a, b) => b.at.localeCompare(a.at));
 
-  // Du même fil : ceux qu'un identifiant relie à lui, de proche en proche
+  // From the same thread: those an identifier links to it, step by step
   const thread = new Set<MailLine>();
   const linked = [mail];
   const ids = new Set<string>();
@@ -293,7 +294,7 @@ export async function conversationOf({ boxId, folder, uid }: MailPlace): Promise
     thread: found.filter((line) => thread.has(line)),
     others: found.filter((line) => {
       const people = line.folder === 'sent' ? line.to : [line.from];
-      // La recherche de l'hébergeur trouve aussi les adresses qui contiennent celle-ci
+      // The host's search also finds addresses that contain this one
       return !thread.has(line) && people.some((person) => person.address === address);
     }),
   };
@@ -323,7 +324,7 @@ export function markMail(
   });
 }
 
-/* ---- Images du web : elles disent à l'expéditeur qu'on a ouvert son message ------------------------------------------ */
+/* ---- Web images: they tell the sender that their message was opened -------------------------------------------------- */
 
 const showsImages = (address: string): boolean =>
   !!db()
@@ -344,8 +345,8 @@ export function setShowsImages(address: string, shown: boolean): void {
 const IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGES_BYTES = 20 * 1024 * 1024;
 /**
- * Les images de ce message, lues par le serveur : adresse → `data:`. Seulement celles qui y sont, et si la personne a voulu
- * voir celles de cet expéditeur. Une image qui ne vient pas manque, sans plus.
+ * This message's images, read by the server: address → `data:`. Only those that are in it, and if the person chose to
+ * see this sender's images. An image that does not come is just missing.
  */
 export async function mailImages(
   place: MailPlace,
@@ -371,16 +372,16 @@ export async function mailImages(
         const type = /^image\/[a-z0-9.+-]+/.exec(contentType)?.[0];
         if (type && left > 0) found[url] = `data:${type};base64,${body.toString('base64')}`;
       } catch {
-        // Disparue, trop lourde, ou sur un réseau privé
+        // Gone, too heavy, or on a private network
       }
   };
   await Promise.all(Array.from({ length: 8 }, next));
   return found;
 }
 
-/* ---- Répondre, rattacher à un client ------------------------------------------------------------------------------------ */
+/* ---- Reply, attach to a client ------------------------------------------------------------------------------------------ */
 
-/** Ce qu'il faut du message d'origine pour que la réponse se range dans le même fil */
+/** What is needed from the original message for the reply to land in the same thread */
 export interface Origin extends Pick<MailLine, 'from' | 'at' | 'messageId' | 'client'> {
   replyTo: Person;
   references: string[];
@@ -401,7 +402,7 @@ export function originOf(boxId: number, uid: number): Promise<Origin> {
   });
 }
 
-/** Où est ce message, et ce qu'on en garde quand on le rattache à un client */
+/** Where this message is, and what we keep of it when attaching it to a client */
 function receivedOf(
   boxId: number,
   uid: number,

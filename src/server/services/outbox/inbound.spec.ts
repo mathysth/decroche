@@ -38,7 +38,7 @@ describe('classement des messages reçus', () => {
     expect(classifyInbound(message({ text: 'Merci de ne plus me contacter.' }))).toBe(
       'unsubscribe',
     );
-    // « stop » cité plus bas dans une vraie réponse ne compte pas
+    // “stop” quoted further down in a real reply does not count
     expect(
       classifyInbound(
         message({

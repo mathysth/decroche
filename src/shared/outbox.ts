@@ -1,21 +1,20 @@
 /**
- * Envoi automatique des e-mails de prospection : boîtes d'envoi Hostinger ou Google, file « À
- * envoyer », séquences envoyées seules après validation, lecture des réponses. Types partagés par le serveur et
- * l'interface.
+ * Automatic sending of prospecting emails: Hostinger or Google sending mailboxes, “To send” queue, sequences sent on
+ * their own after approval, reading of replies. Types shared by the server and the interface.
  */
 import { isEngaged, type StatusRole } from './statuses.js';
 import { TEXT_KIND_LABELS, type CallOutcome, type EmailKind, type TextKind } from './types.js';
 import { tr } from './i18n.js';
 
 /**
- * Parcours d'un client. `call_first` : on appelle d'abord, la séquence d'e-mails suit un appel positif.
- * `email_requested` : au téléphone, il a demandé un e-mail. `email_first` : jamais eu au téléphone, la
- * séquence part d'abord ; sans réponse à la fin, on l'appelle. `form_first` : formulaire du site.
+ * A client's journey. `call_first`: we call first, the email sequence follows a positive call. `email_requested`: on
+ * the phone, they asked for an email. `email_first`: never reached by phone, the sequence goes first; with no reply at
+ * the end, we call them. `form_first`: website form.
  */
 export const JOURNEYS = ['call_first', 'email_requested', 'email_first', 'form_first'] as const;
 export type Journey = (typeof JOURNEYS)[number];
 
-/** Parcours possibles pour de nouveaux clients (import, recherche) : aucun n'a encore été appelé */
+/** Possible journeys for new clients (import, search): none has been called yet */
 export const NEW_LEAD_JOURNEYS = ['call_first', 'email_first', 'form_first'] as const;
 
 export const JOURNEY_LABELS: Record<Journey, string> = {
@@ -33,13 +32,13 @@ export const JOURNEY_HINTS: Record<(typeof NEW_LEAD_JOURNEYS)[number], string> =
   ),
 };
 
-/** Les mêmes, dits pour un client précis */
+/** The same ones, worded for a specific client */
 export const LEAD_JOURNEY_LABELS: Record<Journey, string> = {
   ...JOURNEY_LABELS,
   email_first: tr('Jamais eu au téléphone'),
 };
 
-/** Ce que le prospect sait de nous au moment du premier e-mail : décide de ce que l'IA écrit */
+/** What the prospect knows about us at the time of the first email: decides what the AI writes */
 export const EMAIL_CONTEXTS = [
   'after_call',
   'email_requested',
@@ -48,7 +47,7 @@ export const EMAIL_CONTEXTS = [
 ] as const;
 export type EmailContext = (typeof EMAIL_CONTEXTS)[number];
 
-/** Le parcours choisi l'emporte sur les appels notés ; un appel sans réponse n'est pas un échange */
+/** The chosen journey wins over the logged calls; an unanswered call is not an exchange */
 export function emailContextOf(lead: {
   journey: Journey;
   calls: readonly { outcome: CallOutcome }[];
@@ -61,13 +60,13 @@ export function emailContextOf(lead: {
     : 'first_contact';
 }
 
-/** L'e-mail suppose qu'on s'est parlé au téléphone */
+/** The email assumes we spoke on the phone */
 export const spokeByPhone = (context: EmailContext) =>
   context === 'after_call' || context === 'email_requested';
 
 /**
- * Texte rédigé pour une autre situation : il pourrait parler d'un appel qui n'a pas eu lieu, ou l'inverse. Sans
- * situation connue (texte d'avant), à relire dès qu'on ne s'est pas parlé.
+ * Text written for another situation: it could mention a call that never happened, or the reverse. With no known
+ * situation (older text), to be reread as soon as we have not spoken.
  */
 export function isWrittenForOtherContext(
   writtenFor: EmailContext | null,
@@ -77,27 +76,27 @@ export function isWrittenForOtherContext(
   return writtenFor !== current && !(spokeByPhone(writtenFor) && spokeByPhone(current));
 }
 
-/** Aucun e-mail parti : la prochaine action est-elle d'écrire (plutôt que d'appeler) ? */
+/** No email sent yet: is the next action to write (rather than call)? */
 export function shouldWriteFirst(lead: {
   journey: Journey;
   role: StatusRole;
   linkSentAt?: string | null;
 }): boolean {
-  // Il a déjà le lien, envoyé d'une façon ou d'une autre
+  // They already have the link, sent one way or another
   if (lead.linkSentAt) return false;
   if (lead.role === 'interesse' || lead.role === 'lien_envoye') return true;
   if (lead.journey === 'call_first') return false;
   return (
     lead.role === 'a_appeler' ||
     lead.role === 'pas_de_reponse' ||
-    // Il a demandé un e-mail : c'est ce qu'il attend, même si un rappel avait été noté
+    // They asked for an email: that is what they expect, even if a callback was noted
     (lead.journey === 'email_requested' && lead.role === 'rappeler')
   );
 }
 
 /**
- * Rappel prévu avec un prospect intéressé, qui passe avant l'e-mail. Pendant une séquence d'e-mails, il ne
- * passe devant que le jour venu.
+ * Callback planned with an interested prospect, which comes before the email. During an email sequence, it only goes
+ * first once the day has come.
  */
 export function callsFirst(
   lead: { role: StatusRole; nextActionAt: string | null; emailing: boolean },
@@ -110,25 +109,25 @@ export function callsFirst(
   return new Date(lead.nextActionAt).getTime() <= endOfToday.getTime();
 }
 
-/** Réglages de l'envoi automatique, modifiables dans « Données et budget » */
+/** Automatic sending settings, editable in “Data and budget” */
 export interface SendingSettings {
-  /** Tout envoi suspendu (la lecture des boîtes continue) */
+  /** All sending paused (mailboxes are still read) */
   paused: boolean;
   /**
-   * Mode essai : tout se passe comme pour de vrai (file, créneaux, journal) mais rien ne part. Une séquence garde le
-   * mode qu'elle avait à sa validation.
+   * Test mode: everything happens as for real (queue, slots, log) but nothing is sent. A sequence keeps the mode it had
+   * when it was approved.
    */
   dryRun: boolean;
-  /** Fenêtre d'envoi, heure de Paris, « HH:MM » */
+  /** Sending window, Paris time, “HH:MM” */
   windowStart: string;
   windowEnd: string;
-  /** Plafond par jour et par boîte, appliqué aux nouvelles boîtes (chaque boîte garde le sien) */
+  /** Cap per day and per mailbox, applied to new mailboxes (each mailbox keeps its own) */
   defaultDailyCap: number;
-  /** Montée en charge : plafond des premiers jours ouvrés d'une boîte (5, 8, 11, 14, 17, 20 par défaut) */
+  /** Warm-up: cap for a mailbox's first business days (5, 8, 11, 14, 17, 20 by default) */
   rampUp: number[];
-  /** Écart minimal entre deux envois d'une même boîte, en minutes */
+  /** Minimum gap between two sends from the same mailbox, in minutes */
   minGapMinutes: number;
-  /** Parcours « e-mail d'abord » : jours d'attente d'une réponse après le dernier message avant de passer à l'appel */
+  /** “Email first” journey: days to wait for a reply after the last message before moving to the call */
   replyWaitDays: number;
 }
 
@@ -143,10 +142,10 @@ export const DEFAULT_SENDING_SETTINGS: SendingSettings = {
   replyWaitDays: 4,
 };
 
-/** Fuseau des créneaux d'envoi (les prospects sont en France pour l'instant) */
+/** Time zone of the sending slots (prospects are in France for now) */
 export const SENDING_TIME_ZONE = 'Europe/Paris';
 
-/** D'où viennent les boîtes : serveurs, et s'ils rangent seuls une copie dans « Messages envoyés » */
+/** Where mailboxes come from: servers, and whether they file a copy in “Sent” on their own */
 export const MAILBOX_PROVIDERS = {
   hostinger: {
     label: 'Hostinger',
@@ -158,23 +157,23 @@ export const MAILBOX_PROVIDERS = {
 } as const;
 export type MailboxProvider = keyof typeof MAILBOX_PROVIDERS;
 
-/** Boîte d'envoi telle que l'interface la voit : jamais son mot de passe */
+/** Sending mailbox as the interface sees it: never its password */
 export interface MailboxView {
   id: number;
   provider: MailboxProvider;
   address: string;
-  /** Adresse de connexion, quand `address` est un alias */
+  /** Login address, when `address` is an alias */
   login: string | null;
-  /** La personne connectée écrit de cette adresse par défaut */
+  /** The signed-in person writes from this address by default */
   preferred: boolean;
   displayName: string;
   dailyCap: number;
   active: boolean;
-  /** Dernier changement du mot de passe d'application (affiché « •••• modifié le … ») */
+  /** Last change of the app password (shown as “•••• changed on …”) */
   passwordUpdatedAt: string;
-  /** Premier jour d'envoi par l'outil : base de la montée en charge */
+  /** First day of sending through the tool: basis for the warm-up */
   startedAt: string;
-  /** Plafond du jour, montée en charge comprise */
+  /** Today's cap, warm-up included */
   capToday: number;
   sentToday: number;
   scheduledToday: number;
@@ -183,12 +182,12 @@ export interface MailboxView {
   createdAt: string;
 }
 
-/** Signature d'une boîte, en HTML ; vide s'il n'y en a pas */
+/** A mailbox's signature, in HTML; empty if there is none */
 export interface MailboxSignature {
   html: string;
 }
 
-/** États d'un e-mail de la file */
+/** States of a queued email */
 export const OUTGOING_STATUSES = [
   'pending_approval',
   'scheduled',
@@ -199,7 +198,7 @@ export const OUTGOING_STATUSES = [
 ] as const;
 export type OutgoingStatus = (typeof OUTGOING_STATUSES)[number];
 
-/** États d'une séquence automatique */
+/** States of an automatic sequence */
 export const SEQUENCE_STATUSES = [
   'pending_approval',
   'active',
@@ -209,7 +208,7 @@ export const SEQUENCE_STATUSES = [
 ] as const;
 export type SequenceStatus = (typeof SEQUENCE_STATUSES)[number];
 
-/** Raisons de l'arrêt d'une séquence */
+/** Reasons a sequence stops */
 export const STOP_REASONS = [
   'replied',
   'unsubscribed',
@@ -233,12 +232,12 @@ export const STOP_REASON_LABELS: Record<StopReason, string> = {
   mailbox_removed: tr('boîte d’envoi supprimée'),
 };
 
-/** Séquence automatique d'un prospect, vue depuis sa fiche */
+/** A prospect's automatic sequence, seen from their record */
 export interface AutoSequenceView {
   id: number;
   status: SequenceStatus;
   dryRun: boolean;
-  /** On saura s'il ouvre les e-mails pas encore partis */
+  /** We will know whether they open the emails not yet sent */
   trackOpens: boolean;
   mailbox: { id: number; address: string } | null;
   approvedAt: string | null;
@@ -246,7 +245,7 @@ export interface AutoSequenceView {
   stoppedAt: string | null;
   stopReason: StopReason | null;
   finishedAt: string | null;
-  /** Prochain envoi programmé */
+  /** Next scheduled send */
   next: { step: EmailKind; scheduledFor: string } | null;
   emails: OutgoingEmailView[];
 }
@@ -260,7 +259,7 @@ export interface OutgoingEmailView {
   status: OutgoingStatus;
   mailbox: { id: number; address: string } | null;
   to: string;
-  /** Objet envoyé, ou objet actuel de l'e-mail choisi tant qu'il n'est pas parti */
+  /** Subject sent, or current subject of the chosen email while it has not been sent */
   subject: string;
   scheduledFor: string | null;
   sentAt: string | null;
@@ -269,15 +268,15 @@ export interface OutgoingEmailView {
   createdAt: string;
 }
 
-/** Page « À envoyer » */
+/** “To send” page */
 export interface OutboxResponse {
   settings: SendingSettings;
-  /** MAILBOX_ENCRYPTION_KEY présente et valable : on peut ajouter des boîtes */
+  /** MAILBOX_ENCRYPTION_KEY present and valid: mailboxes can be added */
   encryptionReady: boolean;
   mailboxes: MailboxView[];
   pending: OutgoingEmailView[];
   scheduled: OutgoingEmailView[];
-  /** Derniers envois, échecs et annulations (50 au plus) */
+  /** Latest sends, failures and cancellations (50 at most) */
   recent: OutgoingEmailView[];
 }
 
@@ -286,13 +285,13 @@ export interface OutboxReport {
   skipped: { id: number; reason: string }[];
 }
 
-/** Résultat de « Tester la boîte » */
+/** Result of “Test mailbox” */
 export interface MailboxTestResult {
   smtp: { ok: boolean; message: string };
   imap: { ok: boolean; message: string };
 }
 
-/** Résultat d'une relève des boîtes */
+/** Result of a mailbox check */
 export interface PollReport {
   mailboxes: number;
   messages: number;
@@ -302,7 +301,7 @@ export interface PollReport {
   errors: string[];
 }
 
-/** Nom affiché d'une étape : le premier e-mail n'est « après l'appel » que si on s'est parlé */
+/** Displayed name of a stage: the first email is only “after the call” if we spoke */
 export function emailStepLabel(
   kind: TextKind,
   lead: { journey: Journey; calls: readonly { outcome: CallOutcome }[] },

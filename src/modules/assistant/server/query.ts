@@ -1,4 +1,4 @@
-/** Les lectures de l'assistant pendant une réponse : une copie des données, prise à la première requête */
+/** The assistant's reads during one answer: a copy of the data, taken at the first query */
 import { fork, type ChildProcess } from 'node:child_process';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,14 +24,14 @@ const PROGRAM = fileURLToPath(
   new URL(`./query-process${extname(import.meta.url)}`, import.meta.url),
 );
 
-/** Les clients comme l'interface les montre : étape, prochaine chose à faire, statut en toutes lettres */
+/** Clients as the UI shows them: stage, next thing to do, status in plain words */
 export function clientRows(scope: number | null, timeZone: string, now = new Date()): ClientRow[] {
   const today = dayKey(now, timeZone);
   return listLeads({ assignedTo: scope ?? undefined }).map((lead) => {
     const row = getLeadRow(lead.id);
-    // Le plus proche ; sans date, c'est pour maintenant
+    // The closest one; without a date, it means now
     const [next] = todosOf(lead, now).sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
-    // Le jour de la personne qui demande, pas celui du serveur
+    // The day of the person asking, not the server's
     const due = todosOf(lead, now).some(
       (todo) =>
         !isFirstCall(lead, todo) && (!todo.at || dayKey(new Date(todo.at), timeZone) <= today),
@@ -95,7 +95,7 @@ export class DataReader {
 
   private async open(): Promise<void> {
     this.child = fork(PROGRAM, [], {
-      // Rien des réglages de l'application : ni clés, ni fichiers .env
+      // Nothing from the application's settings: no keys, no .env files
       env: {},
       execArgv: process.execArgv.filter((arg) => !arg.startsWith('--env-file')),
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],

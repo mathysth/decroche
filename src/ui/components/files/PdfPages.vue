@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un PDF dessiné page par page : la bibliothèque ne se charge qu'ici, et une page qu'au moment où on y arrive */
+/** A PDF drawn page by page: the library loads only here, and a page only when you reach it */
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
@@ -11,11 +11,11 @@ import { openPdf } from './pdf';
 
 const props = defineProps<{ bytes: Uint8Array }>();
 
-/** Un lien du document : vers un site, ou vers une autre de ses pages */
+/** A link in the document: to a website, or to another of its pages */
 interface PageLink {
   url: string | null;
   page: number | null;
-  /** En pour cent de la page */
+  /** As a percentage of the page */
   style: Record<'left' | 'top' | 'width' | 'height', string>;
 }
 const pages = ref<{ ratio: number; links: PageLink[] }[]>([]);
@@ -61,7 +61,7 @@ async function linksOf(document: PDFDocumentProxy, page: PDFPageProxy): Promise<
   return links;
 }
 
-/** Null : le document mène à une page qui n'existe pas */
+/** Null: the document points to a page that doesn't exist */
 async function pageOf(document: PDFDocumentProxy, dest: unknown): Promise<number | null> {
   try {
     const place = typeof dest === 'string' ? await document.getDestination(dest) : dest;
@@ -77,7 +77,7 @@ const goTo = (page: number) =>
 onMounted(async () => {
   try {
     task = await openPdf(props.bytes);
-    // Fermé pendant que la bibliothèque arrivait
+    // Closed while the library was loading
     if (gone) return void task.destroy();
     const document = await task.promise;
     const { width, height } = (await document.getPage(1)).getViewport({ scale: 1 });
@@ -92,7 +92,7 @@ onMounted(async () => {
         for (const { isIntersecting, target } of entries) {
           if (!isIntersecting) continue;
           observer?.unobserve(target);
-          // Une page abîmée reste blanche, les autres se lisent
+          // A damaged page stays blank, the others can be read
           void draw(document, target as HTMLCanvasElement).catch(() => undefined);
         }
       },

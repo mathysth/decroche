@@ -1,4 +1,4 @@
-/** Un module distant, dit avec des mots de tous les jours */
+/** A remote module, described in everyday words */
 import type { ModulePermission } from '../../../shared/modules';
 import { tr } from '../../../shared/i18n';
 

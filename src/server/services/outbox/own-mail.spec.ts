@@ -1,4 +1,4 @@
-/** Une boîte ne s'ouvre qu'à son propriétaire ; seuls le SMTP et l'IMAP sont simulés */
+/** A mailbox only opens for its owner; only SMTP and IMAP are simulated */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,7 +49,7 @@ beforeEach(async () => {
       dailyCap: 20,
     }),
   );
-  // Ajouté par un autre administrateur, l'alias reste à qui est la boîte
+  // Added by another administrator, the alias still belongs to whoever owns the mailbox
   alias = runAsUser(other, () =>
     addAlias(box, { address: 'bonjour@exemple.fr', displayName: 'B' }),
   );
@@ -106,7 +106,7 @@ describe('sa propre boîte', () => {
     recordOpen(token, 'Mozilla/5.0 (Macintosh)', new Date('2027-01-12T09:05:00Z'));
     expect(opens()).toMatchObject({ opens: 1 });
     expect(openLog(email.messageId!)).toEqual(['2027-01-12T09:05:00.000Z']);
-    // Sa réponse ne se rattache à aucun client : elle compte, mais rien n'avance
+    // Their reply is not attached to any client: it counts, but nothing moves forward
     const source = `From: lea@atelier.fr\r\nIn-Reply-To: ${email.messageId}\r\n\r\nOui\r\n`;
     const { kind } = await handleMessage(getMailboxRow(box)!, '1', 1, Buffer.from(source));
     expect(kind).toBe('ignored');

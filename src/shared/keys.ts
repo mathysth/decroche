@@ -1,11 +1,11 @@
-/** Clés d'API tapées dans Réglages → Clés, chacun la sienne : Décroche n'en fournit aucune. */
+/** API keys typed in Settings → Keys, each person their own: Décroche provides none. */
 export const CORE_KEYS = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY'] as const;
 
 export interface KeyState {
-  /** Le nom de sa variable d'environnement */
+  /** The name of its environment variable */
   name: string;
-  /** Tapée dans l'application, donnée par le serveur, ou absente */
+  /** Typed into the app, given by the server, or missing */
   from: 'app' | 'server' | null;
-  /** Les derniers caractères, pour la reconnaître. Jamais la clé. */
+  /** The last characters, to recognise it. Never the key. */
   hint: string;
 }

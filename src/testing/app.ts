@@ -1,4 +1,4 @@
-/** Le vrai serveur, sur la base jetable de `setup.ts` */
+/** The real server, on the throwaway database of `setup.ts` */
 import type { AddressInfo } from 'node:net';
 
 import { afterAll, beforeAll } from 'vitest';
@@ -11,7 +11,7 @@ import { createAccount, login } from '../server/services/accounts/index.js';
 
 export { runAsUser } from '../server/services/accounts/context.js';
 
-/** `modules` : ceux qu'on essaie, allumés s'ils le sont au départ */
+/** `modules`: the ones being tried, enabled if they are at startup */
 export function startApp(modules: readonly ServerModule[] = []) {
   setRegisteredModules(modules);
   connectTrade();

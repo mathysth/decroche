@@ -1,7 +1,9 @@
-/** Ce que Claude a vraiment vu pendant une recherche web : pages, requêtes et leurs résultats. Pur, testé dans web-content.spec.ts. */
+/**
+ * What Claude actually saw during a web search: pages, queries and their results. Pure, tested in web-content.spec.ts.
+ */
 import type Anthropic from '@anthropic-ai/sdk';
 
-/** URL vues dans une réponse : résultats de recherche, pages lues et citations */
+/** URLs seen in a response: search results, pages read and citations */
 export function collectUrls(content: readonly Anthropic.ContentBlock[]): string[] {
   const urls: string[] = [];
   for (const block of content) {
@@ -21,15 +23,15 @@ export function collectUrls(content: readonly Anthropic.ContentBlock[]): string[
   return urls;
 }
 
-/** Une requête de recherche web lancée par Claude et les URL qu'elle a renvoyées */
+/** A web search query run by Claude and the URLs it returned */
 export interface SearchQueryResult {
   query: string;
   urls: string[];
 }
 
 /**
- * Requêtes de recherche web réellement lancées (blocs server_tool_use « web_search ») avec leurs résultats (blocs
- * web_search_tool_result, reliés par tool_use_id), dans l'ordre. Sert à dire par quelle requête un candidat a été trouvé.
+ * Web search queries actually run (“web_search” server_tool_use blocks) with their results (web_search_tool_result
+ * blocks, linked by tool_use_id), in order. Used to say which query found a candidate.
  */
 export function collectSearchQueries(
   content: readonly Anthropic.ContentBlock[],
@@ -52,7 +54,7 @@ export function collectSearchQueries(
   return ordered;
 }
 
-/** Pages lues en entier (résultats web_fetch réussis), dédoublonnées */
+/** Pages read in full (successful web_fetch results), deduplicated */
 export function collectFetchedUrls(content: readonly Anthropic.ContentBlock[]): string[] {
   const urls: string[] = [];
   for (const block of content) {

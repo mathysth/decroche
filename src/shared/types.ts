@@ -1,6 +1,6 @@
 /**
- * Types partagés entre le serveur et l'interface de l'outil de prospection. Le serveur valide tout ce qui
- * entre avec zod (src/server/…) ; l'interface n'importe que des types et des constantes d'ici.
+ * Types shared between the server and the interface of the prospecting tool. The server validates everything that comes
+ * in with zod (src/server/…); the interface only imports types and constants from here.
  */
 
 import type { CompanyInfo } from './company.js';
@@ -13,7 +13,7 @@ import type { RecordFieldValue } from './trade.js';
 import type { ModuleFacts } from './modules.js';
 import { tr } from './i18n.js';
 
-/** Étapes du suivi d'un prospect, dans l'ordre du parcours (option A : appeler d'abord) */
+/** Prospect follow-up stages, in journey order (option A: call first) */
 export const LEAD_STATUSES = [
   'a_appeler',
   'pas_de_reponse',
@@ -37,7 +37,7 @@ export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   ne_plus_contacter: tr('Ne plus contacter'),
 };
 
-/** Issue d'un appel, à l'ajout d'une entrée au journal */
+/** Outcome of a call, when adding a log entry */
 export const CALL_OUTCOMES = [
   'pas_de_reponse',
   'rappeler',
@@ -55,13 +55,13 @@ export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
   autre: tr('Autre'),
 };
 
-/** État de la collecte (site + extraction Claude) d'un prospect */
+/** State of a prospect's collection (site + Claude extraction) */
 export const JOB_STATES = ['idle', 'queued', 'running', 'done', 'error'] as const;
 export type JobState = (typeof JOB_STATES)[number];
 
 /**
- * Textes générés pour un prospect. La séquence d'e-mails compte quatre messages ; « follow_up » (la relance
- * d'avant) devient la relance 1, les textes déjà enregistrés restent valides.
+ * Texts generated for a prospect. The email sequence has four messages; “follow_up” (the old follow-up) becomes
+ * follow-up 1, texts already saved stay valid.
  */
 export const TEXT_KINDS = [
   'call_script',
@@ -74,14 +74,14 @@ export type TextKind = (typeof TEXT_KINDS)[number];
 
 export const TEXT_KIND_LABELS: Record<TextKind, string> = {
   call_script: tr("Script d'appel"),
-  // Neutre : « après l'appel » seulement quand on s'est parlé (emailStepLabel)
+  // Neutral: “after the call” only when we spoke (emailStepLabel)
   email_after_call: tr('Premier e-mail'),
   follow_up: tr('Relance 1'),
   follow_up_2: tr('Relance 2'),
   last_message: tr('Dernier message'),
 };
 
-/** E-mails de la séquence de suivi, dans l'ordre d'envoi */
+/** Follow-up sequence emails, in sending order */
 export const EMAIL_KINDS = [
   'email_after_call',
   'follow_up',
@@ -94,7 +94,7 @@ export function isEmailKind(kind: TextKind): kind is EmailKind {
   return (EMAIL_KINDS as readonly string[]).includes(kind);
 }
 
-/** Trois propositions par e-mail, rédigées en un seul appel */
+/** Three suggestions per email, written in a single call */
 export const EMAIL_VARIANTS = ['short', 'warm', 'benefit'] as const;
 export type EmailVariant = (typeof EMAIL_VARIANTS)[number];
 
@@ -105,11 +105,11 @@ export interface TextVariant {
   body: string;
   language: TextLanguage;
   generatedAt: string;
-  /** Situation pour laquelle il a été rédigé ; null pour un texte d'avant */
+  /** Situation it was written for; null for an older text */
   context: EmailContext | null;
 }
 
-/** Issue d'un e-mail de la séquence ; toute réponse arrête la séquence */
+/** Outcome of a sequence email; any reply stops the sequence */
 export const FOLLOW_UP_OUTCOMES = [
   'reply_positive',
   'meeting_booked',
@@ -118,23 +118,23 @@ export const FOLLOW_UP_OUTCOMES = [
 ] as const;
 export type FollowUpOutcome = (typeof FOLLOW_UP_OUTCOMES)[number];
 
-/** Prochain e-mail de la séquence d'un prospect et sa date (affiché dans la liste et « À faire aujourd'hui ») */
+/** Next email of a prospect's sequence and its date (shown in the list and “To do today”) */
 export interface NextFollowUp {
   kind: EmailKind;
-  /** Date ISO à partir de laquelle l'envoyer */
+  /** ISO date from which to send it */
   dueAt: string;
 }
 
 export interface FollowUpState {
   /**
-   * not_started : l'e-mail après l'appel n'est pas parti ; active : une relance est prévue ; finished : les quatre
-   * messages sont partis ; stopped : une issue a été notée (réponse, rendez-vous…)
+   * not_started: the after-call email has not been sent; active: a follow-up is planned; finished: all four messages
+   * are sent; stopped: an outcome was logged (reply, appointment…)
    */
   stage: 'not_started' | 'active' | 'finished' | 'stopped';
   next: NextFollowUp | null;
-  /** Envoi de l'e-mail après l'appel (jour 0) */
+  /** Sending of the after-call email (day 0) */
   startedAt: string | null;
-  /** Date prévue de chaque e-mail (null tant que la séquence n'a pas commencé) et date d'envoi */
+  /** Planned date of each email (null until the sequence has started) and send date */
   steps: { kind: EmailKind; dueAt: string | null; sentAt: string | null }[];
   stoppedAt: string | null;
   outcome: FollowUpOutcome | null;
@@ -145,7 +145,7 @@ export type DncKind = (typeof DNC_KINDS)[number];
 
 export type TextLanguage = 'fr' | 'en';
 
-/** Tarif d'une salle tel qu'affiché sur le site (TTC), en centimes : envoyé comme `netPriceCents` */
+/** A room's rate as shown on the website (tax included), in cents: sent as `netPriceCents` */
 export interface RecordPrice {
   label: string;
   durationMin: number | null;
@@ -162,21 +162,21 @@ export interface RecordRoom {
 }
 
 export interface RecordOpeningSlot {
-  /** 0 = dimanche */
+  /** 0 = Sunday */
   weekday: number;
   startMin: number;
   endMin: number;
 }
 
-/** Fiche d'un établissement : extraite par Claude, relue et corrigée à la main */
+/** Record of a business: extracted by Claude, reread and corrected by hand */
 export interface LeadRecord {
-  /** Type d'établissement (shared/trade.ts) ; null tant qu'on ne sait pas */
+  /** Type of business (shared/trade.ts); null until known */
   activity: string | null;
   name: string | null;
   description: string | null;
   address: string | null;
   city: string | null;
-  /** Code ISO 3166-1 alpha-2 */
+  /** ISO 3166-1 alpha-2 code */
   country: string | null;
   phones: string[];
   emails: string[];
@@ -185,18 +185,18 @@ export interface LeadRecord {
   legalName: string | null;
   instagram: string | null;
   website: string | null;
-  /** Ce que le site annonce (Wi-Fi, parking…). Absent des fiches d'avant Rien de coché. */
+  /** What the website advertises (Wi-Fi, parking…). Missing from older records Nothing ticked. */
   amenities?: string[];
-  /** Règle sur le tabac, si elle est écrite sur le site */
+  /** Smoking rule, if written on the website */
   smoking?: string | null;
   rooms: RecordRoom[];
   openingHours: RecordOpeningSlot[];
   studioPhotoUrls: string[];
-  /** Champs ajoutés par les modules : `<module>.<champ>` */
+  /** Fields added by modules: `<module>.<champ>` */
   custom?: Record<string, RecordFieldValue>;
   /** 0 à 1 */
   confidence: number;
-  /** Données manquantes ou incertaines */
+  /** Missing or uncertain data */
   notes: string[];
 }
 
@@ -205,16 +205,16 @@ export interface PhotoCandidate {
   alt: string | null;
   width: number | null;
   height: number | null;
-  /** og:image, JSON-LD ou balise img */
+  /** og:image, JSON-LD or img tag */
   source: 'og' | 'jsonld' | 'img';
   /**
-   * Page du site où la photo a été trouvée. Absente des collectes d'avant : on sait alors seulement qu'elle
-   * vient de leur site.
+   * Website page where the photo was found. Missing from older collections: we then only know it comes from their
+   * website.
    */
   pageUrl?: string | null;
 }
 
-/** Ce que la collecte a trouvé sur le site, hors texte des pages */
+/** What the collection found on the website, apart from the page text */
 export interface CollectionSummary {
   pages: { url: string; title: string | null; chars: number }[];
   emails: string[];
@@ -237,13 +237,13 @@ export interface SiretCheck {
   error: string | null;
 }
 
-/** Événements du journal d'un prospect, en plus des appels */
+/** Events in a prospect's log, besides calls */
 export const LEAD_EVENT_KINDS = [
-  // Envois et issues de la séquence d'e-mails
+  // Email sequence sends and outcomes
   'email_sent',
   ...FOLLOW_UP_OUTCOMES,
   'follow_up_resumed',
-  // Envoi automatique et lecture des boîtes
+  // Automatic sending and mailbox reading
   'sequence_queued',
   'sequence_approved',
   'sequence_stopped',
@@ -255,21 +255,21 @@ export const LEAD_EVENT_KINDS = [
   'email_bounced',
   'email_auto_reply',
   'reply_handled',
-  // Prospect attribué à un compte
+  // Prospect assigned to an account
   'assigned',
-  // Recontacté parce que son objection a maintenant une solution
+  // Contacted again because their objection now has a solution
   'recontacted',
-  // Issue annulée depuis la session d'appels
+  // Outcome cancelled from the call session
   'action_undone',
-  // Écrits dans la conversation, une note pour nous et un message parti d'une messagerie
+  // Written in the conversation, a note for us and a message sent from a mail app
   'note',
   'status_note',
   'message_sent',
-  // Rendez-vous passé, avec ce qu'on en a retenu
+  // Past appointment, with what we took away from it
   'meeting_held',
   'meeting_missed',
 ] as const;
-/** Un module note aussi les siens, avec ses propres mots : son interface dit comment les afficher */
+/** A module also logs its own, in its own words: its interface says how to display them */
 export type LeadEventKind = (typeof LEAD_EVENT_KINDS)[number] | (string & {});
 
 export interface LeadEvent {
@@ -277,23 +277,23 @@ export interface LeadEvent {
   at: string;
   kind: LeadEventKind;
   detail: string | null;
-  /** Compte qui a agi ; null : l'outil lui-même (envoi automatique, relève des boîtes) */
+  /** Account that acted; null: the tool itself (automatic sending, mailbox checks) */
   userName: string | null;
-  /** L'IA peut lire cette ligne */
+  /** The AI can read this line */
   includeInAi: boolean;
-  /** E-mail parti : à qui, séparés par des virgules ; null avant qu'on le garde */
+  /** Email sent: to whom, comma-separated; null before we kept it */
   recipients: string | null;
-  /** E-mail parti de Décroche : est-ce qu'il l'a ouvert ; null pour ceux partis d'ailleurs */
+  /** Email sent from Décroche: whether they opened it; null for those sent from elsewhere */
   opens: EmailOpens | null;
 }
 
-/** Un rendez-vous à venir, ou passé sans qu'on ait dit comment il s'est passé. Rentré à la main. */
+/** An appointment to come, or past without anyone saying how it went. Entered by hand. */
 export interface Meeting {
   id: number;
   at: string;
-  /** Lien de la visio, ou adresse */
+  /** Video call link, or address */
   place: string | null;
-  /** Avec qui */
+  /** With whom */
   contactName: string | null;
   note: string | null;
 }
@@ -303,73 +303,75 @@ export type MeetingStatus = (typeof MEETING_STATUSES)[number];
 export interface LeadSummary {
   id: number;
   name: string | null;
-  /** Site principal */
+  /** Main website */
   website: string | null;
-  /** Autres sites : page chez un concurrent… */
+  /** Other websites: page on a competitor's site… */
   otherWebsites: string[];
   email: string | null;
   phone: string | null;
   city: string | null;
-  /** Clé du statut affiché (statuts gérés par l'admin) */
+  /** Key of the displayed status (statuses managed by the admin) */
   status: string;
-  /** Statut de base qui porte la logique (étapes, prochaine action…), ou `libre` : statut sans effet */
+  /** Base status that carries the logic (stages, next action…), or `libre`: status with no effect */
   role: StatusRole;
-  /** Ses autres statuts, vrais en même temps : « Pas intéressé », et aussi « Contacté par e-mail » */
+  /** Their other statuses, true at the same time: “Not interested”, and also “Contacted by email” */
   alsoStatuses: string[];
-  /** Tags posés sur le prospect */
+  /** Tags set on the prospect */
   tagIds: number[];
-  /** Ce qu'on compte lui vendre */
+  /** What we plan to sell them */
   salesPlan: SalesPlan | null;
-  /** Rappel prévu */
+  /** Planned callback */
   nextActionAt: string | null;
-  /** E-mail à envoyer, prévu à la main : indépendant du rappel, les deux peuvent coexister */
+  /** Email to send, planned by hand: independent of the callback, both can coexist */
   emailDueAt: string | null;
-  /** Il a reçu le lien de ce qu'on a fait pour lui, qu'il soit intéressé ou pas. Null : pas encore envoyé */
+  /** They received the link to what we made for them, whether interested or not. Null: not sent yet */
   linkSentAt: string | null;
-  /** Rendez-vous prévus, le plus proche d'abord */
+  /** Planned appointments, closest first */
   meetings: Meeting[];
-  /** À qui est chaque numéro ou adresse (voir contactKey) */
+  /** Who each number or address belongs to (see contactKey) */
   contactNames: Record<string, string>;
   jobState: JobState;
   jobStep: string | null;
   jobError: string | null;
   updatedAt: string;
-  /** Type d'après la fiche (null tant qu'elle n'existe pas) */
+  /** Type according to the record (null until it exists) */
   activity: string | null;
-  /** D'après la fiche : première photo, personne à qui parler, places de la plus grande salle */
+  /** From the record: first photo, person to talk to, seats of the largest room */
   photo: string | null;
   contactName: string | null;
   capacity: number | null;
-  /** Origine : « import csv », « recherche: <prompt> »… */
+  /** Origin: “import csv”, “recherche: <prompt>”… */
   source: string | null;
-  /** Date du dernier appel du journal */
+  /** Date of the last call in the log */
   lastCallAt: string | null;
-  /** Début de la dernière note, écrite après un appel ou dans la conversation */
+  /** Start of the last note, written after a call or in the conversation */
   lastNote: string | null;
-  /** Dernier échange : appel, e-mail parti ou réponse reçue */
+  /** Last exchange: call, email sent or reply received */
   lastContactAt: string | null;
-  /** Score 0–100 de la recherche de prospects qui l'a trouvé, s'il en vient */
+  /** 0–100 score from the prospect search that found them, if they come from one */
   fitScore: number | null;
-  /** Prochaine relance par e-mail, si une séquence est en cours */
+  /** Next email follow-up, if a sequence is running */
   followUp: NextFollowUp | null;
-  /** Étape de la séquence d'e-mails, pour dire la prochaine action dans les listes */
+  /** Email sequence stage, to state the next action in lists */
   followUpStage: FollowUpState['stage'];
-  /** Parcours : appeler d'abord ou e-mail d'abord */
+  /** Journey: call first or email first */
   journey: Journey;
-  /** État de la dernière séquence automatique, null sans séquence */
+  /** State of the last automatic sequence, null without a sequence */
   autoSequence: SequenceStatus | null;
-  /** On lui a écrit ce jour-là, et on attend sa réponse. Null : il a répondu, dit non, ou on a fermé son dossier */
+  /**
+   * We wrote to them that day, and are waiting for their reply. Null: they replied, said no, or their file was closed
+   */
   awaitingSince: string | null;
-  /** Les e-mails que Décroche lui a envoyés, et s'il les ouvre ; null s'il n'y en a pas */
+  /** The emails Décroche sent them, and whether they open them; null if there are none */
   sentEmails: SentEmails | null;
-  /** Réponse reçue par e-mail et pas encore traitée */
+  /** Reply received by email and not yet handled */
   replyAt: string | null;
-  /** Début de cette réponse */
+  /** Start of that reply */
   replyExcerpt: string | null;
-  /** Compte auquel le prospect est attribué */
+  /** Account the prospect is assigned to */
   assignedUserId: number | null;
   assignedUserName: string | null;
-  /** Valeurs simples de chaque module allumé, pour ses colonnes */
+  /** Simple values of each enabled module, for its columns */
   facts: Record<string, ModuleFacts>;
 }
 
@@ -378,7 +380,7 @@ export interface CallLogEntry {
   at: string;
   outcome: CallOutcome;
   note: string | null;
-  /** Compte qui a noté l'appel */
+  /** Account that logged the call */
   userName: string | null;
 }
 
@@ -390,14 +392,14 @@ export interface GeneratedText {
   generatedAt: string;
   edited: boolean;
   sentAt: string | null;
-  /** Proposition choisie ; null pour un texte d'avant ou le script d'appel */
+  /** Chosen suggestion; null for an older text or the call script */
   variant: EmailVariant | null;
-  /** Situation pour laquelle il a été rédigé ; null pour un texte d'avant ou le script d'appel */
+  /** Situation it was written for; null for an older text or the call script */
   context: EmailContext | null;
 }
 
 export interface LeadDetail extends LeadSummary {
-  /** Données de chaque module allumé : lues par son interface, avec son propre type */
+  /** Data of each enabled module: read by its interface, with its own type */
   modules: Record<string, unknown>;
   notes: string | null;
   source: string | null;
@@ -405,34 +407,34 @@ export interface LeadDetail extends LeadSummary {
   record: LeadRecord | null;
   collection: CollectionSummary | null;
   siretCheck: SiretCheck | null;
-  /** Son entreprise et ses comptes publiés ; null tant qu'elle n'est pas trouvée ou choisie */
+  /** Their company and its published accounts; null until found or chosen */
   company: CompanyInfo | null;
   calls: CallLogEntry[];
   texts: GeneratedText[];
-  /** Coût Claude du prospect, en dollars */
+  /** The prospect's Claude cost, in dollars */
   costUsd: number;
-  /** Raisons de « ne plus contacter » qui touchent ce prospect */
+  /** “Do not contact” reasons that affect this prospect */
   blockedBy: string[];
-  /** Numéro à composer (E.164 si possible) et adresse à qui écrire */
+  /** Number to dial (E.164 if possible) and address to write to */
   phoneToCall: string | null;
-  /** Tous les numéros connus, le premier étant `phoneToCall` ; menu « Appeler » quand il y en a plusieurs */
+  /** All known numbers, the first being `phoneToCall`; “Call” menu when there are several */
   phonesToCall: { dial: string; label: string }[];
   emailToWrite: string | null;
-  /** Toutes ses adresses, la première étant `emailToWrite` */
+  /** All their addresses, the first being `emailToWrite` */
   emails: string[];
-  /** Tout sauf les appels : e-mails, notes, et ce que les modules ont fait */
+  /** Everything except calls: emails, notes, and what modules did */
   events: LeadEvent[];
-  /** Trois propositions par e-mail de la séquence */
+  /** Three suggestions per sequence email */
   variants: TextVariant[];
-  /** Séquence de relances complète (le résumé n'a que la prochaine relance) */
+  /** Full follow-up sequence (the summary only has the next follow-up) */
   sequence: FollowUpState;
-  /** Expéditeur affiché dans l'aperçu des e-mails */
+  /** Sender shown in the email preview */
   senderName: string;
-  /** Dernière séquence envoyée par l'outil, s'il y en a une */
+  /** Last sequence sent by the tool, if there is one */
   autoSequenceDetail: AutoSequenceView | null;
-  /** Au moins une boîte d'envoi active : la file « À envoyer » est utilisable */
+  /** At least one active sending mailbox: the “To send” queue is usable */
   automaticSending: boolean;
-  /** Boîtes d'où on peut lui écrire d'ici, la plus logique d'abord ; vide : on passe par sa messagerie */
+  /** Mailboxes we can write to them from here, the most logical first; empty: we go through their mail app */
   sendFrom: { id: number; address: string; displayName: string }[];
 }
 
@@ -455,13 +457,13 @@ export interface ImportRow {
 
 export interface ImportReport {
   created: { id: number; label: string }[];
-  /** `id` : prospect déjà connu */
+  /** `id`: prospect already known */
   duplicates: { label: string; reason: string; id?: number }[];
   blocked: { label: string; reason: string }[];
   invalid: { label: string; reason: string }[];
 }
 
-/** Budget Claude du mois, en dollars (le dollar est la monnaie de référence) */
+/** This month's Claude budget, in dollars (the dollar is the reference currency) */
 export interface BudgetSummary {
   month: string;
   spentUsd: number;
@@ -472,21 +474,21 @@ export interface BudgetSummary {
 }
 
 export interface AppSummary {
-  /** Tous les prospects, statuts libres compris (`counts` ne les a pas) */
+  /** All prospects, custom statuses included (`counts` does not have them) */
   total: number;
   budget: BudgetSummary;
   counts: Record<LeadStatus, number>;
   jobs: { running: number; queued: number };
   claudeConfigured: boolean;
-  /** Envoi automatique : e-mails à valider, réponses à traiter, mode essai, pause */
+  /** Automatic sending: emails to approve, replies to handle, test mode, pause */
   outbox: { pending: number; replies: number; dryRun: boolean; paused: boolean; mailboxes: number };
 }
 
-/** Dépenses Claude d'un mois civil (GET /api/summary/usage) */
+/** Claude spending for a calendar month (GET /api/summary/usage) */
 export interface UsageMonth {
   /** « 2026-12 » */
   month: string;
-  /** En dollars */
+  /** In dollars */
   costUsd: number;
   calls: number;
   webSearches: number;
@@ -499,20 +501,20 @@ export interface BackupFile {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Réglages modifiables dans l'interface (table settings) : GET / PUT /api/settings
+// Settings editable in the interface (settings table): GET / PUT /api/settings
 
 export interface AppSettings {
-  /** Plafond des dépenses Claude par mois civil, en dollars */
+  /** Cap on Claude spending per calendar month, in dollars */
   monthlyBudgetUsd: number;
-  /** Plafond par défaut d'une recherche de prospects (jetons + recherches web), en dollars */
+  /** Default cap for a prospect search (tokens + web searches), in dollars */
   discoveryMaxUsdPerSearch: number;
-  /** Taux de conversion des dollars en euros, utilisé seulement si displayCurrency vaut EUR */
+  /** Dollar to euro conversion rate, used only if displayCurrency is EUR */
   usdToEur: number;
-  /** Monnaie d'affichage des montants : dollars (comme la console Anthropic) ou euros */
+  /** Display currency for amounts: dollars (like the Anthropic console) or euros */
   displayCurrency: DisplayCurrency;
-  /** Score minimal (0–100) pour qu'un candidat soit « qualifié » */
+  /** Minimum score (0–100) for a candidate to be “qualified” */
   qualificationThreshold: number;
-  /** Séquence d'e-mails : jours après l'e-mail après l'appel pour la relance 1, la relance 2, le dernier */
+  /** Email sequence: days after the after-call email for follow-up 1, follow-up 2, the last one */
   followUpDays1: number;
   followUpDays2: number;
   lastMessageDays: number;
@@ -520,19 +522,19 @@ export interface AppSettings {
 
 export interface SettingsResponse {
   values: AppSettings;
-  /** Valeurs initiales (.env ou valeurs par défaut), utilisées tant que rien n'est enregistré */
+  /** Initial values (.env or defaults), used as long as nothing is saved */
   defaults: AppSettings;
-  /** Réglages enregistrés dans la base (les autres valent leur valeur initiale) */
+  /** Settings saved in the database (the others have their initial value) */
   stored: (keyof AppSettings)[];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Fournisseurs d'IA et modèles par tâche : GET / PUT /api/models
+// AI providers and models per task: GET / PUT /api/models
 
 export const AI_PROVIDERS = ['claude', 'openai'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
-/** Tâches qui appellent un modèle : chacune a son fournisseur et son modèle */
+/** Tasks that call a model: each has its provider and its model */
 export const AI_TASKS = [
   'extraction',
   'writing',
@@ -545,11 +547,11 @@ export type AiTask = (typeof AI_TASKS)[number];
 
 export interface ModelChoice {
   provider: AiProvider;
-  /** Identifiant du modèle chez le fournisseur (claude-sonnet-5-5, gpt-5.5…) */
+  /** Model identifier at the provider (claude-sonnet-5-5, gpt-5.5…) */
   model: string;
 }
 
-/** Modèle connu de la table des prix (dollars par million de jetons) */
+/** Model known to the price table (dollars per million tokens) */
 export interface ModelCatalogEntry {
   provider: AiProvider;
   model: string;
@@ -561,20 +563,20 @@ export interface ModelCatalogEntry {
 
 export interface ModelSettingsResponse {
   values: Record<AiTask, ModelChoice>;
-  /** Valeurs initiales (.env ou valeurs par défaut, toujours Claude) */
+  /** Initial values (.env or defaults, always Claude) */
   defaults: Record<AiTask, ModelChoice>;
-  /** Tâches dont le choix est enregistré dans la base */
+  /** Tasks whose choice is saved in the database */
   stored: AiTask[];
-  /** OPENAI_API_KEY présente dans le .env : sans elle, les choix OpenAI sont désactivés */
+  /** OPENAI_API_KEY present in .env: without it, OpenAI choices are disabled */
   openaiConfigured: boolean;
   catalog: ModelCatalogEntry[];
-  /** Modèle proposé pour chaque tâche quand on change de fournisseur */
+  /** Model suggested for each task when switching provider */
   suggested: Record<AiProvider, Record<AiTask, string>>;
-  /** Prix d'une recherche web, en dollars, par fournisseur */
+  /** Price of a web search, in dollars, per provider */
   webSearchUsd: Record<AiProvider, number>;
 }
 
-/** Dépenses d'un mois civil pour un fournisseur (GET /api/models/usage) */
+/** Spending for a calendar month for a provider (GET /api/models/usage) */
 export interface ProviderUsageMonth {
   month: string;
   provider: AiProvider;
@@ -583,7 +585,7 @@ export interface ProviderUsageMonth {
   webSearches: number;
 }
 
-/** Coût d'une recherche de prospects pour un fournisseur */
+/** Cost of a prospect search for a provider */
 export interface ProviderCost {
   provider: AiProvider;
   costUsd: number;
@@ -591,29 +593,29 @@ export interface ProviderCost {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Types de lieux, donnés par les modules : `search.targets`
+// Venue types, given by modules: `search.targets`
 
 /**
- * Types de lieux cherchés : chaque type correspond, côté serveur (module qui cherche), à des codes
- * d'activité Sirene, des tags OpenStreetMap et des catégories Overture et Foursquare.
+ * Venue types searched for: each type maps, on the server side (searching module), to Sirene activity codes,
+ * OpenStreetMap tags, and Overture and Foursquare categories.
  */
 export type PlaceKindId = string;
 
-/** Un type de lieu et ce qu'il recouvre dans chaque source  */
+/** A venue type and what it covers in each source */
 export interface PlaceKindInfo {
   id: PlaceKindId;
   label: string;
-  /** Exemples, en une phrase */
+  /** Examples, in one sentence */
   hint: string;
   entityType: string;
-  /** Codes d'activité Sirene ; mots du nom : seuls les établissements dont le nom contient l'un d'eux */
+  /** Sirene activity codes; name words: only businesses whose name contains one of them */
   naf: { code: string; label: string; keywords: string[] }[];
   osm: string[];
   overture: string[];
   foursquare: string[];
-  /** Mots cherchés dans les noms, quand une base n'a rien de plus précis ci-dessus */
+  /** Words searched in names, when a database has nothing more precise above */
   words?: string[];
-  /** Type de Google Maps, pour mieux reconnaître le lieu à compléter */
+  /** Google Maps type, to better recognize the venue to complete */
   google?: string | null;
   enabledByDefault: boolean;
 }

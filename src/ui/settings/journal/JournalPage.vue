@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Journal : qui a supprimé un client ou touché à une vente, et ce qui a changé. On le lit, on n'y change rien. */
+/** Log: who deleted a client or touched a sale, and what changed. It is read-only. */
 import { computed, ref } from 'vue';
 
 import { AUDIT_LABELS, type AuditEntry, type AuditPage } from '../../../shared/audit';
@@ -29,7 +29,7 @@ const actionLabel = (action: string): string =>
 const who = ({ userName, at }: AuditEntry): string =>
   tr('{name}, {moment}', { name: userName ?? tr('Automatique'), moment: momentInText(at) });
 
-/** Rien avant et rien après une fois lus : inutile de le montrer */
+/** Nothing before and nothing after once read: no point showing it */
 const changesOf = (entry: AuditEntry) =>
   entry.changes
     .map((change) => ({

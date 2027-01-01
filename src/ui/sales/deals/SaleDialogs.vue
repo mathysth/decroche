@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Les fenêtres d'une vente : la modifier, noter un paiement, créer un devis */
+/** A sale's dialogs: edit it, record a payment, create a quote */
 import { ref } from 'vue';
 
 import type {
@@ -22,7 +22,7 @@ import { quoteClientOf } from '../../../shared/quote-client';
 const props = defineProps<{
   kind: SaleDialogKind;
   sale: Sale;
-  /** Pour un devis ; absent : lu sur la fiche du client */
+  /** For a quote; when absent: read from the client's record */
   client?: QuoteClient;
 }>();
 const emit = defineEmits<{ done: [kind: SaleDialogKind, sale: Sale]; close: [] }>();
@@ -73,7 +73,7 @@ if (props.kind === 'quote') void prepareQuote();
     @close="emit('close')"
   />
   <template v-else-if="seller && quoteClient">
-    <!-- Sans adresse, un devis est incomplet : on la demande une fois, puis on continue -->
+    <!-- Without an address, a quote is incomplete: ask for it once, then carry on -->
     <SellerDialog
       v-if="!seller.address"
       :seller="seller"

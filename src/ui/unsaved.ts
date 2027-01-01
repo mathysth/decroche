@@ -1,4 +1,4 @@
-/** Quitter une page avec du texte pas enregistré : on demande avant, et le navigateur aussi si on ferme l'onglet */
+/** Leaving a page with unsaved text: we ask first, and so does the browser if the tab is closed */
 import { onBeforeUnmount, onMounted } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 

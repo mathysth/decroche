@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Section à plusieurs pages (Réglages), comme les réglages d'un téléphone : la liste des pages à gauche, la page
- * à droite. Sur grand écran, la première page s'ouvre toute seule (ou la dernière vue) ; sur téléphone, la liste d'abord.
+ * Section with several pages (Settings), like a phone's settings: the list of pages on the left, the page on the right.
+ * On large screens, the first page opens by itself (or the last one seen); on phones, the list first.
  */
 import { computed, provide, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -23,7 +23,7 @@ const pages = computed(() => shown.value.flatMap((group) => group.items));
 const atRoot = computed(() => route.path.replace(/\/$/, '') === props.root);
 const isOn = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 
-/** Dernière page vue dans cette section, le temps de l'onglet */
+/** Last page seen in this section, for the life of the tab */
 const lastKey = `decroche.section${props.root}`;
 watch(
   () => route.path,
@@ -47,7 +47,7 @@ watch(
 <template>
   <SplitView :open="!atRoot" :label="title">
     <template #side>
-      <!-- Le titre de l'écran est celui de la page, sauf quand on ne voit que la liste -->
+      <!-- The screen title is the page's, except when only the list is visible -->
       <component :is="atRoot ? 'h1' : 'p'" class="title">{{ title }}</component>
       <nav class="scroll" :aria-label="title">
         <div v-for="(group, index) in shown" :key="group.title ?? index" class="group">
@@ -132,7 +132,7 @@ small {
   font-weight: 400;
 }
 
-/* Sur grand écran, la page est déjà à côté : seul le téléphone a besoin de dire qu'on change d'écran */
+/* On large screens, the page is already alongside: only the phone needs to say the screen changes */
 a svg {
   display: none;
 }

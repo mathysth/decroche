@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Une ligne à copier telle quelle : commande, ou réglage à coller sur le serveur */
+/** A line to copy as is: a command, or a setting to paste on the server */
 import Icon from '../../components/Icon.vue';
 import { copyText } from '../../feedback';
 import { tr } from '../../../shared/i18n';

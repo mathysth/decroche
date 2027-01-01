@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** En haut d'un client : où il est dans la liste, et de quoi passer aux autres sans y revenir. */
+/** At the top of a client: where they are in the list, and a way to move to the others without going back to it. */
 import { computed, ref, watch } from 'vue';
 
 import { tr } from '../../shared/i18n';
@@ -10,7 +10,7 @@ import type { Place } from './browse';
 const props = defineProps<{ place: Place }>();
 const emit = defineEmits<{ go: [id: number] }>();
 
-/** Pendant qu'on glisse, on lit le nom avant d'ouvrir */
+/** While sliding, you read the name before opening */
 const aimed = ref<number | null>(null);
 const slider = ref<HTMLInputElement | null>(null);
 const shown = computed(() => aimed.value ?? props.place.at);
@@ -29,7 +29,7 @@ function aim(event: Event): void {
 function land(): void {
   const lead = target.value;
   aimed.value = null;
-  // On a pu refuser de quitter la fiche : le curseur revient à sa place
+  // Leaving the record may have been refused: the cursor goes back to its place
   if (slider.value) slider.value.value = String(props.place.at);
   if (lead && lead.id !== props.place.leads[props.place.at]?.id) emit('go', lead.id);
 }
@@ -102,7 +102,7 @@ function land(): void {
   min-width: 0;
 }
 
-/* Sous le curseur, par-dessus la page : la piste ne bouge pas sous la souris */
+/* Under the cursor, on top of the page: the track does not move under the mouse */
 .aimed {
   position: absolute;
   z-index: 6;

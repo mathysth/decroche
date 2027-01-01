@@ -1,4 +1,4 @@
-/** Les ventes rangées par ce qu'il y a à faire : chacune n'est qu'à un endroit, pour la chose la plus pressée */
+/** Sales arranged by what needs doing: each is in only one place, for the most urgent thing */
 import { tr } from '../../../shared/i18n';
 import { saleTotals, type Sale, type SalesSummary } from '../../../shared/sales';
 import type { MenuItem } from '../../components/ui/UiMenu.vue';
@@ -17,10 +17,12 @@ export function groupOf(sale: Sale): DealGroup {
   return sale.status === 'sold' || sale.status === 'in_progress' ? 'todo' : 'settled';
 }
 
-/** Depuis quand elle attend : son devis sans réponse, sinon le jour de la vente ; vide si rien n'est encore parti */
+/**
+ * How long it has been waiting: its unanswered quote, otherwise the day of the sale; empty if nothing has gone out yet
+ */
 const waitingSince = ({ status, quotes, soldOn }: Sale): string =>
   (status === 'proposed' ? quotes[0]?.issuedOn : soldOn) ?? '';
-/** La plus ancienne d'abord : c'est elle qu'on relance */
+/** Oldest first: that is the one to follow up */
 export const byWait = (a: Sale, b: Sale): number =>
   waitingSince(a).localeCompare(waitingSince(b)) || a.id - b.id;
 
@@ -33,10 +35,10 @@ export type SaleAction =
   | 'lose'
   | 'edit'
   | 'remove'
-  /** Ajouté par un module : « <module>:<geste> » */
+  /** Added by a module: “<module>:<action>” */
   | (string & {});
 
-/** Le geste suivant. Un commercial ne note ni paiement ni devis : il fait seulement avancer la vente. */
+/** The next action. A salesperson records neither payment nor quote: they only move the sale forward. */
 export function nextAction(sale: Sale, admin: boolean): SaleAction | null {
   switch (groupOf(sale)) {
     case 'due':
@@ -54,7 +56,7 @@ export function nextAction(sale: Sale, admin: boolean): SaleAction | null {
 
 type SaleMenuItem = MenuItem & { key: SaleAction };
 
-/** Le geste suivant, visible, et les autres dans un menu */
+/** The next action, visible, and the others in a menu */
 export function saleMenu(
   sale: Sale,
   admin: boolean,
@@ -98,7 +100,7 @@ export function saleMenu(
   };
 }
 
-/** La réponse, en tête de page */
+/** The answer, at the top of the page */
 export function headline(dueCents: number, quotes: number): string {
   const amount = formatShortCents(dueCents);
   const waiting =

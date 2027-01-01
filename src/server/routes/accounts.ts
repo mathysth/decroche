@@ -1,13 +1,13 @@
 /**
- * Page « Comptes », réservée aux administrateurs :
+ * “Accounts” page, reserved for administrators:
  *
  * - GET   /api/accounts                 → AccountView[]
- * - POST  /api/accounts                 { name, email, role, password? } → AccountPasswordResult (mot de passe généré
- *                                       montré une seule fois si aucun n'est donné)
- * - PATCH /api/accounts/:id             { name?, role?, active? } (le dernier admin actif reste admin et actif)
- * - POST  /api/accounts/:id/password    { password? } → AccountPasswordResult ; ferme les sessions du compte
+ * - POST  /api/accounts                 { name, email, role, password? } → AccountPasswordResult (generated password
+ *                                       shown only once if none is given)
+ * - PATCH /api/accounts/:id             { name?, role?, active? } (the last active admin stays admin and active)
+ * - POST  /api/accounts/:id/password    { password? } → AccountPasswordResult; closes the account's sessions
  *
- * GET /api/accounts/options (comptes pour « Assigné à ») est ouvert à tous les comptes connectés.
+ * GET /api/accounts/options (accounts for “Assigned to”) is open to all signed-in accounts.
  */
 import { Router } from 'express';
 import { z } from 'zod';

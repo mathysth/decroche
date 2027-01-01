@@ -264,12 +264,12 @@ describe('budget', () => {
       verifyModel: 'claude-sonnet-5-5',
       capUsd: 5,
     });
-    // Une moitié des candidats vérifiés est qualifiée (QUALIFY_RATE)
+    // Half of the verified candidates are qualified (QUALIFY_RATE)
     expect(small.candidates).toBe(10);
     expect(large.candidates).toBe(50);
     expect(large.highUsd).toBeGreaterThan(small.highUsd);
     expect(large.lowUsd).toBeLessThan(large.highUsd);
-    // 5 tours × 8 recherches + 50 vérifications × 2 recherches
+    // 5 rounds × 8 searches + 50 verifications × 2 searches
     expect(large.webSearches).toBe(5 * 8 + 50 * 2);
     expect(large.capUsd).toBe(5);
     expect(large.capIsCustom).toBe(false);

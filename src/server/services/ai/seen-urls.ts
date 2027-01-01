@@ -1,7 +1,7 @@
-/** Pages vraiment vues pendant un appel à l'IA avec recherche web : elle ne peut pas inventer une source */
+/** Pages actually seen during an AI call with web search: it cannot make up a source */
 import { normalizeUrl } from '../../../shared/normalize.js';
 
-/** URL comparable : schéma et « www. » retirés, hôte en minuscules, sans ancre ni « / » final */
+/** Comparable URL: scheme and “www.” removed, lowercase host, no anchor or trailing “/” */
 export function normalizeSourceUrl(raw: string | null | undefined): string | null {
   const url = normalizeUrl(raw);
   if (!url) return null;
@@ -11,7 +11,7 @@ export function normalizeSourceUrl(raw: string | null | undefined): string | nul
   return `${host}${path}${parsed.search}`;
 }
 
-/** Ensemble des URL vues, normalisées (avec et sans paramètres de requête) */
+/** Set of URLs seen, normalized (with and without query parameters) */
 export function seenUrlSet(urls: Iterable<string>): Set<string> {
   const set = new Set<string>();
   for (const url of urls) {

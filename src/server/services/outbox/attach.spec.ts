@@ -1,4 +1,4 @@
-/** Rattacher à la main un message reçu à un client, et revenir en arrière */
+/** Manually attaching a received message to a client, and undoing it */
 
 import { beforeEach, expect, it } from 'vitest';
 
@@ -61,7 +61,7 @@ it('met le message dans la conversation et l’adresse sur la fiche', () => {
     detail: 'Bonjour,\nvous êtes libres jeudi ?',
     at: '2027-03-04T09:00:00.000Z',
   });
-  // La relève ne le comptera pas une deuxième fois, et il ne crée rien à faire
+  // Mailbox checking will not count it a second time, and it creates nothing to do
   expect(inboundSeen(1, '7', 12)).toBe(true);
   expect(getLeadRow(lead).reply_at).toBeNull();
 });

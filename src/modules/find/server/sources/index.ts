@@ -1,13 +1,13 @@
 /**
- * Sources de données gratuites d'une recherche.
+ * Free data sources of a search.
  *
- * 1. fillPool : la zone du plan est géocodée (Nominatim), chaque source cochée est interrogée (ou sa réponse réutilisée
- *    depuis le cache), les fiches sont enregistrées dans notre base (source_records), fusionnées en candidats, comparées
- *    aux candidats de toutes les recherches et aux prospects (SIRET, site, téléphone, nom + ville), pré-filtrées
- *    (fermé, hors zone, hors type…) puis rangées dans la réserve de la recherche (discovery_pool) avec un score.
- * 2. insertFromPool : à chaque tour, les meilleurs candidats de la réserve deviennent des candidats de la recherche
- *    (enrichis par Google dans son quota gratuit si la source est cochée), avant d'appeler la recherche web de Claude
- *    pour compléter. La vérification et la qualification par Claude ne changent pas.
+ * 1. fillPool: the plan's area is geocoded (Nominatim), each ticked source is queried (or its response reused
+ *    from the cache), the records are saved in our database (source_records), merged into candidates, compared
+ *    with the candidates of all searches and with leads (SIRET, site, phone, name + city), pre-filtered
+ *    (closed, outside the area, wrong type…) then stored in the search's pool (discovery_pool) with a score.
+ * 2. insertFromPool: on each round, the best candidates of the pool become candidates of the search
+ *    (enriched by Google within its free quota if the source is ticked), before calling Claude's web search
+ *    to fill the gap. Verification and qualification by Claude do not change.
  */
 import {
   db,
@@ -76,7 +76,8 @@ import {
 import { cachedQuery, currentMonth, queryKey, quotaUsed, saveQuery, saveRecords } from './store.js';
 import { SourceSkipped, type SourceRecord } from './types.js';
 
-// --- Réglages -----------------------------------------------------------------------------------------------------------
+// --- Settings
+// -----------------------------------------------------------------------------------------------------------
 
 export function sourcesConfig(): { config: SourcesConfig; stored: boolean } {
   const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(SOURCES_SETTING_KEY) as
@@ -84,7 +85,7 @@ export function sourcesConfig(): { config: SourcesConfig; stored: boolean } {
   return resolveSourcesConfig(row?.value);
 }
 
-/** Enregistre la configuration (déjà validée) ; null revient aux valeurs par défaut */
+/** Saves the configuration (already validated); null goes back to the default values */
 export function saveSourcesConfig(value: SourcesConfig | null): void {
   if (value !== null) value = { ...value, enabled: { ...absentChoices(), ...value.enabled } };
   if (value === null) db().prepare('DELETE FROM settings WHERE key = ?').run(SOURCES_SETTING_KEY);
@@ -96,7 +97,7 @@ export function saveSourcesConfig(value: SourcesConfig | null): void {
       .run(SOURCES_SETTING_KEY, JSON.stringify(value), nowIso());
 }
 
-/** Le choix fait pour un module éteint l'attend, comme pour les types de lieux */
+/** The choice made for a disabled module waits for it, as for place types */
 function absentChoices(): Record<string, boolean> {
   const known = new Set(allSources().map(({ id }) => id));
   const row = db().prepare('SELECT value FROM settings WHERE key = ?').get(SOURCES_SETTING_KEY) as
@@ -141,7 +142,8 @@ export async function sourcesSettingsResponse(): Promise<SourcesSettingsResponse
   };
 }
 
-// --- Sources d'une recherche ------------------------------------------------------------------------------------------
+// --- Sources of a search
+// ----------------------------------------------------------------------------------------------
 
 export function searchSelection(searchId: number): SearchSourcesSelection {
   return resolveSelection(storedSelection(searchId), sourcesConfig().config);
@@ -160,7 +162,7 @@ export async function searchSourcesResponse(searchId: number): Promise<SearchSou
   };
 }
 
-/** Géocode la zone de la recherche (zone choisie ou zone du plan) et la garde dans ses statistiques */
+/** Geocodes the search area (chosen area or plan area) and keeps it in its statistics */
 export async function resolveSearchArea(
   searchId: number,
   plan: Pick<DiscoveryPlan, 'geography' | 'countries'>,
@@ -179,9 +181,9 @@ export async function resolveSearchArea(
 }
 
 interface Identity {
-  /** Clé → description du doublon (« Déjà dans tes clients (n° 12) ») */
+  /** Key → duplicate description (“Already in your clients (no. 12)”) */
   external: Map<string, string>;
-  /** Clé → candidat de cette recherche */
+  /** Key → candidate of this search */
   own: Map<string, ItemSourceRow>;
 }
 
@@ -211,7 +213,7 @@ function identity(searchId: number): Identity {
   return { external, own };
 }
 
-/** Rattache les fiches d'un candidat gratuit à un candidat déjà présent dans la recherche, sans écraser ses données */
+/** Attaches the records of a free candidate to a candidate already in the search, without overwriting its data */
 function attachToItem(row: ItemSourceRow, candidate: MergedCandidate): void {
   const origins = unionOrigins(
     row.origins_json ? JSON.parse(row.origins_json) : [],
@@ -258,14 +260,14 @@ function blockedReason(candidate: MergedCandidate): string | null {
 export interface FillPoolInput {
   searchId: number;
   plan: DiscoveryPlan;
-  /** Lève une erreur pour arrêter (arrêt demandé) */
+  /** Throws to stop (stop requested) */
   checkStop: () => void;
   progress: (text: string) => void;
 }
 
 /**
- * Interroge les sources gratuites cochées et range les nouveaux candidats dans la réserve de la recherche. Idempotent :
- * un candidat déjà en réserve est complété, pas dupliqué. Une source en erreur est notée et passée.
+ * Queries the ticked free sources and puts the new candidates in the search's pool. Idempotent: a candidate already in
+ * the pool is completed, not duplicated. A source in error is noted and skipped.
  */
 export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
   const { searchId, plan } = input;
@@ -352,10 +354,10 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
     }
   }
 
-  // Fusion, puis rangement dans la réserve
+  // Merge, then storage in the pool
   const merged = mergeRecords(all);
   const ids = identity(searchId);
-  /** Entrée de la réserve → ce qu'elle est devenue ; deux fiches fusionnées dans la même entrée comptent une fois */
+  /** Pool entry → what it became; two records merged into the same entry count once */
   const touched = new Map<number, 'matched' | 'waiting' | 'filtered' | 'elsewhere'>();
   const existing = poolEntries(searchId);
   const poolByKey = new Map<string, (typeof existing)[number]>();
@@ -457,10 +459,9 @@ export async function fillPool(input: FillPoolInput): Promise<OpenDataSummary> {
 }
 
 /**
- * « Chercher aussi dans les sources ouvertes » : interroge tout de suite les sources gratuites cochées pour
- * la zone de la recherche et remplit sa réserve, sans rien vérifier (aucun appel d'IA, donc gratuit). Les lieux qui
- * correspondent à un candidat de la recherche lui ajoutent leur source (« Trouvé par ») ; les nouveaux attendent dans
- * la réserve que « Trouver d'autres prospects » les vérifie. Une seule exécution à la fois par recherche.
+ * “Also search the open sources”: queries the ticked free sources for the search area right away and fills its pool,
+ * without verifying anything (no AI call, so free). Places that match a candidate of the search add their source to it
+ * (“Found by”); the new ones wait in the pool for “Find more leads” to verify them. Only one run at a time per search.
  */
 const fillingNow = new Set<number>();
 
@@ -478,13 +479,13 @@ export async function fillPoolNow(searchId: number, plan: DiscoveryPlan): Promis
 export class OpenDataBusyError extends Error {}
 
 export interface PoolInsertDeps {
-  /** Crée le candidat de la recherche (db/discovery insertItem) et renvoie son id */
+  /** Creates the search candidate (db/discovery insertItem) and returns its id */
   insert: (candidate: MergedCandidate, note: string, sources: string[]) => number;
 }
 
 /**
- * Verse jusqu'à `wanted` candidats de la réserve dans la recherche (meilleur score d'abord), après un dernier contrôle
- * des doublons (la recherche web a pu trouver le même entre-temps) et l'enrichissement Google si coché.
+ * Pours up to `wanted` candidates from the pool into the search (best score first), after a last duplicate check (the
+ * web search may have found the same one in the meantime) and Google enrichment if ticked.
  */
 export async function insertFromPool(
   searchId: number,

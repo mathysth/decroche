@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** L'éditeur : à gauche l'IA ou le code, à droite le module qui tourne. On met en ligne quand c'est bon. */
+/** The editor: the AI or the code on the left, the running module on the right. You publish when it's good. */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -33,7 +33,7 @@ const { draft, error, load, live, ask, original, publish, stop } = editor;
 type Mode = 'ai' | 'code' | 'preview';
 const phone = useMediaQuery('(max-width: 860px)');
 const mode = ref<Mode>(aiReady.value ? 'ai' : 'code');
-/** Sur ordinateur, l'aperçu est toujours à côté */
+/** On a computer, the preview is always alongside */
 const side = computed<Mode>(() => (!phone.value && mode.value === 'preview' ? 'ai' : mode.value));
 const modes = computed(() => [
   { value: 'ai' as const, label: tr('Avec l’IA') },
@@ -66,7 +66,7 @@ const ready = computed(
     (!draft.value.version || draft.value.changed),
 );
 
-/* ---- Mettre en ligne ---- */
+/* ---- Publish ------------ */
 const publishing = ref(false);
 const accepting = ref(false);
 async function goLive(): Promise<void> {
@@ -91,7 +91,7 @@ function published(): void {
   );
 }
 
-/* ---- Le reste ---- */
+/* ---- The rest ---- */
 const history = ref<'versions' | 'logs' | null>(null);
 const secrets = ref(false);
 const menu = computed<MenuItem[]>(() => [

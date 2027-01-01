@@ -1,6 +1,6 @@
 /**
- * Statuts gérés par l'admin : lecture (gardée en mémoire, relue après chaque changement), comportement d'un
- * statut, statut que l'appli pose pour un comportement, ajout, modification, ordre et suppression avec remplacement.
+ * Statuses managed by the admin: reading (kept in memory, reread after each change), behavior of a status, status the
+ * app sets for a behavior, adding, editing, ordering and deletion with replacement.
  */
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -10,7 +10,7 @@ import { ViewFiltersSchema } from '../../shared/views.js';
 import { db, nowIso, transaction } from './index.js';
 import { NotFoundError } from './leads.js';
 
-/** Clé d'un statut telle qu'elle est stockée sur un prospect */
+/** Key of a status as stored on a lead */
 export type StatusKey = string & { readonly __statusKey: unique symbol };
 
 interface StatusRow {
@@ -31,7 +31,7 @@ export class StatusError extends Error {
   }
 }
 
-/** Une restauration rouvre une autre base : ce qui était lu de l'ancienne ne vaut plus */
+/** A restore reopens another database: what was read from the old one no longer holds */
 const cache = new WeakMap<DatabaseSync, StatusDef[]>();
 
 function load(): StatusDef[] {
@@ -72,8 +72,8 @@ export function isStatusKey(key: string): key is StatusKey {
 }
 
 /**
- * Rôle d'un statut : le statut de base lui-même, ou `libre` (aucun effet). Une clé inconnue (statut supprimé à
- * la main) se comporte comme « À appeler ».
+ * Role of a status: the base status itself, or `libre` (no effect). An unknown key (status deleted by hand) behaves
+ * like “To call”.
  */
 export function roleOf(key: string): StatusRole {
   return findStatus(key)?.role ?? 'a_appeler';
@@ -83,7 +83,7 @@ export function statusLabel(key: string): string {
   return findStatus(key)?.label ?? key;
 }
 
-/** Statut que l'appli pose pour ce comportement */
+/** Status the app sets for this behavior */
 export function statusFor(role: LeadStatus): StatusKey {
   const all = load();
   const found =
@@ -92,13 +92,13 @@ export function statusFor(role: LeadStatus): StatusKey {
   return (found?.key ?? role) as StatusKey;
 }
 
-/** Statut des nouveaux prospects */
+/** Status of new leads */
 export function defaultStatus(): StatusKey {
   const all = load();
   return ((all.find((status) => status.isDefault) ?? all[0])?.key ?? 'a_appeler') as StatusKey;
 }
 
-// --- Écriture (page Statuts, admin) ----------------------------------------------------------------------------------
+// --- Writing (Statuses page, admin) ----------------------------------------------------------------------------------
 
 function mustFind(key: string): StatusDef {
   const status = findStatus(key);
@@ -119,7 +119,7 @@ function newKey(): string {
   return `custom_${index}`;
 }
 
-/** Statut libre : un nom et une couleur, sans aucun effet */
+/** Free status: a name and a color, with no effect */
 export function createStatus(input: {
   label: string;
   color: string;
@@ -179,7 +179,7 @@ export function updateStatus(
       .run(...fields.map(([, value]) => value), key);
   });
   invalidate();
-  // Pas de statut par défaut (on vient de retirer la marque) : le premier le redevient
+  // No default status (the mark was just removed): the first one becomes it again
   if (input.isDefault === false && !load().some((s) => s.isDefault)) {
     db()
       .prepare('UPDATE lead_statuses SET is_default = 1 WHERE key = ?')
@@ -201,8 +201,8 @@ export function reorderStatuses(keys: string[]): void {
 }
 
 /**
- * Supprime un statut libre : ses prospects et les vues qui le filtraient passent au remplaçant, ainsi que la marque
- * « nouveaux prospects ». Les 8 statuts de base ne se suppriment pas. Renvoie le nombre de prospects déplacés.
+ * Deletes a free status: its leads and the views that filtered on it move to the replacement, as does the “new leads”
+ * mark. The 8 base statuses cannot be deleted. Returns the number of leads moved.
  */
 export function deleteStatus(key: string, replacementKey: string): number {
   const status = mustFind(key);
@@ -220,7 +220,7 @@ export function deleteStatus(key: string, replacementKey: string): number {
         .prepare('UPDATE leads SET status = ?, updated_at = ? WHERE status = ?')
         .run(replacement.key, nowIso(), key).changes,
     );
-    // Aussi là où il est coché à côté d'un autre
+    // Also where it is checked alongside another
     db()
       .prepare(
         `UPDATE leads SET also_statuses = (
@@ -230,7 +230,7 @@ export function deleteStatus(key: string, replacementKey: string): number {
          WHERE also_statuses LIKE '%' || json_quote(?1) || '%'`,
       )
       .run(key, replacement.key);
-    // Les vues qui filtraient ce statut filtrent désormais le remplaçant
+    // Views that filtered on this status now filter on the replacement
     const views = db().prepare('SELECT id, filters_json FROM lead_views').all() as {
       id: number;
       filters_json: string;
@@ -246,7 +246,7 @@ export function deleteStatus(key: string, replacementKey: string): number {
         JSON.stringify({
           ...parsed.data,
           statuses: replaced,
-          // Écarter le remplaçant cacherait des clients que personne n'a demandé de cacher
+          // Excluding the replacement would hide clients nobody asked to hide
           excluded: { ...excluded, statuses: excluded.statuses.filter((s) => s !== key) },
         }),
         view.id,

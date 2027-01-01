@@ -1,6 +1,7 @@
 /**
- * Les adresses e-mail d'un client : la principale, celles de sa fiche, et celles ajoutées à la main (gardées à part, relire
- * son site réécrit la fiche). La première est celle à qui on écrit. Fonctions pures, testées dans emails.spec.ts.
+ * A client's email addresses: the main one, those from their record, and those added by hand (kept apart, since
+ * rereading their website rewrites the record). The first one is the one we write to. Pure functions, tested in
+ * emails.spec.ts.
  */
 import { normalizeEmail } from '../../shared/normalize.js';
 
@@ -21,7 +22,7 @@ export function allEmails({ main, record, others }: EmailSources): string[] {
   return [...new Set(all.filter((email) => email !== null))];
 }
 
-/** `email` : adresse déjà normalisée. Rien ne change si elle est déjà là, ou si elle n'y est pas. */
+/** `email`: address already normalized. Nothing changes if it is already there, or if it is not there. */
 export function changeEmails(sources: EmailSources, change: EmailChange): EmailSources {
   const known = allEmails(sources);
   if ('add' in change) {

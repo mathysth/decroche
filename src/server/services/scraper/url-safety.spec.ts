@@ -24,7 +24,7 @@ describe('isPrivateIp', () => {
     '::ffff:127.0.0.1',
     '::ffff:10.0.0.1',
     'ff02::1',
-    // Une IPv4 privée cachée dans une IPv6 : 6to4, Teredo, NAT64
+    // A private IPv4 hidden in an IPv6: 6to4, Teredo, NAT64
     '2002:7f00:1::',
     '2001:0:4136:e378::1',
     '64:ff9b::a00:1',

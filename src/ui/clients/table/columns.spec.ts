@@ -48,7 +48,7 @@ describe('colonnes du tableau des clients', () => {
       'field/site-link',
       'field/site-access',
     ]);
-    // « Sans lien du site » porte aussi sur le produit
+    // “Without site link” also applies to the product
     expect(askedColumns({ products: [], productFields: ['3/film-link/empty'] }, PRODUCTS)).toEqual([
       'field/film-link',
     ]);

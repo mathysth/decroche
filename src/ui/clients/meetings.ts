@@ -1,6 +1,6 @@
 /**
- * Les rendez-vous, rentrés à la main : l'invitation part de Google Meet ou d'ailleurs, on recopie ici la date et le lien,
- * et l'agenda de Décroche fait foi. Chaque geste s'annule.
+ * Meetings, entered by hand: the invitation goes out from Google Meet or elsewhere, the date and link are copied here,
+ * and Décroche's calendar is authoritative. Every action can be undone.
  */
 import { ref } from 'vue';
 
@@ -13,7 +13,7 @@ import { ask, toast } from '../feedback';
 import { leadName, upsertLead } from '../leads';
 import { momentInText } from './words';
 
-/** La fenêtre de saisie, ouverte de n'importe où. `lead` vide : on choisit le client dedans. */
+/** The entry dialog, opened from anywhere. `lead` empty: the client is chosen inside it. */
 export const meetingDialog = ref<{ lead: LeadSummary | null; meeting: Meeting | null } | null>(
   null,
 );
@@ -30,7 +30,7 @@ async function send(method: 'post' | 'patch', path: string, body: object): Promi
 const pathOf = (leadId: number, meetingId?: number) =>
   `/leads/${leadId}/meetings${meetingId ? `/${meetingId}` : ''}`;
 
-/** On peut coller toute l'invitation : seul le lien compte. « meet.google.com/abc » devient cliquable. */
+/** You can paste the whole invitation: only the link counts. “meet.google.com/abc” becomes clickable. */
 export function readPlace(text: string): string | null {
   const value = text.trim();
   const link = value.match(/https?:\/\/[^\s<>"]+/i)?.[0];
@@ -38,7 +38,7 @@ export function readPlace(text: string): string | null {
   return (/^[\w-]+(?:\.[\w-]+)+\/\S+$/.test(value) && normalizeUrl(value)) || value || null;
 }
 export const linkOf = ({ place }: Meeting): string | null => safeUrl(place);
-/** « Google Meet », « Zoom », l'adresse telle quelle, ou le nom du site */
+/** “Google Meet”, “Zoom”, the address as is, or the site name */
 export function placeText(meeting: Meeting): string {
   const link = linkOf(meeting);
   if (!link) return meeting.place ?? '';

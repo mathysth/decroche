@@ -1,7 +1,7 @@
 /**
- * La fiche pendant qu'on la corrige. On tape comme on le dirait, « 1 h 30 » ou « 45,50 » ; une seule lecture
- * (`readDraft`) traduit le brouillon et signale ce qu'elle n'a pas compris. Elle sert à tout : savoir si quelque chose a
- * changé, arrêter ce que le serveur refuserait, et préparer ce qu'on envoie.
+ * The record while it is being corrected. You type as you would say it, “1 h 30” or “45,50”; a single reading
+ * (`readDraft`) translates the draft and reports what it didn't understand. It is used for everything: knowing whether
+ * something changed, stopping what the server would refuse, and preparing what gets sent.
  */
 import { countryOrDefault, currencyForCountry, type Currency } from '../../../shared/base';
 
@@ -11,18 +11,18 @@ import type { LeadRecord, RecordOpeningSlot, RecordRoom } from '../../../shared/
 import { minutesToTime, timeToMinutes } from '../../format';
 import { eurosInput } from '../../sales';
 
-/** Limites du serveur (LeadRecordSchema) */
+/** Server limits (LeadRecordSchema) */
 export const MAX_PRICES = 20;
 export const MAX_EQUIPMENT = 50;
 export const MAX_DESCRIPTION = 2000;
-/** Une par jour et par ligne d'horaires */
+/** One per day and per opening hours line */
 const MAX_OPENINGS = 50;
 const MAX_CENTS = 10_000_000;
 const DAY = 24 * 60;
-/** Fermeture la plus tardive : 8 h le lendemain */
+/** Latest closing: 8 am the next day */
 const LATEST_END = DAY + 8 * 60;
 
-/** Au-delà, chaque salle tient sur une ligne et s'ouvre d'un clic */
+/** Beyond that, each room fits on one line and opens with a click */
 export const OPEN_ROOMS = 3;
 
 const TEXTS = [
@@ -47,7 +47,7 @@ export interface PriceDraft {
 }
 export interface RoomDraft {
   key: number;
-  /** Dépliée à l'écran */
+  /** Expanded on screen */
   open: boolean;
   name: string;
   capacity: string;
@@ -56,12 +56,12 @@ export interface RoomDraft {
   prices: PriceDraft[];
   photoUrls: string[];
 }
-/** Des heures et leurs jours, comme on le dit : « de 10 h à 23 h, du lundi au vendredi » */
+/** Hours and their days, as you say it: “from 10 am to 11 pm, Monday to Friday” */
 export interface HoursDraft {
   key: number;
   start: string;
   end: string;
-  /** 0 = dimanche */
+  /** 0 = Sunday */
   days: number[];
 }
 export type RecordDraft = Omit<LeadRecord, TextField | 'rooms' | 'openingHours'> &
@@ -71,7 +71,7 @@ export type RecordDraft = Omit<LeadRecord, TextField | 'rooms' | 'openingHours'>
     openingHours: HoursDraft[];
   };
 
-/** Ce qui empêche d'enregistrer, et le champ où aller : « rooms.0.prices.1.amount », « openingHours.0.days » */
+/** What prevents saving, and the field to go to: “rooms.0.prices.1.amount”, “openingHours.0.days” */
 export interface Problem {
   field: string;
   message: string;
@@ -81,8 +81,8 @@ export interface Reading {
   problems: Problem[];
 }
 
-/* ---- Ce qu'on tape, et ce que ça veut dire : null si c'est vide, NaN si c'est illisible ------------------------------- */
-/** Un nombre de personnes ou de m² */
+/* ---- What is typed, and what it means: null if empty, NaN if unreadable ----------------------------------------------- */
+/** A number of people or of m² */
 export function readCount(text: string): number | null {
   const value = text.replace(/\s/g, '');
   if (!value) return null;
@@ -91,7 +91,7 @@ export function readCount(text: string): number | null {
     : NaN;
 }
 
-/** « 1h30 », « 1:30 », « 90 min », « 2,5 h » ; un nombre seul compte en heures jusqu'à 24, en minutes au-delà */
+/** “1h30”, “1:30”, “90 min”, “2,5 h”; a number alone counts as hours up to 24, as minutes beyond */
 export function readDuration(text: string): number | null {
   const value = text.toLowerCase().replace(/\s/g, '').replace(',', '.');
   if (!value) return null;
@@ -104,37 +104,37 @@ export function readDuration(text: string): number | null {
   return minutes >= 5 && minutes <= DAY ? minutes : NaN;
 }
 
-/** « 30 min », « 1 h », « 1 h 30 » */
+/** “30 min”, “1 h”, “1 h 30” */
 export function durationText(minutes: number): string {
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
   if (!hours) return `${rest} min`;
   return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
 }
 
-/** Un prix manquant est illisible lui aussi : zéro s'écrit, il ne se devine pas */
+/** A missing price is unreadable too: zero gets written, it isn't guessed */
 export function readAmount(text: string): number {
   const cents = parseEuros(text);
   return cents !== null && cents <= MAX_CENTS ? cents : NaN;
 }
 
-/** Ses prix s'affichent dans la monnaie de son pays, en euros tant qu'on ne le connaît pas */
+/** Their prices show in their country's currency, in euros as long as it's unknown */
 export const currencyOf = (country: string): Currency =>
   currencyForCountry(countryOrDefault(country));
 
-/** Ferme après minuit */
+/** Closes after midnight */
 export const isNextDay = ({ start, end }: Pick<HoursDraft, 'start' | 'end'>): boolean =>
   !!start && !!end && end <= start;
 
-/* ---- Noms donnés à ce qu'on a laissé sans nom ------------------------------------------------------------------------- */
+/* ---- Names given to what was left unnamed ----------------------------------------------------------------------------- */
 export const roomName = (room: Pick<RoomDraft, 'name'>, index: number): string =>
   room.name.trim() || tr('Salle {index}', { index: index + 1 });
 
-/** Sa durée, comme on le dirait ; vide quand elle n'est pas donnée */
+/** Its duration, as you would say it; empty when not given */
 export const priceName = ({ label, duration }: Pick<PriceDraft, 'label' | 'duration'>): string =>
   label.trim() || durationText(readDuration(duration) || 60);
 
-/* ---- Lignes ----------------------------------------------------------------------------------------------------------- */
-/** Une ligne garde sa clé tant qu'elle existe : le curseur reste dedans quand les autres bougent */
+/* ---- Lines ------------------------------------------------------------------------------------------------------------ */
+/** A line keeps its key as long as it exists: the cursor stays in it when the others move */
 let lastKey = 0;
 const newKey = (): number => ++lastKey;
 
@@ -153,7 +153,7 @@ export const newRoom = (): RoomDraft => ({
   photoUrls: [],
 });
 
-/** Une salle qui ressemble : tout est repris sauf son nom et ses photos, qui ne sont qu'à elle */
+/** A similar room: everything is copied except its name and photos, which are its own */
 export const copyRoom = (room: RoomDraft): RoomDraft => ({
   ...newRoom(),
   capacity: room.capacity,
@@ -162,13 +162,13 @@ export const copyRoom = (room: RoomDraft): RoomDraft => ({
   prices: room.prices.map((price) => ({ ...price, key: newKey() })),
 });
 
-/** Du lundi au dimanche */
+/** Monday to Sunday */
 export const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const inWeek = (day: number): number => WEEK.indexOf(day);
 export const closedDays = (hours: readonly HoursDraft[]): number[] =>
   WEEK.filter((day) => !hours.some(({ days }) => days.includes(day)));
 
-/** D'autres heures valent d'abord pour les jours où il n'y a encore rien */
+/** Other hours apply first to the days that have nothing yet */
 export const newHours = (hours: readonly HoursDraft[]): HoursDraft => ({
   key: newKey(),
   start: '',
@@ -176,7 +176,7 @@ export const newHours = (hours: readonly HoursDraft[]): HoursDraft => ({
   days: closedDays(hours),
 });
 
-/* ---- Fiche vers brouillon --------------------------------------------------------------------------------------------- */
+/* ---- Record to draft -------------------------------------------------------------------------------------------------- */
 const roomDraft = (room: RecordRoom, open: boolean): RoomDraft => ({
   key: newKey(),
   open,
@@ -196,7 +196,7 @@ const roomDraft = (room: RecordRoom, open: boolean): RoomDraft => ({
 const inOrder = (slots: readonly RecordOpeningSlot[]): RecordOpeningSlot[] =>
   [...slots].sort((a, b) => inWeek(a.weekday) - inWeek(b.weekday) || a.startMin - b.startMin);
 
-/** Les jours qui ont les mêmes heures vont ensemble */
+/** Days with the same hours go together */
 function hoursDraft(slots: readonly RecordOpeningSlot[]): HoursDraft[] {
   const lines = new Map<string, HoursDraft>();
   for (const { weekday, startMin, endMin } of inOrder(slots)) {
@@ -209,7 +209,7 @@ function hoursDraft(slots: readonly RecordOpeningSlot[]): HoursDraft[] {
 }
 
 export function draftOf(record: LeadRecord): RecordDraft {
-  // JSON : la fiche reçue est un proxy réactif, que structuredClone refuse
+  // JSON: the received record is a reactive proxy, which structuredClone refuses
   const copy = JSON.parse(JSON.stringify(record)) as LeadRecord;
   return {
     ...copy,
@@ -217,10 +217,10 @@ export function draftOf(record: LeadRecord): RecordDraft {
       TextField,
       string
     >),
-    // Absents des anciennes fiches
+    // Absent from old records
     amenities: copy.amenities ?? [],
     smoking: copy.smoking ?? null,
-    // Un champ que l'IA n'a pas trouvé et un champ jamais demandé se valent
+    // A field the AI didn't find and a field never requested are equivalent
     custom: Object.fromEntries(
       Object.entries(copy.custom ?? {}).filter(([, value]) => value !== null),
     ),
@@ -229,7 +229,7 @@ export function draftOf(record: LeadRecord): RecordDraft {
   };
 }
 
-/* ---- Brouillon vers fiche --------------------------------------------------------------------------------------------- */
+/* ---- Draft to record -------------------------------------------------------------------------------------------------- */
 function readRoom(room: RoomDraft, index: number, problems: Problem[]): RecordRoom {
   const at = `rooms.${index}`;
   const name = roomName(room, index);
@@ -305,7 +305,7 @@ function readHours(lines: readonly HoursDraft[], problems: Problem[]): RecordOpe
   return inOrder(slots);
 }
 
-/** « www.exemple.fr » devient un lien qui s'ouvre */
+/** “www.exemple.fr” becomes a link that opens */
 const withScheme = (url: string): string => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
 export function readDraft(draft: RecordDraft): Reading {
@@ -331,12 +331,12 @@ export function readDraft(draft: RecordDraft): Reading {
   return { record, problems };
 }
 
-/* ---- Comparer --------------------------------------------------------------------------------------------------------- */
-/** JSON écrit null pour un nombre illisible : sans ce repère, il passerait pour un champ vide */
+/* ---- Compare ---------------------------------------------------------------------------------------------------------- */
+/** JSON writes null for an unreadable number: without this marker, it would pass for an empty field */
 const print = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) => (Number.isNaN(item) ? '?' : item));
 
-/** Champ par champ : d'une fiche à l'autre, les champs n'arrivent pas toujours dans le même ordre */
+/** Field by field: from one record to another, fields don't always come in the same order */
 export const sameReading = (a: Reading, b: Reading): boolean =>
   print(a.problems) === print(b.problems) &&
   (Object.keys(a.record) as (keyof LeadRecord)[]).every(
@@ -344,8 +344,8 @@ export const sameReading = (a: Reading, b: Reading): boolean =>
   );
 
 /**
- * La fiche vient de changer sur le serveur (son site relu, un collègue, ou ce qu'on vient d'enregistrer) : ce qu'on a
- * tapé reste, le reste suit.
+ * The record just changed on the server (its site reread, a colleague, or what was just saved): what was typed stays,
+ * the rest follows.
  */
 export function merge(draft: RecordDraft, before: LeadRecord, after: LeadRecord): RecordDraft {
   const fresh = draftOf(after);
@@ -355,7 +355,7 @@ export function merge(draft: RecordDraft, before: LeadRecord, after: LeadRecord)
   const merged = { ...draft };
   for (const field of Object.keys(fresh) as (keyof RecordDraft)[]) {
     const mine = print(typed[field]);
-    // Changé là-bas et pas ici : sa version. Sinon nos lignes ne bougent pas, et le curseur reste dedans.
+    // Changed over there and not here: its version. Otherwise our lines don't move, and the cursor stays in them.
     if (mine === print(old[field]) && mine !== print(now[field]))
       Object.assign(merged, { [field]: fresh[field] });
   }

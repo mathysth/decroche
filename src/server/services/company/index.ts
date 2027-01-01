@@ -1,7 +1,7 @@
 /**
- * Entreprise d'un concurrent ou d'un prospect : son SIREN lu dans ses mentions légales, sinon les entreprises du même nom au
- * registre, puis ses informations légales et ses comptes publiés. Sources publiques et gratuites, sans IA :
- * « Recherche d'entreprises » (État) et les comptes annuels déposés à l'INPI (data.economie.gouv.fr).
+ * Company of a competitor or a lead: its SIREN read in its legal notice, otherwise companies of the same name in the
+ * register, then its legal information and published accounts. Free public sources, with no AI: “Recherche
+ * d'entreprises” (French State) and the annual accounts filed with the INPI (data.economie.gouv.fr).
  */
 import { z } from 'zod';
 
@@ -55,7 +55,7 @@ const AccountsRow = z.object({
 type AccountsRow = z.infer<typeof AccountsRow>;
 const AccountsResponse = z.object({ results: z.array(AccountsRow) });
 
-/** Tranches d'effectif de l'Insee */
+/** Insee headcount brackets */
 const HEADCOUNTS: Record<string, string> = {
   '00': 'Aucun salarié',
   '01': '1 ou 2 salariés',
@@ -86,7 +86,7 @@ function legalForm(code: string | null | undefined): string | null {
   return null;
 }
 
-/** SIREN écrits dans un texte (SIREN, SIRET, RCS ou TVA), sans doublon, dans l'ordre */
+/** SIRENs written in a text (SIREN, SIRET, RCS or TVA), with no duplicates, in order */
 export function extractSirens(text: string): string[] {
   const numbers = text
     .replace(/[\u00a0\u202f]/g, ' ')
@@ -97,7 +97,7 @@ export function extractSirens(text: string): string[] {
 
 const compact = (value: string | null | undefined) => simplifyText(value).replaceAll(' ', '');
 
-/** Un de ces noms est celui de l'entreprise : ce n'est pas son hébergeur, cité au même endroit */
+/** One of these names is the company's: it is not its host, quoted in the same place */
 export function sameName(official: string | null | undefined, names: readonly string[]): boolean {
   const legal = compact(official);
   return names
@@ -108,12 +108,14 @@ export function sameName(official: string | null | undefined, names: readonly st
     );
 }
 
-/** Comptes par exercice, le plus récent d'abord. Un compte confidentiel est publié à 0 : c'est « inconnu », pas zéro */
+/**
+ * Accounts per fiscal year, most recent first. A confidential account is published as 0: that means “unknown”, not zero
+ */
 export function toAccounts(rows: readonly AccountsRow[]): CompanyAccounts[] {
   const byDate = new Map<string, AccountsRow>();
   for (const row of rows) {
     const known = byDate.get(row.date_cloture_exercice);
-    // Comptes consolidés (groupe, « K ») seulement à défaut de ceux de la société
+    // Consolidated accounts (group, “K”) only when the company's own are missing
     if (!known || (known.type_bilan === 'K' && row.type_bilan !== 'K'))
       byDate.set(row.date_cloture_exercice, row);
   }
@@ -130,7 +132,7 @@ export function toAccounts(rows: readonly AccountsRow[]): CompanyAccounts[] {
     });
 }
 
-/** Source publique injoignable ou réponse inattendue : message affichable (502) */
+/** Public source unreachable or unexpected response: displayable message (502) */
 async function readSource<S extends z.ZodType>(
   schema: S,
   service: string,
@@ -162,12 +164,12 @@ const companyBySiren = async (siren: string): Promise<Company | null> =>
 const nameOf = (company: Company) =>
   company.nom_raison_sociale ?? company.nom_complet ?? company.siren;
 
-/** SIREN lus sur l'accueil et les pages légales du site */
+/** SIRENs read on the site's home page and legal pages */
 async function sirensOnSite(website: string): Promise<string[]> {
   const home = await fetchHtml(website);
   const parsed = parsePage(home.body.toString('utf8'), home.url, true);
   const links = selectInternalLinks(home.url, parsed.anchors, MAX_LEGAL_PAGES, LEGAL_LINKS);
-  // Menu affiché par JavaScript : l'adresse habituelle de la page
+  // Menu displayed by JavaScript: the page's usual address
   if (!links.some((link) => /mention|legal/i.test(link)))
     links.unshift(new URL('/mentions-legales', home.url).href);
   const sirens = extractSirens(textOf(home.body));
@@ -175,13 +177,13 @@ async function sirensOnSite(website: string): Promise<string[]> {
     try {
       sirens.push(...extractSirens(textOf((await fetchHtml(link)).body)));
     } catch {
-      // Page absente ou illisible : les autres suffisent
+      // Missing or unreadable page: the others are enough
     }
   }
   return [...new Set(sirens)].slice(0, MAX_SIRENS);
 }
 
-/** Texte entier : parsePage coupe les pages longues, et le SIREN est souvent en bas des CGU */
+/** Whole text: parsePage cuts long pages, and the SIREN is often at the bottom of the terms of use */
 const textOf = (html: Buffer): string =>
   html
     .toString('utf8')
@@ -190,7 +192,7 @@ const textOf = (html: Buffer): string =>
     .replace(/&nbsp;|&#160;/g, ' ')
     .replace(/\s+/g, ' ');
 
-/** Informations légales et comptes d'une entreprise ; null si le SIREN est inconnu au registre */
+/** Legal information and accounts of a company; null if the SIREN is unknown to the register */
 export async function readCompany(siren: string): Promise<CompanyInfo | null> {
   const company = await companyBySiren(siren);
   if (!company) return null;
@@ -233,7 +235,7 @@ function toCandidate(company: Company, onSite: boolean): CompanyCandidate {
   };
 }
 
-/** Entreprises dont le SIREN est écrit sur son site ; vide si le site est absent ou illisible */
+/** Companies whose SIREN is written on their site; empty if the site is missing or unreadable */
 async function companiesOnSite(website: string | null): Promise<Company[]> {
   if (!website) return [];
   const sirens = await sirensOnSite(website).catch(() => []);
@@ -245,11 +247,11 @@ async function companiesOnSite(website: string | null): Promise<Company[]> {
   return companies;
 }
 
-/** Ce qu'on sait de l'établissement dont on cherche l'entreprise */
+/** What we know about the business whose company we are looking for */
 export interface CompanyTarget {
-  /** Noms sous lesquels le registre peut le connaître, le plus sûr d'abord */
+  /** Names the register may know it by, most reliable first */
   names: string[];
-  /** Son propre site ; null s'il n'en a pas (page chez un hébergeur partagé) */
+  /** Its own site; null if it has none (page on a shared host) */
   website: string | null;
   city?: string | null;
 }
@@ -257,21 +259,21 @@ export interface CompanyTarget {
 const isNamed = (company: Company, names: readonly string[]) =>
   sameName(company.nom_raison_sociale, names) || sameName(company.nom_complet, names);
 
-/** La seule entreprise de son site qui porte son nom ; sinon c'est à l'utilisateur de choisir */
+/** The only company on its site that bears its name; otherwise it is up to the user to choose */
 function certainMatch(companies: readonly Company[], target: CompanyTarget): Company | null {
   const named = companies.filter((company) => isNamed(company, target.names));
   return named.length === 1 ? named[0]! : null;
 }
 
-/** L'entreprise si son site la donne sans doute possible */
+/** The company if its site gives it beyond doubt */
 export async function certainCompany(target: CompanyTarget): Promise<CompanyInfo | null> {
   const match = certainMatch(await companiesOnSite(target.website), target);
   return match && readCompany(match.siren);
 }
 
 /**
- * L'entreprise trouvée sur son site ; sans certitude, celles à proposer : celles de son site d'abord, puis les homonymes
- * du registre (ceux de sa ville avant les autres).
+ * The company found on its site; without certainty, those to suggest: those from its site first, then the namesakes in
+ * the register (those in its city before the others).
  */
 export async function findCompany(
   target: CompanyTarget,
