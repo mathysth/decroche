@@ -347,6 +347,8 @@ export type BuildEvent =
   /** A file starts being written: what follows replaces it from `from` to `to`, to its end when null */
   | { type: 'file'; path: string; from: number; to: number | null }
   | { type: 'code'; text: string }
+  /** All of that file's text has been sent */
+  | { type: 'written' }
   /** With `check`, the AI waits to know what the page looks like (POST seen) */
   | { type: 'draft'; draft: AppDraft; check?: string }
   | { type: 'end'; turn: AppTurn; draft: AppDraft };

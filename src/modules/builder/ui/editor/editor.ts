@@ -18,6 +18,7 @@ import {
 
 import type { AppDraft, AppFiles, AppTurn, BuildEvent } from '../../shared/app';
 import { API } from '../apps';
+import { useTyping } from './typing';
 
 const SAVE_AFTER = 700;
 
@@ -128,38 +129,9 @@ export function useEditor(id: string) {
     if (check !== null) void api.post(`${path}/seen`, { check, problem, page }).catch(() => {});
   }
 
-  /* The code comes in much faster than a screen needs: it is drawn once per frame */
-  let typing: { path: string; before: string; text: string; after: string } | null = null;
-  let frame = 0;
-  function drawCode(): void {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    if (!typing || !live.value) return;
-    const { path: name, before, text, after } = typing;
-    files.value = { ...files.value, [name]: before + text + after };
-    live.value.file = { path: name, at: before.length + text.length };
-  }
-  function startFile({ path: name, from, to }: Extract<BuildEvent, { type: 'file' }>): void {
-    drawCode();
-    const whole = files.value[name] ?? '';
-    typing = {
-      path: name,
-      before: whole.slice(0, from),
-      text: '',
-      after: to === null ? '' : whole.slice(to),
-    };
-  }
-  function addCode(text: string): void {
-    if (!typing) return;
-    typing.text += text;
-    frame ||= requestAnimationFrame(drawCode);
-  }
-  function stopFile(): void {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    typing = null;
-    if (live.value) live.value.file = null;
-  }
+  const typing = useTyping(files, (at) => {
+    if (live.value) live.value.file = at;
+  });
   let stopper: AbortController | null = null;
   async function ask(
     request: string,
@@ -197,15 +169,16 @@ export function useEditor(id: string) {
             live.value!.steps.push(event.label);
           } else if (event.type === 'file') {
             live.value!.phase = 'writing';
-            startFile(event);
-          } else if (event.type === 'code') addCode(event.text);
+            typing.start(event.path, event.from, event.to);
+          } else if (event.type === 'code') typing.add(event.text);
+          else if (event.type === 'written') typing.complete();
           else if (event.type === 'draft') {
-            stopFile();
+            typing.stop();
             take(event.draft);
             checking.value = event.check ?? null;
           } else if (event.type === 'end') {
             ended = true;
-            stopFile();
+            typing.stop();
             take(event.draft);
             turns.value = [...turns.value, event.turn];
           }
@@ -216,7 +189,7 @@ export function useEditor(id: string) {
       if (!stopper.signal.aborted) toast(errorMessage(failure), 'danger');
     }
     working.value = false;
-    stopFile();
+    typing.stop();
     checking.value = null;
     // Stopped or cut off: what is written is already on the server, give it time to finish
     if (!ended) {
