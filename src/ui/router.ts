@@ -4,6 +4,7 @@
  */
 import { nextTick } from 'vue';
 import {
+  createMemoryHistory,
   createRouter,
   createWebHistory,
   type RouteLocation,
@@ -117,7 +118,8 @@ const oldRoutes: RouteRecordRaw[] = [
 ];
 
 export const router = createRouter({
-  history: createWebHistory(),
+  // Sans fenêtre (les tests), les adresses restent en mémoire
+  history: typeof window === 'undefined' ? createMemoryHistory() : createWebHistory(),
   // Chaque zone défile toute seule, jamais la fenêtre
   scrollBehavior: () => false,
   routes: [
