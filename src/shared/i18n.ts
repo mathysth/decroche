@@ -1,6 +1,6 @@
 /**
- * Interface translation. The French text is the key: `tr('Ajouter un client')`, with named placeholders: `tr('{count}
- * appels', { count })`. In French, the text is shown as is; in English, it is looked up in src/ui/locales/en.ts (`pnpm
+ * Interface translation. The French text is the key: `tr('Ajouter un client')`, with named placeholders:
+ * `tr('{count} appels', { count })`. In French, the text is shown as is; in English, it is looked up in src/ui/locales/en.ts (`pnpm
  * i18n:check` lists the missing ones).
  *
  * Only the interface changes language (src/ui/i18n.ts, before the other modules load). On the server, everything stays
