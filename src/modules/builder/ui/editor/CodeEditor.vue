@@ -155,11 +155,17 @@ let gliding = 0;
 let lastGlide = 0;
 /** The exact position: the browser rounds its own, and a slow move would stop */
 let top = 0;
-/** When you last scrolled by yourself; 0: the view follows */
-let took = 0;
-const take = () => {
-  if (typeof props.follow === 'number') took = performance.now();
-};
+/** You scrolled away; coming back down to the line being written follows it again */
+let away = false;
+/** Where the view was on the previous frame */
+let was = 0;
+function leave(event: Event): void {
+  // A click in the text is not a scroll; one on the box itself is its scrollbar
+  away ||=
+    event instanceof WheelEvent
+      ? event.deltaY < 0
+      : event.type === 'touchmove' || event.target === view?.scrollDOM;
+}
 function glide(now: number): void {
   gliding = 0;
   if (!view || typeof props.follow !== 'number') return;
@@ -170,8 +176,8 @@ function glide(now: number): void {
   const start = line.top + padding.top;
   const end = line.bottom + padding.top;
   const seen = end > box.scrollTop && start < box.scrollTop + box.clientHeight;
-  if (took && seen && now - took > 800) took = 0;
-  if (!took) {
+  if (seen && box.scrollTop > was) away = false;
+  if (!away) {
     if (Math.abs(top - box.scrollTop) > 1) top = box.scrollTop;
     const lowest = end + ROOM - box.clientHeight;
     const goal = Math.min(
@@ -183,6 +189,7 @@ function glide(now: number): void {
       calm.matches || Math.abs(left) < 0.5 ? goal : top + left * (1 - Math.exp(-elapsed / GLIDE));
     if (left) box.scrollTop = top;
   }
+  was = box.scrollTop;
   gliding = requestAnimationFrame(glide);
 }
 function goTo(line: number): void {
@@ -198,7 +205,7 @@ function goTo(line: number): void {
 onMounted(() => {
   view = new EditorView({ state: fresh(), parent: root.value! });
   for (const event of ['wheel', 'touchmove', 'pointerdown'] as const)
-    view.scrollDOM.addEventListener(event, take, { passive: true });
+    view.scrollDOM.addEventListener(event, leave, { passive: true });
   receive(props.modelValue);
   if (props.jump) goTo(props.jump.line);
 });
@@ -211,7 +218,7 @@ watch(
   (path, before) => {
     if (!view) return;
     states.set(before, view.state);
-    took = 0;
+    away = false;
     view.setState(states.get(path) ?? fresh());
     view.dispatch({ effects: locked.reconfigure(lock()) });
     receive(props.modelValue);
