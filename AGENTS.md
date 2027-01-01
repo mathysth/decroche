@@ -10,8 +10,8 @@ point that does not exist yet.
 ## Adding a feature
 
 Start with a module in `modules/<id>/`, the format people use in the app: `module.json`, `.vue` pages, `server.js`, everything
-through `core` and the kit from `decroche`. Copy `modules/expenses`, `modules/places` to describe a trade with no code, `modules/competitors` for one that uses AI and the web, or `modules/documents` for one that keeps files, and read [docs/modules/builder.md](docs/modules/builder.md)
-and [docs/modules/core.md](docs/modules/core.md). When the core lacks something any module could use, add the method to
+through `core` and the kit from `decroche`. Copy `modules/expenses`, `modules/places` to describe a trade with no code, `modules/competitors` for one that uses AI and the web, or `modules/documents` for one that keeps files, and read, in this order, [docs/modules/anatomy.md](docs/modules/anatomy.md) (entry point, browser or server, a whole module),
+[docs/modules/builder.md](docs/modules/builder.md) and [docs/modules/core.md](docs/modules/core.md). When the core lacks something any module could use, add the method to
 `src/server/core/`. Write it in English, `module.json` and the
 errors of `server.js` included, with `t('…')` around every displayed text and its French in `locales/fr.json`.
 

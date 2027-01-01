@@ -17,6 +17,9 @@ AI needs your Claude key. Writing the code yourself needs nothing.
 
 ## What’s in a module
 
+New to this? [How a module works](./anatomy.md) says which file starts it, where each one runs, and builds a small one from start to
+finish.
+
 | File             | What it’s for                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `module.json`    | Its name, its pages, and what it may use                                                                               |
@@ -32,7 +35,7 @@ An import comes from `vue`, from `decroche`, or from another file of the module.
   "name": "Building sites",
   "description": "Every site, its step and its client.",
   "icon": "briefcase",
-  "category": "track",
+  "category": "follow",
   "pages": [
     { "path": "", "label": "Building sites", "file": "pages/Main.vue" },
     { "path": "site", "label": "Site", "file": "pages/Site.vue", "menu": false }

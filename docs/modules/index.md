@@ -12,7 +12,8 @@ assistant, and whatever you add.
 A module can add a page, a tab on each client, a column, a filter, a table, an AI step, or a connection to another service. You never edit the core to do it.
 
 The quickest way to make one is to [describe it in the app](./builder.md): AI writes it, you see it live, you publish it. For a
-plain list with fields, [a form is enough](./no-code.md).
+plain list with fields, [a form is enough](./no-code.md). To write one yourself, or have a coding assistant do it, start with
+[how a module works](./anatomy.md).
 
 ## Three forms
 

@@ -1,6 +1,7 @@
 /**
  * La documentation des modules dit vrai :
  * - chaque bloc de code qui porte un nom de fichier (`title="src/modules/…"`) se compile avec le vrai SDK ;
+ * - chaque module écrit en entier (`title="modules/…"`) se prépare comme dans l'application, traductions comprises ;
  * - chaque point d'entrée des types y est cité.
  */
 import { spawnSync } from 'node:child_process';
@@ -118,8 +119,44 @@ try {
   rmSync(work, { recursive: true, force: true });
 }
 
+const { compile } = await import('../src/modules/builder/server/compile.ts');
+const { readManifest } = await import('../src/modules/builder/server/manifest-schema.ts');
+// Les module.json montrés seuls sont valables aussi, à leurs fichiers près
+for (const { file, text } of pages)
+  for (const [, card] of text.matchAll(/^```json\n(\{\n {2}"name"[\s\S]*?)^```$/gm)) {
+    const { pages: shown = [], client, found, sale } = JSON.parse(card);
+    const views = [...shown, client, found, sale].flatMap((view) => view?.file ?? []);
+    const { errors } = readManifest({
+      'module.json': card,
+      ...Object.fromEntries(views.map((view) => [view, ''])),
+    });
+    for (const { message } of errors) problems.push(`${file}, module.json : ${message}`);
+  }
+const whole = new Map();
+for (const { text } of pages)
+  for (const [, id, path, code] of text.matchAll(
+    /^```\w+ title="modules\/([\w-]+)\/([^"]+)"\n([\s\S]*?)^```$/gm,
+  ))
+    whole.set(id, { ...whole.get(id), [path]: code });
+for (const [id, files] of whole) {
+  const { errors } = await compile(files);
+  for (const { file, line, message } of errors)
+    problems.push(`modules/${id}/${file}, ligne ${line} : ${message}`);
+  const { events = [] } = JSON.parse(files['module.json']);
+  for (const [, name] of (files['server.js'] ?? '').matchAll(/events\.emit\(\{ name: '(\w+)'/g))
+    if (!events.some((event) => event.name === name))
+      problems.push(`modules/${id}/module.json : l’événement « ${name} » n’est pas déclaré`);
+  const french = JSON.parse(files['locales/fr.json'] ?? '{}');
+  for (const [path, code] of Object.entries(files))
+    for (const [, said] of code.matchAll(/(?:(?<![\w.$])t|new Error)\('([^']+)'/g))
+      if (french[said] === undefined)
+        problems.push(`modules/${id}/${path} : « ${said} » n’a pas de français`);
+}
+
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`Documentation à jour, ${examples.length} fichiers d’exemple compilés.`);
+console.log(
+  `Documentation à jour, ${examples.length} fichiers d’exemple et ${whole.size} module entier compilés.`,
+);
