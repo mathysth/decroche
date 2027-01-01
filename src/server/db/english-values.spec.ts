@@ -17,6 +17,7 @@ const TABLES = `
     ('custom_1', 'libre', 'Site démo prêt');
   INSERT INTO leads VALUES (1, 'interesse', '["rappeler","custom_1"]', NULL, 'recherche : Des salles'),
     (2, 'custom_1', NULL, '["interesse"]', 'salon.csv');
+  INSERT INTO lead_undo VALUES ('{"status":"interesse","alsoStatuses":"[\\"rappeler\\"]"}');
   INSERT INTO call_logs VALUES ('pas_de_reponse'), ('autre');
   INSERT INTO lead_views VALUES ('À appeler', '{"statuses":["a_appeler"],"sources":["recherche : Des salles"]}'),
     ('Interesse', '{"statuses":["interesse","custom_1"]}');
@@ -48,6 +49,9 @@ it('renames the French values of a database from before, and only those', () => 
   expect(all('SELECT * FROM leads')).toEqual([
     [1, 'interested', '["call_back","custom_1"]', null, 'search: Des salles'],
     [2, 'custom_1', null, '["interested"]', 'salon.csv'],
+  ]);
+  expect(all('SELECT * FROM lead_undo')).toEqual([
+    ['{"status":"interested","alsoStatuses":"[\\"call_back\\"]"}'],
   ]);
   expect(all('SELECT * FROM call_logs')).toEqual([['no_answer'], ['other']]);
   expect(all('SELECT * FROM lead_views')).toEqual([
