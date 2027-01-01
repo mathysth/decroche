@@ -158,6 +158,15 @@ export { businessProfile } from '../server/services/ai-instructions/business.js'
 export { businessBlock } from '../shared/business-profile.js';
 /** Claude client, for a conversation with tools. Checks the budget before each call and records what it cost. */
 export { anthropic, ClaudeError, toClaudeError } from '../server/services/claude.js';
+/** Images shown to the AI, and what it is thinking, shown as it comes */
+export {
+  type AiImage,
+  AiImages,
+  imagesByTurn,
+  messageWith,
+  sendImage,
+} from '../server/services/ai/images.js';
+export { SHOWN_THINKING, thoughts } from '../server/services/ai/thoughts.js';
 export { assertBudgetAvailable, recordUsage } from '../server/services/budget/index.js';
 /**
  * Your module's API key, reread on each use: the one typed in the app, otherwise the server's. Declare it in `env`,

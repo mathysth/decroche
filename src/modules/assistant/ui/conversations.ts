@@ -9,9 +9,12 @@ import {
   ApiError,
   currentLocale,
   errorMessage,
+  holdTab,
   kept,
+  sentImages,
   streamEvents,
   tr,
+  useAiImages,
 } from '../../../sdk/ui';
 
 import type {
@@ -54,6 +57,8 @@ export async function openThread(id: number): Promise<void> {
 
 /** Question being typed, kept from one page to another */
 export const question = kept('assistant', (value) => (typeof value === 'string' ? value : ''));
+/** Images to show with it */
+export const images = useAiImages();
 /** The conversation open beside the pages (⌘J) */
 export const besideId = ref<number | null>(null);
 
@@ -62,13 +67,19 @@ export const besideId = ref<number | null>(null);
 export const answering = ref<number | null>(null);
 const starting = ref(false);
 export const busy = computed(() => starting.value || answering.value !== null);
+/** `doing`: its last step */
+export const phase = ref<'thinking' | 'doing' | 'writing'>('thinking');
+// The answer goes on from page to page, and stops with the tab
+holdTab(() => busy.value);
 const current = shallowRef<AbortController | null>(null);
 export const stopAnswer = (): void => current.value?.abort();
 
-const blank = (text: string): AssistantTurn => ({
+const blank = (text: string, shown: string[]): AssistantTurn => ({
   // No number yet: the server gives it when starting
   id: 0,
   question: text,
+  images: shown,
+  thinking: '',
   answer: '',
   steps: [],
   actions: [],
@@ -82,6 +93,7 @@ const blank = (text: string): AssistantTurn => ({
 export async function askAssistant(
   conversationId: number | null,
   text: string,
+  shown: string[],
   leadId: number | null,
   onStart: (id: number) => void,
 ): Promise<void> {
@@ -100,10 +112,11 @@ export async function askAssistant(
     starting.value = false;
   }
   const thread = threads.get(id)!;
-  thread.push(blank(text));
+  thread.push(blank(text, shown));
   // Read back from the list: that is the version Vue tracks
   const turn = thread.at(-1)!;
   answering.value = id;
+  phase.value = 'thinking';
   onStart(id);
   const stop = new AbortController();
   current.value = stop;
@@ -112,6 +125,7 @@ export async function askAssistant(
       `/modules/assistant/conversations/${id}/ask`,
       {
         question: text,
+        images: sentImages(shown),
         leadId,
         language: currentLocale(),
         // The device's time zone, not a display format
@@ -120,9 +134,16 @@ export async function askAssistant(
       },
       (event) => {
         if (event.type === 'start') turn.id = event.turnId;
-        else if (event.type === 'text') turn.answer += event.text;
-        else if (event.type === 'step') turn.steps.push(event.label);
-        else if (event.type === 'actions') turn.actions = event.actions;
+        else if (event.type === 'thinking') {
+          phase.value = 'thinking';
+          turn.thinking += event.text;
+        } else if (event.type === 'text') {
+          phase.value = 'writing';
+          turn.answer += event.text;
+        } else if (event.type === 'step') {
+          phase.value = 'doing';
+          turn.steps.push(event.label);
+        } else if (event.type === 'actions') turn.actions = event.actions;
         else Object.assign(turn, event.turn);
       },
       stop.signal,

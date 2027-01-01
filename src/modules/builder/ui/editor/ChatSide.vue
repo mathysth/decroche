@@ -2,8 +2,8 @@
 /** “With AI”: what was asked, what it did, and a way to ask for more */
 import { computed, nextTick, ref, watch } from 'vue';
 
-import { Icon, Spinner } from '../../../../sdk/components';
-import { tr, useMediaQuery } from '../../../../sdk/ui';
+import { AiImages, AiImagesButton, AiThinking, Icon } from '../../../../sdk/components';
+import { tr, useAiImages, useMediaQuery } from '../../../../sdk/ui';
 
 import { LIMITS } from '../../shared/app';
 import { aiReady } from '../apps';
@@ -18,12 +18,25 @@ const phone = useMediaQuery('(max-width: 860px)');
 const codeHere = computed(() => !!live.value?.file && (phone.value || !codeFirst.value));
 
 const request = ref('');
+const images = useAiImages();
+const ready = computed(
+  () => !images.preparing.value && (!!request.value.trim() || images.list.value.length > 0),
+);
+/** What it is doing has its own line, below what is done */
+const doing = computed(() => {
+  const { phase, steps = [], file } = live.value ?? {};
+  if (phase === 'writing' && !file) return tr('Writing');
+  return phase === 'thinking' ? undefined : stepTexts(steps.slice(-1))[0];
+});
+const done = computed(() =>
+  stepTexts(live.value?.steps ?? []).filter((step) => step !== doing.value),
+);
 const list = ref<HTMLElement | null>(null);
 async function send(): Promise<void> {
+  if (!ready.value || live.value) return;
   const text = request.value.trim();
-  if (!text || live.value) return;
   request.value = '';
-  await ask(text);
+  await ask(text, { images: images.take() });
 }
 function onEnter(event: KeyboardEvent): void {
   if (event.shiftKey || event.isComposing) return;
@@ -50,7 +63,7 @@ const last = computed(() => turns.value.at(-1)?.id);
 </script>
 
 <template>
-  <div class="chat">
+  <div class="chat" @dragover="images.onDragOver" @drop="images.onDrop">
     <div ref="list" class="turns" @scroll="onScroll">
       <div v-if="!turns.length && !live" class="start muted">
         <p>{{ tr('Say what you want to see or track. The module takes shape beside it.') }}</p>
@@ -59,8 +72,12 @@ const last = computed(() => turns.value.at(-1)?.id);
         </p>
       </div>
       <article v-for="turn in turns" :key="turn.id">
-        <p v-if="!turn.repair" class="me">{{ turn.request }}</p>
-        <p v-else class="muted small">{{ tr('An error came up, the AI is fixing it.') }}</p>
+        <AiImages :images="turn.images" class="shown" />
+        <p v-if="turn.repair" class="muted small">
+          {{ tr('An error came up, the AI is fixing it.') }}
+        </p>
+        <p v-else-if="turn.request" class="me">{{ turn.request }}</p>
+        <AiThinking :text="turn.thinking" :working="false" />
         <ul v-if="turn.steps.length" class="list-plain steps">
           <li v-for="step in stepTexts(turn.steps)" :key="step">
             <Icon name="check" :size="15" />{{ step }}
@@ -70,7 +87,7 @@ const last = computed(() => turns.value.at(-1)?.id);
         <AskedQuestions
           v-if="turn.questions.length && turn.id === last && !live"
           :questions="turn.questions"
-          @answer="ask"
+          @answer="ask($event)"
         />
         <p v-for="{ question } in turn.id === last && !live ? [] : turn.questions" :key="question">
           {{ question }}
@@ -87,19 +104,26 @@ const last = computed(() => turns.value.at(-1)?.id);
         </button>
       </article>
       <article v-if="live" aria-live="polite">
-        <p v-if="!live.repair" class="me">{{ live.request }}</p>
-        <p v-else class="muted small">{{ tr('An error came up, the AI is fixing it.') }}</p>
-        <ul class="list-plain steps">
-          <li v-for="(step, index) in stepTexts(live.steps)" :key="step">
-            <Spinner v-if="index === stepTexts(live.steps).length - 1 && !live.text" :size="15" />
-            <Icon v-else name="check" :size="15" />{{ step }}
-          </li>
-          <li v-if="!live.steps.length && !live.text">
-            <Spinner :size="15" />{{ tr('Thinking') }}
-          </li>
+        <AiImages :images="live.images" class="shown" />
+        <p v-if="live.repair" class="muted small">
+          {{ tr('An error came up, the AI is fixing it.') }}
+        </p>
+        <p v-else-if="live.request" class="me">{{ live.request }}</p>
+        <ul v-if="done.length" class="list-plain steps">
+          <li v-for="step in done" :key="step"><Icon name="check" :size="15" />{{ step }}</li>
         </ul>
         <div v-if="codeHere" class="writing"><LiveCode :editor="editor" /></div>
         <p v-if="live.text" class="answer">{{ live.text }}</p>
+        <AiThinking
+          working
+          :text="live.thinking"
+          :since="live.since"
+          :doing="doing"
+          :quiet="live.phase === 'writing'"
+        />
+        <p class="stay small">
+          <Icon name="alert" :size="16" />{{ tr('Stay on this page: leaving it stops the AI.') }}
+        </p>
       </article>
     </div>
     <p v-if="!aiReady" class="notice">
@@ -110,6 +134,13 @@ const last = computed(() => turns.value.at(-1)?.id);
       </span>
     </p>
     <form v-else class="composer" @submit.prevent="send">
+      <AiImages
+        class="to-send"
+        :images="images.list.value"
+        removable
+        @remove="images.remove($event)"
+      />
+      <AiImagesButton :images="images" />
       <textarea
         v-model="request"
         rows="1"
@@ -123,6 +154,7 @@ const last = computed(() => turns.value.at(-1)?.id);
               : tr('I would like…')
         "
         @keydown.enter="onEnter"
+        @paste="images.onPaste"
       ></textarea>
       <button
         v-if="live"
@@ -134,13 +166,7 @@ const last = computed(() => turns.value.at(-1)?.id);
       >
         <Icon name="stop" :size="18" />
       </button>
-      <button
-        v-else
-        type="submit"
-        class="send"
-        :disabled="!request.trim()"
-        :aria-label="tr('Send')"
-      >
+      <button v-else type="submit" class="send" :disabled="!ready" :aria-label="tr('Send')">
         <Icon name="arrowUp" :size="18" />
       </button>
     </form>
@@ -197,6 +223,16 @@ article {
   gap: 7px;
 }
 
+.stay {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stay svg {
+  flex: none;
+}
+
 .answer {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -214,15 +250,26 @@ article {
   margin: 0 var(--s4) var(--s4);
 }
 
+.shown {
+  justify-content: flex-end;
+  justify-self: end;
+}
+
 .composer {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 4px;
   margin: 0 var(--s4) var(--s4);
   padding: 5px;
   border-radius: 25px;
   background: var(--sunken);
+}
+
+.to-send {
+  width: 100%;
+  padding: 10px 10px 4px;
 }
 
 .composer:focus-within {
@@ -232,10 +279,11 @@ article {
 textarea,
 textarea:focus {
   flex: 1;
+  min-width: 0;
   height: auto;
   min-height: 40px;
   max-height: 220px;
-  padding: 9px 12px;
+  padding: 9px 8px 9px 4px;
   border: 0;
   outline: none;
   background: none;

@@ -7,6 +7,8 @@ import { actionsReport } from './prompt.js';
 const turn = (values: Partial<AssistantTurn>): AssistantTurn => ({
   id: 1,
   question: 'Question',
+  images: [],
+  thinking: '',
   answer: 'Answer',
   steps: [],
   actions: [],
@@ -33,6 +35,19 @@ describe('assistant memory', () => {
     expect(pastMessages([turn({ answer: ' ', state: 'stopped' })], 8)[1]?.content).toBe(
       '(answer interrupted)',
     );
+  });
+
+  it('shows the images of an earlier question again, before its text', () => {
+    const image = { type: 'image/png' as const, content: Buffer.from('abc') };
+    const [asked] = pastMessages([turn({ id: 7 })], 8, () => new Map([[7, [image]]]));
+    expect(asked?.content).toEqual([
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'YWJj' } },
+      { type: 'text', text: 'Question' },
+    ]);
+  });
+
+  it('keeps a question that was only an image, even once the image is no longer shown', () => {
+    expect(pastMessages([turn({ question: '' })], 8)[0]?.content).toBe('(image)');
   });
 
   it('says what became of the actions', () => {

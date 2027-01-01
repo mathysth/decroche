@@ -138,7 +138,6 @@ export const fr: Record<string, string> = {
   'An error came up, the AI is fixing it.': 'Une erreur est apparue, l’IA la corrige.',
   'Stopped.': 'Arrêté.',
   'Go back to before': 'Revenir à avant',
-  Thinking: 'Réfléchit',
   'What you want to change': 'Ce que tu veux changer',
   'Change, add, remove…': 'Change, ajoute, enlève…',
   'I would like…': 'Je voudrais…',
@@ -271,6 +270,13 @@ export const fr: Record<string, string> = {
   'Go back to the original': 'Revenir à l’original',
   'The original is in the draft. Put it live to finish.':
     'L’original est dans le brouillon. Mets-le en ligne pour finir.',
+  Writing: 'J’écris',
+  'Stay on this page: leaving it stops the AI.': 'Reste sur cette page : la quitter arrête l’IA.',
+  'Leave while the AI is working?': 'Quitter pendant que l’IA travaille ?',
+  'Leaving this page stops it. What it has already written is kept.':
+    'Quitter cette page l’arrête. Ce qu’elle a déjà écrit est gardé.',
+  'Stay here': 'Rester ici',
+  'Stop it and leave': 'L’arrêter et quitter',
 };
 
 /** Texts the server sends: the module itself, and what it refuses */
@@ -382,4 +388,5 @@ export const frServer: Record<string, string> = {
   'Call the core inside a function, not while the file is loading.':
     'Le core s’appelle dans une fonction, pas au chargement du fichier.',
   'Check not found': 'Vérification introuvable',
+  'Image not found': 'Image introuvable',
 };

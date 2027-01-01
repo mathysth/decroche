@@ -3,6 +3,7 @@ export * from '../shared/modules.js';
 /** The core: what the application can do, under a name, with the permission each method requires */
 export * from '../shared/core.js';
 export * from '../shared/files.js';
+export * from '../shared/ai-images.js';
 export type { EventData, ModuleEvent, ModuleEventName } from '../shared/module-links.js';
 export { CORE_EVENTS, ownerOf } from '../shared/module-links.js';
 export * from '../shared/amenities.js';

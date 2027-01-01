@@ -131,7 +131,9 @@ export { pageLabel } from '../ui/leads';
 export { setPageTitle } from '../ui/router';
 export { moneyDisplay } from '../ui/money';
 export { blockedBy } from '../ui/clients/import/reasons';
-export { useUnsaved } from '../ui/unsaved';
+export { holdTab, useLeaveGuard, useUnsaved } from '../ui/unsaved';
+/** Images to show the AI: picked, pasted or dropped. Shown by `AiImages`, added with `AiImagesButton`. */
+export { sentImages, useAiImages, type AiImagesToSend } from '../ui/ai-images';
 export { inWords } from '../ui/format';
 export { isShortcut } from '../ui/clients/keys';
 export { infoSections } from '../ui/clients/info-sections';

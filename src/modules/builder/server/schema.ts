@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import {
   sqliteTable,
   index,
+  blob,
   primaryKey,
   check,
   integer,
@@ -10,6 +11,7 @@ import {
   real,
 } from 'drizzle-orm/sqlite-core';
 
+import type { AiImageType } from '../../../sdk/shared.js';
 import type { LogLine, TurnState } from '../shared/app.js';
 import { leads, sales, users } from '../../../sdk/database.js';
 
@@ -114,6 +116,7 @@ export const builderTurns = sqliteTable(
     created_at: text().notNull(),
     /** What the AI asked before going on */
     questions: text().default('[]').notNull(),
+    thinking: text().default('').notNull(),
   },
   (table) => [
     index('idx_builder_turns_user').on(table.user_id),
@@ -122,6 +125,20 @@ export const builderTurns = sqliteTable(
     check('builder_turns_before', sql`json_valid(before)`),
     check('builder_turns_questions', sql`json_valid(questions)`),
   ],
+);
+
+/** Shown with a request. Erased with the module. */
+export const builderImages = sqliteTable(
+  'builder_images',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    turn_id: integer()
+      .notNull()
+      .references(() => builderTurns.id, { onDelete: 'cascade' }),
+    type: text().$type<AiImageType>().notNull(),
+    content: blob({ mode: 'buffer' }).notNull(),
+  },
+  (table) => [index('idx_builder_images_turn').on(table.turn_id)],
 );
 
 export const builderLogs = sqliteTable(

@@ -3,8 +3,8 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { Icon, SectionPage, Spinner } from '../../../sdk/components';
-import { api, decodeFile, loadEnabledModules, tr, useAction } from '../../../sdk/ui';
+import { AiImages, AiImagesButton, Icon, SectionPage, Spinner } from '../../../sdk/components';
+import { api, decodeFile, loadEnabledModules, tr, useAction, useAiImages } from '../../../sdk/ui';
 
 import { LIMITS, type AppDraft, type AppFiles } from '../shared/app';
 import { templates } from '../shared/templates';
@@ -24,15 +24,19 @@ const { busy, run } = useAction();
 const starts = templates(tr);
 const blank = starts.find(({ id }) => id === 'blank')!;
 
-async function create(name: string, files: AppFiles, ask = ''): Promise<void> {
+const images = useAiImages();
+async function create(name: string, files: AppFiles, ask: string | null = null): Promise<void> {
   const draft = await run('create', () => api.post<AppDraft>(`${API}/apps`, { name, files }));
   if (!draft) return;
-  if (ask) Object.assign(pendingRequest, { id: draft.id, text: ask });
+  if (ask !== null)
+    Object.assign(pendingRequest, { id: draft.id, text: ask, images: images.take() });
   await router.push(editPageOf(draft.id));
 }
 
 const wish = ref('');
-const ready = computed(() => wish.value.trim().length > 2);
+const ready = computed(
+  () => !images.preparing.value && (wish.value.trim().length > 2 || images.list.value.length > 0),
+);
 const describe = () => {
   if (ready.value) void create(nameFrom(wish.value), blank.files, wish.value.trim());
 };
@@ -64,7 +68,12 @@ async function receive(event: Event): Promise<void> {
     :text="tr('A real page of your app, with your data. Nobody sees it until you publish it.')"
     :back="{ to: LIST_PAGE, label: tr('Modules') }"
   >
-    <form class="wish" @submit.prevent="describe">
+    <form
+      class="wish"
+      @submit.prevent="describe"
+      @dragover="images.onDragOver"
+      @drop="images.onDrop"
+    >
       <label class="field">
         <span class="label">{{ tr('What do you want?') }}</span>
         <textarea
@@ -77,6 +86,7 @@ async function receive(event: Event): Promise<void> {
               'A weekly schedule of my job sites, with who goes where. I want to see the late ones in red.',
             )
           "
+          @paste="images.onPaste"
           @keydown.meta.enter="describe"
           @keydown.ctrl.enter="describe"
         ></textarea>
@@ -92,11 +102,17 @@ async function receive(event: Event): Promise<void> {
           </template>
         </span>
       </label>
-      <button type="submit" class="btn primary" :disabled="!ready || !!busy">
-        <Spinner v-if="busy === 'create'" :size="16" /><Icon v-else name="sparkles" :size="17" />{{
-          tr('Create')
-        }}
-      </button>
+      <AiImages :images="images.list.value" removable @remove="images.remove($event)" />
+      <div class="row">
+        <button type="submit" class="btn primary" :disabled="!ready || !!busy">
+          <Spinner v-if="busy === 'create'" :size="16" /><Icon
+            v-else
+            name="sparkles"
+            :size="17"
+          />{{ tr('Create') }}
+        </button>
+        <AiImagesButton :images="images" named :disabled="!aiReady" />
+      </div>
     </form>
 
     <h2 class="section-title">{{ tr('Or start from an example') }}</h2>

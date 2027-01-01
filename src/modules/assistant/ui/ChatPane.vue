@@ -6,7 +6,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { Icon, Spinner } from '../../../sdk/components';
+import { AiImages, AiImagesButton, AiThinking, Icon } from '../../../sdk/components';
 import {
   copyText,
   errorMessage,
@@ -28,7 +28,9 @@ import {
   busy,
   dismissAction,
   doAction,
+  images,
   openThread,
+  phase,
   question,
   stopAnswer,
   threadOf,
@@ -78,6 +80,7 @@ async function toEnd(): Promise<void> {
 }
 watch(
   () => [
+    last.value?.thinking.length,
     last.value?.answer.length,
     last.value?.steps.length,
     last.value?.actions.length,
@@ -102,17 +105,19 @@ onMounted(() => !touch.value && field.value?.focus());
 /* ---- Ask --------- */
 async function send(text = question.value): Promise<void> {
   const wanted = text.trim();
-  if (!wanted || busy.value) return;
+  if ((!wanted && !images.list.value.length) || images.preparing.value || busy.value) return;
   error.value = '';
   follows = true;
   question.value = '';
+  const shown = images.take();
   try {
-    await askAssistant(props.conversation, wanted, props.client?.id ?? null, (id) => {
+    await askAssistant(props.conversation, wanted, shown, props.client?.id ?? null, (id) => {
       if (id !== props.conversation) emit('opened', id);
       void toEnd();
     });
   } catch (failure) {
     question.value ||= wanted;
+    images.restore(shown);
     error.value = errorMessage(failure);
   }
 }
@@ -143,11 +148,17 @@ const together = (turn: AssistantTurn) =>
 async function runAll(turn: AssistantTurn): Promise<void> {
   for (const index of together(turn)) await doAction(turn, index);
 }
+const doing = (turn: AssistantTurn) =>
+  phase.value === 'writing'
+    ? tr('Writing')
+    : phase.value === 'doing'
+      ? turn.steps.at(-1)
+      : undefined;
 const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working.has(action));
 </script>
 
 <template>
-  <div class="chat">
+  <div class="chat" @dragover="images.onDragOver" @drop="images.onDrop">
     <div ref="scroller" class="scroll" @scroll.passive="onScroll">
       <div class="flow thread">
         <div v-if="turns && !turns.length" class="empty">
@@ -179,11 +190,10 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
         <span v-else-if="!turns && !error" class="skeleton" style="width: 60%"></span>
 
         <section v-for="(turn, position) in turns" :key="position" class="turn">
-          <p class="me asked">{{ turn.question }}</p>
-          <p v-if="turn.state === 'running' && !turn.answer" class="step muted" role="status">
-            <Spinner :size="15" />{{ turn.steps.at(-1) ?? tr('Checking…') }}
-          </p>
-          <details v-else-if="turn.steps.length" class="looked small">
+          <AiImages :images="turn.images" class="shown" />
+          <p v-if="turn.question" class="me asked">{{ turn.question }}</p>
+          <AiThinking v-if="turn.state !== 'running'" :text="turn.thinking" :working="false" />
+          <details v-if="turn.state !== 'running' && turn.steps.length" class="looked small">
             <summary>
               {{
                 tr('{count} {count:lookup|lookups} in your data', {
@@ -201,6 +211,17 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
             :writing="turn.state === 'running'"
             :aria-busy="turn.state === 'running'"
           />
+          <AiThinking
+            v-if="turn.state === 'running'"
+            working
+            :text="turn.thinking"
+            :since="turn.createdAt"
+            :doing="doing(turn)"
+            :quiet="phase === 'writing'"
+          />
+          <p v-if="turn.state === 'running'" class="small">
+            {{ tr('You can open another page. Closing this tab stops the answer.') }}
+          </p>
           <div v-if="turn.actions.length" class="actions">
             <ActionCard
               v-for="(proposed, index) in turn.actions"
@@ -245,6 +266,13 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
     </div>
 
     <form class="ask" @submit.prevent="send()">
+      <AiImages
+        class="to-send"
+        :images="images.list.value"
+        removable
+        @remove="images.remove($event)"
+      />
+      <AiImagesButton :images="images" />
       <textarea
         ref="field"
         v-model="question"
@@ -253,6 +281,7 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
         :aria-label="tr('Your question for the assistant')"
         :placeholder="client ? tr('Ask, or say what to do…') : tr('Ask me something…')"
         @keydown.enter="onEnter"
+        @paste="images.onPaste"
       ></textarea>
       <button
         v-if="here"
@@ -268,7 +297,9 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
         v-else
         type="submit"
         class="send"
-        :disabled="!question.trim() || busy"
+        :disabled="
+          (!question.trim() && !images.list.value.length) || images.preparing.value || busy
+        "
         :aria-label="tr('Send my question')"
         :title="tr('Send my question')"
       >
@@ -320,10 +351,8 @@ const isWorking = (turn: AssistantTurn) => turn.actions.some((action) => working
   white-space: pre-line;
 }
 
-.step {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
+.shown {
+  justify-content: flex-end;
 }
 
 .looked {
@@ -360,14 +389,20 @@ footer {
 .ask {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--s2);
+  gap: 4px;
   width: calc(100% - 32px);
   max-width: 748px;
   margin: 0 auto 16px;
   padding: 6px;
   border-radius: var(--r-xl);
   background: var(--sunken);
+}
+
+.to-send {
+  width: 100%;
+  padding: 8px 8px 4px;
 }
 
 .ask:focus-within {
@@ -378,10 +413,11 @@ footer {
 textarea,
 textarea:focus {
   flex: 1;
+  min-width: 0;
   height: auto;
   min-height: 40px;
   max-height: 220px;
-  padding: 9px 12px;
+  padding: 9px 8px 9px 4px;
   outline: none;
   background: none;
   font-size: var(--fs-16);

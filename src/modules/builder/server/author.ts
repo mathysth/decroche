@@ -6,13 +6,17 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { errorText } from '../../../sdk/database.js';
 import {
+  type AiImage,
   anthropic,
   AppError,
   assertBudgetAvailable,
   ClaudeError,
   claudeWritingModel,
+  messageWith,
   moduleSettings,
   recordUsage,
+  SHOWN_THINKING,
+  thoughts,
   toClaudeError,
   z,
 } from '../../../sdk/server.js';
@@ -30,11 +34,13 @@ import { callApp } from './methods.js';
 import { jsonStrings } from './json-strings.js';
 import { errorsText, pastMessages, requestText, sameFiles, systemPrompt } from './prompt.js';
 import { waitForPage } from './seen.js';
-import { finishTurn, listTurns, startTurn } from './turns.js';
+import { finishTurn, latestImages, listTurns, startTurn } from './turns.js';
 
 const MAX_REQUESTS = 40;
 /** Once the cap is reached, enough to properly finish what is started */
 const PURPOSE = 'builder';
+/** Images from earlier requests it sees again, the most recent ones */
+const IMAGES_KEPT = 10;
 
 const Path = z.string().refine(isFilePath, 'this path is not valid');
 const INPUTS = {
@@ -86,6 +92,7 @@ const clipped = (text: string) =>
 export interface Demand {
   id: string;
   request: string;
+  images: readonly AiImage[];
   repair: boolean;
   language: 'fr' | 'en';
   signal: AbortSignal;
@@ -95,6 +102,7 @@ export interface Demand {
 export async function write({
   id,
   request,
+  images,
   repair,
   language,
   signal,
@@ -103,7 +111,7 @@ export async function write({
   const first = await readDraft(id);
   const past = listTurns(id);
   const before = first.files;
-  const turnId = startTurn(id, { request, repair, before });
+  const turnId = startTurn(id, { request, images, repair, before });
   send({ type: 'start', turnId });
 
   const { maxCost } = moduleSettings<{ maxCost: number }>('builder');
@@ -115,6 +123,7 @@ export async function write({
   let questions: AppQuestion[] = [];
   /** The files as the person sees them being written, a little ahead of `files` */
   let shown = files;
+  const thinking = thoughts((piece) => send({ type: 'thinking', text: piece }));
   let text = '';
   let costUsd = 0;
   let state: Exclude<TurnState, 'running'> = 'done';
@@ -219,8 +228,11 @@ export async function write({
   }
 
   const messages: Anthropic.MessageParam[] = [
-    ...pastMessages(past),
-    { role: 'user', content: requestText(request, first, { language, repair }) },
+    ...pastMessages(past, (ids) => latestImages(ids, IMAGES_KEPT)),
+    {
+      role: 'user',
+      content: messageWith(requestText(request, first, { language, repair }), images),
+    },
   ];
 
   /** Shows a file while it is being written: its name as soon as it is known, then its code as it comes */
@@ -271,6 +283,7 @@ export async function write({
   async function ask(last: boolean): Promise<Anthropic.Message> {
     assertBudgetAvailable();
     let written = 0;
+    const thoughtBefore = thinking.text.length;
     const model = claudeWritingModel();
     const stream = anthropic().messages.stream(
       {
@@ -278,6 +291,7 @@ export async function write({
         max_tokens: 64_000,
         system: [{ type: 'text', text: systemPrompt(), cache_control: { type: 'ephemeral' } }],
         cache_control: { type: 'ephemeral' },
+        thinking: SHOWN_THINKING,
         output_config: { effort: 'high' },
         tools: TOOLS,
         ...(last ? { tool_choice: { type: 'none' as const } } : {}),
@@ -285,6 +299,7 @@ export async function write({
       },
       { signal },
     );
+    thinking.follow(stream);
     stream.on('text', (delta) => {
       const piece = !written && text ? `\n\n${delta}` : delta;
       written += delta.length;
@@ -321,7 +336,8 @@ export async function write({
     } catch (failure) {
       // Stopped midway, it is still billed: what is written is estimated at three letters per token
       const usage = stream.currentMessage?.usage;
-      if (usage) record(usage, Math.max(usage.output_tokens, Math.ceil(written / 3)));
+      const produced = written + thinking.text.length - thoughtBefore;
+      if (usage) record(usage, Math.max(usage.output_tokens, Math.ceil(produced / 3)));
       throw failure;
     }
   }
@@ -397,7 +413,15 @@ export async function write({
       if (!(known instanceof ClaudeError)) console.error('[builder]', failure);
     }
   }
-  const turn = finishTurn(turnId, { answer: text, steps, questions, state, error, costUsd });
+  const turn = finishTurn(turnId, {
+    thinking: thinking.text,
+    answer: text,
+    steps,
+    questions,
+    state,
+    error,
+    costUsd,
+  });
   if (turn) send({ type: 'end', turn, draft: await readDraft(id) });
 }
 

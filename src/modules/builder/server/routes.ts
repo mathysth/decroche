@@ -7,6 +7,7 @@ import { raw, type Request, type Response } from 'express';
 
 import {
   addFile,
+  AiImages,
   assertBudgetAvailable,
   assertMayAdd,
   BadRequestError,
@@ -19,6 +20,7 @@ import {
   readAttachment,
   readFile,
   requireAdmin,
+  sendImage,
   setModuleEnabled,
   z,
 } from '../../../sdk/server.js';
@@ -42,7 +44,7 @@ import { fieldValues } from './records.js';
 import { shippedFiles } from './shipped.js';
 import { getApp, listVersions, readLogs, saveSecret, versionFiles } from './store.js';
 import { pageSeen } from './seen.js';
-import { filesBefore, listTurns } from './turns.js';
+import { filesBefore, listTurns, readImage } from './turns.js';
 
 export const routes = createRouter();
 
@@ -303,14 +305,20 @@ drafts.post('/:id/seen', (req, res) => {
   pageSeen(req.params.id, check, { problem, page });
   res.json({});
 });
+drafts.get('/:id/images/:image', (req, res) => {
+  sendImage(res, readImage(req.params.id, parseId(req.params.image)));
+});
 drafts.post('/:id/ask', async (req, res) => {
   const id = getApp(req.params.id).id;
-  const { request, repair, language } = parseBody(
-    z.object({
-      request: z.string().trim().min(1, 'Write what you want.').max(LIMITS.request),
-      repair: z.boolean().default(false),
-      language: z.enum(['fr', 'en']),
-    }),
+  const { request, images, repair, language } = parseBody(
+    z
+      .object({
+        request: z.string().trim().max(LIMITS.request),
+        images: AiImages,
+        repair: z.boolean().default(false),
+        language: z.enum(['fr', 'en']),
+      })
+      .refine(({ request, images }) => request || images.length, 'Write what you want.'),
     req.body,
   );
   if (!claudeConfigured())
@@ -328,6 +336,7 @@ drafts.post('/:id/ask', async (req, res) => {
     await write({
       id,
       request,
+      images,
       repair,
       language,
       signal: stop.signal,
